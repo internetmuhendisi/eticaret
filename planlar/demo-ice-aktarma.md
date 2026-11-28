@@ -49,4 +49,5 @@ kararlar karar 0208'e yazılır.
 - [x] Vitrin: örnek ürün uyarısı ve noindex (site haritası henüz yok)
 - [x] Site ayarları: `demolarEkrani`, `kullanilabilirDemolar`
 - [x] Testler, bozmalar (27), karar 0208, belgeler
-- [ ] Bağımsız kontrol
+- [x] Bağımsız kontrol (iki tur; bulgular düzeltildi, karar 0208 ve kontrol tablosunda)
+- [ ] Kalan (2026-11-28'de durduruldu): bütün birim takımını bir kez çalıştırmak (`pnpm birim-testleri`), kartın "Bitti sayılır" listesini tek tek denetlemek, ana dala almak, çalışma kopyasını ve dalı kaldırmak, kullanıcıdan `/is-bitti 0347`
