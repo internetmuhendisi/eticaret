@@ -327,8 +327,9 @@ export const baslangicBaglariniCoz = (
 };
 
 // Düzendeki menü kodlarını ve blog kategorisi adres adlarını haritayla çevirir (demo içe aktarma, kart 0347): demonun
-// menüsü ve blog kategorisi mağazada kullanılan bir koda denk geldiyse sayılı kodla yazılmıştır. Haritada olmayan değer
-// olduğu gibi kalır. Değerler kopyalanır, verilen düzen değişmez.
+// menüsü ve blog kategorisi mağazada kullanılan bir koda denk geldiyse sayılı kodla yazılmıştır, mağazanın aynı adlı
+// blog kategorisine bağlandıysa onun adres adıyla. Haritada olmayan değer alandan kaldırılır (örnek verisiz içe
+// aktarmada blog kategorisi yazılmaz). Değerler kopyalanır, verilen düzen değişmez.
 export const duzenBaglariniCevir = (
   duzen: Duzen,
   kutuphane: BolumKutuphanesi,
@@ -336,9 +337,13 @@ export const duzenBaglariniCevir = (
 ): Duzen => {
   const cevir = (alan: TekAlanTarifi, deger: unknown): unknown => {
     if (typeof deger !== "string") return deger;
-    if (alan.tur === "menu") return haritalar.menu.get(deger) ?? deger;
-    if (alan.tur === "blog-kategorisi") return haritalar["blog-kategorisi"].get(deger) ?? deger;
+    if (alan.tur === "menu") return haritalar.menu.get(deger);
+    if (alan.tur === "blog-kategorisi") return haritalar["blog-kategorisi"].get(deger);
     return deger;
+  };
+  const yaz = (hedef: Record<string, unknown>, kod: string, deger: unknown) => {
+    if (deger === undefined) delete hedef[kod];
+    else hedef[kod] = deger;
   };
   return Object.fromEntries(
     duzenAlanlari.map((alan) => [
@@ -350,19 +355,19 @@ export const duzenBaglariniCevir = (
         for (const [kod, alanTarifi] of Object.entries(tarif.alanlar)) {
           if (!(kod in degerler)) continue;
           if (alanTarifi.tur !== "liste") {
-            degerler[kod] = cevir(alanTarifi, degerler[kod]);
+            yaz(degerler, kod, cevir(alanTarifi, degerler[kod]));
             continue;
           }
           const liste = degerler[kod];
           if (!Array.isArray(liste)) continue;
-          degerler[kod] = liste.map((oge: Record<string, unknown>) =>
-            Object.fromEntries(
-              Object.entries(oge).map(([altKod, altDeger]) => {
-                const alt = alanTarifi.alanlar[altKod];
-                return [altKod, alt === undefined ? altDeger : cevir(alt, altDeger)];
-              }),
-            ),
-          );
+          degerler[kod] = liste.map((oge: Record<string, unknown>) => {
+            const yeni: Record<string, unknown> = { ...oge };
+            for (const [altKod, altDeger] of Object.entries(oge)) {
+              const alt = alanTarifi.alanlar[altKod];
+              if (alt !== undefined) yaz(yeni, altKod, cevir(alt, altDeger));
+            }
+            return yeni;
+          });
         }
         return { ...bolum, degerler: degerler as BolumDegerleri };
       }),

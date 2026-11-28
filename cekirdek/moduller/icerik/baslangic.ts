@@ -37,12 +37,19 @@ export const blogYaz = async (
   kim: DegisikligiYapan,
   ad: string,
   adresAdi: (tur: "kategori" | "yazi", adresAdi: string) => Promise<string> = async (_t, a) => a,
+  // Mağazada aynı adlı blog kategorisi (demo içe aktarma): yazılmaz, kimliği kullanılır. Anahtar paketteki adres adı.
+  eslesenKategoriler: ReadonlyMap<string, string> = new Map(),
 ): Promise<{ kategori: Map<string, string>; yazi: Map<string, string> }> => {
   const servis = icerikServisi(() => saatDilimi);
   const yerlestir = (metin: string) => magazaAdiniYerlestir(metin, ad);
   const yerlestirHtml = (metin: string) => magazaAdiniYerlestir(metin, ad, { html: true });
   const kategoriler = new Map<string, string>();
   for (const kategori of blog.kategoriler) {
+    const eslesen = eslesenKategoriler.get(kategori.adresAdi);
+    if (eslesen !== undefined) {
+      kategoriler.set(kategori.adresAdi, eslesen);
+      continue;
+    }
     const { kimlik } = await servis.kategoriEkle(islem, kim, {
       ...kategori,
       adresAdi: await adresAdi("kategori", kategori.adresAdi),

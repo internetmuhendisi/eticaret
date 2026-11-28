@@ -23,6 +23,7 @@ import { gunluk } from "../izleme/gunluk.ts";
 import { denemeIsaretiBicimi } from "../kayitlar/arka-plan.ts";
 import { excelAyari, kartlaOdemeAyari, stokBildirimiAyari } from "../kayitlar/eklentiler.ts";
 import { siparisDisaAktarmaAyari } from "../kayitlar/siparis.ts";
+import { demoIceAktarmaIsi, demoIceAktarmaTemizligiIsi } from "../moduller/demo/isler.ts";
 import { dosyaTemizligiIsi } from "../moduller/dosya/isler.ts";
 import { davetTemizligiIsi } from "../moduller/ekip/isler.ts";
 import { epostaGonderIsi, epostaKayitTemizligiIsi } from "../moduller/eposta/isler.ts";
@@ -73,6 +74,8 @@ export const kuyrukTemizligiIsi = isTanimla({
 });
 
 export const kayitliIsler: readonly IsTanimi[] = [
+  demoIceAktarmaIsi,
+  demoIceAktarmaTemizligiIsi,
   basariliDenemeIsi,
   hataliDenemeIsi,
   kuyrukTemizligiIsi,
@@ -119,6 +122,7 @@ export const zamanliIsler: readonly ZamanliIs[] = [
   zamanliIs(havaleIptalIsi, {}, { herDakika: 60 }),
   zamanliIs(kisiselVeriTemizligiIsi, {}, { herDakika: 24 * 60 }),
   zamanliIs(dosyaTemizligiIsi, {}, { herDakika: 24 * 60 }),
+  zamanliIs(demoIceAktarmaTemizligiIsi, {}, { herDakika: 30 }),
   zamanliIs(stokBildirimiTemizligiIsi, {}, { herDakika: 24 * 60 }),
   zamanliIs(stokBildirimiTaramasiIsi, {}, { herDakika: stokBildirimiAyari.taramaDakika }),
   zamanliIs(kartlaOdemeTaramasiIsi, {}, { herDakika: kartlaOdemeAyari.taramaDakika }),
