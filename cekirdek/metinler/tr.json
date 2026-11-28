@@ -279,6 +279,10 @@
         "ad": "Ürün",
         "aciklama": "Ürünün bilgilerini, sınıflandırmasını, özelliklerini ve yayın durumunu düzenleyin."
       },
+      "demolar": {
+        "ad": "Demolar",
+        "aciklama": "Sektöre özel dolu mağaza içerikleri. Bir demoyu içe aktarınca ana sayfa, menüler ve isterseniz örnek ürünler gelir; mağazanızın ayarları değişmez."
+      },
       "temaAyarlari": {
         "ad": "Tema ayarları",
         "aciklama": "Temanızın renkleri, yazı tipi, köşeleri ve logonuz. Kaydedince vitrinde hemen yayınlanır; önceki hâline tek adımda dönebilirsiniz."
@@ -2130,8 +2134,10 @@
         "durum": "Durum",
         "kategori": "Kategori",
         "stok": "Stok",
-        "marka": "Marka"
+        "marka": "Marka",
+        "ornek": "Örnek"
       },
+      "ornekSuzgeci": "Örnek ürünler",
       "durum": {
         "yayinda": "Yayında",
         "zamanlanmis": "Zamanlanmış",
@@ -3947,7 +3953,125 @@
       "eksik": "Bu bölümün bir kısmı yüklenemedi. Sayfayı yenileyin."
     },
     "demolar": {
-      "urunAdiEki": " (örnek)"
+      "urunAdiEki": " (örnek)",
+      "demolar": "Demolar",
+      "sektorVeTema": "{sektor} · önerilen tema {tema}",
+      "icerikEtiketi": "Demonun içeriği",
+      "icerik": {
+        "urun": "{sayi} ürün",
+        "kategori": "{sayi} kategori",
+        "blogYazisi": "{sayi} blog yazısı",
+        "sayfa": "{sayi} sayfa",
+        "kupon": "{sayi} kupon"
+      },
+      "kurulu": "Bu mağazada kurulu",
+      "iceAktar": "İçe aktar",
+      "iceAktarEtiketi": "İçe aktar: {ad}",
+      "onizlemeyeBak": "Önizlemeye bak",
+      "onizlemeyeBakEtiketi": "Önizlemeye bak: {ad}",
+      "onizlemeAlt": "{ad} demosunun önizlemesi",
+      "suruyorNedeni": "Bir içe aktarma sürüyor; bitince yeniden içe aktarabilirsiniz.",
+      "oncekiHaleDon": "Önceki hâline dön",
+      "yalnizGorur": "Demoları içe aktarmak ve önceki hâline dönmek mağaza sahibinin işidir; siz bu ekranı yalnız görebilirsiniz.",
+      "satistaBilgi": "Mağazanız satışta: demo örnek ürünler olmadan, yalnız ana sayfa düzeni ve menülerle aktarılır.",
+      "istendi": "İçe aktarma başladı.",
+      "geriAlindi": "Son içe aktarma geri alındı.",
+      "kapali": {
+        "baslik": "Demolar bu mağazada kapalı",
+        "aciklama": "Bu mağazada demo içe aktarma açık değil; açılması altyapı sahibinin ayarıdır."
+      },
+      "bos": {
+        "baslik": "Bu mağazaya uygun demo yok",
+        "aciklama": "Yalnız mağazanızın diline, para birimine ve saat dilimine uyan demolar sunulur."
+      },
+      "onizleme": {
+        "baslik": "{ad}: önizleme",
+        "aciklama": "Demonun ana sayfası, bir kategori ve bir ürün sayfası. İçe aktarınca vitrinde mağazanızın kendi adı ve logosu görünür.",
+        "anaSayfa": "Ana sayfa",
+        "kategori": "Kategori sayfası",
+        "urun": "Ürün sayfası",
+        "alt": "{ad} demosu: {sayfa}"
+      },
+      "pencere": {
+        "baslik": "{ad} demosunu içe aktar",
+        "ornekVeri": "Örnek verileri de aktar",
+        "ornekVeriAciklamasi": "Ürünler (görselleriyle), kategoriler, markalar, blog yazıları, sayfalar ve kuponlar. Örnek ürünlerin adının sonunda \"(örnek)\" yazar; düzenleyip kaydettiğiniz örnek ürün mağazanızın olur.",
+        "ornekVeriSatista": "Mağazanız satışta: örnek ürün aktarılmaz, müşteri onu gerçek sanabilir. Yalnız ana sayfa düzeni ve menüler gelir.",
+        "acik": "Açık",
+        "kapali": "Kapalı",
+        "tema": "Tema",
+        "temaOnerilen": "Demonun teması: {tema}",
+        "temaSimdiki": "Şimdiki tema kalsın: {tema}",
+        "temaAciklamasi": "Temanın renk, yazı tipi ve köşe ayarlarınız korunur; yeni temanın kabul etmediği ayar atılır.",
+        "temaDegismez": "Tema değişmez: {tema} kalır.",
+        "gelecekler": "Gelecekler",
+        "degismeyecekler": "Değişmeyecekler",
+        "gelen": {
+          "duzen": "Ana sayfa düzeni (bölümler, afişler)",
+          "menuler": "Menüler (üst ve alt)",
+          "urunler": "Örnek ürünler, görselleriyle",
+          "kategoriler": "Kategoriler ve markalar",
+          "blog": "Blog yazıları",
+          "sayfalar": "Sayfalar",
+          "kuponlar": "Kuponlar"
+        },
+        "korunan": {
+          "magaza": "Mağaza adı, logo ve iletişim bilgileri",
+          "satici": "Satıcı bilgileri",
+          "ayarlar": "Ödeme, kargo ve vergi ayarları",
+          "ekip": "E-posta metinleri ve ekip",
+          "kayitlar": "Sizin eklediğiniz ürünler, sayfalar ve menüler",
+          "siparisler": "Siparişler, müşteriler ve yorumlar"
+        },
+        "uyari": "Ana sayfa düzeniniz ve menüleriniz demonunkiyle yer değiştirir. Önceki hâline tek adımda dönebilirsiniz."
+      },
+      "ilerleme": {
+        "baslik": "{ad} demosu içe aktarılıyor",
+        "etiket": "İçe aktarma",
+        "bekliyor": "Sırada: birazdan başlayacak.",
+        "gorseller": "Görseller kaydediliyor: {toplam} görselin {kaydedilen} tanesi.",
+        "yaziliyor": "Ürünler, sayfalar, menüler ve ana sayfa yazılıyor.",
+        "ipucu": "Sayfadan ayrılabilirsiniz; bitince panelde bildirim gelir. Bitene kadar vitrin eski hâlinde kalır."
+      },
+      "sonuc": {
+        "baslik": "{ad} demosu içe aktarıldı.",
+        "duzen": "Ana sayfa düzeni ve menüler demonun.",
+        "yazilan": "{liste} geldi.",
+        "ayrac": ", ",
+        "kaldirilan": "Önceki demonun dokunulmamış {sayi} örnek ürünü kaldırıldı; sipariş almış ya da sizin düzenlediğiniz örnekler kaldı.",
+        "korunan": "Mağaza adınız, logonuz, ödeme, kargo ve vergi ayarlarınız değişmedi.",
+        "vitrindeGorYeniSekme": "Vitrinde gör (yeni sekmede açılır)",
+        "ornekUrunler": "Örnek ürünleri gör",
+        "hataBaslik": "{ad} demosu içe aktarılamadı.",
+        "yenidenDene": "Yeniden dene"
+      },
+      "son": {
+        "baslik": "Son içe aktarma",
+        "ayrac": " · ",
+        "ornekli": "{sayi} örnek ürün, ana sayfa ve menüler",
+        "orneksiz": "Ana sayfa ve menüler, örnek verisiz"
+      },
+      "geriDonus": {
+        "baslik": "Önceki hâline dönülsün mü?",
+        "aciklama": "Son içe aktarma ({ad}, {zaman}) geri alınır: ana sayfa düzeni, menüler ve değiştiyse tema önceki hâline döner; bu içe aktarmanın dokunulmamış örnek ürünleri, kategorileri, blog yazıları, sayfaları ve kuponları kaldırılır, önceki demodan kaldırılanlar geri gelir. Sipariş almış ya da sizin düzenlediğiniz örnekler kalır; mağazanın ayarları ve sizin eklediğiniz kayıtlar değişmez.",
+        "onay": "Önceki hâline dön"
+      },
+      "hata": {
+        "ag": "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.",
+        "oturum": "Oturumunuz kapanmış. Yeniden giriş yapın.",
+        "yetki": "Demo içe aktarma yetkiniz yok.",
+        "genel": "İşlem yapılamadı. Sayfayı yenileyip yeniden deneyin.",
+        "kapali": "Demolar bu mağazada kapalı.",
+        "suruyor": "Bir içe aktarma sürüyor. Bitmesini bekleyin; ilerlemesi bu sayfada görünür.",
+        "satista": "Mağazanız satışta: örnek veriler aktarılamaz. Anahtarı kapatıp yalnız düzen ve menüleri aktarın.",
+        "temaDegistirilemez": "Bu mağazada tema değiştirilemiyor. Şimdiki temayla içe aktarın.",
+        "uygunDegil": "Bu demo mağazanızın ayarlarına (dil, para birimi, saat dilimi, vergi sınıfları ya da tema) uymuyor. Hiçbir şey değişmedi.",
+        "sunulmuyor": "Bu demo artık sunulmuyor. Listedeki demolardan birini seçin.",
+        "iceAktarmaDegisti": "Son içe aktarma bu sayfayı açtığınızdan beri değişti. Sayfa yenilendi; son hâline bakıp yeniden deneyin.",
+        "sonraDegisti": "İçe aktarmadan sonra ana sayfa düzeni ya da tema değişti; geri dönülürse o değişiklik kaybolurdu, hiçbir şey yapılmadı. Düzeni Vitrin bölümleri ekranından değiştirebilirsiniz.",
+        "yarimKaldi": "İçe aktarma yarıda kaldı ve durduruldu. Hiçbir şey değişmedi; yeniden deneyebilirsiniz.",
+        "beklenmeyen": "Beklenmeyen bir sorun oldu. Hiçbir şey değişmedi: ana sayfanız, menüleriniz ve ürünleriniz önceki hâlinde. Sorun kaydedildi; yeniden deneyebilirsiniz."
+      }
     }
   },
   "vitrin": {

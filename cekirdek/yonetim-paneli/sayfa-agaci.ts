@@ -9,6 +9,7 @@ import type { MetinAnahtari } from "../metinler/metin";
 import {
   blogAdresi,
   blogKategorileriAdresi,
+  demolarAdresi,
   ekipAdresi,
   ekipRolleriAdresi,
   epostalarAdresi,
@@ -59,7 +60,14 @@ export type PanelSayfaTanimi = {
   sayac?: MenuSayaci;
   // Sayfayı getiren eklenti (kart 0144, karar 0117): eklenti sitede kapalıysa sayfa menüde yoktur ve açılmaz.
   eklenti?: EklentiKodu;
+  // Menüde görünmesini açan site ayarı (kart 0348): ayar kapalıysa sayfa menüde yoktur; adresle gelen sayfayı açar ve
+  // nedenini görür (taslak, Demolar: "Demolar bu mağazada kapalı").
+  menuAyari?: MenuAyari;
 };
+
+// Sayfanın menüde görünmesini açan site ayarları (boolean).
+export const menuAyarlari = ["demolarEkrani"] as const;
+export type MenuAyari = (typeof menuAyarlari)[number];
 
 // Menüdeki sayıların kodları; okuyan işlevler ve metinleri menu-sayaclari.ts'tedir.
 export const menuSayaclari = ["onay-bekleyen-yorum"] as const;
@@ -341,6 +349,18 @@ export const panelSayfalari = [
     grup: "vitrin",
     ust: "tema",
   },
+  // Demolar (kart 0348, karar 0204, 0209): sektör demolarını içe aktarma ve önceki hâline dönüş. Görmek demo.gor (her
+  // rol), içe aktarmak demo.ice-aktar (mağaza sahibi). Site ayarı kapalıyken menüde yoktur.
+  {
+    kod: "demolar",
+    adres: demolarAdresi,
+    ad: "yonetim.sayfa.demolar.ad",
+    aciklama: "yonetim.sayfa.demolar.aciklama",
+    ikon: "demolar",
+    izin: "demo.gor",
+    grup: "vitrin",
+    menuAyari: "demolarEkrani",
+  },
   // Blog (kart 0272, karar 0176): yazılar, yeni yazı, yazının ekranı (?kimlik=) ve blog kategorileri. Görmek icerik.gor,
   // yazmak icerik.degistir; blogun açık olması mağaza ayarıdır (anahtar listenin üstünde).
   {
@@ -562,12 +582,14 @@ export const menuyuKur = (
   agac: readonly PanelSayfaTanimi[],
   yetkili: (izin: GirisIzni<"yonetici">) => boolean,
   eklentiAcik: (kod: EklentiKodu) => boolean = () => false,
+  ayarAcik: (ayar: MenuAyari) => boolean = () => true,
 ): MenuGrubu[] => {
   const gorunenler = agac.filter(
     (sayfa) =>
       sayfa.ust === undefined &&
       (sayfa.izin === null || yetkili(sayfa.izin)) &&
-      sayfaAcikMi(sayfa, eklentiAcik),
+      sayfaAcikMi(sayfa, eklentiAcik) &&
+      (sayfa.menuAyari === undefined || ayarAcik(sayfa.menuAyari)),
   );
   const gruplar: (PanelGrubu | null)[] = [null, ...(Object.keys(panelGruplari) as PanelGrubu[])];
   return gruplar

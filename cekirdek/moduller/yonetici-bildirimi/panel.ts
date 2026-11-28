@@ -104,7 +104,9 @@ export type PanelBildirimKaydi =
       odemeYontemi: string;
     }
   | { tur: "yorum"; urunAdi: string }
-  | { tur: "birim"; urun: string; urunAdi: string; secim: string[] };
+  | { tur: "birim"; urun: string; urunAdi: string; secim: string[] }
+  // Demo içe aktarma (kart 0348): satırın kimliği; ekran sonucu bu kimlikle açar.
+  | { tur: "demo"; kimlik: string };
 
 export type PanelBildirimSatiri = {
   [B in PanelBildirimTuru]: {
@@ -185,6 +187,7 @@ export const panelBildirimleriniOku = async (
             odemeYontemi: s.odemeYontemi,
           };
     }
+    if (bildirim === "demo") return { tur: "demo", kimlik };
     if (bildirim === "yorum") {
       const y = yorumSatirlari.find((satir) => satir.kimlik === kimlik);
       return y === undefined ? null : { tur: "yorum", urunAdi: y.urunAdi };

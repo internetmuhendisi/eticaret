@@ -17,6 +17,7 @@ import { logonunYolu, magazaLogosu } from "../../../../moduller/magaza-ayarlari/
 import { magazaninAdi } from "../../../../moduller/magaza-ayarlari/servis";
 import { okunmamisSayisi } from "../../../../moduller/yonetici-bildirimi/panel";
 import { siteninVeritabani } from "../../../../veritabani/baglanti";
+import { menuAyariAcikMi } from "../../../../yonetim-paneli/menu-ayarlari";
 import { menuSayaciTanimlari, menuSayilariniOku } from "../../../../yonetim-paneli/menu-sayaclari";
 import { PanelCercevesi } from "../../../../yonetim-paneli/panel-cercevesi";
 import { panelOturumu } from "../../../../yonetim-paneli/panel-oturumu";
@@ -30,7 +31,12 @@ import {
 export default async function PanelDuzeni({ children }: { children: ReactNode }) {
   const { kimlik, eposta, yetkili } = await panelOturumu();
   const vt = siteninVeritabani();
-  const menu = menuyuKur(panelSayfalari, yetkili, (kod) => eklentiAcikMi(calisanSite(), kod));
+  const menu = menuyuKur(
+    panelSayfalari,
+    yetkili,
+    (kod) => eklentiAcikMi(calisanSite(), kod),
+    (ayar) => menuAyariAcikMi[ayar](calisanSite()),
+  );
   // Bildirim zili (kart 0280): yöneticinin kendi hesabını görme izniyle; okunmamış sayısı okunamazsa panel düşmez.
   const zilVar = yetkili("ekip.kendi-hesabi.gor");
   const [ad, logo, sayilar, bildirimSayisi] = await Promise.all([

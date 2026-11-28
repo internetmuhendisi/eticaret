@@ -14,7 +14,11 @@ import {
 } from "../liste/tanim.ts";
 import { panelSayfalari, sayfaTanimi } from "../sayfa-agaci.ts";
 import { siparisListesiGirdisi, siparisListesiTanimi } from "../siparisler/liste-tanimi.ts";
-import { urunListesiGirdisi, urunListesiTanimi } from "../urunler/liste-tanimi.ts";
+import {
+  ornekUrunlerAdresi,
+  urunListesiGirdisi,
+  urunListesiTanimi,
+} from "../urunler/liste-tanimi.ts";
 import { yorumListesiGirdisi, yorumListesiTanimi } from "../yorumlar/liste-tanimi.ts";
 
 const tanim = siparisListesiTanimi;
@@ -380,10 +384,22 @@ describe("kayıt süzgeci (kart 0262)", () => {
       kategori: [],
       marka: [a],
       stok: ["dusuk"],
+      ornek: false,
       siralama: "fiyat-artan",
       sayfa: 2,
       sayfaBoyu: 50,
     });
+  });
+
+  // "Örnek ürünler" süzgeci (kart 0348): tek değer; tanınmayan değer yok sayılır. Demolar ekranının bağlantısı aynı
+  // tanımdan kurulur ve süzgeci açar.
+  it("örnek ürünler süzgeci girdide ornek olur; Demolar'ın bağlantısı süzgeci açar", () => {
+    expect(urunListesiGirdisi(listeDurumunuOku(urun, { ornek: "ornek" }), 50).ornek).toBe(true);
+    expect(urunListesiGirdisi(listeDurumunuOku(urun, { ornek: "evet" }), 50).ornek).toBe(false);
+    const adres = new URL(ornekUrunlerAdresi, "http://ornek.test");
+    expect(adres.pathname).toBe(urun.adres);
+    const okunan = listeDurumunuOku(urun, Object.fromEntries(adres.searchParams));
+    expect(urunListesiGirdisi(okunan, 50)).toMatchObject({ ornek: true, durum: [], stok: [] });
   });
 });
 

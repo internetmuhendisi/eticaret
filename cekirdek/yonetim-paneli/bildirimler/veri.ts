@@ -17,6 +17,7 @@ import {
 import type { Veritabani } from "../../veritabani/baglanti";
 import {
   demolarAdresi,
+  demoSonucuAdresi,
   siparisAyrintisiAdresi,
   siparislerAdresi,
   urunEkraniAdresi,
@@ -166,7 +167,7 @@ export const panelBildiriminiKur = (
         ...ortak,
         baslik: baslik(`demo.${satir.ozet.durum}`, { ad: satir.ozet.ad }),
         alt: metin(anahtar(`demoAlt.${satir.ozet.durum}`)),
-        adres: demolarAdresi,
+        adres: satir.kayit?.tur === "demo" ? demoSonucuAdresi(satir.kayit.kimlik) : demolarAdresi,
       };
   }
 };

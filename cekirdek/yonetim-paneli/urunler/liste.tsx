@@ -343,6 +343,10 @@ export function UrunListesi({
               metin(`yonetim.urunler.stokSuzgeci.${deger as UrunPanelStokDurumu}`),
           },
           marka: { ad: metin("yonetim.urunler.suzgec.marka"), secenek: (deger) => deger },
+          ornek: {
+            ad: metin("yonetim.urunler.suzgec.ornek"),
+            secenek: () => metin("yonetim.urunler.ornekSuzgeci"),
+          },
         }}
         kayitSecenekleri={kayitSecenekleri}
         siralamaAdi={(kod) => metin(siralamalar[kod as UrunPanelSiralamasi])}

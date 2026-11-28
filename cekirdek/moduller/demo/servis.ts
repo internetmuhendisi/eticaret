@@ -611,6 +611,11 @@ const yazilanSayilari = async (
   return sayilar;
 };
 
+// Demolar ekranı açık mı: altyapı sahibinin ayarı; tema demosunda (ziyaretçi yalnız gezer) her zaman kapalı. Panelin
+// menüsü de bununla sorar (kart 0348).
+export const demolarAcikMi = (site: Site): boolean =>
+  site.ayarlar.demolarEkrani && !site.ayarlar.temaDemosu;
+
 export const demoServisi = (
   site: () => Site,
   siteKlasoru: () => string,
@@ -641,8 +646,7 @@ export const demoServisi = (
     return sonuc.paket;
   };
 
-  // Demolar ekranı açık mı: altyapı sahibinin ayarı; tema demosunda (ziyaretçi yalnız gezer) her zaman kapalı.
-  const acikMi = () => site().ayarlar.demolarEkrani && !site().ayarlar.temaDemosu;
+  const acikMi = () => demolarAcikMi(site());
 
   // Ekranın verisi: sunulan paketlerin tanımları (sitenin diline, para birimine ve saat dilimine uymayan paket
   // sunulmaz), son tamamlanan içe aktarma (geri dönüş onu alır), süren iş ve son başarısız iş.

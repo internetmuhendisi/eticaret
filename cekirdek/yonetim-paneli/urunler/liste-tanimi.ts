@@ -1,7 +1,8 @@
 // Ürünler listesinin tanımı (kart 0262, karar 0161). Sayfa, liste ekranı ve liste ucu (GET /kapi/yonetici/urunler)
 // buradan okur. Sunucuda ve tarayıcıda çalışır.
-// - Süzgeçler: yayın durumu, kategori (alt kategorileriyle), stok durumu, marka (taslağın sırası). Kategori ve marka
-//   sitenin kayıtlarıdır (kayıt süzgeci): seçenekleri sayfa verir.
+// - Süzgeçler: yayın durumu, kategori (alt kategorileriyle), stok durumu, marka (taslağın sırası), örnek ürünler
+//   (kart 0348: demodan gelen, düzenlenmemiş ürünler). Kategori ve marka sitenin kayıtlarıdır (kayıt süzgeci):
+//   seçenekleri sayfa verir.
 // - Arama: ad, stok kodu ya da barkod (kart 0321); ürün bilgisi kişisel değildir, adreste durur.
 // - Toplu işlemler: fiyat, stok, kategoriye ekle ve çıkar (kart 0314, pencerede önizlenir), yayınla, taslağa al,
 //   arşive al, sil (karar 0157), her biri kendi izniyle.
@@ -12,6 +13,7 @@ import {
   type UrunPanelStokDurumu,
   urunDurumlari,
   urunPanelAramaSiniri,
+  urunPanelOrnekSuzgeci,
   urunPanelSiralamalari,
   urunPanelStokDurumlari,
   urunTopluDuzenlemeKodlari,
@@ -20,7 +22,7 @@ import {
   urunTopluIslemleri,
 } from "../../kayitlar/urun";
 import { urunlerAdresi } from "../adresler";
-import type { ListeDurumu, ListeTanimi } from "../liste/tanim";
+import { type ListeDurumu, type ListeTanimi, listeAdresi } from "../liste/tanim";
 
 export const urunListesiTanimi = {
   kod: "urunler",
@@ -30,6 +32,7 @@ export const urunListesiTanimi = {
     { kod: "kategori", tur: "kayit", secenekler: [] },
     { kod: "stok", tur: "secenekler", secenekler: urunPanelStokDurumlari },
     { kod: "marka", tur: "kayit", secenekler: [] },
+    { kod: "ornek", tur: "secenekler", secenekler: urunPanelOrnekSuzgeci },
   ],
   arama: { enCok: urunPanelAramaSiniri, adreste: true },
   siralamalar: urunPanelSiralamalari,
@@ -56,8 +59,17 @@ export const urunListesiGirdisi = (durum: ListeDurumu, sayfaBoyu: PanelSayfaBoyu
     kategori: secilen("kategori"),
     marka: secilen("marka"),
     stok: secilen("stok") as UrunPanelStokDurumu[],
+    ornek: secilen("ornek").length > 0,
     siralama: durum.siralama as UrunPanelSiralamasi,
     sayfa: durum.sayfa,
     sayfaBoyu,
   };
 };
+
+// "Örnek ürünleri gör" (Demolar ekranının sonucu, kart 0348): Ürünler listesi örnek ürünler süzgeciyle.
+export const ornekUrunlerAdresi = listeAdresi(urunListesiTanimi, {
+  suzgecler: { ornek: [...urunPanelOrnekSuzgeci] },
+  ara: "",
+  siralama: urunListesiTanimi.siralamalar[0],
+  sayfa: 1,
+});

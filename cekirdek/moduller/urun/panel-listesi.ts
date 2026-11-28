@@ -8,11 +8,23 @@
 //   (birden çok). Aynı süzgecin değerleri "ya da", süzgeçler "ve" ile birleşir. Silinmiş kategori ve marka sayılmaz.
 // - Stok durumu (kayitlar/urun.ts, urunPanelStokDurumlari): tükendi tukenmisUrunKosulu ile (vitrinin tanımı), düşük
 //   stokDurumu'nun düşük stok kuralıyla (stok sıfırdan büyük ve eşikte ya da altında; eşik ürünün, yoksa mağazanın;
-//   eşik 0 kapatır), birim silinmemiş, fiyatlı ve takipli. İki tanımın satırın stok durumuyla aynı sonucu verdiğini test
+//   eşik 0 kapatır), birim silinmemiş, fiyatlı ve takipli. Örnek ürünler (kart 0348): örnek işareti duranlar. İki tanımın satırın stok durumuyla aynı sonucu verdiğini test
 //   denetler.
 // - Toplu işlem: her ürün tekil işlemle (urunDegistir, urunSil) aynı yoldan, kendi işleminde; birinin hatası ötekileri
 //   durdurmaz (TopluSonuc).
-import { and, asc, count, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
@@ -48,6 +60,8 @@ export type UrunPanelListesiGirdisi = {
   kategori?: readonly string[];
   marka?: readonly string[];
   stok?: readonly UrunPanelStokDurumu[];
+  // Yalnız örnek ürünler (kart 0348): örnek işareti duran (demodan gelen, düzenlenmemiş) ürünler.
+  ornek?: boolean;
   siralama: UrunPanelSiralamasi;
   sayfa: number;
   sayfaBoyu: PanelSayfaBoyu;
@@ -235,6 +249,7 @@ export const urunPanelListesi = async (
     girdi.stok === undefined || girdi.stok.length === 0
       ? undefined
       : or(...girdi.stok.map((durum) => urunPanelStokKosulu(durum, ayarlar))),
+    girdi.ornek === true ? isNotNull(urunler.ice_aktarma_kimligi) : undefined,
   ];
   const durumKosulu =
     girdi.durum === undefined || girdi.durum.length === 0

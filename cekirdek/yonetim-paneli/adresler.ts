@@ -14,6 +14,10 @@ export const temaAdresi = `${panelAdresi}/tema`;
 export const temaAyarlariAdresi = `${temaAdresi}/ayarlar`;
 // Demolar (kart 0348): demo içe aktarmanın bildirimi buraya bağlanır.
 export const demolarAdresi = `${panelAdresi}/demolar`;
+// Bir içe aktarmanın sonucu: ekran o içe aktarmanın sonucunu ya da hatasını gösterir.
+export const demoSonucuParametresi = "sonuc";
+export const demoSonucuAdresi = (kimlik: string): string =>
+  `${demolarAdresi}?${demoSonucuParametresi}=${encodeURIComponent(kimlik)}`;
 export const siparislerAdresi = `${panelAdresi}/siparisler`;
 export const siparisAyrintisiAdresi = (numara: string): string =>
   `${siparislerAdresi}/ayrinti?numara=${encodeURIComponent(numara)}`;

@@ -10,19 +10,21 @@
 //   işlenir.
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
 import { type UrunPanelStokDurumu, urunPanelStokDurumlari } from "../../../kayitlar/urun.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
+import { demoIceAktarmalari } from "../../demo/model.ts";
 import { birimFiyatlari } from "../../fiyat/model.ts";
 import { siteninFiyatServisi } from "../../fiyat/servis.ts";
 import { kategoriEkle, kategoriSil } from "../../kategori/servis.ts";
 import { markaServisi } from "../../marka/servis.ts";
 import { stokDurumlari } from "../../stok/durum.ts";
 import { stokServisi } from "../../stok/servis.ts";
+import { urunler } from "../model.ts";
 import {
   type UrunPanelAyarlari,
   type UrunPanelListesiGirdisi,
@@ -216,6 +218,38 @@ describe("süzgeçler", () => {
       );
     }
     expect(await adlari(vt, { stok: ["dusuk", "tukendi"] }, ayar)).toHaveLength(5);
+  });
+});
+
+describe("örnek ürünler süzgeci (kart 0348)", () => {
+  it("yalnız örnek işareti duran ürünler; düzenlenip işareti kalkan ve silinmiş örnek gelmez, sayılar süzgece uyar", async () => {
+    const vt = await siteAc();
+    await urunAc(vt, "Mağazanın ürünü");
+    const [ice] = await vt
+      .insert(demoIceAktarmalari)
+      .values({ demo: "deneme", ornek_veri: true, durum: "tamamlandi", isteyen: randomUUID() })
+      .returning({ kimlik: demoIceAktarmalari.kimlik });
+    const ornekler = await Promise.all(
+      ["Örnek bir", "Örnek iki", "Örnek silinen"].map((ad) => urunAc(vt, ad, { durum: "taslak" })),
+    );
+    await vt
+      .update(urunler)
+      .set({ ice_aktarma_kimligi: ice?.kimlik ?? null })
+      .where(
+        inArray(
+          urunler.kimlik,
+          ornekler.map((o) => o.urun),
+        ),
+      );
+    // Yöneticinin düzenlemesi işareti kaldırır (karar 0208): ürün mağazanın olur.
+    await urunSrv.urunDegistir(vt, kim(), ornekler[1]?.urun ?? "", { ad: "Düzenlenen" });
+    await urunSrv.urunSil(vt, kim(), ornekler[2]?.urun ?? "");
+    expect(await adlari(vt, { ornek: true })).toEqual(["Örnek bir"]);
+    expect((await adlari(vt, { ornek: false })).sort()).toEqual(
+      ["Düzenlenen", "Mağazanın ürünü", "Örnek bir"].sort(),
+    );
+    const liste = await urunPanelListesi(vt, girdi({ ornek: true }), ayarlar());
+    expect(liste.durumSayilari).toMatchObject({ taslak: 1, yayinda: 0 });
   });
 });
 

@@ -93,6 +93,9 @@ export type UrunPanelSiralamasi = (typeof urunPanelSiralamalari)[number];
 // düşük (tükenmemiş, silinmemiş fiyatlı ve takipli bir birimi eşikte ya da altında), stokta (ötekiler; takibi kapalı
 // ürün de).
 export const urunPanelStokDurumlari = ["stokta", "dusuk", "tukendi"] as const;
+// Panelin "Örnek ürünler" süzgeci (kart 0348, karar 0204): örnek işareti duran ürünler (demodan gelen, mağaza sahibinin
+// düzenlemediği). Tek değerli süzgeçtir.
+export const urunPanelOrnekSuzgeci = ["ornek"] as const;
 export type UrunPanelStokDurumu = (typeof urunPanelStokDurumlari)[number];
 
 // Panelin ürün listesinin toplu işlemleri (karar 0157: temel dört) ve izinleri. Yayınla, taslağa al ve arşive al
