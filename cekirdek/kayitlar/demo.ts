@@ -6,6 +6,8 @@
 // - tamamlandi: düzen, menüler ve (seçildiyse) örnek veriler yazıldı.
 // - basarisiz: yazılamadı; hiçbir şey kalmadı (tek işlem), yazılan görseller silinmiş işaretlendi.
 // - geri-alindi: "Önceki hâline dön" bu içe aktarmayı geri aldı.
+import { sistemIslemi } from "./degisiklik-islemleri.ts";
+
 export const demoIceAktarmaDurumlari = [
   "bekliyor",
   "calisiyor",
@@ -20,3 +22,9 @@ export type DemoIceAktarmaDurumu = (typeof demoIceAktarmaDurumlari)[number];
 export const demoIceAktarmaAyari = {
   yarimKalmaDakika: 30,
 } as const;
+
+// İçe aktarmanın, geçişin ve geri dönüşün yaptığı yazımların "kim"i. Bu yazımlar değişiklik kaydına tek tek girmez:
+// içe aktarma ve geri dönüş kayda tek özet satırı yazar (sayılarla), aktarılan kayıt hangi içe aktarmadan geldiğini
+// kendi örnek işaretinde taşır (kart 0347, karar 0208). Kural degisikligiKaydet'tedir.
+export const demoIceAktarmaYazariAdi = "demo-ice-aktarma";
+export const demoIceAktarmaYazari = sistemIslemi(demoIceAktarmaYazariAdi);

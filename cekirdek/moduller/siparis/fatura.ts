@@ -163,6 +163,7 @@ export const siparisFaturaServisi = (site: Site) => {
         eski: kayitDegeri(eski),
         yeni: kayitDegeri(yeni),
       });
+      if (kayit.kimlik === null) throw new Error("Faturanın değişiklik kaydı yazılmadı.");
       if (girdi.eposta) {
         await siparisEpostasiYaz(islem, {
           siparis: satir.kimlik,

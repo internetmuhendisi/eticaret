@@ -11,6 +11,7 @@ import type {
   DegisiklikIslemi,
   DegisiklikKayitTuru,
 } from "../../kayitlar/degisiklik-islemleri.ts";
+import { demoIceAktarmaYazariAdi } from "../../kayitlar/demo.ts";
 import type { VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { kayitAlaniYasakMi, kayitDegeriYasakMi } from "./deger.ts";
 import { degisiklikKayitlari } from "./model.ts";
@@ -87,10 +88,12 @@ export const degisikligiKaydet = async (
     eski: Record<string, unknown> | null;
     yeni: Record<string, unknown> | null;
   },
-): Promise<{ kimlik: string }> => {
+): Promise<{ kimlik: string | null }> => {
   const { kim, kayit, eski, yeni } = girdi;
   degeriDenetle(eski, "eski");
   degeriDenetle(yeni, "yeni");
+  // Demo içe aktarmanın tek tek yazımları kayda girmez; özet satırı içe aktarmanın kendisi yazar (karar 0208).
+  if (kim.tur === "sistem" && kim.ad === demoIceAktarmaYazariAdi) return { kimlik: null };
   // Kaydın kimliği olayın kalıcı kaydıdır (kart 0268): e-posta onu olay anahtarı yapar.
   const [satir] = await islem
     .insert(degisiklikKayitlari)

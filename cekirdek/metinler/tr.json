@@ -3932,6 +3932,9 @@
         "iade": "{sayi} iade işi"
       },
       "eksik": "Bu bölümün bir kısmı yüklenemedi. Sayfayı yenileyin."
+    },
+    "demolar": {
+      "urunAdiEki": " (örnek)"
     }
   },
   "vitrin": {
