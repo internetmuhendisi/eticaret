@@ -284,6 +284,16 @@ export const ayarSemasi = z.strictObject({
   // ve temalar arası geçiş durur, site arama motorlarına kapalıdır, ziyaretçi yalnız gezer (kayıt, giriş,
   // sipariş, yorum, bildirim yok; uçlar da reddeder, cekirdek/kapi/uc.ts). Gerçek mağazada açılmaz.
   temaDemosu: ayar(z.boolean().default(false), altyapiSahibinin("ayar.aciklama.temaDemosu")),
+  // Demo içe aktarma (kart 0347, karar 0204): panelin Demolar ekranı açık mı ve hangi paketler sunulur. Liste
+  // verilmezse bütün paketler; sitenin dili, para birimi ve saat dilimine uymayan paket yine sunulmaz.
+  demolarEkrani: ayar(z.boolean().default(true), altyapiSahibinin("ayar.aciklama.demolarEkrani")),
+  kullanilabilirDemolar: ayar(
+    z
+      .array(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Küçük harf, rakam ve tireden oluşmalı."))
+      .refine((liste) => new Set(liste).size === liste.length, "Aynı demo iki kez yazılmış.")
+      .optional(),
+    altyapiSahibinin("ayar.aciklama.kullanilabilirDemolar"),
+  ),
   // Sitede açık eklentiler (kart 0144, karar 0117). Eklentinin kodu çekirdektedir; kurulu eklenti kapalı
   // başlar, bu listeye yazılınca açılır. Eklenti başka bir hizmeti ya da ücreti getirebileceği için altyapı
   // sahibinindir.

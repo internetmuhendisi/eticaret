@@ -322,7 +322,11 @@ export const kategoriDegistir = async (
 
 // Silme kuralı (kullanıcı kararı, karar 0063): kategori işaretlenir, alt kategorileri onun üstüne
 // çıkar, ürün bağlantıları kalkar. Önce bütün çakışmalar aranır: biri bile varsa hiçbir şey değişmez.
-export const kategoriSil = (vt: Veritabani, kim: DegisikligiYapan, kimlikGirdisi: string) =>
+export const kategoriSil = (
+  vt: Veritabani | VeritabaniIslemi,
+  kim: DegisikligiYapan,
+  kimlikGirdisi: string,
+) =>
   yaz(vt, async (islem) => {
     const kimlik = kimligiDuzelt(kimlikGirdisi);
     // Birden çok kategori satırı güncellenir: ürün değişikliğiyle kilitlenmemek için önce ürün kilidi

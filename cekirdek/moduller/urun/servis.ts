@@ -565,7 +565,11 @@ export const urunServisi = (
   };
 
   // Silinmiş işaretiyle: ürün ve birimleri birlikte işaretlenir, satırlar kalır.
-  const urunSil = (vt: Veritabani, kim: DegisikligiYapan, kimlikGirdisi: string) =>
+  const urunSil = (
+    vt: Veritabani | VeritabaniIslemi,
+    kim: DegisikligiYapan,
+    kimlikGirdisi: string,
+  ) =>
     yaz(vt, async (islem) => {
       const kimlik = kimligiDuzelt(kimlikGirdisi);
       const { kayit } = await degisebilenUrun(islem, kimlik);

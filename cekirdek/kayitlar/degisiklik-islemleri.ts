@@ -93,6 +93,12 @@ export const degisiklikIslemleri = [
   // Panelden "Önceki hâline dön" (kart 0142, karar 0115): bir önceki düzen sürümü yeni sürüm olarak yazıldı.
   // Değerlerde dönülen sürümün sırası yazar. Tema geri dönüşünün düzeninden (duzen.geri-donuldu) ayrıdır.
   "duzen.onceki-hale-donuldu",
+  // Demo içe aktarma (kart 0347, karar 0204): demonun düzeni yazıldı; içe aktarma geri alınınca önceki düzen yeni sürüm
+  // olarak yazıldı. Değerlerde demonun kodu ve içe aktarmanın kimliği yazar. İçe aktarmanın kendisi de kayda girer.
+  "duzen.demo-uygulandi",
+  "duzen.demo-geri-alindi",
+  "demo.ice-aktarildi",
+  "demo.geri-alindi",
   // Menü ve öğeleri (kart 0107). Öğenin taşınması üstünün değişmesidir: menu-ogesi.degisti. Kardeşlerin
   // sıralanması menünün kaydına yazılır. Silinen menünün ve öğenin alt öğeleri silme kaydında listelenir.
   // Başlangıç menüleri aynı işlemlerle, "baslangic-menu" adlı sistem işlemi olarak yazılır.
@@ -117,6 +123,8 @@ export const degisiklikIslemleri = [
   // Kuponlar (kart 0312). Başlangıç kuponları aynı işlemle, "baslangic-kupon" adlı sistem işlemi olarak yazılır.
   "kupon.eklendi",
   "kupon.degisti",
+  // Kart 0347: hiç kullanılmamış örnek kupon kaldırıldı (demo içe aktarma).
+  "kupon.silindi",
   // Kart 0239: mağaza müşterinin iade talebini onayladı ya da reddetti (talep, kalemler, ret açıklaması kayda
   // girmez: müşteriye yazılan serbest metindir).
   "siparis.iade-talebi-onaylandi",
@@ -194,6 +202,8 @@ export const degisiklikKayitTurleri = [
   "tema-surumu",
   // Kart 0106: sitenin düzen sürümü.
   "duzen-surumu",
+  // Kart 0347: demo içe aktarma.
+  "demo-ice-aktarma",
   // Kart 0107: menü ve menü öğesi.
   "menu",
   "menu-ogesi",

@@ -614,9 +614,43 @@ export const kuponServisi = (site: Site) => {
     return yazilan;
   };
 
+  // Hiç kullanılmamış kuponu siler (silme işareti; kodu serbest kalır). Bugün yalnız demo içe aktarmanın örnek
+  // kuponlarını kaldırması çağırır (kart 0347). Kullanımı (ayırma dahil) olan kupon silinmez: false döner.
+  const sil = async (
+    islem: VeritabaniIslemi,
+    kim: DegisikligiYapan,
+    kimlik: string,
+  ): Promise<boolean> => {
+    const [satir] = await islem
+      .select({ kimlik: kuponlar.kimlik, kod: kuponlar.kod })
+      .from(kuponlar)
+      .where(and(eq(kuponlar.kimlik, kimligiDuzelt(kimlik)), isNull(kuponlar.silinme_zamani)))
+      .for("update");
+    if (satir === undefined) return false;
+    const [kullanim] = await islem
+      .select({ kimlik: kuponKullanimlari.kimlik })
+      .from(kuponKullanimlari)
+      .where(eq(kuponKullanimlari.kupon_kimligi, satir.kimlik))
+      .limit(1);
+    if (kullanim !== undefined) return false;
+    await islem
+      .update(kuponlar)
+      .set({ silinme_zamani: sql`now()` })
+      .where(eq(kuponlar.kimlik, satir.kimlik));
+    await degisikligiKaydet(islem, {
+      kim,
+      islem: "kupon.silindi",
+      kayit: { tur: "kupon", kimlik: satir.kimlik },
+      eski: { kod: satir.kod },
+      yeni: null,
+    });
+    return true;
+  };
+
   return {
     bul,
     oturumunKuponu,
+    sil,
     kapsamdakiUrunler,
     kullanimlar,
     ayir,

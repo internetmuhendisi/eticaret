@@ -387,7 +387,7 @@ export const menuDegistir = async (
 };
 
 // Menü ve bütün öğeleri silinmiş işaretlenir; kod serbest kalır.
-export const menuSil = (vt: Veritabani, kim: DegisikligiYapan, kimlik: string) =>
+export const menuSil = (vt: Veritabani | VeritabaniIslemi, kim: DegisikligiYapan, kimlik: string) =>
   yaz(vt, async (islem) => {
     const menu = await menuyuBul(islem, kimlik);
     const silinen = await islem

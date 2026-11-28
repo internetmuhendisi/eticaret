@@ -111,7 +111,7 @@ const ayni = (a: { tema: string; ayarlar: unknown }, b: { tema: string; ayarlar:
 const ayniDuzen = (a: Duzen, b: Duzen) =>
   isDeepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
 
-const temaKilidiAl = (islem: VeritabaniIslemi) =>
+export const temaKilidiAl = (islem: VeritabaniIslemi) =>
   islem.execute(sql`select pg_advisory_xact_lock(hashtext('tema'))`);
 
 const dogrulama = (sorunlar: { alan: string; kod: string; oneri?: string }[]) =>
@@ -181,7 +181,7 @@ export const temaServisi = (
   };
 
   // Geçerli sürüm. Sürüm yoksa başlangıç değeri bir kez yazılır.
-  const temaDurumu = async (vt: Veritabani): Promise<TemaSurumu> => {
+  const temaDurumu = async (vt: Veritabani | VeritabaniIslemi): Promise<TemaSurumu> => {
     const son = await sonSatir(vt);
     if (son !== undefined) return surum(son);
     return surum(
@@ -231,7 +231,7 @@ export const temaServisi = (
   // Sürümü yazar; son sürümle aynıysa yazmaz ve son sürümü döndürür. Hedef bir düzen değişikliği taşıyorsa
   // düzen sürümü de aynı işlemde yazılır; tema sürümü yazılmadan önceki düzenin sırasını saklar.
   const surumYaz = async (
-    vt: Veritabani,
+    vt: Veritabani | VeritabaniIslemi,
     kim: DegisikligiYapan,
     hedef: (son: Satir, islem: VeritabaniIslemi, sonDuzen: DuzenDurumu) => Promise<Hedef>,
   ): Promise<TemaSurumu> =>
@@ -284,7 +284,7 @@ export const temaServisi = (
 
   // Temayı ve ayarlarını yeni sürüm olarak yayınlar. Bütün sorunlar birlikte döner.
   const temayiYayinla = async (
-    vt: Veritabani,
+    vt: Veritabani | VeritabaniIslemi,
     kim: DegisikligiYapan,
     girdi: TemaGirdisi,
   ): Promise<TemaSurumu> => {
@@ -342,7 +342,7 @@ export const temaServisi = (
   // beklenenSon: ekranın gördüğü son sürümün sırası (kart 0148, karar 0115'teki kural). Verilirse ve son sürüm o
   // değilse (arada başka bir değişiklik, aynı düğmeye ikinci basış) hiçbir şey yazılmaz.
   const oncekiSurumeDon = async (
-    vt: Veritabani,
+    vt: Veritabani | VeritabaniIslemi,
     kim: DegisikligiYapan,
     sira?: number,
     beklenenSon?: number,

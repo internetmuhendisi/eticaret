@@ -21,6 +21,10 @@ import { kuponServisi } from "./servis.ts";
 
 export const baslangicKuponYazari = sistemIslemi("baslangic-kupon");
 
+// Kuponların başlangıç kilidi; demo içe aktarma da alır (kart 0347, kilit sırası karar 0208).
+export const kuponBaslangicKilidiAl = (islem: VeritabaniIslemi) =>
+  islem.execute(sql`select pg_advisory_xact_lock(hashtext('kupon-baslangici'))`);
+
 // Kapsamın çözücüsü: türe göre paketteki adres adından kimliğe.
 export type KuponKapsamCozucu = (tur: "urun" | "kategori", adresAdi: string) => string | undefined;
 
@@ -75,7 +79,7 @@ export const kuponBaslangiciniKur = async (
 ): Promise<{ sonuc: "kurulu" } | { sonuc: "yazildi"; atlananlar: string[] }> => {
   if (site.kuponBaslangici.length === 0) return { sonuc: "kurulu" };
   return vt.transaction(async (islem) => {
-    await islem.execute(sql`select pg_advisory_xact_lock(hashtext('kupon-baslangici'))`);
+    await kuponBaslangicKilidiAl(islem);
     const [var_] = await islem.select({ kimlik: kuponlar.kimlik }).from(kuponlar).limit(1);
     if (var_ !== undefined) return { sonuc: "kurulu" as const };
     const adresler = site.kuponBaslangici.flatMap((kupon) => kupon.kapsamAdresAdlari);

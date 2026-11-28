@@ -102,6 +102,8 @@
       "panelBildirimiSaklamaGun": "Yönetim panelinde okunan bildirimin kaç gün saklandığı. Okunmamış bildirim silinmez.",
       "temaDegistirilebilir": "Mağaza sahibi yönetim panelinden temayı değiştirebilir.",
       "kuponKoduHarfDuyarli": "Kupon kodunda büyük küçük harf ayrılır. Kapalıyken \"kasim50\" ile \"KASIM50\" aynı koddur.",
+      "demolarEkrani": "Yönetim panelinde Demolar ekranı açıktır; mağaza sahibi bir demonun düzenini ve örnek içeriğini mağazasına alabilir.",
+      "kullanilabilirDemolar": "Demolar ekranında sunulan paketler. Verilmezse bütün paketler; sitenin diline, para birimine ve saat dilimine uymayan paket sunulmaz.",
       "temaDemosu": "Bu site bir tema demosudur: ziyaretçi temaları adresten seçip gezer, hesap açamaz, sipariş veremez; site arama motorlarına kapalıdır.",
       "temalar": "Mağaza sahibinin seçebileceği temalar. İlki sitenin başlangıç temasıdır. Verilmezse bütün hazır temalar.",
       "vitrindeAltyapiAdi": "Vitrinde altyapının adı görünür.",

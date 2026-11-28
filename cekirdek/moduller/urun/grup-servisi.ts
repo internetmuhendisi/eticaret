@@ -256,7 +256,7 @@ export const grupServisi = (tanim: GrupTanimi) => {
   };
 
   // Silme kuralı (kullanıcı kararı, karar 0064): grup işaretlenir, ürün bağlantıları kalkar.
-  const sil = (vt: Veritabani, kim: DegisikligiYapan, kimlik: string) =>
+  const sil = (vt: Veritabani | VeritabaniIslemi, kim: DegisikligiYapan, kimlik: string) =>
     yaz(vt, async (islem) => {
       const grup = await degisebilen(islem, kimlik);
       await islem

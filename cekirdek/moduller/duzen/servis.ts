@@ -104,7 +104,7 @@ const dogrulama = (sorunlar: Sorun[]) => new BilinenHata("dogrulama", sorunlar);
 const sorunlariCevir = (sorunlar: DuzenSorunu[], onEk: string[] = []): Sorun[] =>
   sorunlar.map(({ yer, kod }) => ({ alan: [...onEk, ...yer].join("."), kod }));
 
-const duzenKilidiAl = (islem: VeritabaniIslemi) =>
+export const duzenKilidiAl = (islem: VeritabaniIslemi) =>
   islem.execute(sql`select pg_advisory_xact_lock(hashtext('duzen'))`);
 
 const alanlar = {

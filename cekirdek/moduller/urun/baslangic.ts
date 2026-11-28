@@ -52,7 +52,7 @@ import { birlesimAnahtari, secenekleriOku } from "./varyant.ts";
 
 export const baslangicKatalogYazari = sistemIslemi("baslangic-katalog");
 
-const kilitle = (islem: VeritabaniIslemi) =>
+export const katalogKilidiAl = (islem: VeritabaniIslemi) =>
   islem.execute(sql`select pg_advisory_xact_lock(hashtext('katalog-baslangic'))`);
 
 const bosKatalogMu = (katalog: KatalogBaslangici) =>
@@ -143,7 +143,7 @@ const katalogIsleminiYaz = (
   gorseller: Map<string, string>,
 ): Promise<boolean> =>
   vt.transaction(async (islem) => {
-    await kilitle(islem);
+    await katalogKilidiAl(islem);
     await kategoriKilidiAl(islem);
     await markaServisi.kilidiAl(islem);
     await etiketServisi.kilidiAl(islem);
