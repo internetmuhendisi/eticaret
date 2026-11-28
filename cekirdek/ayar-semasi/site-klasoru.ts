@@ -716,6 +716,13 @@ export const demoTanimSemasi = z.strictObject({
   aciklama: z.string().trim().min(1).max(500),
   // Önizleme görseli: paketin görsellerinden biri.
   onizleme: z.string().regex(baslangicGorselAdiKalibi),
+  // "Önizlemeye bak"ın üç görseli (kart 0348, karar 0204): demonun ana sayfasının, bir kategori ve bir ürün sayfasının
+  // ekran görüntüleri; paketin görsellerindendir.
+  gezinti: z.strictObject({
+    anaSayfa: z.string().regex(baslangicGorselAdiKalibi),
+    kategori: z.string().regex(baslangicGorselAdiKalibi),
+    urun: z.string().regex(baslangicGorselAdiKalibi),
+  }),
   onerilenTema: kodSemasi,
   // Paket bunları kendisi yazar (karar 0203): sitenin varsayılanına düşmez.
   dil: ayarSemasi.shape.dil.unwrap(),
@@ -742,8 +749,14 @@ export const demoTaniminiOku = (
       `${demoTanimDosyasi}: kod: klasörün adıyla aynı olmalı (${basename(paketKlasoru)}).`,
     );
   }
-  if (!existsSync(join(paketKlasoru, demoParcalari.gorseller, sonuc.data.onizleme))) {
-    hatalar.push(`${demoTanimDosyasi}: onizleme: ${demoParcalari.gorseller} klasöründe yok.`);
+  const gorseller: [string, string][] = [
+    ["onizleme", sonuc.data.onizleme],
+    ...Object.entries(sonuc.data.gezinti).map(([k, v]): [string, string] => [`gezinti.${k}`, v]),
+  ];
+  for (const [alan, ad] of gorseller) {
+    if (!existsSync(join(paketKlasoru, demoParcalari.gorseller, ad))) {
+      hatalar.push(`${demoTanimDosyasi}: ${alan}: ${demoParcalari.gorseller} klasöründe yok.`);
+    }
   }
   return hatalar.length > 0 ? { gecerli: false, hatalar } : { gecerli: true, deger: sonuc.data };
 };

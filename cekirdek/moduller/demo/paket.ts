@@ -1,7 +1,8 @@
 // Demo paketinin içe aktarma için okunması (kart 0347, karar 0203, 0204). Paket cekirdek/demolar/<kod>/'dadır; her
 // parçası site doğrulamasının aynı doğrulayıcısından, içe aktaran sitenin kurallarıyla (saat dilimi, vergi sınıfları,
 // video siteleri, seçilen tema) geçer. Paketin biçimi kart 0345'tedir, burada değişmez.
-import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   blogBaslangiciniDogrula,
@@ -16,7 +17,14 @@ import {
   type Site,
   sayfaBaslangiciniDogrula,
 } from "../../ayar-semasi/site-klasoru.ts";
+import {
+  type DemoGorseli,
+  type DemoIcerikTuru,
+  demoParcalari,
+} from "../../kayitlar/demo-paketi.ts";
+import { dosyaTurleri } from "../../kayitlar/dosya.ts";
 import type { BaslangicDuzeni } from "../../vitrin/bolum-kutuphanesi/duzen.ts";
+import { icerikTuru } from "../dosya/tur.ts";
 import type { BlogBaslangici } from "../icerik/baslangic-semasi.ts";
 import type { SayfaBaslangici } from "../icerik/sayfa-baslangici.ts";
 import type { KuponBaslangici } from "../kampanya/baslangic-semasi.ts";
@@ -102,5 +110,61 @@ export const demoPaketiniOku = (
       blog: blog.deger,
       kuponlar: kuponlar.deger,
     },
+  };
+};
+
+// Demonun kartındaki içerik sayıları (kart 0348): paketin parçalarındaki kayıt sayıları. Ekran sık okur (iş sürerken
+// sayfa yenilenir): paket doğrulanmadan sayılır, süreç başına bir kez (paketler yayınla değişir). Okunamayan ya da
+// olmayan parça 0 sayılır; içe aktarma paketi ayrıca doğrular.
+const sayimlar = new Map<string, Record<DemoIcerikTuru, number>>();
+const parcayiOku = (klasor: string, yol: string): unknown => {
+  try {
+    return JSON.parse(readFileSync(join(klasor, yol), "utf8"));
+  } catch {
+    return undefined;
+  }
+};
+const uzunluk = (deger: unknown): number => (Array.isArray(deger) ? deger.length : 0);
+const alan = (deger: unknown, ad: string): unknown =>
+  typeof deger === "object" && deger !== null && Object.hasOwn(deger, ad)
+    ? (deger as Record<string, unknown>)[ad]
+    : undefined;
+
+export const demoIcerikSayilari = (paketKlasoru: string): Record<DemoIcerikTuru, number> => {
+  const bilinen = sayimlar.get(paketKlasoru);
+  if (bilinen !== undefined) return bilinen;
+  const katalog = parcayiOku(paketKlasoru, demoParcalari.katalog);
+  const blog = parcayiOku(paketKlasoru, demoParcalari.blog);
+  const sayilar = {
+    urun: uzunluk(alan(katalog, "urunler")),
+    kategori: uzunluk(alan(katalog, "kategoriler")),
+    blogYazisi: uzunluk(alan(blog, "yazilar")),
+    sayfa: uzunluk(parcayiOku(paketKlasoru, demoParcalari.sayfalar)),
+    kupon: uzunluk(parcayiOku(paketKlasoru, demoParcalari.kuponlar)),
+  };
+  sayimlar.set(paketKlasoru, sayilar);
+  return sayilar;
+};
+
+// Paketin panelde gösterilen görseli (kart 0348): adı tanımdan, türü içeriğinden. Yalnız tanımın adlandırdığı dört görsel
+// verilir; paketin öteki dosyaları bu yolla açılmaz. Türü tanınmıyorsa ya da okunamazsa undefined.
+export const demoGorseliniOku = (
+  paketKlasoru: string,
+  tanim: DemoTanimi,
+  gorsel: DemoGorseli,
+): { icerik: Uint8Array; mime: string; etiket: string } | undefined => {
+  const ad = gorsel === "onizleme" ? tanim.onizleme : tanim.gezinti[gorsel];
+  let icerik: Uint8Array;
+  try {
+    icerik = readFileSync(join(paketKlasoru, demoParcalari.gorseller, ad));
+  } catch {
+    return undefined;
+  }
+  const tur = icerikTuru(icerik);
+  if (tur === undefined) return undefined;
+  return {
+    icerik,
+    mime: dosyaTurleri[tur].mime,
+    etiket: createHash("sha256").update(icerik).digest("hex"),
   };
 };

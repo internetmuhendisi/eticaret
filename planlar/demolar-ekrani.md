@@ -28,7 +28,7 @@ kart sürerken teknik planı ve verilmiş kararları tutar; kart bitince kararla
 - [ ] İzin: `demo.gor` sınırlı rollere (değişiklik dosyası, başlangıç rolleri, belge)
 - [ ] Ekran: sayfa, veri, menü (Vitrin grubu), kartlar, pencere, ilerleme, sonuç, hata, geri dönüş, önizleme penceresi
 - [ ] Ürünler: "Örnek ürünler" süzgeci
-- [ ] demo1'in üç gezinti görseli
+- [ ] demo1'in üç gezinti görseli (ŞİMDİLİK GEÇİCİ KOPYALAR: gezinti-*.jpg var olan görsellerin kopyası, ekran görüntüleriyle değişecek)
 - [ ] Testler (gerçek veritabanı, jsdom, tarayıcı; düzen kilidi), bozmalar
 - [ ] Taslakla karşılaştırma, karar 0209, belgeler, kontrol tablosu, bağımsız kontrol
 - [ ] Bütün birim takımı, bitti sayılır denetimi, ana dala alma

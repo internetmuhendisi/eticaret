@@ -6,10 +6,12 @@ import { calisanSiteninDemoServisi, demoIceAktarmaIsi } from "../../moduller/dem
 import {
   demoDurumuSemasi,
   demoGeriAlmaSemasi,
+  demoGorseliSemasi,
   demoIceAktarmaSemasi,
 } from "../../moduller/demo/semalar.ts";
 import { siteninVeritabani } from "../../veritabani/baglanti.ts";
 import { ucTanimla } from "../uc.ts";
+import { DosyaYaniti } from "../zarf.ts";
 
 // GET /kapi/yonetici/demolar: Demolar ekranının verisi.
 export const demoDurumuUcu = ucTanimla({
@@ -18,6 +20,19 @@ export const demoDurumuUcu = ucTanimla({
   izin: "demo.gor",
   sinir: "genel",
   isle: () => calisanSiteninDemoServisi().durumOku(siteninVeritabani()),
+});
+
+// GET /kapi/yonetici/demo-gorseli: paketin panelde gösterilen görseli (kart 0348): kartın önizlemesi ve "Önizlemeye
+// bak"ın üç görseli. Önbellek özeldir (panel).
+export const demoGorseliUcu = ucTanimla({
+  giris: "yonetici",
+  sema: demoGorseliSemasi,
+  izin: "demo.gor",
+  sinir: "gorsel",
+  isle: async ({ demo, gorsel }) => {
+    const dosya = calisanSiteninDemoServisi().gorselOku(demo, gorsel);
+    return new DosyaYaniti(dosya.icerik, dosya.mime, dosya.etiket, "ozel");
+  },
 });
 
 // POST /kapi/yonetici/demo-ice-aktar: içe aktarmayı ister, işi kuyruğa koyar.

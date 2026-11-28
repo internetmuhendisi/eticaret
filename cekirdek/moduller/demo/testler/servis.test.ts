@@ -2,7 +2,7 @@
 // (kok/cekirdek/demolar/<kod>), site şemanın deneme sitesinin (vergi-dolu) ayarlarıyla ve başlangıç içeriği olmadan
 // kurulur; mağazanın kendi kayıtları servislerle açılır. Çekirdekte site adı ve sitenin vergi değeri geçmez.
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { and, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
@@ -114,6 +114,12 @@ const paketYaz = async (kod: string, parcalar: Record<string, unknown>, gorselle
       sektor: "Deneme",
       aciklama: "Deneme paketi.",
       onizleme: gorseller[0],
+      // Her görsel ayrı dosya (kart 0348: uç doğru dosyayı verir); tek görselli pakette hepsi aynı.
+      gezinti: {
+        anaSayfa: gorseller[1] ?? gorseller[0],
+        kategori: gorseller[2] ?? gorseller[0],
+        urun: gorseller[0],
+      },
       onerilenTema,
       dil: ornek.ayarlar.dil,
       paraBirimi: ornek.ayarlar.paraBirimi,
@@ -1367,6 +1373,104 @@ describe("istek kuralları", () => {
         ),
       ).rejects.toMatchObject({ kod: "is-kurali" });
       await expect(kapali.geriAl(vt, yonetici, kimlik)).rejects.toMatchObject({ kod: "is-kurali" });
+    }
+  });
+
+  it("ekranın verisinde paketin içerik sayıları, süren işin aşaması ve son içe aktarmanın özeti ile isteyeni", async () => {
+    const { vt, site } = await magazaAc();
+    const { sahip } = await yoneticilerAc(vt);
+    const [hesap] = await vt
+      .select({ eposta: yoneticiler.eposta })
+      .from(yoneticiler)
+      .where(eq(yoneticiler.kimlik, sahip));
+    const servis = servisKur(site);
+    const bos = await servis.durumOku(vt);
+    expect(bos.acik && bos.demolar.find((d) => d.kod === "deneme-a")?.sayilar).toEqual({
+      urun: paketA.katalog.urunler.length,
+      kategori: paketA.katalog.kategoriler.length,
+      blogYazisi: paketA.blog.yazilar.length,
+      sayfa: paketA.sayfalar.length,
+      kupon: paketA.kuponlar.length,
+    });
+    const { kimlik } = await servis.iste(
+      vt,
+      { tur: "yonetici", kimlik: sahip },
+      { demo: "deneme-a", ornekVeri: true, temaDegissin: false },
+      async () => undefined,
+    );
+    await vt
+      .update(demoIceAktarmalari)
+      .set({ durum: "calisiyor", asama: "gorseller", gorsel_kaydedilen: 1, gorsel_toplam: 3 })
+      .where(eq(demoIceAktarmalari.kimlik, kimlik));
+    expect(await servis.durumOku(vt)).toMatchObject({
+      suren: { kimlik, asama: "gorseller", gorselKaydedilen: 1, gorselToplam: 3 },
+    });
+    await vt
+      .update(demoIceAktarmalari)
+      .set({ durum: "bekliyor", asama: null, gorsel_kaydedilen: 0, gorsel_toplam: 0 })
+      .where(eq(demoIceAktarmalari.kimlik, kimlik));
+    expect(await servis.calistir(vt, kimlik)).toBe("tamamlandi");
+    const durum = await servis.durumOku(vt);
+    expect(durum).toMatchObject({
+      suren: null,
+      son: {
+        kimlik,
+        isteyen: hesap?.eposta,
+        ozet: { yazilan: { urun: 2 }, kaldirilan: {} },
+      },
+    });
+  });
+
+  it("paketin görseli yalnız tanımın adlandırdığı dört görseldir; kapalı ekranda, sunulmayan pakette ve görsel olmayan dosyada bulunamadı", async () => {
+    const { site } = await magazaAc();
+    const servis = servisKur(site);
+    const gorselKlasoru = join(
+      siteKlasoru,
+      "..",
+      "..",
+      "cekirdek",
+      "demolar",
+      "deneme-a",
+      "baslangic",
+      "gorseller",
+    );
+    const beklenen = {
+      onizleme: "kat.jpg",
+      anaSayfa: "tisort.jpg",
+      kategori: "kapak.jpg",
+      urun: "kat.jpg",
+    } as const;
+    for (const [gorsel, ad] of Object.entries(beklenen)) {
+      const dosya = servis.gorselOku("deneme-a", gorsel as keyof typeof beklenen);
+      expect(dosya.mime).toBe("image/jpeg");
+      expect(Buffer.from(dosya.icerik).equals(readFileSync(join(gorselKlasoru, ad)))).toBe(true);
+    }
+    expect(servis.gorselOku("deneme-a", "anaSayfa").etiket).not.toBe(
+      servis.gorselOku("deneme-a", "kategori").etiket,
+    );
+    for (const ayar of [
+      { temaDemosu: true },
+      { demolarEkrani: false },
+      { kullanilabilirDemolar: ["deneme-b"] },
+    ]) {
+      const kapali = servisKur({ ...site, ayarlar: { ...site.ayarlar, ...ayar } });
+      expect(() => kapali.gorselOku("deneme-a", "onizleme")).toThrow(
+        expect.objectContaining({ kod: "bulunamadi" }),
+      );
+    }
+    expect(() => servis.gorselOku("olmayan", "onizleme")).toThrow(
+      expect.objectContaining({ kod: "bulunamadi" }),
+    );
+    // Görsel olmayan dosya: türü içerikten bulunur.
+    const yol = join(gorselKlasoru, "tisort.jpg");
+    const asil = readFileSync(yol);
+    writeFileSync(yol, "<html>deneme</html>");
+    try {
+      expect(() => servis.gorselOku("deneme-a", "anaSayfa")).toThrow(
+        expect.objectContaining({ kod: "bulunamadi" }),
+      );
+    } finally {
+      writeFileSync(yol, asil);
     }
   });
 

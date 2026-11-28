@@ -1219,8 +1219,18 @@ Demolar ekranının verisi (kart 0347, karar 0204): sunulan demo paketlerinin ta
 - İzin: `demo.gor`. Sınır: `genel`.
 - Girdi: yok (`demoDurumuSemasi`, `cekirdek/moduller/demo/semalar.ts`). Adres parametresi verilirse `dogrulama`.
 - Servis: `cekirdek/moduller/demo/servis.ts` (`durumOku`).
-- Başarılı (200): `{ "basarili": true, "veri": { "acik": true, "temaDegistirilebilir", "satista", "demolar": [{ "kod", "ad", "sektor", "aciklama", "onizleme", "onerilenTema", "dil", "paraBirimi", "saatDilimi", "vergiSiniflari" }], "suren", "son", "sonHata" } }`. `suren`, `son`, `sonHata`: `{ "kimlik", "demo", "ornekVeri", "tema", "durum", "hata", "istekZamani", "bitisZamani" }` ya da `null`.
+- Başarılı (200): `{ "basarili": true, "veri": { "acik": true, "temaDegistirilebilir", "satista", "demolar": [{ "kod", "ad", "sektor", "aciklama", "onizleme", "gezinti", "onerilenTema", "dil", "paraBirimi", "saatDilimi", "vergiSiniflari", "sayilar" }], "suren", "son", "sonHata" } }`. `sayilar`: paketin içeriği `{ "urun", "kategori", "blogYazisi", "sayfa", "kupon" }` (kart 0348). `suren`, `son`, `sonHata`: `{ "kimlik", "demo", "ornekVeri", "tema", "durum", "hata", "istekZamani", "bitisZamani", "asama", "gorselKaydedilen", "gorselToplam", "ozet", "isteyen" }` ya da `null`. `asama`: süren işte `gorseller` ya da `yaziliyor` (kart 0348). `ozet`: tamamlanan içe aktarmada kayıt türlerine göre `{ "yazilan", "kaldirilan" }`. `isteyen`: isteyen yöneticinin e-postası.
 - Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
+
+### GET /kapi/yonetici/demo-gorseli
+
+Paketin panelde gösterilen görseli (kart 0348, karar 0204): demonun kartındaki önizleme ve "Önizlemeye bak"ın üç görseli (ana sayfa, kategori, ürün sayfası). Yalnız sunulan paketin tanımının adlandırdığı dört görsel verilir; türü içerikten bulunur. Önbellek özeldir.
+
+- İzin: `demo.gor`. Sınır: `gorsel`.
+- Girdi: `?demo=<kod>&gorsel=onizleme|anaSayfa|kategori|urun` (`demoGorseliSemasi`).
+- Servis: `cekirdek/moduller/demo/servis.ts` (`gorselOku`), `cekirdek/moduller/demo/paket.ts` (`demoGorseliniOku`).
+- Başarılı (200): görselin kendisi (`Cache-Control: private`, `X-Content-Type-Options: nosniff`, `ETag`).
+- Hatalar: `dogrulama`, `bulunamadi` (Demolar ekranı kapalı, paket sunulmuyor ya da görsel okunamıyor), `oturum-yok`, `yetki`.
 
 ### POST /kapi/yonetici/demo-ice-aktar
 
@@ -1228,6 +1238,7 @@ Bir demoyu mağazaya almayı ister (kart 0347, karar 0204, 0208). İstek satır�
 
 - İzin: `demo.ice-aktar` (yalnız mağaza sahibi). Sınır: `genel`.
 - Girdi: `{ "demo", "ornekVeri", "temaDegissin" }` (`demoIceAktarmaSemasi`).
+- İş sürerken satır aşamasını ve görsellerin ilerlemesini yazar; bitince (tamamlandı ya da içe aktarılamadı) içe aktarma iznine sahip yöneticilere panel bildirimi gider, e-posta gitmez (kart 0348).
 - Servis: `cekirdek/moduller/demo/servis.ts` (`iste`), iş `demo-ice-aktarma` (`cekirdek/moduller/demo/isler.ts`).
 - Başarılı (200): `{ "basarili": true, "veri": { "kimlik" } }`.
 - Hatalar: `dogrulama`, `bulunamadi` (paket yok ya da sunulmuyor), `is-kurali` (`demolar-kapali`; `demo-uygun-degil`: paket sitenin kurallarından geçmiyor; `tema-degistirilemez`; `magaza-satista`: satıştaki mağazaya örnek veri), `cakisma` (`is-suruyor`: bekleyen ya da süren iş var; süren işi beklemeden döner), `oturum-yok`, `yetki`.

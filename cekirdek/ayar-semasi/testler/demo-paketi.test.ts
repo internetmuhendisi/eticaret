@@ -22,6 +22,7 @@ const tanim = {
   sektor: "Deneme",
   aciklama: "Deneme paketi.",
   onizleme: "o.jpg",
+  gezinti: { anaSayfa: "o.jpg", kategori: "o.jpg", urun: "o.jpg" },
   onerilenTema: "canli-carsi",
   dil: "tr",
   paraBirimi: "XTS",
@@ -315,6 +316,25 @@ describe("paketin parçalarının bozuk örnekleri", () => {
     expect(
       demoPaketiniDogrula(kur({ paket: { onizleme: "../gorseller/o.jpg" } }).paketKlasoru).join(),
     ).toContain("onizleme");
+  });
+
+  // "Önizlemeye bak"ın üç görseli (kart 0348): her biri zorunlu, görselleri klasöründe ve görsel adı kalıbında.
+  it("gezinti görselleri zorunlu, klasörde ve görsel adı kalıbında", () => {
+    const { gezinti: _gezinti, ...gezintisiz } = tanim;
+    const k = kur();
+    writeFileSync(join(k.paketKlasoru, "paket.json"), JSON.stringify(gezintisiz));
+    expect(demoPaketiniDogrula(k.paketKlasoru).join()).toContain("gezinti");
+    for (const alan of ["anaSayfa", "kategori", "urun"]) {
+      const gezinti = { ...tanim.gezinti, [alan]: "yok.jpg" };
+      expect(demoPaketiniDogrula(kur({ paket: { gezinti } }).paketKlasoru).join()).toContain(
+        `gezinti.${alan}: baslangic/gorseller klasöründe yok`,
+      );
+    }
+    expect(
+      demoPaketiniDogrula(
+        kur({ paket: { gezinti: { ...tanim.gezinti, urun: "../o.jpg" } } }).paketKlasoru,
+      ).join(),
+    ).toContain("gezinti");
   });
 });
 

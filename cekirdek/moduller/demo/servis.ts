@@ -15,6 +15,7 @@ import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { demoKlasoru, demoTaniminiOku, type Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { demoIceAktarmaDurumlari, demoIceAktarmaYazari } from "../../kayitlar/demo.ts";
+import type { DemoGorseli } from "../../kayitlar/demo-paketi.ts";
 import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { metinOkuyucu } from "../../metinler/metin.ts";
 import { yeniTemaninAyarlari } from "../../temalar/ayarlar.ts";
@@ -31,6 +32,7 @@ import { bolumKutuphanesi } from "../../vitrin/bolum-kutuphanesi/kutuphane.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { dosyaKlasoru } from "../dosya/servis.ts";
 import { duzenKilidiAl, duzenServisi } from "../duzen/servis.ts";
+import { yoneticiler } from "../ekip/model.ts";
 import { etiketler } from "../etiket/model.ts";
 import { etiketServisi } from "../etiket/servis.ts";
 import { bosAdresAdiBul } from "../gorunurluk/adres-adi-kullanimi.ts";
@@ -60,7 +62,13 @@ import { urunBirimleri, urunler } from "../urun/model.ts";
 import { vergiKilidiAl } from "../vergi/servis.ts";
 import { panelBildirimiYaz } from "../yonetici-bildirimi/panel.ts";
 import { type DemoOzeti, demoIceAktarmalari, iceAktarmaAyari } from "./model.ts";
-import { type DemoPaketi, demoKodlari, demoPaketiniOku } from "./paket.ts";
+import {
+  type DemoPaketi,
+  demoGorseliniOku,
+  demoIcerikSayilari,
+  demoKodlari,
+  demoPaketiniOku,
+} from "./paket.ts";
 
 const durum = Object.fromEntries(demoIceAktarmaDurumlari.map((d) => [d, d])) as {
   [D in (typeof demoIceAktarmaDurumlari)[number]]: D;
@@ -638,9 +646,9 @@ export const demoServisi = (
 
   // Ekranın verisi: sunulan paketlerin tanımları (sitenin diline, para birimine ve saat dilimine uymayan paket
   // sunulmaz), son tamamlanan içe aktarma (geri dönüş onu alır), süren iş ve son başarısız iş.
-  const durumOku = async (vt: Veritabani) => {
-    if (!acikMi()) return { acik: false as const };
-    const demolar = sunulanKodlar().flatMap((kod) => {
+  // Sunulan paketlerin tanımları: sitenin diline, para birimine ve saat dilimine uymayan paket sunulmaz.
+  const sunulanTanimlar = () =>
+    sunulanKodlar().flatMap((kod) => {
       const tanim = demoTaniminiOku(demoKlasoru(siteKlasoru(), kod));
       if (!tanim.gecerli) return [];
       const { ayarlar } = site();
@@ -650,6 +658,15 @@ export const demoServisi = (
         tanim.deger.saatDilimi === ayarlar.saatDilimi;
       return uygun ? [tanim.deger] : [];
     });
+
+  const durumOku = async (vt: Veritabani) => {
+    if (!acikMi()) return { acik: false as const };
+    // Kartın içerik sayıları paketin parçalarından (kart 0348).
+    const demolar = sunulanTanimlar().map((tanim) => ({
+      ...tanim,
+      sayilar: demoIcerikSayilari(demoKlasoru(siteKlasoru(), tanim.kod)),
+    }));
+    // İsteyenin e-postası "Son içe aktarma"da görünür (kart 0348); kapatılmış hesabınki de.
     const satirlar = await vt
       .select({
         kimlik: demoIceAktarmalari.kimlik,
@@ -660,8 +677,14 @@ export const demoServisi = (
         hata: demoIceAktarmalari.hata,
         istekZamani: demoIceAktarmalari.istek_zamani,
         bitisZamani: demoIceAktarmalari.bitis_zamani,
+        asama: demoIceAktarmalari.asama,
+        gorselKaydedilen: demoIceAktarmalari.gorsel_kaydedilen,
+        gorselToplam: demoIceAktarmalari.gorsel_toplam,
+        ozet: demoIceAktarmalari.ozet,
+        isteyen: yoneticiler.eposta,
       })
       .from(demoIceAktarmalari)
+      .leftJoin(yoneticiler, eq(yoneticiler.kimlik, demoIceAktarmalari.isteyen))
       .orderBy(desc(demoIceAktarmalari.istek_zamani))
       .limit(50);
     const surenler: string[] = [durum.bekliyor, durum.calisiyor];
@@ -674,6 +697,17 @@ export const demoServisi = (
       son: satirlar.find((s) => s.durum === durum.tamamlandi) ?? null,
       sonHata: satirlar.find((s) => s.durum === durum.basarisiz) ?? null,
     };
+  };
+
+  // Paketin panelde gösterilen görseli (kart 0348): yalnız sunulan paketin, yalnız tanımın adlandırdığı görselleri.
+  // Demolar ekranı kapalıyken ya da paket sunulmuyorsa bulunamadı.
+  const gorselOku = (kod: string, gorsel: DemoGorseli) => {
+    if (!acikMi()) throw new BilinenHata("bulunamadi");
+    const tanim = sunulanTanimlar().find((t) => t.kod === kod);
+    if (tanim === undefined) throw new BilinenHata("bulunamadi");
+    const dosya = demoGorseliniOku(demoKlasoru(siteKlasoru(), kod), tanim, gorsel);
+    if (dosya === undefined) throw new BilinenHata("bulunamadi");
+    return dosya;
   };
 
   // İsteği yazar; işi çağıran kuyruğa koyar (isle). Süren iş varken ya da Demolar ekranı kapalıyken reddedilir.
@@ -1006,6 +1040,7 @@ export const demoServisi = (
   return {
     sunulanKodlar,
     durumOku,
+    gorselOku,
     iste,
     isiBasarisizYaz: basarisizYaz,
     calistir,

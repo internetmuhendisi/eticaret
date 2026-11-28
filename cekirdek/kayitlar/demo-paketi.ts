@@ -13,6 +13,20 @@ export const demoParcalari = {
 export type DemoParcasi = keyof typeof demoParcalari;
 export const demoParcaKodlari = Object.keys(demoParcalari) as [DemoParcasi, ...DemoParcasi[]];
 
+// Paketin panelde gösterilen görselleri (kart 0348, karar 0204): kartın önizlemesi ve "Önizlemeye bak"ın üç görseli
+// (demonun ana sayfası, bir kategori ve bir ürün sayfası). Hepsi paketin görselleri klasöründedir; adları tanımdadır.
+export const demoGorselleri = ["onizleme", "anaSayfa", "kategori", "urun"] as const;
+export type DemoGorseli = (typeof demoGorselleri)[number];
+export const demoGezintiGorselleri = [
+  "anaSayfa",
+  "kategori",
+  "urun",
+] as const satisfies readonly Exclude<DemoGorseli, "onizleme">[];
+
+// Demonun kartında sayılan içerik (kart 0348): paketin parçalarındaki kayıt sayıları.
+export const demoIcerikTurleri = ["urun", "kategori", "blogYazisi", "sayfa", "kupon"] as const;
+export type DemoIcerikTuru = (typeof demoIcerikTurleri)[number];
+
 // Mağazanın kendisine ait olanlar: pakette yoktur, sitede kalır (içe aktarma bunlara dokunmaz).
 export const magazaninParcalari = {
   ayarlar: "baslangic/ayarlar.json",
