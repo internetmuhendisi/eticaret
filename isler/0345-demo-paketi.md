@@ -74,6 +74,10 @@ Bölüm: Yeni mağaza. Önce 0343 bitmiş olmalı.
   - Tema Galerisi'nin kimliği 0.76.0'da; yayında değil, o sürümün görüntüsüyle açılmaz.
   - Panelde bütün paketlerin sunulması kart 0347'de.
 
+## Kart 0348'den not
+
+- Paketin tanımına `gezinti` eklendi (karar 0209): "Önizlemeye bak"ın üç görseli (ana sayfa, kategori, ürün sayfası), paketin görselleri klasöründe, zorunlu. demo1'in görselleri demonun kendi vitrininin ekran görüntüleridir.
+
 ## Durum
 
 bitti

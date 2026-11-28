@@ -59,6 +59,20 @@ import type { DemolarEkraniVerisi, EkranDemosu } from "./veri";
 
 type AcikVeri = Extract<DemolarEkraniVerisi, { acik: true }>;
 
+// İlerleme kutusunun başlığı: istek gönderilince odak oraya.
+const ilerlemeBasligiKimligi = "demo-ilerleme-baslik";
+
+// Pencereler tetikleyicisiz açılır (durumla): kapanınca odak açan düğmeye kimliğiyle verilir. Gönderimden sonra içe
+// aktarma düğmesi kapanır, odak ilerlemenin başlığına gider (gonderildi).
+const iceAktarKimligi = (kod: string) => `demo-${kod}-ice-aktar`;
+const onizleKimligi = (kod: string) => `demo-${kod}-onizle`;
+const odagiVer = (kimlik: string) => (olay: Event) => {
+  const hedef = document.getElementById(kimlik);
+  if (hedef === null) return;
+  olay.preventDefault();
+  hedef.focus();
+};
+
 // İş sürerken sayfa bu aralıkla yenilenir (ms).
 const yenilemeAraligi = 2000;
 
@@ -114,7 +128,6 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
   const [onizlenen, setOnizlenen] = useState<EkranDemosu | null>(null);
   const [geriDonus, setGeriDonus] = useState(false);
   const islem = usePanelIslemi(hataMetni);
-  const ilerlemeBasligi = useRef<HTMLHeadingElement>(null);
   const demolarBasligi = useRef<HTMLHeadingElement>(null);
 
   // İş sürerken sayfa yenilenir: ilerleme ve sonuç sunucudan gelir.
@@ -142,7 +155,7 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
       {veri.izinli && veri.satista ? (
         <Uyari tur="bilgi">{metin("yonetim.demolar.satistaBilgi")}</Uyari>
       ) : null}
-      {veri.suren === null ? null : <Ilerleme veri={veri} basligi={ilerlemeBasligi} />}
+      {veri.suren === null ? null : <Ilerleme veri={veri} />}
       {veri.suren === null && veri.sonuc !== null ? (
         <SonucKutusu
           veri={veri}
@@ -191,8 +204,8 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
           router.replace(demoSonucuAdresi(kimlik));
           // İlerleme kutusu sunucunun cevabıyla çizilir: başlığı gelince odak oraya.
           odakla(
-            () => ilerlemeBasligi.current,
-            () => ilerlemeBasligi.current !== null,
+            () => document.getElementById(ilerlemeBasligiKimligi),
+            () => document.getElementById(ilerlemeBasligiKimligi) !== null,
           );
         }}
       />
@@ -268,6 +281,7 @@ function DemoKarti({
           <>
             <Dugme
               tur="birincil"
+              id={iceAktarKimligi(demo.kod)}
               aria-label={doldur(metin("yonetim.demolar.iceAktarEtiketi"), { ad: demo.ad })}
               aria-disabled={suruyor ? true : undefined}
               aria-describedby={suruyor ? nedenKimligi : undefined}
@@ -284,6 +298,7 @@ function DemoKarti({
         ) : null}
         <Dugme
           tur="cerceveli"
+          id={onizleKimligi(demo.kod)}
           aria-label={doldur(metin("yonetim.demolar.onizlemeyeBakEtiketi"), { ad: demo.ad })}
           onClick={onizle}
         >
@@ -295,13 +310,7 @@ function DemoKarti({
   );
 }
 
-function Ilerleme({
-  veri,
-  basligi,
-}: {
-  veri: AcikVeri;
-  basligi: React.RefObject<HTMLHeadingElement | null>;
-}) {
+function Ilerleme({ veri }: { veri: AcikVeri }) {
   const metin = usePanelMetni();
   const suren = veri.suren;
   if (suren === null) return null;
@@ -321,8 +330,8 @@ function Ilerleme({
           })
         : metin("yonetim.demolar.ilerleme.yaziliyor");
   return (
-    <Kart role="region" aria-labelledby="demo-ilerleme-baslik" className="p-4">
-      <KartBasligi duzey={2} id="demo-ilerleme-baslik" ref={basligi} tabIndex={-1}>
+    <Kart role="region" aria-labelledby={ilerlemeBasligiKimligi} className="p-4">
+      <KartBasligi duzey={2} id={ilerlemeBasligiKimligi} tabIndex={-1}>
         {doldur(metin("yonetim.demolar.ilerleme.baslik"), { ad: suren.ad })}
       </KartBasligi>
       <div className="mt-3 flex flex-col gap-2">
@@ -450,7 +459,11 @@ function OnizlemePenceresi({ demo, kapat }: { demo: EkranDemosu | null; kapat: (
   return (
     <Pencere open={demo !== null} onOpenChange={(acik) => (acik ? undefined : kapat())}>
       {demo === null ? null : (
-        <PencereIcerigi kapatEtiketi={metin("ortak.parca.kapat")} genislik="genis">
+        <PencereIcerigi
+          kapatEtiketi={metin("ortak.parca.kapat")}
+          genislik="genis"
+          onCloseAutoFocus={odagiVer(onizleKimligi(demo.kod))}
+        >
           <PencereUstu>
             <PencereBasligi>
               {doldur(metin("yonetim.demolar.onizleme.baslik"), { ad: demo.ad })}
@@ -491,10 +504,22 @@ function IceAktarmaPenceresi({
   gonderildi: (kimlik: string) => void;
 }) {
   const metin = usePanelMetni();
+  const gonderilen = useRef(false);
   return (
     <YanPencere open={demo !== null} onOpenChange={(acik) => (acik ? undefined : kapat())}>
       {demo === null ? null : (
-        <YanPencereIcerigi kapatEtiketi={metin("ortak.parca.kapat")}>
+        <YanPencereIcerigi
+          kapatEtiketi={metin("ortak.parca.kapat")}
+          onCloseAutoFocus={(olay) => {
+            // Gönderildiyse odak ilerlemenin başlığına gider (useCizimdenSonraOdak).
+            if (gonderilen.current) {
+              gonderilen.current = false;
+              olay.preventDefault();
+              return;
+            }
+            odagiVer(iceAktarKimligi(demo.kod))(olay);
+          }}
+        >
           <YanPencereUstu>
             <YanPencereBasligi>
               {doldur(metin("yonetim.demolar.pencere.baslik"), { ad: demo.ad })}
@@ -502,7 +527,15 @@ function IceAktarmaPenceresi({
             <YanPencereAciklamasi>{demo.sektor}</YanPencereAciklamasi>
           </YanPencereUstu>
           {/* Pencere kapanınca form kalkar: her açılışta varsayılanlarla başlar. */}
-          <IceAktarmaFormu veri={veri} demo={demo} kapat={kapat} gonderildi={gonderildi} />
+          <IceAktarmaFormu
+            veri={veri}
+            demo={demo}
+            kapat={kapat}
+            gonderildi={(kimlik) => {
+              gonderilen.current = true;
+              gonderildi(kimlik);
+            }}
+          />
         </YanPencereIcerigi>
       )}
     </YanPencere>

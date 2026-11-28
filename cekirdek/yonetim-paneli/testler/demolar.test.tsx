@@ -256,6 +256,25 @@ describe("içe aktarma penceresi", () => {
   });
 });
 
+describe("odak", () => {
+  it("pencereler kapanınca odak açan düğmeye döner", async () => {
+    ciz(veri());
+    const onizle = screen.getByRole("button", {
+      name: doldur(metin("yonetim.demolar.onizlemeyeBakEtiketi"), { ad: "Demo iki" }),
+    });
+    fireEvent.click(onizle);
+    fireEvent.click(within(pencere()).getByRole("button", { name: metin("ortak.parca.kapat") }));
+    await act(() => new Promise((cozul) => setTimeout(cozul, 0)));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(onizle);
+    fireEvent.click(iceAktarDugmesi("Demo bir"));
+    fireEvent.click(within(pencere()).getByRole("button", { name: metin("ortak.islem.vazgec") }));
+    await act(() => new Promise((cozul) => setTimeout(cozul, 0)));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(iceAktarDugmesi("Demo bir"));
+  });
+});
+
 describe("ilerleme", () => {
   const suren = (degisiklik: Partial<NonNullable<Acik["suren"]>> = {}): Acik["suren"] => ({
     kimlik: "k",

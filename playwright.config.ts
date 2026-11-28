@@ -63,6 +63,8 @@ const ortakDislananlar = ["**/node_modules/**", `${import.meta.dirname}/.claude/
 const temaDegisikligiTesti = "**/uctan-uca/tema.test.ts";
 // Vergi ekranı fiyatın gösterimini değiştirir (kart 0322): bütün vitrinin fiyatları değişir, tema testinden de sonra çalışır.
 const vitrinAyariTesti = "**/uctan-uca/vergi.test.ts";
+// Demo içe aktarma (kart 0348) bütün vitrini değiştirir (düzen, menüler, örnek ürünler): en sonda, kendi aşamasında.
+const demoIceAktarmaTesti = "**/uctan-uca/demolar.test.ts";
 
 export default defineConfig({
   testDir: ".",
@@ -111,7 +113,12 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: [...ortakDislananlar, temaDegisikligiTesti, vitrinAyariTesti],
+      testIgnore: [
+        ...ortakDislananlar,
+        temaDegisikligiTesti,
+        vitrinAyariTesti,
+        demoIceAktarmaTesti,
+      ],
     },
     {
       name: "tema-degisikligi",
@@ -124,6 +131,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
       testMatch: vitrinAyariTesti,
       dependencies: ["tema-degisikligi"],
+    },
+    {
+      name: "demo-ice-aktarma",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: demoIceAktarmaTesti,
+      dependencies: ["vitrin-ayari"],
     },
   ],
 });

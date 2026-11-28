@@ -55,7 +55,8 @@ import { ozellikler, ozellikSecenekleri } from "../ozellik/model.ts";
 import { ozellikServisi } from "../ozellik/servis.ts";
 import { temaKilidiAl, temaServisi } from "../tema/servis.ts";
 import { baslangicGorselleriyle, katalogKilidiAl, katalogYaz } from "../urun/baslangic.ts";
-import { katalogGorselAdlari } from "../urun/baslangic-semasi.ts";
+import { type KatalogBaslangici, katalogGorselAdlari } from "../urun/baslangic-semasi.ts";
+import { stokKoduKullaniliyor } from "../urun/dogrulama.ts";
 import type { GrupTablosu } from "../urun/grup.ts";
 import { urunKilidiAl } from "../urun/kilit.ts";
 import { urunBirimleri, urunler } from "../urun/model.ts";
@@ -205,6 +206,46 @@ const bosDegerBul = async (
     const aday = sayi === 1 ? temel : ek(sayi);
     if (!(await kullanildiMi(aday))) return aday;
   }
+};
+
+// Çakışan stok kodu sayı alır (kart 0348, karar 0209: karar 0208'in "çakışan kod sayı alır" kuralı stok koduna da).
+// Paketin bir biriminin stok kodu mağazanın silinmemiş bir biriminde (harf ayrımsız) varsa demonunki "<kod>-2",
+// "<kod>-3"... olur; aday paketin öteki kodlarıyla da çakışmaz. Mağazanın kaydı değişmez. Stok koduna başka kayıt
+// başvurmaz: paketin kopyasında değiştirmek güvenlidir (adres adlarının tersine, karar 0208'in 5a'sı).
+const stokKoduSiniri = 64;
+const stokKodlariniCoz = async (
+  islem: VeritabaniIslemi,
+  katalog: KatalogBaslangici,
+): Promise<KatalogBaslangici> => {
+  const paketinKodlari = new Set(
+    katalog.urunler.flatMap((urun) =>
+      [urun.stokKodu, ...urun.birlesimler.map((b) => b.stokKodu)].flatMap((kod) =>
+        kod === undefined || kod === null ? [] : [kod.toLowerCase()],
+      ),
+    ),
+  );
+  const coz = async <K extends string | null | undefined>(kod: K): Promise<K | string> => {
+    if (kod === undefined || kod === null || !(await stokKoduKullaniliyor(islem, kod))) return kod;
+    const yeni = await bosDegerBul(
+      kod,
+      (sayi) => `${kod.slice(0, stokKoduSiniri - String(sayi).length - 1)}-${sayi}`,
+      async (aday) =>
+        aday === kod ||
+        paketinKodlari.has(aday.toLowerCase()) ||
+        (await stokKoduKullaniliyor(islem, aday)),
+    );
+    paketinKodlari.add(yeni.toLowerCase());
+    return yeni;
+  };
+  const urunler: KatalogBaslangici["urunler"] = [];
+  for (const urun of katalog.urunler) {
+    const birlesimler: typeof urun.birlesimler = [];
+    for (const birlesim of urun.birlesimler) {
+      birlesimler.push({ ...birlesim, stokKodu: await coz(birlesim.stokKodu) });
+    }
+    urunler.push({ ...urun, stokKodu: await coz(urun.stokKodu), birlesimler });
+  }
+  return { ...katalog, urunler };
 };
 
 // Bir içe aktarmanın dokunulmamış örneklerini kaldırır (geçiş ve geri dönüş, karar 0208). Kaldırma silinme işaretidir
@@ -441,7 +482,7 @@ const paketiYaz = async (
   const urunAdi = (ad: string) => `${ad.slice(0, Math.max(1, 200 - ek.length))}${ek}`;
 
   const katalog = ornekVeri
-    ? await katalogYaz(islem, site, paket.katalog, gorseller, {
+    ? await katalogYaz(islem, site, await stokKodlariniCoz(islem, paket.katalog), gorseller, {
         kim,
         eslesenler,
         adresAdi: (tur, ad) => adresAdi(tur)(ad),

@@ -589,6 +589,46 @@ describe("örnek verili içe aktarma", () => {
   });
 });
 
+describe("stok kodu çakışması (kart 0348)", () => {
+  it("mağazada kullanılan stok kodu sayı alır (harf ayrımsız, sonraki boş sayı); çakışmayan kod ve mağazanınki değişmez", async () => {
+    const { vt, site } = await magazaAc();
+    const urunServisi = siteninUrunServisi(site);
+    for (const [ad, stokKodu] of [
+      ["Mağazanın tişörtü", "da-1"],
+      ["Mağazanın ikinci kodu", "DA-1-2"],
+    ] as const) {
+      await urunServisi.urunEkle(vt, yonetici, {
+        ad,
+        durum: "yayinda",
+        vergiSinifi: null,
+        stokKodu,
+      });
+    }
+    const servis = servisKur(site);
+    const kimlik = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const kodlar = await vt
+      .select({
+        ad: urunler.ad,
+        stokKodu: urunBirimleri.stok_kodu,
+        isaret: urunler.ice_aktarma_kimligi,
+      })
+      .from(urunBirimleri)
+      .innerJoin(urunler, eq(urunler.kimlik, urunBirimleri.urun_kimligi))
+      .where(and(isNull(urunBirimleri.silinme_zamani), isNotNull(urunBirimleri.stok_kodu)));
+    const kodu = (ad: string) => kodlar.find((k) => k.ad.startsWith(ad))?.stokKodu;
+    expect(kodu("Tişört")).toBe("DA-1-3");
+    expect(kodu("Kupa")).toBe("DA-2");
+    expect(kodu("Mağazanın tişörtü")).toBe("da-1");
+    expect(kodu("Mağazanın ikinci kodu")).toBe("DA-1-2");
+    expect(
+      kodlar
+        .filter((k) => k.isaret === kimlik)
+        .map((k) => k.stokKodu)
+        .sort(),
+    ).toEqual(["DA-1-3", "DA-2"]);
+  });
+});
+
 describe("örnek verisiz içe aktarma", () => {
   it("yalnız menüleri ve düzeni yazar; düzen mağazanın aynı adlı kayıtlarına bağlanır, karşılığı olmayan bağ düşer", async () => {
     const { vt, site, magaza } = await magazaAc();
