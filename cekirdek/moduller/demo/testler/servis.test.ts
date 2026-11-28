@@ -18,6 +18,7 @@ import { urunSayfasiVerisi } from "../../../vitrin/urun-sayfasi/veri.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { dosyalar } from "../../dosya/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
+import { yoneticiler } from "../../ekip/model.ts";
 import { favoriler } from "../../favori/model.ts";
 import { blogKategorileri, blogYazilari, sabitSayfalar } from "../../icerik/model.ts";
 import { sabitSayfaServisi } from "../../icerik/sayfa.ts";
@@ -31,10 +32,13 @@ import { markalar } from "../../marka/model.ts";
 import { menuler } from "../../menu/model.ts";
 import { menuEkle } from "../../menu/servis.ts";
 import { musteriler } from "../../musteri/model.ts";
-import { ozellikler } from "../../ozellik/model.ts";
+import { odemeOturumlari } from "../../odeme/model.ts";
+import { ozellikler, urunOzellikDegerleri } from "../../ozellik/model.ts";
+import { ozellikServisi } from "../../ozellik/servis.ts";
+import { siparisKalemleri, siparisler } from "../../siparis/model.ts";
 import { temaServisi } from "../../tema/servis.ts";
 import { bosKatalog } from "../../urun/baslangic-semasi.ts";
-import { urunler } from "../../urun/model.ts";
+import { urunBirimleri, urunler } from "../../urun/model.ts";
 import { siteninUrunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
 import { yorumlar } from "../../yorum/model.ts";
@@ -279,8 +283,17 @@ const magazaAc = async (site: Site = siteOlustur()) => {
   await duzenServisi(() => site).duzenOku(vt);
   await magazaninAdi(vt, site);
   await vt.transaction((islem) => siteninVergiServisi(site).tabloyuOku(islem));
+  await vt
+    .insert(yoneticiler)
+    .values({ eposta: `y-${randomUUID().slice(0, 6)}@ornek.test`, sifre_ozeti: "x" });
   const giyim = await kategoriEkle(vt, yonetici, { ad: "GİYİM", adresAdi: "giyim" });
   const ayakkabi = await kategoriEkle(vt, yonetici, { ad: "Ayakkabı", adresAdi: "kupalar" });
+  // Demonun "Kumaş"ıyla aynı ad ve tür, demonun bütün seçenekleri var (harf büyüklüğü farklı).
+  const kumas = await ozellikServisi.ekle(vt, yonetici, {
+    ad: "KUMAŞ",
+    tur: "liste",
+    secenekler: ["pamuk", "keten", "İpek"],
+  });
   const urun = await siteninUrunServisi(site).urunEkle(vt, yonetici, {
     ad: "Mağazanın ürünü",
     adresAdi: "tisort",
@@ -315,7 +328,16 @@ const magazaAc = async (site: Site = siteOlustur()) => {
   return {
     vt,
     site,
-    magaza: { giyim, ayakkabi, urun, menu, rehber: rehber.kimlik, sayfa: sayfa.kimlik, kupon },
+    magaza: {
+      giyim,
+      ayakkabi,
+      kumas,
+      urun,
+      menu,
+      rehber: rehber.kimlik,
+      sayfa: sayfa.kimlik,
+      kupon,
+    },
   };
 };
 
@@ -428,7 +450,7 @@ describe("örnek verili içe aktarma", () => {
       urunler: 2,
       kategoriler: 1,
       markalar: 1,
-      ozellikler: 1,
+      ozellikler: 0,
       menuler: 1,
       blogYazilari: 1,
       blogKategorileri: 0,
@@ -451,6 +473,12 @@ describe("örnek verili içe aktarma", () => {
       .from(urunKategorileri)
       .where(eq(urunKategorileri.urun_kimligi, tisort));
     expect(tisortKategorileri).toEqual([{ kategori: magaza.giyim }]);
+    // Özellik değeri mağazanın aynı adlı özelliğine ve seçeneğine bağlandı.
+    const tisortOzellikleri = await vt
+      .select({ ozellik: urunOzellikDegerleri.ozellik_kimligi })
+      .from(urunOzellikDegerleri)
+      .where(eq(urunOzellikDegerleri.urun_kimligi, tisort));
+    expect(tisortOzellikleri).toEqual([{ ozellik: magaza.kumas }]);
     const [kupalar] = await vt
       .select({ kimlik: kategoriler.kimlik, adresAdi: kategoriler.adres_adi })
       .from(kategoriler)
@@ -591,7 +619,7 @@ describe("geçiş ve geri dönüş", () => {
       { adresAdi: "tisort-2", isaret: a },
     ]);
     expect((await vt.select({ adet: count() }).from(favoriler))[0]?.adet).toBe(1);
-    // A'nın menüsü, sayfası, blog yazısı ve kuponu kalktı; kalan tişörtün markası ve özelliği kaldı.
+    // A'nın menüsü, sayfası, blog yazısı ve kuponu kalktı; kalan tişörtün markası kaldı.
     const aKalan = await isaretliSayisi(vt, a);
     expect(aKalan).toMatchObject({
       menuler: 0,
@@ -599,10 +627,92 @@ describe("geçiş ve geri dönüş", () => {
       blogYazilari: 0,
       kuponlar: 0,
       markalar: 1,
-      ozellikler: 1,
     });
     // Kupalar kategorisine mağazanın kupası bağlı: kalır.
     expect(aKalan["kategoriler"]).toBe(1);
+  });
+
+  it("sipariş ve yorum almış örnek ürün geçişte kalır; sipariş kalemi ve yorum bozulmaz", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const urunleri = await vt
+      .select({ kimlik: urunler.kimlik, adresAdi: urunler.adres_adi })
+      .from(urunler)
+      .where(eq(urunler.ice_aktarma_kimligi, a));
+    const kupa = urunleri.find((u) => u.adresAdi === "kupa")?.kimlik ?? "";
+    const tisort = urunleri.find((u) => u.adresAdi === "tisort-2")?.kimlik ?? "";
+    const [birim] = await vt
+      .select({ kimlik: urunBirimleri.kimlik })
+      .from(urunBirimleri)
+      .where(eq(urunBirimleri.urun_kimligi, kupa));
+    const [oturum] = await vt
+      .insert(odemeOturumlari)
+      .values({
+        eposta: "kisi@ornek.test",
+        teslimat: {} as never,
+        fatura: {} as never,
+        kalemler: [],
+        toplam: 0,
+        para_birimi: site.ayarlar.paraBirimi,
+        onaylar: [],
+        bitis_zamani: new Date(Date.now() + 60_000),
+      })
+      .returning({ kimlik: odemeOturumlari.kimlik });
+    const [siparis] = await vt
+      .insert(siparisler)
+      .values({
+        numara: `D-${randomUUID().slice(0, 8)}`,
+        oturum_kimligi: oturum?.kimlik ?? "",
+        eposta: "kisi@ornek.test",
+        teslimat: {} as never,
+        fatura: {} as never,
+        onaylar: [],
+        odeme_yontemi: "havale",
+        odeme_son_zamani: new Date(Date.now() + 86_400_000),
+        durum: "odeme-bekleniyor",
+        para_birimi: site.ayarlar.paraBirimi,
+        gosterim: "vergi-dahil",
+        ara_toplam: 5000,
+        kargo_turu: "yok",
+        kargo_tutari: 0,
+        vergi_toplami: 0,
+        toplam: 5000,
+        vergi_dokumu: [] as never,
+        erisim_ozeti: "deneme",
+      })
+      .returning({ kimlik: siparisler.kimlik });
+    await vt.insert(siparisKalemleri).values({
+      siparis_kimligi: siparis?.kimlik ?? "",
+      sira: 1,
+      birim_kimligi: birim?.kimlik ?? "",
+      urun_kimligi: kupa,
+      urun_adi: "Kupa (örnek)",
+      secim: [],
+      adet: 1,
+      birim_tutari: 5000,
+      tutar: 5000,
+      vergisiz: 4167,
+      vergi: 833,
+      vergi_oranlari: [],
+    });
+    await vt.insert(yorumlar).values({
+      urun_kimligi: tisort,
+      puan: 5,
+      metin: "Güzel.",
+      ad: "Ayşe Y.",
+      durum: "yayinda",
+    });
+    const kalemOnce = await vt.select().from(siparisKalemleri);
+    const yorumOnce = await vt.select().from(yorumlar);
+    await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
+    const kalanlar = await vt
+      .select({ kimlik: urunler.kimlik })
+      .from(urunler)
+      .where(and(eq(urunler.ice_aktarma_kimligi, a), isNull(urunler.silinme_zamani)));
+    expect(kalanlar.map((u) => u.kimlik).sort()).toEqual([kupa, tisort].sort());
+    expect(await vt.select().from(siparisKalemleri)).toEqual(kalemOnce);
+    expect(await vt.select().from(yorumlar)).toEqual(yorumOnce);
   });
 
   it("geri dönüş içe aktarmadan önceki düzeni ve temayı getirir, örnekleri kaldırır", async () => {
