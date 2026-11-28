@@ -25,6 +25,9 @@ kararlar karar 0208'e yazılır.
     - Kupon ancak kullanılmamışsa kaldırılır.
     - Kaldırma silme işaretidir (servislerin silme yolu); adres adı serbest kalır.
 11. **Satıştaki mağaza:** Satışa açılış ayarı Açılış bölümünde gelir. Servis "satışta mı" sorusunu tek işlevden alır; bugün her zaman hayır döner, testte iki değer verilir.
+11b. **Kilit sırası (2026-11-28 tarandı):** İçe aktarma, geçiş ve geri dönüş tek işlemde kilitleri şu sırayla baştan alır: tema, düzen, menü, katalog-baslangic, kategori, marka, etiket, özellik, ürün, içerik (blog, sayfa), kupon-baslangici, vergi.
+   - Projedeki mevcut çiftler bununla uyumlu: tema→düzen (tema değişikliği), düzen→kategori, menü→kategori (menü kurulumu), katalog→kategori→marka→etiket→özellik→ürün, kategori→ürün, özellik→ürün, ürün→vergi (fiyat girişi). İçerik ve vergi kilidinden sonra başka kilit alan iş yok.
+   - Yazıcıların kendi kilit alması yeniden girişlidir (aynı işlemde ikinci kez almak bekletmez).
 12. **Arka plan işi:** İstek satırı `bekliyor` yazılır, iş `calisiyor` yapar ve tek işlemde yazar. Görseller işlemden önce kaydedilir (karar 0058), başarısızlıkta silinmiş işaretlenir. 30 dakikadır `calisiyor` ya da `bekliyor` görünen iş, süreç açılırken `basarisiz` yazılır. Aynı anda tek iş: istek, süren iş varken reddedilir (tekil kısmi indeks).
 
 ## Yapılacaklar
