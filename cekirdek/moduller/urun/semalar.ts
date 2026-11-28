@@ -202,6 +202,9 @@ export const urunAlanKurallari = (kayit: {
 const olcu = (enCok: number) => z.int().min(0).max(enCok);
 const adet = z.int().min(1).max(1_000_000);
 
+// Stok kodunun en çok uzunluğu: demo içe aktarmanın sayı verdiği kod da bunu aşmaz (kart 0348).
+export const stokKoduEnCok = 64;
+
 const alanlar = {
   ad: metin(200),
   kisaAciklama: metin(1000),
@@ -221,7 +224,7 @@ const alanlar = {
   // Vergi sınıfının kimliği; null ürünü vergisiz yapar. Bilerek zorunludur: unutulan sınıf vergisiz
   // satış olmasın.
   vergiSinifi: kimlikSemasi.nullable(),
-  stokKodu: metin(64),
+  stokKodu: metin(stokKoduEnCok),
   barkod: z.string().transform((barkod, ctx) => {
     const temiz = barkoduDogrula(barkod);
     if (temiz === undefined) {

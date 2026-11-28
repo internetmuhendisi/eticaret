@@ -19,6 +19,7 @@ export const demoDurumuUcu = ucTanimla({
   sema: demoDurumuSemasi,
   izin: "demo.gor",
   sinir: "genel",
+  // İsteyenin e-postası dönmez (kart 0348): ekip listesini göremeyen rol de bu ucu kullanır (durumOku'nun varsayılanı).
   isle: () => calisanSiteninDemoServisi().durumOku(siteninVeritabani()),
 });
 

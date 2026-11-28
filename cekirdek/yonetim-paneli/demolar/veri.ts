@@ -100,7 +100,8 @@ const ozetTurleri: Record<DemoIcerikTuru, string> = {
 };
 
 export const demolarEkraniVerisi = async (
-  g: { izinli: boolean; sonuc: string | undefined },
+  // isteyenGorunur: içe aktarmayı isteyenin e-postası yalnız ekibi görebilene (ekip.gor) gösterilir.
+  g: { izinli: boolean; isteyenGorunur: boolean; sonuc: string | undefined },
   vt: Veritabani = siteninVeritabani(),
   site: Site = calisanSite(),
   servis: Pick<
@@ -108,7 +109,7 @@ export const demolarEkraniVerisi = async (
     "durumOku"
   > = calisanSiteninDemoServisi(),
 ): Promise<DemolarEkraniVerisi> => {
-  const durum = await servis.durumOku(vt);
+  const durum = await servis.durumOku(vt, { isteyenEpostasi: g.isteyenGorunur });
   if (!durum.acik) return { acik: false };
   const b = siteninBicimleyicisi(site.ayarlar);
   const suankiKod = (await temaServisi(() => site).temaDurumu(vt)).tema;
@@ -173,8 +174,8 @@ export const demolarEkraniVerisi = async (
           urun: sayi(ozetSayisi(durum.son.ozet, "yazilan", ozetTurleri.urun)),
         };
 
-  // Adresteki içe aktarma bittiyse sonucu. Sonuç son tamamlanan ya da son başarısız içe aktarmadır; daha eskisi ve
-  // geri alınanı gösterilmez (ekran güncel hâli söyler).
+  // Adresteki içe aktarma bittiyse sonucu. Sonuç son tamamlanan ya da ondan sonra istenmiş son başarısız içe
+  // aktarmadır; daha eskisi ve geri alınanı gösterilmez (ekran güncel hâli söyler).
   const istenen = g.sonuc?.toLowerCase();
   let sonuc: DemoSonucu | null = null;
   if (istenen !== undefined && durum.son?.kimlik === istenen) {
@@ -192,7 +193,12 @@ export const demolarEkraniVerisi = async (
       yazilan,
       kaldirilanUrun: kaldirilan > 0 ? sayi(kaldirilan) : null,
     };
-  } else if (istenen !== undefined && durum.sonHata?.kimlik === istenen) {
+  } else if (
+    istenen !== undefined &&
+    durum.sonHata?.kimlik === istenen &&
+    // Hata son tamamlanandan sonra istendiyse: sonradan kurulan demonun yanında eski hata gösterilmez.
+    (durum.son === null || durum.sonHata.istekZamani > durum.son.istekZamani)
+  ) {
     sonuc = {
       tur: "basarisiz",
       demo: durum.sonHata.demo,

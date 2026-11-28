@@ -1521,7 +1521,11 @@ describe("istek kuralları", () => {
       .set({ durum: "bekliyor", asama: null, gorsel_kaydedilen: 0, gorsel_toplam: 0 })
       .where(eq(demoIceAktarmalari.kimlik, kimlik));
     expect(await servis.calistir(vt, kimlik)).toBe("tamamlandi");
-    const durum = await servis.durumOku(vt);
+    // İsteyenin e-postası yalnız istenince (ekran, ekip.gor; uç hiç almaz).
+    expect(
+      (await servis.durumOku(vt)).acik && (await servis.durumOku(vt)).son?.isteyen,
+    ).toBeFalsy();
+    const durum = await servis.durumOku(vt, { isteyenEpostasi: true });
     expect(durum).toMatchObject({
       suren: null,
       son: {
@@ -1542,7 +1546,8 @@ describe("istek kuralları", () => {
       delete ortak[anahtar];
     });
     const servis = servisKur(site);
-    const veri = (sonuc?: string) => demolarEkraniVerisi({ izinli: true, sonuc }, vt, site, servis);
+    const veri = (sonuc?: string) =>
+      demolarEkraniVerisi({ izinli: true, isteyenGorunur: true, sonuc }, vt, site, servis);
     const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
     const b = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
     const v = await veri(b.toUpperCase());
@@ -1599,13 +1604,42 @@ describe("istek kuralları", () => {
       toplamYazisi: "3",
     });
     expect(calisan.acik && calisan.sonuc).toBeNull();
+    // Eski hata: sonradan tamamlanan içe aktarma varken hatanın adresi sonucu göstermez (bağımsız kontrolün bulgusu).
+    await vt
+      .update(demoIceAktarmalari)
+      .set({ durum: "basarisiz" })
+      .where(eq(demoIceAktarmalari.kimlik, suren));
+    const sonraki = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: false });
+    for (const eskiHata of [hatali, suren]) {
+      const e = await veri(eskiHata);
+      expect(e.acik && e.sonuc).toBeNull();
+    }
+    expect((await veri(sonraki)).acik).toBe(true);
     const kapali = await demolarEkraniVerisi(
-      { izinli: true, sonuc: undefined },
+      { izinli: true, isteyenGorunur: true, sonuc: undefined },
       vt,
       site,
       servisKur({ ...site, ayarlar: { ...site.ayarlar, demolarEkrani: false } }),
     );
     expect(kapali).toEqual({ acik: false });
+  });
+
+  it("okunamayan parçanın sayısı önbelleğe girmez: parça düzelince doğru sayılır", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    await paketYaz("deneme-d", paketB, ["mum.jpg"]);
+    const katalogYolu = join(kok, "cekirdek", "demolar", "deneme-d", "baslangic", "katalog.json");
+    const asil = readFileSync(katalogYolu, "utf8");
+    try {
+      writeFileSync(katalogYolu, "{ bozuk");
+      const bozuk = await servis.durumOku(vt);
+      expect(bozuk.acik && bozuk.demolar.find((d) => d.kod === "deneme-d")?.sayilar.urun).toBe(0);
+      writeFileSync(katalogYolu, asil);
+      const duzgun = await servis.durumOku(vt);
+      expect(duzgun.acik && duzgun.demolar.find((d) => d.kod === "deneme-d")?.sayilar.urun).toBe(1);
+    } finally {
+      rmSync(join(kok, "cekirdek", "demolar", "deneme-d"), { recursive: true, force: true });
+    }
   });
 
   it("paketin görseli yalnız tanımın adlandırdığı dört görseldir; kapalı ekranda, sunulmayan pakette ve görsel olmayan dosyada bulunamadı", async () => {

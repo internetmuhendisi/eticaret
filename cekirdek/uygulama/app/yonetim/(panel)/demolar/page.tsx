@@ -23,6 +23,7 @@ export default async function DemolarSayfasi({
   const sonuc = (await searchParams)[demoSonucuParametresi];
   const veri = await demolarEkraniVerisi({
     izinli: yetkili("demo.ice-aktar"),
+    isteyenGorunur: yetkili("ekip.gor"),
     sonuc: typeof sonuc === "string" ? sonuc : undefined,
   });
   return (

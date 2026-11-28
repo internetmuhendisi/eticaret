@@ -21,6 +21,7 @@ import { doldur } from "../../metinler/doldur";
 import { metin } from "../../metinler/site-metni";
 import { demoIceAktarmalari } from "../../moduller/demo/model";
 import { demoServisi } from "../../moduller/demo/servis";
+import { duzenServisi } from "../../moduller/duzen/servis";
 import { yoneticiler } from "../../moduller/ekip/model";
 import { magazaninAdi } from "../../moduller/magaza-ayarlari/servis";
 import { panelBildirimleri } from "../../moduller/yonetici-bildirimi/model";
@@ -153,6 +154,16 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   await expect(onizleme).toBeHidden();
   await expect(onizle).toBeFocused();
 
+  // İçe aktarmadan önce: düzen ve vitrinin logosu.
+  const duzenOku = async () => (await duzenServisi(calisanSite).duzenOku(vt)).duzen;
+  const duzenOnce = await duzenOku();
+  const vitrin = await page.context().newPage();
+  const logo = () => vitrin.getByRole("banner").getByRole("img").first();
+  await vitrin.goto(kayitAdresleri.kategori("giyim"));
+  await sayfaHazir(vitrin);
+  const logoOnce = await logo().getAttribute("src");
+  expect(logoOnce).not.toBeNull();
+
   // İçe aktarma penceresi klavyeyle; örnek veriler açık gelir.
   const iceAktarDugmesi = kart.getByRole("button", {
     name: doldur(metin("yonetim.demolar.iceAktarEtiketi"), { ad: paket.ad }),
@@ -164,7 +175,7 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   });
   await expect(pencere).toBeVisible();
   await expect(pencere.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-  await ikiRenk(page, "içe aktarma penceresi");
+  await ikiRenkUcGenislik(page, "içe aktarma penceresi");
   await pencere
     .getByRole("button", { name: metin("yonetim.demolar.iceAktar"), exact: true })
     .focus();
@@ -179,7 +190,7 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   await expect(ilerlemeBasligi).toBeVisible();
   await expect(ilerlemeBasligi).toBeFocused();
   await expect(page.getByRole("progressbar")).toBeVisible();
-  await ikiRenk(page, "içe aktarma sürerken");
+  await ikiRenkUcGenislik(page, "içe aktarma sürerken");
 
   // Arka plan işi: test çalıştırır. Ekran iki saniyede bir yenilenir, sonucu kendisi gösterir.
   expect(await servis().calistir(vt, iceAktarma ?? "")).toBe("tamamlandi");
@@ -188,6 +199,10 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
     timeout: 20_000,
   });
   await expect(ilerlemeBasligi).toBeHidden();
+  // İş bitince odak sonucun kutusunda: ekran okuyucu sonucu okur.
+  await expect(
+    page.getByRole("status").filter({ hasText: sonucBasligi }).locator(".."),
+  ).toBeFocused();
   await ikiRenkUcGenislik(page, "içe aktarmanın sonucu");
   // Mağaza sahibine panel bildirimi.
   const bildirimler = await vt
@@ -201,15 +216,17 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
     );
   expect(bildirimler.map((b) => b.kayit)).toContain(iceAktarma);
 
-  // Vitrin: kategori sayfasında "(örnek)" ekli ürün; mağazanın adı değişmedi.
+  // Vitrin: düzen demonunki (menü kodları sayı aldığı için öncekinden farklı); kategori sayfasında "(örnek)" ekli
+  // ürün; mağazanın adı ve logosu değişmedi. demo1'in "Giyim" kategorisi mağazanın aynı adlı kategorisine bağlanır
+  // (karar 0208): örnek ürünler orada.
+  expect(await duzenOku()).not.toEqual(duzenOnce);
   const ad = await magazaninAdi(vt);
   const ek = metin("yonetim.demolar.urunAdiEki").trim();
-  // demo1'in "Giyim" kategorisi mağazanın aynı adlı kategorisine bağlanır (karar 0208): örnek ürünler orada.
-  const vitrin = await page.context().newPage();
-  await vitrin.goto(kayitAdresleri.kategori("giyim"));
+  await vitrin.reload();
   await sayfaHazir(vitrin);
   await expect(vitrin.getByText(ek).first()).toBeVisible();
   await expect(vitrin).toHaveTitle(new RegExp(ad));
+  expect(await logo().getAttribute("src")).toBe(logoOnce);
 
   // Önceki hâline dön: önce Vazgeç, sonra onay.
   const son = page.getByRole("region", { name: metin("yonetim.demolar.son.baslik") });
@@ -240,6 +257,9 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
       return satir?.durum;
     })
     .toBe("geri-alindi");
+  // Odak geri alınan demonun kartının başlığında; düzen içe aktarmadan önceki hâlinde.
+  await expect(page.getByRole("heading", { level: 3, name: paket.ad })).toBeFocused();
+  expect(await duzenOku()).toEqual(duzenOnce);
   await vitrin.reload();
   await sayfaHazir(vitrin);
   await expect(vitrin.getByText(ek)).toHaveCount(0);

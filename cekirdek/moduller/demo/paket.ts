@@ -115,13 +115,17 @@ export const demoPaketiniOku = (
 
 // Demonun kartındaki içerik sayıları (kart 0348): paketin parçalarındaki kayıt sayıları. Ekran sık okur (iş sürerken
 // sayfa yenilenir): paket doğrulanmadan sayılır, süreç başına bir kez (paketler yayınla değişir). Okunamayan ya da
-// olmayan parça 0 sayılır; içe aktarma paketi ayrıca doğrular.
+// olmayan parça 0 sayılır; içe aktarma paketi ayrıca doğrular. Var olup okunamayan parçanın sayısı önbelleğe girmez:
+// bir sonraki okumada yeniden denenir.
 const sayimlar = new Map<string, Record<DemoIcerikTuru, number>>();
+const okunamadi = Symbol("okunamadi");
 const parcayiOku = (klasor: string, yol: string): unknown => {
+  const tam = join(klasor, yol);
+  if (!existsSync(tam)) return undefined;
   try {
-    return JSON.parse(readFileSync(join(klasor, yol), "utf8"));
+    return JSON.parse(readFileSync(tam, "utf8"));
   } catch {
-    return undefined;
+    return okunamadi;
   }
 };
 const uzunluk = (deger: unknown): number => (Array.isArray(deger) ? deger.length : 0);
@@ -133,16 +137,21 @@ const alan = (deger: unknown, ad: string): unknown =>
 export const demoIcerikSayilari = (paketKlasoru: string): Record<DemoIcerikTuru, number> => {
   const bilinen = sayimlar.get(paketKlasoru);
   if (bilinen !== undefined) return bilinen;
-  const katalog = parcayiOku(paketKlasoru, demoParcalari.katalog);
-  const blog = parcayiOku(paketKlasoru, demoParcalari.blog);
+  const parcalar = [
+    demoParcalari.katalog,
+    demoParcalari.blog,
+    demoParcalari.sayfalar,
+    demoParcalari.kuponlar,
+  ].map((yol) => parcayiOku(paketKlasoru, yol));
+  const [katalog, blog, sayfalar, kuponlar] = parcalar;
   const sayilar = {
     urun: uzunluk(alan(katalog, "urunler")),
     kategori: uzunluk(alan(katalog, "kategoriler")),
     blogYazisi: uzunluk(alan(blog, "yazilar")),
-    sayfa: uzunluk(parcayiOku(paketKlasoru, demoParcalari.sayfalar)),
-    kupon: uzunluk(parcayiOku(paketKlasoru, demoParcalari.kuponlar)),
+    sayfa: uzunluk(sayfalar),
+    kupon: uzunluk(kuponlar),
   };
-  sayimlar.set(paketKlasoru, sayilar);
+  if (!parcalar.includes(okunamadi)) sayimlar.set(paketKlasoru, sayilar);
   return sayilar;
 };
 

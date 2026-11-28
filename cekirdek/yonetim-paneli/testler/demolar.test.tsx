@@ -266,16 +266,69 @@ describe("odak", () => {
     const onizle = screen.getByRole("button", {
       name: doldur(metin("yonetim.demolar.onizlemeyeBakEtiketi"), { ad: "Demo iki" }),
     });
+    onizle.focus();
     fireEvent.click(onizle);
     fireEvent.click(within(pencere()).getByRole("button", { name: metin("ortak.parca.kapat") }));
     await act(() => new Promise((cozul) => setTimeout(cozul, 0)));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(onizle);
+    iceAktarDugmesi("Demo bir").focus();
     fireEvent.click(iceAktarDugmesi("Demo bir"));
     fireEvent.click(within(pencere()).getByRole("button", { name: metin("ortak.islem.vazgec") }));
     await act(() => new Promise((cozul) => setTimeout(cozul, 0)));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(iceAktarDugmesi("Demo bir"));
+  });
+
+  it("yeniden dene ile açılan pencere kapanınca odak yeniden dene düğmesine döner", async () => {
+    ciz(
+      veri({
+        sonuc: {
+          tur: "basarisiz",
+          demo: "iki",
+          ad: "Demo iki",
+          hata: "yonetim.demolar.hata.yarimKaldi",
+        },
+      }),
+    );
+    const dugme = screen.getByRole("button", { name: metin("yonetim.demolar.sonuc.yenidenDene") });
+    dugme.focus();
+    fireEvent.click(dugme);
+    fireEvent.click(within(pencere()).getByRole("button", { name: metin("ortak.islem.vazgec") }));
+    await act(() => new Promise((cozul) => setTimeout(cozul, 0)));
+    expect(document.activeElement).toBe(dugme);
+  });
+
+  it("izlenen iş bitip sonuç gelince odak sonuca geçer; sayfa sonuçla açılınca odak çekilmez", () => {
+    const suren: Acik["suren"] = {
+      kimlik: "k",
+      ad: "Demo bir",
+      asama: "yaziliyor",
+      kaydedilen: 3,
+      toplam: 3,
+      kaydedilenYazisi: "3",
+      toplamYazisi: "3",
+    };
+    const sonuc: Acik["sonuc"] = {
+      tur: "tamamlandi",
+      ad: "Demo bir",
+      ornekVeri: false,
+      yazilan: {},
+      kaldirilanUrun: null,
+    };
+    const { rerender } = ciz(veri({ suren }));
+    rerender(
+      <MetinSaglayici dil="tr">
+        <DemolarEkrani veri={veri({ sonuc })} />
+      </MetinSaglayici>,
+    );
+    // Odak sonucun kutusunda (uyarının kabı), gövdede değil.
+    const kutu = screen.getByRole("status").parentElement;
+    expect(kutu).not.toBe(document.body);
+    expect(document.activeElement).toBe(kutu);
+    cleanup();
+    ciz(veri({ sonuc }));
+    expect(document.activeElement).toBe(document.body);
   });
 });
 

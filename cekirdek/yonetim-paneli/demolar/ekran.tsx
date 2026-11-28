@@ -62,16 +62,18 @@ type AcikVeri = Extract<DemolarEkraniVerisi, { acik: true }>;
 // İlerleme kutusunun başlığı: istek gönderilince odak oraya.
 const ilerlemeBasligiKimligi = "demo-ilerleme-baslik";
 
-// Pencereler tetikleyicisiz açılır (durumla): kapanınca odak açan düğmeye kimliğiyle verilir. Gönderimden sonra içe
-// aktarma düğmesi kapanır, odak ilerlemenin başlığına gider (gonderildi).
-const iceAktarKimligi = (kod: string) => `demo-${kod}-ice-aktar`;
-const onizleKimligi = (kod: string) => `demo-${kod}-onizle`;
-const odagiVer = (kimlik: string) => (olay: Event) => {
-  const hedef = document.getElementById(kimlik);
-  if (hedef === null) return;
+// Pencereler tetikleyicisiz açılır (durumla): açılmadan önceki odak saklanır, kapanınca oraya döner (karttaki düğme
+// ya da sonucun "Yeniden dene"si). Gönderimden sonra saklanan odak bırakılır, odak ilerlemenin başlığına gider.
+type Acan = { current: HTMLElement | null };
+const geriVer = (acan: Acan) => (olay: Event) => {
   olay.preventDefault();
-  hedef.focus();
+  const hedef = acan.current;
+  acan.current = null;
+  if (hedef?.isConnected === true) hedef.focus();
 };
+
+// İş bitince sonuç kutusu gelir ve odak ona verilir: ekran okuyucu sonucu okur (bağımsız kontrolün bulgusu).
+const sonucKimligi = "demo-sonuc";
 
 // İş sürerken sayfa bu aralıkla yenilenir (ms).
 const yenilemeAraligi = 2000;
@@ -128,9 +130,24 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
   const [onizlenen, setOnizlenen] = useState<EkranDemosu | null>(null);
   const [geriDonus, setGeriDonus] = useState(false);
   const islem = usePanelIslemi(hataMetni);
+  const acan = useRef<HTMLElement | null>(null);
+  const ac =
+    <T,>(yaz: (deger: T) => void) =>
+    (deger: T) => {
+      acan.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      yaz(deger);
+    };
 
   // İş sürerken sayfa yenilenir: ilerleme ve sonuç sunucudan gelir.
   const suruyor = veri.suren !== null;
+  // Ekranın izlediği iş bitip sonucu gelince odak sonuca.
+  const izlenen = useRef(veri.suren?.kimlik ?? null);
+  useEffect(() => {
+    if (izlenen.current !== null && veri.suren === null && veri.sonuc !== null) {
+      document.getElementById(sonucKimligi)?.focus();
+    }
+    izlenen.current = veri.suren?.kimlik ?? null;
+  }, [veri]);
   useEffect(() => {
     if (!suruyor) return;
     const zamanlayici = setInterval(() => router.refresh(), yenilemeAraligi);
@@ -160,7 +177,7 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
         <SonucKutusu
           veri={veri}
           geriAl={() => setGeriDonus(true)}
-          yenidenDene={(kod) => setAktarilacak(veri.demolar.find((d) => d.kod === kod) ?? null)}
+          yenidenDene={(kod) => ac(setAktarilacak)(veri.demolar.find((d) => d.kod === kod) ?? null)}
         />
       ) : null}
       <section aria-labelledby="demolar-baslik" className="flex flex-col gap-3">
@@ -182,8 +199,8 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
                 <DemoKarti
                   demo={demo}
                   veri={veri}
-                  iceAktar={() => setAktarilacak(demo)}
-                  onizle={() => setOnizlenen(demo)}
+                  iceAktar={() => ac(setAktarilacak)(demo)}
+                  onizle={() => ac(setOnizlenen)(demo)}
                 />
               </li>
             ))}
@@ -194,8 +211,10 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
       <IceAktarmaPenceresi
         veri={veri}
         demo={aktarilacak}
+        acan={acan}
         kapat={() => setAktarilacak(null)}
         gonderildi={(kimlik) => {
+          acan.current = null;
           setAktarilacak(null);
           router.replace(demoSonucuAdresi(kimlik));
           // İlerleme kutusu sunucunun cevabıyla çizilir: başlığı gelince odak oraya.
@@ -205,7 +224,7 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
           );
         }}
       />
-      <OnizlemePenceresi demo={onizlenen} kapat={() => setOnizlenen(null)} />
+      <OnizlemePenceresi demo={onizlenen} acan={acan} kapat={() => setOnizlenen(null)} />
       {veri.son === null ? null : (
         <OnayPenceresi
           acik={geriDonus}
@@ -285,7 +304,6 @@ function DemoKarti({
           <>
             <Dugme
               tur="birincil"
-              id={iceAktarKimligi(demo.kod)}
               aria-label={doldur(metin("yonetim.demolar.iceAktarEtiketi"), { ad: demo.ad })}
               aria-disabled={suruyor ? true : undefined}
               aria-describedby={suruyor ? nedenKimligi : undefined}
@@ -303,7 +321,6 @@ function DemoKarti({
         ) : null}
         <Dugme
           tur="cerceveli"
-          id={onizleKimligi(demo.kod)}
           aria-label={doldur(metin("yonetim.demolar.onizlemeyeBakEtiketi"), { ad: demo.ad })}
           onClick={onizle}
         >
@@ -365,7 +382,7 @@ function SonucKutusu({
   if (sonuc === null) return null;
   if (sonuc.tur === "basarisiz") {
     return (
-      <div className="flex flex-col gap-3">
+      <div id={sonucKimligi} tabIndex={-1} className="flex flex-col gap-3">
         <Uyari
           tur="tehlike"
           baslik={doldur(metin("yonetim.demolar.sonuc.hataBaslik"), { ad: sonuc.ad })}
@@ -389,7 +406,7 @@ function SonucKutusu({
     return sayi === undefined ? [] : [doldur(metin(anahtar), { sayi })];
   });
   return (
-    <div className="flex flex-col gap-3">
+    <div id={sonucKimligi} tabIndex={-1} className="flex flex-col gap-3">
       <Uyari tur="basari" baslik={doldur(metin("yonetim.demolar.sonuc.baslik"), { ad: sonuc.ad })}>
         <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
           <li>{metin("yonetim.demolar.sonuc.duzen")}</li>
@@ -464,7 +481,15 @@ function SonIceAktarma({ veri, geriAl }: { veri: AcikVeri; geriAl: () => void })
   );
 }
 
-function OnizlemePenceresi({ demo, kapat }: { demo: EkranDemosu | null; kapat: () => void }) {
+function OnizlemePenceresi({
+  demo,
+  acan,
+  kapat,
+}: {
+  demo: EkranDemosu | null;
+  acan: Acan;
+  kapat: () => void;
+}) {
   const metin = usePanelMetni();
   return (
     <Pencere open={demo !== null} onOpenChange={(acik) => (acik ? undefined : kapat())}>
@@ -472,7 +497,7 @@ function OnizlemePenceresi({ demo, kapat }: { demo: EkranDemosu | null; kapat: (
         <PencereIcerigi
           kapatEtiketi={metin("ortak.parca.kapat")}
           genislik="genis"
-          onCloseAutoFocus={odagiVer(onizleKimligi(demo.kod))}
+          onCloseAutoFocus={geriVer(acan)}
         >
           <PencereUstu>
             <PencereBasligi>
@@ -505,30 +530,23 @@ function OnizlemePenceresi({ demo, kapat }: { demo: EkranDemosu | null; kapat: (
 function IceAktarmaPenceresi({
   veri,
   demo,
+  acan,
   kapat,
   gonderildi,
 }: {
   veri: AcikVeri;
   demo: EkranDemosu | null;
+  acan: Acan;
   kapat: () => void;
   gonderildi: (kimlik: string) => void;
 }) {
   const metin = usePanelMetni();
-  const gonderilen = useRef(false);
   return (
     <YanPencere open={demo !== null} onOpenChange={(acik) => (acik ? undefined : kapat())}>
       {demo === null ? null : (
         <YanPencereIcerigi
           kapatEtiketi={metin("ortak.parca.kapat")}
-          onCloseAutoFocus={(olay) => {
-            // Gönderildiyse odak ilerlemenin başlığına gider (useCizimdenSonraOdak).
-            if (gonderilen.current) {
-              gonderilen.current = false;
-              olay.preventDefault();
-              return;
-            }
-            odagiVer(iceAktarKimligi(demo.kod))(olay);
-          }}
+          onCloseAutoFocus={geriVer(acan)}
         >
           <YanPencereUstu>
             <YanPencereBasligi>
@@ -537,15 +555,7 @@ function IceAktarmaPenceresi({
             <YanPencereAciklamasi>{demo.sektor}</YanPencereAciklamasi>
           </YanPencereUstu>
           {/* Pencere kapanınca form kalkar: her açılışta varsayılanlarla başlar. */}
-          <IceAktarmaFormu
-            veri={veri}
-            demo={demo}
-            kapat={kapat}
-            gonderildi={(kimlik) => {
-              gonderilen.current = true;
-              gonderildi(kimlik);
-            }}
-          />
+          <IceAktarmaFormu veri={veri} demo={demo} kapat={kapat} gonderildi={gonderildi} />
         </YanPencereIcerigi>
       )}
     </YanPencere>

@@ -60,6 +60,7 @@ import { stokKoduKullaniliyor } from "../urun/dogrulama.ts";
 import type { GrupTablosu } from "../urun/grup.ts";
 import { urunKilidiAl } from "../urun/kilit.ts";
 import { urunBirimleri, urunler } from "../urun/model.ts";
+import { stokKoduEnCok } from "../urun/semalar.ts";
 import { vergiKilidiAl } from "../vergi/servis.ts";
 import { panelBildirimiYaz } from "../yonetici-bildirimi/panel.ts";
 import { type DemoOzeti, demoIceAktarmalari, iceAktarmaAyari } from "./model.ts";
@@ -212,7 +213,6 @@ const bosDegerBul = async (
 // Paketin bir biriminin stok kodu mağazanın silinmemiş bir biriminde (harf ayrımsız) varsa demonunki "<kod>-2",
 // "<kod>-3"... olur; aday paketin öteki kodlarıyla da çakışmaz. Mağazanın kaydı değişmez. Stok koduna başka kayıt
 // başvurmaz: paketin kopyasında değiştirmek güvenlidir (adres adlarının tersine, karar 0208'in 5a'sı).
-const stokKoduSiniri = 64;
 const stokKodlariniCoz = async (
   islem: VeritabaniIslemi,
   katalog: KatalogBaslangici,
@@ -228,7 +228,7 @@ const stokKodlariniCoz = async (
     if (kod === undefined || kod === null || !(await stokKoduKullaniliyor(islem, kod))) return kod;
     const yeni = await bosDegerBul(
       kod,
-      (sayi) => `${kod.slice(0, stokKoduSiniri - String(sayi).length - 1)}-${sayi}`,
+      (sayi) => `${kod.slice(0, stokKoduEnCok - String(sayi).length - 1)}-${sayi}`,
       async (aday) =>
         aday === kod ||
         paketinKodlari.has(aday.toLowerCase()) ||
@@ -704,7 +704,8 @@ export const demoServisi = (
       return uygun ? [tanim.deger] : [];
     });
 
-  const durumOku = async (vt: Veritabani) => {
+  // isteyenEpostasi: isteyen yöneticinin e-postası yalnız istenince döner (ekran, ekip.gor izni olana; kart 0348).
+  const durumOku = async (vt: Veritabani, { isteyenEpostasi = false } = {}) => {
     if (!acikMi()) return { acik: false as const };
     // Kartın içerik sayıları paketin parçalarından (kart 0348).
     const demolar = sunulanTanimlar().map((tanim) => ({
@@ -726,7 +727,7 @@ export const demoServisi = (
         gorselKaydedilen: demoIceAktarmalari.gorsel_kaydedilen,
         gorselToplam: demoIceAktarmalari.gorsel_toplam,
         ozet: demoIceAktarmalari.ozet,
-        isteyen: yoneticiler.eposta,
+        isteyen: isteyenEpostasi ? yoneticiler.eposta : sql<string | null>`null`,
       })
       .from(demoIceAktarmalari)
       .leftJoin(yoneticiler, eq(yoneticiler.kimlik, demoIceAktarmalari.isteyen))
