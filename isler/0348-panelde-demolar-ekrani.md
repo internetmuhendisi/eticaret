@@ -46,4 +46,4 @@ Bilerek kalan farklar:
 
 ## Durum
 
-yapılacak
+bitti
