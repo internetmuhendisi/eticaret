@@ -31,6 +31,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
+import { iceAktarmaKimligi } from "../demo/model.ts";
 import { blogYazilari, sabitSayfalar } from "../icerik/model.ts";
 import { kategoriler } from "../kategori/model.ts";
 import { markalar } from "../marka/model.ts";
@@ -46,6 +47,8 @@ export const menuler = pgTable(
     tur: text().notNull(),
     olusturma_zamani: zaman().notNull().defaultNow(),
     guncellenme_zamani: zaman().notNull().defaultNow(),
+    // Örnek işareti: hangi demo içe aktarmasından geldiği (kart 0347); mağazanın kaydında boş.
+    ice_aktarma_kimligi: iceAktarmaKimligi(),
     silinme_zamani: zaman(),
   },
   (tablo) => [

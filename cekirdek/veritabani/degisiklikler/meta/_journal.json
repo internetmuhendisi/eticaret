@@ -505,6 +505,13 @@
       "when": 1795809941024,
       "tag": "0071_fiyat-girisi-cevirisi",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795888711089,
+      "tag": "0072_demo-ice-aktarma",
+      "breakpoints": true
     }
   ]
 }

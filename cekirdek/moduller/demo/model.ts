@@ -1,0 +1,48 @@
+// Demo içe aktarmaları (kart 0347, karar 0204, 0208). Her içe aktarma bir satırdır; aktarılan kayıtlar (ürün, kategori,
+// marka, etiket, özellik, blog yazısı ve kategorisi, sabit sayfa, menü, kupon) hangi içe aktarmadan geldiğini kendi
+// ice_aktarma_kimligi alanında taşır (iceAktarmaKimligi). Bu alan örnek işaretidir: bir yönetici kaydı değiştirince
+// kalkar (cekirdek/moduller/degisiklik-kaydi/servis.ts), kayıt mağazanın olur, geçişte ve geri dönüşte kaldırılmaz.
+//
+// Aranan alanlar:
+// - durum: son tamamlanmış içe aktarma ve süren iş bulunurken. Tablo içe aktarma sayısı kadardır, indeks gerekmez.
+// - <tablo>.ice_aktarma_kimligi: geçişte ve geri dönüşte bir içe aktarmanın kayıtları aranırken. Tablolar katalog
+//   büyüklüğündedir, işlem nadirdir: indeks yoktur.
+import { sql } from "drizzle-orm";
+import { boolean, check, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { kimlik, zaman } from "../../veritabani/turler.ts";
+
+export const demoIceAktarmalari = pgTable(
+  "demo_ice_aktarmalari",
+  {
+    kimlik: kimlik(),
+    // Paketin kodu (cekirdek/demolar/<kod>).
+    demo: text().notNull(),
+    // "Örnek verileri de aktar": ürünler, kategoriler, markalar, blog, sayfalar, kuponlar. Yoksa yalnız düzen ve menüler.
+    ornek_veri: boolean().notNull(),
+    // Seçilen tema: paketin önerdiği tema; null ise şimdiki tema kaldı.
+    tema: text(),
+    durum: text().notNull(),
+    // Başarısız işin nedeni: bilinen hata kodu ya da "beklenmeyen". Ayrıntı günlüktedir.
+    hata: text(),
+    // İsteyen yönetici.
+    isteyen: uuid().notNull(),
+    // İçe aktarmadan önceki düzen ve tema sürümü: geri dönüş onlara döner. Tamamlanınca yazılır.
+    onceki_duzen_surumu: integer(),
+    onceki_tema_surumu: integer(),
+    // İçe aktarmanın yazdığı düzen sürümü: geri dönüş, sonra yazılan düzen değişikliğini ezmemek için denetler.
+    duzen_surumu: integer(),
+    istek_zamani: zaman().notNull().defaultNow(),
+    bitis_zamani: zaman(),
+    geri_alinma_zamani: zaman(),
+  },
+  (tablo) => [
+    check(
+      "demo_ice_aktarmalari_durum",
+      sql`${tablo.durum} in ('bekliyor', 'calisiyor', 'tamamlandi', 'basarisiz', 'geri-alindi')`,
+    ),
+  ],
+);
+
+// Aktarılan kaydın örnek işareti: hangi içe aktarmadan geldiği. Mağazanın kendi kaydında boştur.
+export const iceAktarmaKimligi = () =>
+  uuid().references(() => demoIceAktarmalari.kimlik, { onDelete: "restrict" });

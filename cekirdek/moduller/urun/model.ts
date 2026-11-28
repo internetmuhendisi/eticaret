@@ -34,6 +34,7 @@ import {
 import { varsayilanUrunDurumu } from "../../kayitlar/urun.ts";
 import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
+import { iceAktarmaKimligi } from "../demo/model.ts";
 import { dosyalar } from "../dosya/model.ts";
 import { vergiSiniflari } from "../vergi/model.ts";
 
@@ -65,6 +66,8 @@ export const urunler = pgTable(
     vitrin_sirasi: integer(),
     olusturma_zamani: zaman().notNull().defaultNow(),
     guncellenme_zamani: zaman().notNull().defaultNow(),
+    // Örnek işareti: hangi demo içe aktarmasından geldiği (kart 0347); mağazanın kaydında boş.
+    ice_aktarma_kimligi: iceAktarmaKimligi(),
     silinme_zamani: zaman(),
   },
   (tablo) => [

@@ -26,6 +26,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, tutar, zaman } from "../../veritabani/turler.ts";
+import { iceAktarmaKimligi } from "../demo/model.ts";
 import { kategoriler } from "../kategori/model.ts";
 import { musteriler } from "../musteri/model.ts";
 import { odemeOturumlari } from "../odeme/model.ts";
@@ -55,6 +56,8 @@ export const kuponlar = pgTable(
     olusturma_zamani: zaman().notNull().defaultNow(),
     // Panelin çakışma denetimi (kart 0313): ekran gördüğü anı gönderir, arada değişen kupon "kupon-degisti" alır.
     degisme_zamani: zaman().notNull().defaultNow(),
+    // Örnek işareti: hangi demo içe aktarmasından geldiği (kart 0347); mağazanın kaydında boş.
+    ice_aktarma_kimligi: iceAktarmaKimligi(),
     silinme_zamani: zaman(),
   },
   (tablo) => [

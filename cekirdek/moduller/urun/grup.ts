@@ -19,6 +19,7 @@ import { sql } from "drizzle-orm";
 import { index, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
+import { iceAktarmaKimligi } from "../demo/model.ts";
 import { dosyalar } from "../dosya/model.ts";
 import { urunler } from "./model.ts";
 
@@ -36,6 +37,8 @@ export const grupTablosu = <Ad extends string>(ad: Ad) =>
       logo_kimligi: uuid().references(() => dosyalar.kimlik, { onDelete: "restrict" }),
       olusturma_zamani: zaman().notNull().defaultNow(),
       guncellenme_zamani: zaman().notNull().defaultNow(),
+      // Örnek işareti: hangi demo içe aktarmasından geldiği (kart 0347); mağazanın kaydında boş.
+      ice_aktarma_kimligi: iceAktarmaKimligi(),
       silinme_zamani: zaman(),
     },
     (tablo) => [

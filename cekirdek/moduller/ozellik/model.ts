@@ -34,6 +34,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, ondalikSayi, zaman } from "../../veritabani/turler.ts";
+import { iceAktarmaKimligi } from "../demo/model.ts";
 import { urunler } from "../urun/model.ts";
 
 export const ozellikler = pgTable(
@@ -50,6 +51,8 @@ export const ozellikler = pgTable(
     sira: integer().notNull().default(0),
     olusturma_zamani: zaman().notNull().defaultNow(),
     guncellenme_zamani: zaman().notNull().defaultNow(),
+    // Örnek işareti: hangi demo içe aktarmasından geldiği (kart 0347); mağazanın kaydında boş.
+    ice_aktarma_kimligi: iceAktarmaKimligi(),
     silinme_zamani: zaman(),
   },
   (tablo) => [
