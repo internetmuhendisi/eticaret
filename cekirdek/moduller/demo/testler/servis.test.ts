@@ -1,6 +1,6 @@
 // Demo içe aktarma gerçek veritabanı ve klasörle (kart 0347, karar 0204, 0208). Paketler testin geçici klasöründedir
-// (kok/cekirdek/demolar/<kod>), site Örnek Mağaza'nın ayarlarıyla ama başlangıç içeriği olmadan kurulur; mağazanın
-// kendi kayıtları servislerle açılır.
+// (kok/cekirdek/demolar/<kod>), site şemanın deneme sitesinin (vergi-dolu) ayarlarıyla ve başlangıç içeriği olmadan
+// kurulur; mağazanın kendi kayıtları servislerle açılır. Çekirdekte site adı ve sitenin vergi değeri geçmez.
 import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,9 +49,26 @@ import { demoServisi } from "../servis.ts";
 vi.setConfig({ testTimeout: 120_000 });
 
 const proje = join(import.meta.dirname, "..", "..", "..", "..");
-const ornek = siteKlasorunuOku(join(proje, "siteler", "ornek-magaza"));
+const ornekKlasor = siteKlasorunuOku(
+  join(proje, "cekirdek", "ayar-semasi", "testler", "ornek-siteler", "vergi-dolu"),
+);
+// Fiyat girişinin değişmesi vergi bölgesini mağaza adresinden bulur (karar 0201).
+const ornek: Site = {
+  ...ornekKlasor,
+  baslangic: {
+    ...ornekKlasor.baslangic,
+    magazaAdresi: {
+      ulke: "TR",
+      il: "TR-06",
+      ilce: "TR-06-007",
+      adres: "Deneme Sokak No: 1",
+      postaKodu: "06420",
+    },
+  },
+};
+const vergiSinifi = ornek.vergiBaslangici.siniflar[0]?.ad ?? "";
 const baslangicTemasi = ornek.temalar.find((t) => t.kod === ornek.temaBaslangici.tema);
-if (baslangicTemasi === undefined) throw new Error("Örnek Mağaza'nın başlangıç teması yok.");
+if (baslangicTemasi === undefined) throw new Error("Deneme sitesinin başlangıç teması yok.");
 // Başlangıç içeriği olmayan site: düzen temanınki (kayda başvurmaz).
 const siteOlustur = (ayarlar: Partial<Site["ayarlar"]> = {}): Site => ({
   ...ornek,
@@ -97,7 +114,7 @@ const paketYaz = async (kod: string, parcalar: Record<string, unknown>, gorselle
       dil: ornek.ayarlar.dil,
       paraBirimi: ornek.ayarlar.paraBirimi,
       saatDilimi: ornek.ayarlar.saatDilimi,
-      vergiSiniflari: ["%20"],
+      vergiSiniflari: [vergiSinifi],
     }),
   );
   for (const [ad, deger] of Object.entries(parcalar)) {
@@ -124,7 +141,7 @@ const paketA = {
         ad: "Tişört",
         adresAdi: "tisort",
         durum: "yayinda",
-        vergiSinifi: "%20",
+        vergiSinifi,
         stokKodu: "DA-1",
         kategoriler: ["giyim"],
         marka: "deneme-ses",
@@ -139,7 +156,7 @@ const paketA = {
         ad: "Kupa",
         adresAdi: "kupa",
         durum: "yayinda",
-        vergiSinifi: "%20",
+        vergiSinifi,
         stokKodu: "DA-2",
         kategoriler: ["kupalar"],
         fiyat: { satisFiyati: 5000 },
@@ -219,7 +236,7 @@ const paketB = {
         ad: "Mum",
         adresAdi: "mum",
         durum: "yayinda",
-        vergiSinifi: "%20",
+        vergiSinifi,
         kategoriler: ["ev"],
         fiyat: { satisFiyati: 3000 },
         stok: 2,

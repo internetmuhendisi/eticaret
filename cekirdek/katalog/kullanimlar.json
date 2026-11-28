@@ -774,6 +774,7 @@
     "cekirdek/vitrin/siparis/iade-talebi-formu.tsx",
     "cekirdek/vitrin/siparis/iade-talebi-sayfasi.tsx",
     "cekirdek/vitrin/siparis/takip-formu.tsx",
+    "cekirdek/vitrin/urun-sayfasi/sayfa.tsx",
     "cekirdek/vitrin/urun-sayfasi/yorum-yaz.tsx",
     "cekirdek/yonetim-paneli/bildirimler/zil.tsx",
     "cekirdek/yonetim-paneli/cikis-dugmesi.tsx",

@@ -105,6 +105,7 @@ describe("ayar şeması", () => {
       yakindaYazisi: false,
       aramaMotorlarinaAcik: false,
       demoParcasiSiteden: [],
+      demolarEkrani: true,
       yoneticiOturumuSaat: 24,
       musteriOturumuGun: 30,
       favoriSiniri: 100,

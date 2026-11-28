@@ -50,4 +50,4 @@ kararlar karar 0208'e yazılır.
 - [x] Site ayarları: `demolarEkrani`, `kullanilabilirDemolar`
 - [x] Testler, bozmalar (27), karar 0208, belgeler
 - [x] Bağımsız kontrol (iki tur; bulgular düzeltildi, karar 0208 ve kontrol tablosunda)
-- [ ] Kalan (2026-11-28'de durduruldu): bütün birim takımını bir kez çalıştırmak (`pnpm birim-testleri`), kartın "Bitti sayılır" listesini tek tek denetlemek, ana dala almak, çalışma kopyasını ve dalı kaldırmak, kullanıcıdan `/is-bitti 0347`
+- [x] Bütün birim takımı (2026-11-29): 4 kırmızı bu kartın testlerindendi (demo testinde site adı ve sitenin vergi sınıfı, yeni ayarın varsayılanı, katalog kullanım listesi); demo testi şemanın deneme sitesiyle (`vergi-dolu`, mağaza adresiyle) kurulur, dördü ve demo testi (21/21) yeşil.
