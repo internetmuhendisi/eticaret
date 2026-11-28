@@ -58,7 +58,9 @@ let sil: () => Promise<void>;
 let sayac = 0;
 
 // Rolüyle bir yönetici açar ve oturumunun kısa anahtarını çereze koyar.
-const yoneticiyleGir = async (rolKodu?: "magaza-sahibi" | "gorevli") => {
+const yoneticiyleGir = async (
+  rolKodu?: "magaza-sahibi" | "gorevli" | "siparis-gorevlisi" | "icerik-editoru",
+) => {
   sayac += 1;
   const bilgi = { eposta: `yetki${sayac}@ornek.test`, sifre };
   const { hesapKimligi } = await hesapAc(vt, "yonetici", bilgi);
@@ -139,6 +141,23 @@ describe("sayfa izni", () => {
     await yoneticiyleGir("magaza-sahibi");
     const { yol } = await panelSayfasiniAc("tema");
     expect(yol.map(({ kod }) => kod)).toEqual(["karsilama", "tema"]);
+  });
+
+  // Kart 0348 (karar 0204): Demolar ekranını her rol görür (demo.gor), rolsüz yönetici görmez.
+  it("gerçek Demolar ekranı: her rol açar, rolsüz yönetici bulunamadı alır", async () => {
+    for (const rol of [
+      "magaza-sahibi",
+      "gorevli",
+      "siparis-gorevlisi",
+      "icerik-editoru",
+    ] as const) {
+      await yoneticiyleGir(rol);
+      const { yol } = await panelSayfasiniAc("demolar");
+      expect(yol.map(({ kod }) => kod)).toEqual(["karsilama", "demolar"]);
+    }
+    await yoneticiyleGir();
+    await expect(panelSayfasiniAc("demolar")).rejects.toThrow("bulunamadi");
+    expect(await panelSayfaBilgisi("demolar")).toEqual({});
   });
 
   // Kart 0278: mağaza bilgileri mağaza ayarıdır, yalnız mağaza sahibine açılır.
@@ -382,6 +401,19 @@ describe("Ayarlar grubu (kart 0301)", () => {
       sayfa("vergi"),
       sayfa("ekip"),
     ]);
+    // Demolar Vitrin grubunda (kart 0348); site ayarı kapalıyken menüde yok.
+    sirali(sahip, [metin("yonetim.grup.vitrin"), sayfa("demolar"), metin("yonetim.grup.ayarlar")]);
+    const ortak = globalThis as Record<symbol, unknown>;
+    const anahtar = Symbol.for("cekirdek.calisanSite");
+    const asil = calisanSite();
+    ortak[anahtar] = { ...asil, ayarlar: { ...asil.ayarlar, demolarEkrani: false } };
+    try {
+      const kapali = await ciz(PanelDuzeni({ children: <p>{icerik}</p> }));
+      expect(kapali).not.toContain(`>${sayfa("demolar")}<`);
+      expect(kapali).toContain(`>${sayfa("tema")}<`);
+    } finally {
+      ortak[anahtar] = asil;
+    }
     // Görevli ödeme yöntemlerini görür (odeme-yontemi.gor), mağaza ayarlarını görmez.
     await yoneticiyleGir("gorevli");
     const gorevli = await ciz(PanelDuzeni({ children: <p>{icerik}</p> }));

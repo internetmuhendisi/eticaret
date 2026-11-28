@@ -114,6 +114,43 @@ describe("menü", () => {
     ]);
   });
 
+  // Kart 0348: Demolar ekranı site ayarıyla (demolarEkrani) açılır; kapalıyken menüde yoktur, adresle açılır.
+  it("site ayarına bağlı sayfa yalnız ayar açıkken menüdedir; ayar verilmezse açık sayılır", () => {
+    const kodlar = (acik: boolean) =>
+      menuyuKur(
+        agac,
+        () => true,
+        () => true,
+        () => acik,
+      ).flatMap(({ sayfalar }) => sayfalar.map(({ kod }) => kod));
+    expect(kodlar(true)).toContain("demolar");
+    expect(kodlar(false)).not.toContain("demolar");
+    expect(kodlar(false)).toContain("tema");
+    const ayarlar: string[] = [];
+    menuyuKur(
+      agac,
+      () => true,
+      () => true,
+      (ayar) => {
+        ayarlar.push(ayar);
+        return true;
+      },
+    );
+    expect(ayarlar).toEqual(["demolarEkrani"]);
+    expect(
+      menuyuKur(agac, () => true).flatMap(({ sayfalar }) => sayfalar.map(({ kod }) => kod)),
+    ).toContain("demolar");
+    // Açık ayarın sayfası izni olmayana yine görünmez.
+    expect(
+      menuyuKur(
+        agac,
+        (izin) => izin !== "demo.gor",
+        () => true,
+        () => true,
+      ).flatMap(({ sayfalar }) => sayfalar.map(({ kod }) => kod)),
+    ).not.toContain("demolar");
+  });
+
   it("eklentinin getirdiği sayfa yalnız eklenti açıkken menüdedir (kart 0144)", () => {
     const kodlar = (acik: boolean) =>
       menuyuKur(
@@ -205,6 +242,9 @@ describe("gruplar (kart 0301)", () => {
       const grubunAdi = metin(panelGruplari[grup.grup]);
       expect(grup.sayfalar.map(({ ad }) => metin(ad))).not.toContain(grubunAdi);
     }
+    // Demolar Vitrin grubunun sonundadır, Tema'dan sonra (kart 0348, taslak).
+    expect(kodlar("vitrin")?.at(-1)).toBe("demolar");
+    expect(kodlar("vitrin")?.indexOf("tema")).toBe((kodlar("vitrin")?.length ?? 0) - 2);
     // Kuponlar Satış grubundadır, müşterilerden sonra (kart 0313, taslak).
     expect(kodlar("satis")).toEqual(["siparisler", "musteriler", "kuponlar"]);
     expect(kodlar("ayarlar")).toEqual([

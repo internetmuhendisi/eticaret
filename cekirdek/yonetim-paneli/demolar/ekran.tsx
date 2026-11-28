@@ -12,7 +12,6 @@
 // İçe aktarma ve geri dönüş yalnız demo.ice-aktar izni olana görünür (mağaza sahibi); öteki roller yalnız görür.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { Anahtar } from "../../../bilesenler/parcalar/anahtar";
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { BosHal } from "../../../bilesenler/parcalar/bos-hal";
@@ -53,7 +52,7 @@ import { vitrinAdresleri } from "../../vitrin/adresler";
 import { demoSonucuAdresi } from "../adresler";
 import { EylemBaglantisi } from "../eylem-dugmesi";
 import { AlanKabi, KaydetCubugu, PanelFormu, usePanelFormu } from "../form/panel-formu";
-import { panelIkonu } from "../panel-ikon";
+import { PanelIkon, panelIkonu } from "../panel-ikon";
 import { usePanelIslemi } from "../panel-islemi";
 import type { PanelHatasi } from "../panel-istegi";
 import type { DemolarEkraniVerisi, EkranDemosu } from "./veri";
@@ -288,7 +287,7 @@ function DemoKarti({
           aria-label={doldur(metin("yonetim.demolar.onizlemeyeBakEtiketi"), { ad: demo.ad })}
           onClick={onizle}
         >
-          <Ikon ad="goz" />
+          <PanelIkon ad="goster" />
           {metin("yonetim.demolar.onizlemeyeBak")}
         </Dugme>
       </KartAlti>
