@@ -14,7 +14,7 @@
 // - Uzun açıklama aciklamayiTemizle'den geçer.
 // - İlgili ürünler ilgiliUrunleriGetir ile, kartları urunKartlari ile.
 // - Yorumlar (kart 0139) yorum servisinin okumalarıyla: puan özeti ve yayındaki yorumlar, en yeni önce.
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru";
 import { type GorselBoyutu, gorselBoyutAdlari } from "../../kayitlar/gorsel";
 import type { SecenekOnSecimi, TukenmisSecenekGosterimi } from "../../kayitlar/urun";
@@ -34,6 +34,7 @@ import {
 import { aciklamayiTemizle } from "../../moduller/urun/aciklama";
 import { birimGorseli, type GaleriOgesi } from "../../moduller/urun/galeri";
 import { ilgiliUrunleriGetir } from "../../moduller/urun/ilgili";
+import { urunler } from "../../moduller/urun/model";
 import { siteninUrunServisi } from "../../moduller/urun/servis";
 import { urunGorseliAdresi } from "../../moduller/urun/urun-gorseli";
 import { vitrinStokSecenegi } from "../../moduller/urun/vitrin";
@@ -80,6 +81,8 @@ export type UrunSayfasiVerisi = {
   kimlik: string;
   ad: string;
   adresAdi: string;
+  // Demodan aktarılmış örnek ürün (kart 0347, karar 0204): uyarı ve arama motorlarına kapalılık.
+  ornek: boolean;
   kisaAciklama?: string;
   // Temizlenmiş HTML (aciklamayiTemizle).
   uzunAciklama?: string;
@@ -174,6 +177,11 @@ export const urunSayfasiVerisi = async (
       ozellikServisi.hepsiniOku(vt),
       ilgiliUrunleriGetir(vt, urun.kimlik, { an, ...vitrinStokSecenegi(site, ayarlar) }),
     ]);
+  // Demodan aktarılmış, mağaza sahibinin henüz düzenlemediği örnek ürün (karar 0204): sayfada uyarı durur.
+  const [ornekSatiri] = await vt
+    .select({ ornek: sql<boolean>`${urunler.ice_aktarma_kimligi} is not null` })
+    .from(urunler)
+    .where(eq(urunler.kimlik, urun.kimlik));
   const [kategoriSatirlari, markaSatirlari, ilgili, puanlar, yorumListesi] = await Promise.all([
     urun.kategoriler.length === 0
       ? []
@@ -264,6 +272,7 @@ export const urunSayfasiVerisi = async (
     kimlik: urun.kimlik,
     ad: urun.ad,
     adresAdi: urun.adresAdi,
+    ornek: ornekSatiri?.ornek === true,
     ...(kisaAciklama === undefined || kisaAciklama === "" ? {} : { kisaAciklama }),
     ...(uzunAciklama === undefined ? {} : { uzunAciklama }),
     ...(marka === undefined

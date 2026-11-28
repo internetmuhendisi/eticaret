@@ -32,6 +32,7 @@ import {
   TabloHucresi,
   TabloSatiri,
 } from "../../../bilesenler/parcalar/tablo";
+import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
 import {
   tukenmisBirimSecilebilirMi,
@@ -79,7 +80,10 @@ export const urunSayfasininBilgisi = async (
   const { adresAdi } = await parametreler;
   const [urun] = await siteninVeritabani()
     // Listede görünür mü: vitrinin tek koşuluyla (tükenmişlik listeden çıkarmaz, sayfa yine dizinlenir).
-    .select({ listede: sql<boolean>`${vitrinKosulu("liste", { tukenenUrun: "goster" })}` })
+    .select({
+      listede: sql<boolean>`${vitrinKosulu("liste", { tukenenUrun: "goster" })}`,
+      ornek: sql<boolean>`${urunler.ice_aktarma_kimligi} is not null`,
+    })
     .from(urunler)
     .where(and(eq(urunler.adres_adi, adresAdi), isNull(urunler.silinme_zamani)))
     .limit(1);
@@ -90,7 +94,8 @@ export const urunSayfasininBilgisi = async (
     alternates: { canonical: kayitAdresleri.urun(adresAdi) },
     // Listede görünmeyen ama sayfası açılan ürün (gizli, karar 0062) yalnız bağlantıyla açılır: arama motoru
     // dizine almaz (bağımsız kontrolün bulgusu).
-    ...(urun.listede ? {} : { robots: { index: false, follow: false } }),
+    // Demodan aktarılmış örnek ürün de dizine girmez (karar 0204): gerçek ürünler gelince kaybolan sayfa bırakmasın.
+    ...(urun.listede && !urun.ornek ? {} : { robots: { index: false, follow: false } }),
   };
 };
 
@@ -342,7 +347,12 @@ export async function UrunSayfasi({
             {yazilanIslevler.yorum ? <PuanSatiri puan={veri.puan} /> : null}
           </div>
         }
-        kisaAciklama={veri.kisaAciklama === undefined ? null : <p>{veri.kisaAciklama}</p>}
+        kisaAciklama={
+          <>
+            {veri.ornek ? <Uyari tur="bilgi">{metin("vitrin.urunSayfasi.ornekUrun")}</Uyari> : null}
+            {veri.kisaAciklama === undefined ? null : <p>{veri.kisaAciklama}</p>}
+          </>
+        }
         altBilgi={<KargoBilgisi gun={veri.kargoyaVermeSuresi} />}
         eylemler={(() => {
           const favori = yazilanIslevler.favori ? (

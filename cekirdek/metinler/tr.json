@@ -4467,7 +4467,8 @@
       "indirimBitisi": "İndirimin bitişi: {tarih}",
       "aciklama": "Ürün açıklaması",
       "ozellikler": "Özellikler",
-      "ilgili": "Bunlar da ilginizi çekebilir"
+      "ilgili": "Bunlar da ilginizi çekebilir",
+      "ornekUrun": "Bu bir örnek üründür."
     },
     "yorum": {
       "baslik": "Yorumlar",

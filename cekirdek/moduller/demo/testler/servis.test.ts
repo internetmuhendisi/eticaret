@@ -14,6 +14,7 @@ import { demoIceAktarmaDurumlari } from "../../../kayitlar/demo.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
+import { urunSayfasiVerisi } from "../../../vitrin/urun-sayfasi/veri.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { dosyalar } from "../../dosya/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
@@ -558,8 +559,11 @@ describe("geçiş ve geri dönüş", () => {
       .where(eq(urunler.ice_aktarma_kimligi, a));
     const kupa = urunleri.find((u) => u.adresAdi === "kupa")?.kimlik ?? "";
     const tisort = urunleri.find((u) => u.adresAdi === "tisort-2")?.kimlik ?? "";
+    // Ürün sayfası örnek ürünü işaretler (uyarı ve arama motorlarına kapalılık, karar 0204).
+    expect((await urunSayfasiVerisi(vt, site, kupa))?.ornek).toBe(true);
     // Mağaza sahibi kupayı değiştirdi: işaret kalkar, kupa mağazanın olur.
     await siteninUrunServisi(site).urunDegistir(vt, yonetici, kupa, { ad: "Benim kupam" });
+    expect((await urunSayfasiVerisi(vt, site, kupa))?.ornek).toBe(false);
     const [kupaSatiri] = await vt
       .select({ isaret: urunler.ice_aktarma_kimligi })
       .from(urunler)
