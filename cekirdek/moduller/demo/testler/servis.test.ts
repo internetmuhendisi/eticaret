@@ -828,6 +828,32 @@ describe("istek kuralları", () => {
     expect(satir?.adet).toBe(1);
   });
 
+  it("ekranın verisi sunulan paketleri ve son içe aktarmayı verir; tema demosunda ve kapalı ekranda kapalıdır", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur({
+      ...site,
+      ayarlar: { ...site.ayarlar, kullanilabilirDemolar: ["deneme-a"] },
+    });
+    const bos = await servis.durumOku(vt);
+    expect(bos).toMatchObject({ acik: true, suren: null, son: null });
+    expect(bos.acik && bos.demolar.map((d) => d.kod)).toEqual(["deneme-a"]);
+    const kimlik = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: false });
+    expect(await servis.durumOku(vt)).toMatchObject({ son: { kimlik, durum: "tamamlandi" } });
+    for (const ayar of [{ temaDemosu: true }, { demolarEkrani: false }]) {
+      const kapali = servisKur({ ...site, ayarlar: { ...site.ayarlar, ...ayar } });
+      expect(await kapali.durumOku(vt)).toEqual({ acik: false });
+      await expect(
+        kapali.iste(
+          vt,
+          yonetici,
+          { demo: "deneme-a", ornekVeri: false, temaDegissin: false },
+          async () => undefined,
+        ),
+      ).rejects.toMatchObject({ kod: "is-kurali" });
+      await expect(kapali.geriAl(vt, yonetici, kimlik)).rejects.toMatchObject({ kod: "is-kurali" });
+    }
+  });
+
   it("tema değiştirilemeyen sitede önerilen tema istenirse reddedilir", async () => {
     const { vt, site } = await magazaAc();
     const servis = servisKur({

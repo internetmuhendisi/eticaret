@@ -12,7 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { Site } from "../../ayar-semasi/site-klasoru.ts";
+import { demoKlasoru, demoTaniminiOku, type Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { demoIceAktarmaDurumlari, demoIceAktarmaYazari } from "../../kayitlar/demo.ts";
@@ -600,6 +600,49 @@ export const demoServisi = (
     return sonuc.paket;
   };
 
+  // Demolar ekranı açık mı: altyapı sahibinin ayarı; tema demosunda (ziyaretçi yalnız gezer) her zaman kapalı.
+  const acikMi = () => site().ayarlar.demolarEkrani && !site().ayarlar.temaDemosu;
+
+  // Ekranın verisi: sunulan paketlerin tanımları (sitenin diline, para birimine ve saat dilimine uymayan paket
+  // sunulmaz), son tamamlanan içe aktarma (geri dönüş onu alır), süren iş ve son başarısız iş.
+  const durumOku = async (vt: Veritabani) => {
+    if (!acikMi()) return { acik: false as const };
+    const demolar = sunulanKodlar().flatMap((kod) => {
+      const tanim = demoTaniminiOku(demoKlasoru(siteKlasoru(), kod));
+      if (!tanim.gecerli) return [];
+      const { ayarlar } = site();
+      const uygun =
+        tanim.deger.dil === ayarlar.dil &&
+        tanim.deger.paraBirimi === ayarlar.paraBirimi &&
+        tanim.deger.saatDilimi === ayarlar.saatDilimi;
+      return uygun ? [tanim.deger] : [];
+    });
+    const satirlar = await vt
+      .select({
+        kimlik: demoIceAktarmalari.kimlik,
+        demo: demoIceAktarmalari.demo,
+        ornekVeri: demoIceAktarmalari.ornek_veri,
+        tema: demoIceAktarmalari.tema,
+        durum: demoIceAktarmalari.durum,
+        hata: demoIceAktarmalari.hata,
+        istekZamani: demoIceAktarmalari.istek_zamani,
+        bitisZamani: demoIceAktarmalari.bitis_zamani,
+      })
+      .from(demoIceAktarmalari)
+      .orderBy(desc(demoIceAktarmalari.istek_zamani))
+      .limit(50);
+    const surenler: string[] = [durum.bekliyor, durum.calisiyor];
+    return {
+      acik: true as const,
+      temaDegistirilebilir: site().ayarlar.temaDegistirilebilir,
+      satista: await satistaMi(vt),
+      demolar,
+      suren: satirlar.find((s) => surenler.includes(s.durum)) ?? null,
+      son: satirlar.find((s) => s.durum === durum.tamamlandi) ?? null,
+      sonHata: satirlar.find((s) => s.durum === durum.basarisiz) ?? null,
+    };
+  };
+
   // İsteği yazar; işi çağıran kuyruğa koyar (isle). Süren iş varken ya da Demolar ekranı kapalıyken reddedilir.
   const iste = async (
     vt: Veritabani,
@@ -607,7 +650,7 @@ export const demoServisi = (
     girdi: DemoIstegi,
     kuyrugaKoy: (islem: VeritabaniIslemi, kimlik: string) => Promise<void>,
   ): Promise<{ kimlik: string }> => {
-    if (!site().ayarlar.demolarEkrani) {
+    if (!acikMi()) {
       throw new BilinenHata("is-kurali", [{ alan: "demo", kod: "demolar-kapali" }]);
     }
     const suanki = (await tema.temaDurumu(vt)).tema;
@@ -786,8 +829,11 @@ export const demoServisi = (
 
   // Son tamamlanan içe aktarmayı geri alır. gorulen: ekranın gördüğü içe aktarma. İçe aktarmanın yazdığı düzen
   // sürümünden sonra düzen ya da tema değiştiyse hiçbir şey yazılmaz (cakisma).
-  const geriAl = async (vt: Veritabani, kim: Yonetici, gorulen: string): Promise<void> =>
-    vt.transaction(async (islem) => {
+  const geriAl = async (vt: Veritabani, kim: Yonetici, gorulen: string): Promise<void> => {
+    if (!acikMi()) {
+      throw new BilinenHata("is-kurali", [{ alan: "demo", kod: "demolar-kapali" }]);
+    }
+    return vt.transaction(async (islem) => {
       await butunKilitleriAl(islem);
       const [son] = await islem
         .select()
@@ -841,6 +887,7 @@ export const demoServisi = (
         yeni: { kaldirilan },
       });
     });
+  };
 
   // Süreç açılırken: yarım kalma süresini geçmiş "bekliyor" ve "calisiyor" iş başarısız yazılır (karar 0208).
   const yarimKalanlariKapat = async (vt: Veritabani, dakika: number): Promise<number> => {
@@ -857,5 +904,5 @@ export const demoServisi = (
     return kapatilan.length;
   };
 
-  return { sunulanKodlar, iste, calistir, geriAl, yarimKalanlariKapat };
+  return { sunulanKodlar, durumOku, iste, calistir, geriAl, yarimKalanlariKapat };
 };

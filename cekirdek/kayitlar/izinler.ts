@@ -2,6 +2,7 @@
 // dosyasında yazar, burada toplanır. Roller bu izinlerden oluşur. Liste belgede de yazar:
 // cekirdek/moduller/ekip/izinler-ve-roller.md.
 import { stokBildirimiIzinleri } from "../eklentiler/stoga-gelince-haber-ver/izinler.ts";
+import { demoIzinleri } from "../moduller/demo/izinler.ts";
 import { dosyaIzinleri } from "../moduller/dosya/izinler.ts";
 import { duzenIzinleri } from "../moduller/duzen/izinler.ts";
 import { ekipIzinleri } from "../moduller/ekip/izinler.ts";
@@ -63,12 +64,15 @@ export const modulIzinleri = {
   // Eklenti (kart 0144, karar 0117).
   "stok-bildirimi": stokBildirimiIzinleri,
   tema: temaIzinleri,
+  // Demo içe aktarma (kart 0347).
+  demo: demoIzinleri,
   urun: urunIzinleri,
   vergi: vergiIzinleri,
   yorum: yorumIzinleri,
 } as const;
 
 export const izinler = {
+  ...demoIzinleri,
   ...dosyaIzinleri,
   ...duzenIzinleri,
   ...ekipIzinleri,

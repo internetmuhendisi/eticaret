@@ -1212,6 +1212,36 @@ Yüklenen logoyu kaldırır (kart 0094): sitenin ilk logosu, o da yoksa mağaza 
 - Başarılı (200): `{ "basarili": true, "veri": { "sira", "tema", "ayarlar", "geriDonulenSira" } }`.
 - Hatalar: `dogrulama` (`surum-gecersiz`: olmayan, son ya da bozuk sıra), `cakisma` (`tema-degisti`: `son` verildi ve son sürüm o değil), `is-kurali` (`tema-degistirilemez`; `surum-kullanilamaz`: teması bugün kullanılamayan ya da bugünkü kurallardan geçmeyen sürüm), `yetki`, `hizmet-kullanilamiyor` (`katalog-bekleniyor`: sitenin başlangıç düzeni kataloğa başvuruyor ve katalog henüz kurulmadı; kart 0114).
 
+### GET /kapi/yonetici/demolar
+
+Demolar ekranının verisi (kart 0347, karar 0204): sunulan demo paketlerinin tanımları, son tamamlanan içe aktarma (geri dönüş onu alır), süren iş ve son başarısız iş. Paket sitenin dili, para birimi ve saat dilimine uymuyorsa ya da "Kullanılabilecek demolar"da değilse sunulmaz. Demolar ekranı kapalıysa ya da site tema demosuysa yalnız `{ "acik": false }`.
+
+- İzin: `demo.gor`. Sınır: `genel`.
+- Girdi: yok (`demoDurumuSemasi`, `cekirdek/moduller/demo/semalar.ts`). Adres parametresi verilirse `dogrulama`.
+- Servis: `cekirdek/moduller/demo/servis.ts` (`durumOku`).
+- Başarılı (200): `{ "basarili": true, "veri": { "acik": true, "temaDegistirilebilir", "satista", "demolar": [{ "kod", "ad", "sektor", "aciklama", "onizleme", "onerilenTema", "dil", "paraBirimi", "saatDilimi", "vergiSiniflari" }], "suren", "son", "sonHata" } }`. `suren`, `son`, `sonHata`: `{ "kimlik", "demo", "ornekVeri", "tema", "durum", "hata", "istekZamani", "bitisZamani" }` ya da `null`.
+- Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/demo-ice-aktar
+
+Bir demoyu mağazaya almayı ister (kart 0347, karar 0204, 0208). İstek satırı ve arka plan işi aynı işlemde yazılır; iş paketi tek işlemde yazar: önceki içe aktarmaların dokunulmamış örnekleri kalkar, seçildiyse önerilen temaya geçilir (düzen yolu "koru"), örnek veri seçildiyse katalog, sayfalar, blog ve kuponlar, her zaman menüler ve düzen yazılır. Mağazanın aynı adlı kategorisine, markasına, etiketine, özelliğine ve blog kategorisine bağlanılır; mağazada kullanılan adres adı, menü kodu ve kupon kodu sayı alır. Değişiklik kaydına içe aktarmanın tek özet satırı girer.
+
+- İzin: `demo.ice-aktar` (yalnız mağaza sahibi). Sınır: `genel`.
+- Girdi: `{ "demo", "ornekVeri", "temaDegissin" }` (`demoIceAktarmaSemasi`).
+- Servis: `cekirdek/moduller/demo/servis.ts` (`iste`), iş `demo-ice-aktarma` (`cekirdek/moduller/demo/isler.ts`).
+- Başarılı (200): `{ "basarili": true, "veri": { "kimlik" } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (paket yok ya da sunulmuyor), `is-kurali` (`demolar-kapali`; `demo-uygun-degil`: paket sitenin kurallarından geçmiyor; `tema-degistirilemez`; `magaza-satista`: satıştaki mağazaya örnek veri), `cakisma` (`is-suruyor`), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/demo-geri-al
+
+Son tamamlanan içe aktarmayı geri alır (kart 0347, karar 0204): içe aktarmadan önceki düzen yeni sürüm olarak yazılır, tema değiştiyse önceki tema sürümüne dönülür, içe aktarmanın dokunulmamış örnekleri ve menüleri kalkar. Değişiklik kaydına tek özet satırı girer.
+
+- İzin: `demo.ice-aktar`. Sınır: `genel`.
+- Girdi: `{ "iceAktarma" }` (`demoGeriAlmaSemasi`): ekranın gördüğü son içe aktarma.
+- Servis: `cekirdek/moduller/demo/servis.ts` (`geriAl`).
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: `dogrulama`, `is-kurali` (`demolar-kapali`), `cakisma` (`ice-aktarma-degisti`: son içe aktarma o değil; `sonra-degisti`: içe aktarmadan sonra düzen ya da tema değişti), `oturum-yok`, `yetki`.
+
 ### GET /kapi/yonetici/duzen
 
 Panelin vitrin bölümleri ekranının verisi (kart 0142): üst kısım, ana sayfa ve alt kısmın bölümleri sırasıyla, vitrinde çizilmeyen bölümün nedeniyle; geçerli düzen sürümünün sırası ve bölüm formunun seçenekleri (silinmemiş kategori, marka, etiket, ürün, menü ve sitede kayıtlı görseller; her liste üst sınırlı, `panelSecenekSinirlari`). Sürüm yoksa başlangıç düzeni bir kez yazılır.

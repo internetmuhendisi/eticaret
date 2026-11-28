@@ -3089,6 +3089,10 @@
       },
       "rapor": {
         "gor": "Raporları görür ve indirir"
+      },
+      "demo": {
+        "gor": "Demoları ve demo içe aktarmalarını görür",
+        "ice-aktar": "Demo içe aktarır, önceki hâline döner"
       }
     },
     "izinGrubu": {
@@ -3112,7 +3116,8 @@
       "tema": "Tema",
       "magaza-ayarlari": "Mağaza ayarları",
       "vergi": "Vergi",
-      "ekip": "Ekip"
+      "ekip": "Ekip",
+      "demo": "Demolar"
     },
     "ekip": {
       "kullanicilar": "Kullanıcılar",

@@ -8,6 +8,8 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 
 | İzin | Giriş | Kapsam | Ne verir |
 |---|---|---|---|
+| `demo.gor` | yonetici | tumu | Sunulan demoları, son içe aktarmayı ve süren işi görür (kart 0347). |
+| `demo.ice-aktar` | yonetici | tumu | Demo içe aktarır, demolar arasında geçer ve son içe aktarmayı geri alır (kart 0347; yalnız mağaza sahibi, karar 0204). |
 | `dosya.gor` | yonetici | tumu | Sitedeki görselleri görür: panelin görsel önizlemesi ve görsel seçimi (kategori görseli, marka logosu, vitrin bölümleri). |
 | `duzen.gor` | yonetici | tumu | Vitrinin düzenini (üst kısım, ana sayfa, alt kısım bölümleri) görür. |
 | `duzen.degistir` | yonetici | tumu | Bölüm ekler, değiştirir, gizler, sıralar ve siler. |
