@@ -166,7 +166,9 @@ describe("içe aktarma penceresi", () => {
     fireEvent.click(iceAktarDugmesi("Demo iki"));
     const p = pencere();
     expect(within(p).getByRole("switch").getAttribute("aria-checked")).toBe("true");
-    expect(within(p).getByText(metin("yonetim.demolar.pencere.gelen.urunler"))).toBeDefined();
+    expect(
+      within(p).getByText(doldur(metin("yonetim.demolar.pencere.gelen.urunler"), { sayi: "21" })),
+    ).toBeDefined();
     expect(within(p).getByText(metin("yonetim.demolar.pencere.korunan.magaza"))).toBeDefined();
     await gonder();
     expect(istekler).toEqual([
@@ -184,7 +186,9 @@ describe("içe aktarma penceresi", () => {
     fireEvent.click(iceAktarDugmesi("Demo bir"));
     const p = pencere();
     fireEvent.click(within(p).getByRole("switch"));
-    expect(within(p).queryByText(metin("yonetim.demolar.pencere.gelen.urunler"))).toBeNull();
+    expect(
+      within(p).queryByText(doldur(metin("yonetim.demolar.pencere.gelen.urunler"), { sayi: "21" })),
+    ).toBeNull();
     expect(within(p).getByText(metin("yonetim.demolar.pencere.gelen.duzen"))).toBeDefined();
     fireEvent.click(
       within(p).getByRole("radio", {
@@ -351,7 +355,7 @@ describe("sonuç ve hata", () => {
       doldur(metin("yonetim.demolar.sonuc.baslik"), { ad: "Demo bir" }),
     );
     expect(kutu.textContent).toContain(
-      doldur(metin("yonetim.demolar.sonuc.yazilan"), { liste: "2 ürün, 1 kategori" }),
+      doldur(metin("yonetim.demolar.sonuc.yazilan"), { liste: "2 örnek ürün, 1 kategori" }),
     );
     expect(kutu.textContent).toContain(
       doldur(metin("yonetim.demolar.sonuc.kaldirilan"), { sayi: "4" }),

@@ -4009,7 +4009,7 @@
         "gelen": {
           "duzen": "Ana sayfa düzeni (bölümler, afişler)",
           "menuler": "Menüler (üst ve alt)",
-          "urunler": "Örnek ürünler, görselleriyle",
+          "urunler": "{sayi} örnek ürün, görselleriyle",
           "kategoriler": "Kategoriler ve markalar",
           "blog": "Blog yazıları",
           "sayfalar": "Sayfalar",
@@ -4036,6 +4036,7 @@
       "sonuc": {
         "baslik": "{ad} demosu içe aktarıldı.",
         "duzen": "Ana sayfa düzeni ve menüler demonun.",
+        "urun": "{sayi} örnek ürün",
         "yazilan": "{liste} geldi.",
         "ayrac": ", ",
         "kaldirilan": "Önceki demonun dokunulmamış {sayi} örnek ürünü kaldırıldı; sipariş almış ya da sizin düzenlediğiniz örnekler kaldı.",

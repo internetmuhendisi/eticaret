@@ -32,6 +32,18 @@ Bölüm: Yeni mağaza. Önce 0346 ve 0347 bitmiş olmalı.
 - Tarayıcı testleri ve jsdom testleri yeşil, her denetim bilerek bozularak kırmızı.
 - Menü ve izin testleri güncel.
 
+## Taslakla karşılaştırma (2026-11-29)
+
+Liste, içe aktarma penceresi, ilerleme, sonuç ve geri dönüş onayı bilgisayar (1280) ve telefon (390) genişliğinde taslakla yan yana görüntüyle karşılaştırıldı. Düzeltilenler: sayıların kalınlığı, "İçe aktar", "Önceki hâline dön" ve "Örnek ürünleri gör" ikonları, pencerede küçük başlıklar ve ikonlu maddeler, gelen örnek ürünün sayısı, sonuçta "örnek ürün", görünür ikinci "Demolar" başlığı kaldırıldı (ekran okuyucuda kaldı).
+
+Bilerek kalan farklar:
+- Tarih sitenin kısa tarih-saat biçimindedir ("29.11.2026 02:18"); taslakta uzun yazılış.
+- Sonuç, kalan (sipariş almış ya da düzenlenmiş) örneklerin sayısını söylemez: özet yalnız yazılan ve kaldırılan sayıları taşır; metin kuralı söyler.
+- Pencerenin alt çubuğundaki "İçe aktar"da ikon yoktur: ortak kaydet çubuğu yalnız etiket alır.
+- Gelecekler listesinde sayfaların adları yoktur: paketten paketin adları değişir.
+- Hata hâlinin metni hatanın koduna göredir; taslaktaki "Altyapı sahibine bildirildi" yerine "Sorun kaydedildi" (beklenmeyen hata hata izleme aracına gider, kişiye bildirim gitmez).
+- Uyarı kutuları ortak `Uyari` parçasının görünüşündedir (kenarlı).
+
 ## Durum
 
 yapılacak

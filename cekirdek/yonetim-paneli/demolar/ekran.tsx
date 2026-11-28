@@ -128,7 +128,6 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
   const [onizlenen, setOnizlenen] = useState<EkranDemosu | null>(null);
   const [geriDonus, setGeriDonus] = useState(false);
   const islem = usePanelIslemi(hataMetni);
-  const demolarBasligi = useRef<HTMLHeadingElement>(null);
 
   // İş sürerken sayfa yenilenir: ilerleme ve sonuç sunucudan gelir.
   const suruyor = veri.suren !== null;
@@ -140,13 +139,14 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
 
   const geriAl = async () => {
     if (veri.son === null) return;
+    const geriAlinan = veri.son.demo;
     const sonuc = await islem(
       "demo-geri-al",
       { iceAktarma: veri.son.kimlik },
       "yonetim.demolar.geriAlindi",
     );
-    // Sonuç kutusu ve son içe aktarma değişir: odak Demolar başlığına.
-    if (sonuc.tamam) odakla(() => demolarBasligi.current);
+    // Sonuç kutusu ve son içe aktarma kalkar: odak geri alınan demonun kartının başlığına.
+    if (sonuc.tamam) odakla(() => document.getElementById(`demo-${geriAlinan}`));
   };
 
   return (
@@ -164,12 +164,8 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
         />
       ) : null}
       <section aria-labelledby="demolar-baslik" className="flex flex-col gap-3">
-        <h2
-          id="demolar-baslik"
-          ref={demolarBasligi}
-          tabIndex={-1}
-          className="font-baslik text-baslik-4 font-baslik-kalinligi"
-        >
+        {/* Taslakta görünür bölüm başlığı yok: kartlar sayfanın başlığının altındadır. */}
+        <h2 id="demolar-baslik" className="sr-only">
           {metin("yonetim.demolar.demolar")}
         </h2>
         {veri.demolar.length === 0 ? (
@@ -253,7 +249,7 @@ function DemoKarti({
         loading="lazy"
       />
       <KartUstu>
-        <KartBasligi duzey={3} id={baslikKimligi}>
+        <KartBasligi duzey={3} id={baslikKimligi} tabIndex={-1}>
           {demo.ad}
         </KartBasligi>
         <span className="text-kucuk text-soluk-yazi">
@@ -269,9 +265,17 @@ function DemoKarti({
           aria-label={metin("yonetim.demolar.icerikEtiketi")}
           className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-kucuk"
         >
-          {demoIcerikTurleri.map((tur) => (
-            <li key={tur}>{doldur(metin(icerikAnahtarlari[tur]), { sayi: demo.sayilar[tur] })}</li>
-          ))}
+          {demoIcerikTurleri.map((tur) => {
+            // Sayı taslaktaki gibi kalın: metnin {sayi} yeri ayrılır, sözcüğün sırası dilde kalır.
+            const [once = "", sonra = ""] = metin(icerikAnahtarlari[tur]).split("{sayi}");
+            return (
+              <li key={tur}>
+                {once}
+                <strong>{demo.sayilar[tur]}</strong>
+                {sonra}
+              </li>
+            );
+          })}
         </ul>
       </KartIcerigi>
       <KartAlti className="mt-auto flex-wrap">
@@ -287,6 +291,7 @@ function DemoKarti({
               aria-describedby={suruyor ? nedenKimligi : undefined}
               onClick={() => (suruyor ? undefined : iceAktar())}
             >
+              <PanelIkon ad="yukle" />
               {metin("yonetim.demolar.iceAktar")}
             </Dugme>
             {suruyor ? (
@@ -331,7 +336,7 @@ function Ilerleme({ veri }: { veri: AcikVeri }) {
         : metin("yonetim.demolar.ilerleme.yaziliyor");
   return (
     <Kart role="region" aria-labelledby={ilerlemeBasligiKimligi} className="p-4">
-      <KartBasligi duzey={2} id={ilerlemeBasligiKimligi} tabIndex={-1}>
+      <KartBasligi duzey={2} id={ilerlemeBasligiKimligi} tabIndex={-1} className="text-baslik-4">
         {doldur(metin("yonetim.demolar.ilerleme.baslik"), { ad: suren.ad })}
       </KartBasligi>
       <div className="mt-3 flex flex-col gap-2">
@@ -379,7 +384,9 @@ function SonucKutusu({
   }
   const yazilan = demoIcerikTurleri.flatMap((tur) => {
     const sayi = sonuc.yazilan[tur];
-    return sayi === undefined ? [] : [doldur(metin(icerikAnahtarlari[tur]), { sayi })];
+    // Gelen ürünler örnek üründür (taslak: "21 örnek ürün").
+    const anahtar = tur === "urun" ? "yonetim.demolar.sonuc.urun" : icerikAnahtarlari[tur];
+    return sayi === undefined ? [] : [doldur(metin(anahtar), { sayi })];
   });
   return (
     <div className="flex flex-col gap-3">
@@ -412,11 +419,13 @@ function SonucKutusu({
         />
         {veri.izinli ? (
           <Dugme tur="cerceveli" onClick={geriAl}>
+            <PanelIkon ad="iade" />
             {metin("yonetim.demolar.oncekiHaleDon")}
           </Dugme>
         ) : null}
         {sonuc.ornekVeri ? (
           <Baglanti gorunum="cerceveli" href={veri.ornekUrunler}>
+            <PanelIkon ad="urunler" />
             {metin("yonetim.demolar.sonuc.ornekUrunler")}
           </Baglanti>
         ) : null}
@@ -446,6 +455,7 @@ function SonIceAktarma({ veri, geriAl }: { veri: AcikVeri; geriAl: () => void })
       {veri.izinli && veri.suren === null ? (
         <div className="mt-3">
           <Dugme tur="cerceveli" onClick={geriAl}>
+            <PanelIkon ad="iade" />
             {metin("yonetim.demolar.oncekiHaleDon")}
           </Dugme>
         </div>
@@ -607,14 +617,17 @@ function IceAktarmaFormu({
     pf.hatalariGoster({}, [metin(hataMetni(sonuc))]);
   };
 
-  const liste = (baslik: MetinAnahtari, ogeler: MetinAnahtari[], ikon: "arti" | "kalkan") => (
+  const liste = (baslik: MetinAnahtari, ogeler: string[], ikon: "ekle" | "guvenlik") => (
     <section aria-labelledby={`ia-${ikon}`} className="flex flex-col gap-2">
-      <h3 id={`ia-${ikon}`} className="font-kalin">
+      <h3 id={`ia-${ikon}`} className="font-govde text-govde font-kalin">
         {metin(baslik)}
       </h3>
-      <ul className="m-0 flex list-disc flex-col gap-1 pl-5">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {ogeler.map((oge) => (
-          <li key={oge}>{metin(oge)}</li>
+          <li key={oge} className="flex items-center gap-2">
+            <PanelIkon ad={ikon} className="shrink-0 text-soluk-yazi" />
+            {oge}
+          </li>
         ))}
       </ul>
     </section>
@@ -685,8 +698,16 @@ function IceAktarmaFormu({
           {doldur(metin("yonetim.demolar.pencere.temaDegismez"), { tema: veri.suankiTema })}
         </p>
       )}
-      {liste("yonetim.demolar.pencere.gelecekler", gelecekler, "arti")}
-      {liste("yonetim.demolar.pencere.degismeyecekler", degismeyecekler, "kalkan")}
+      {liste(
+        "yonetim.demolar.pencere.gelecekler",
+        gelecekler.map((anahtar) => doldur(metin(anahtar), { sayi: demo.sayilar.urun })),
+        "ekle",
+      )}
+      {liste(
+        "yonetim.demolar.pencere.degismeyecekler",
+        degismeyecekler.map((anahtar) => metin(anahtar)),
+        "guvenlik",
+      )}
       <Uyari tur="bilgi">{metin("yonetim.demolar.pencere.uyari")}</Uyari>
       <KaydetCubugu kaydetEtiketi={metin("yonetim.demolar.iceAktar")} vazgec={kapat} />
     </PanelFormu>

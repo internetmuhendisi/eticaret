@@ -43,6 +43,8 @@ export type DemoSureni = {
 
 export type DemoSonu = {
   kimlik: string;
+  // Demonun kodu: geri dönüşten sonra odak onun kartına gider.
+  demo: string;
   ad: string;
   zaman: string;
   isteyen: string | null;
@@ -159,6 +161,7 @@ export const demolarEkraniVerisi = async (
       ? null
       : {
           kimlik: durum.son.kimlik,
+          demo: durum.son.demo,
           ad: demoAdi(durum.son.demo),
           zaman: b.tarihSaat(durum.son.bitisZamani ?? durum.son.istekZamani),
           isteyen: durum.son.isteyen,
