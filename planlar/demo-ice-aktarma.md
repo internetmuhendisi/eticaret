@@ -38,7 +38,8 @@ kararlar karar 0208'e yazılır.
 - [ ] Paketin okunması (`demoPaketiniOku`) ve adres adlarının yeniden yazılması
 - [x] Katalog yazıcısı ayrıldı (`katalogYaz`, seçenekler: kim, eslesenler, adresAdi, ozellikAdi, urunAdi, yorumlar; döndürdüğü `YazilanKatalog` paketteki adres adından kimliğe)
 - [x] Sütun varsayılanı (değişiklik 0073)
-- [ ] Menü, sayfa, blog, kupon, düzen yazıcılarının ayrılması (çözücüyle)
+- [x] Menü (`menuleriYaz`, çözücü ve kod), sayfa (`sayfalariYaz`), blog (`blogYaz`), kupon (`kuponlariYaz`, çözücü ve kod) yazıcıları ayrıldı; mevcut testler değişmeden geçiyor
+- [ ] Düzen: `baslangictanDuzen` + menü kodu ve blog kategorisi bağlarının çevrilmesi (`duzenBaglariniCevir`, yazılacak) + `baslangicBaglariniCoz` (haritalarla) + `islemdeDuzenYaz` (yeni değişiklik işlemi adı gerekir)
 - [ ] İçe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza
 - [ ] Arka plan işi, yarıda kalan iş
 - [ ] Uçlar (başlat, durum, geri dön), izin (mağaza sahibi), uç belgesi, erişim testi, tema demosunda kapalı

@@ -10,15 +10,62 @@
 //   döner (çağıran hatayı bir kez kaydeder).
 import { and, inArray, isNull, sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
-import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
+import { type DegisikligiYapan, sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
 import { yerelZamandan } from "../../metinler/bicimleyici.ts";
-import type { Veritabani } from "../../veritabani/baglanti.ts";
+import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { kategoriler } from "../kategori/model.ts";
 import { urunler } from "../urun/model.ts";
+import type { KuponBaslangici } from "./baslangic-semasi.ts";
 import { kuponlar } from "./model.ts";
 import { kuponServisi } from "./servis.ts";
 
 export const baslangicKuponYazari = sistemIslemi("baslangic-kupon");
+
+// Kapsamın çözücüsü: türe göre paketteki adres adından kimliğe.
+export type KuponKapsamCozucu = (tur: "urun" | "kategori", adresAdi: string) => string | undefined;
+
+// Kuponları çağıranın işleminde yazar; kilit ve "kurulu mu" sorusu çağıranındır. Kapsamında hiç kayıt kalmayan kupon
+// yazılmaz, atlananlarda döner. kod: yazılan kuponun kodu (demo içe aktarmada kullanılmışsa sayılı).
+export const kuponlariYaz = async (
+  islem: VeritabaniIslemi,
+  site: Site,
+  kuponDosyasi: KuponBaslangici,
+  kim: DegisikligiYapan,
+  coz: KuponKapsamCozucu,
+  kod: (kod: string) => Promise<string> = async (k) => k,
+): Promise<string[]> => {
+  const servis = kuponServisi(site);
+  const atlananlar: string[] = [];
+  for (const kupon of kuponDosyasi) {
+    const tur = kupon.kapsam === "urunler" ? "urun" : "kategori";
+    const kapsamKayitlari = kupon.kapsamAdresAdlari.flatMap((adresAdi) => {
+      const kimlik = coz(tur, adresAdi);
+      return kimlik === undefined ? [] : [kimlik];
+    });
+    if (kupon.kapsam !== "hepsi" && kapsamKayitlari.length === 0) {
+      atlananlar.push(kupon.kod);
+      continue;
+    }
+    const zaman = (yerel: string | undefined) =>
+      yerel === undefined ? null : (yerelZamandan(yerel, site.ayarlar.saatDilimi) ?? null);
+    await servis.ekle(islem, kim, {
+      kod: await kod(kupon.kod),
+      ad: kupon.ad ?? null,
+      tur: kupon.tur,
+      deger: kupon.deger,
+      kapsam: kupon.kapsam,
+      kapsamKayitlari,
+      enAzTutar: kupon.enAzTutar ?? null,
+      baslangic: zaman(kupon.baslangic),
+      bitis: zaman(kupon.bitis),
+      toplamSinir: kupon.toplamSinir ?? null,
+      kisiBasiSinir: kupon.kisiBasiSinir ?? null,
+      indirimdeGecmez: kupon.indirimdeGecmez,
+      acik: kupon.acik,
+    });
+  }
+  return atlananlar;
+};
 
 // Kuponlar yazıldıysa "yazildi" ve kapsamı boş kaldığı için yazılmayan kodlar; dosya boşsa ya da kuponlar kuruluysa
 // "kurulu".
@@ -47,40 +94,17 @@ export const kuponBaslangiciniKur = async (
                 and(inArray(kategoriler.adres_adi, adresler), isNull(kategoriler.silinme_zamani)),
               ),
           ]);
-    const urunKimlikleri = new Map(urunSatirlari.map((satir) => [satir.adresAdi, satir.kimlik]));
-    const kategoriKimlikleri = new Map(
-      kategoriSatirlari.map((satir) => [satir.adresAdi, satir.kimlik]),
+    const haritalar = {
+      urun: new Map(urunSatirlari.map((satir) => [satir.adresAdi, satir.kimlik])),
+      kategori: new Map(kategoriSatirlari.map((satir) => [satir.adresAdi, satir.kimlik])),
+    };
+    const atlananlar = await kuponlariYaz(
+      islem,
+      site,
+      site.kuponBaslangici,
+      baslangicKuponYazari,
+      (tur, adresAdi) => haritalar[tur].get(adresAdi),
     );
-    const servis = kuponServisi(site);
-    const atlananlar: string[] = [];
-    for (const kupon of site.kuponBaslangici) {
-      const harita = kupon.kapsam === "urunler" ? urunKimlikleri : kategoriKimlikleri;
-      const kapsamKayitlari = kupon.kapsamAdresAdlari.flatMap((adresAdi) => {
-        const kimlik = harita.get(adresAdi);
-        return kimlik === undefined ? [] : [kimlik];
-      });
-      if (kupon.kapsam !== "hepsi" && kapsamKayitlari.length === 0) {
-        atlananlar.push(kupon.kod);
-        continue;
-      }
-      const zaman = (yerel: string | undefined) =>
-        yerel === undefined ? null : (yerelZamandan(yerel, site.ayarlar.saatDilimi) ?? null);
-      await servis.ekle(islem, baslangicKuponYazari, {
-        kod: kupon.kod,
-        ad: kupon.ad ?? null,
-        tur: kupon.tur,
-        deger: kupon.deger,
-        kapsam: kupon.kapsam,
-        kapsamKayitlari,
-        enAzTutar: kupon.enAzTutar ?? null,
-        baslangic: zaman(kupon.baslangic),
-        bitis: zaman(kupon.bitis),
-        toplamSinir: kupon.toplamSinir ?? null,
-        kisiBasiSinir: kupon.kisiBasiSinir ?? null,
-        indirimdeGecmez: kupon.indirimdeGecmez,
-        acik: kupon.acik,
-      });
-    }
     return { sonuc: "yazildi" as const, atlananlar };
   });
 };

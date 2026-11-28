@@ -15,7 +15,7 @@
 import { and, inArray, isNull } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
-import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
+import { type DegisikligiYapan, sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { sabitSayfalar } from "../icerik/model.ts";
 import { kategoriler } from "../kategori/model.ts";
@@ -73,45 +73,67 @@ const kimlikleriBul = async (islem: VeritabaniIslemi, menuler: MenuBaslangici) =
   return sonuc;
 };
 
+// Menülerin kayıtlı hedeflerinin çözücüsü: türe göre paketteki adres adından kimliğe.
+export type MenuHedefCozucu = (tur: BaslangicKayitHedefi, adresAdi: string) => string | undefined;
+
+// Menüleri ve öğelerini çağıranın işleminde yazar; kilitler ve "kurulu mu" sorusu çağıranındır. Bağlanılan kayıt
+// bulunamazsa öğe altlarıyla yazılmaz, bulunamayanlarda döner. kod: yazılan menünün kodu (demo içe aktarmada
+// mağazada kullanılmışsa sayılı); kodlar paketteki koddan yazılana (düzenin menü bağı için).
+export const menuleriYaz = async (
+  islem: VeritabaniIslemi,
+  menulerDosyasi: MenuBaslangici,
+  kim: DegisikligiYapan,
+  coz: MenuHedefCozucu,
+  kod: (kod: string) => Promise<string> = async (k) => k,
+): Promise<{ bulunamayanlar: string[]; kodlar: Map<string, string> }> => {
+  const bulunamayanlar: string[] = [];
+  const kodlar = new Map<string, string>();
+  for (const menu of menulerDosyasi) {
+    const yazilanKod = await kod(menu.kod);
+    kodlar.set(menu.kod, yazilanKod);
+    const menuKimligi = await menuEkle(islem, kim, { kod: yazilanKod, ad: menu.ad, tur: menu.tur });
+    const yaz = async (ogeler: BaslangicOgesi[], ust: string | null) => {
+      for (const oge of ogeler) {
+        let hedef: MenuHedefiGirdisi;
+        if ("adresAdi" in oge.hedef) {
+          const kimlik = coz(oge.hedef.tur, oge.hedef.adresAdi);
+          if (kimlik === undefined) {
+            bulunamayanlar.push(`${menu.kod}: ${oge.hedef.tur} ${oge.hedef.adresAdi}`);
+            continue;
+          }
+          hedef = { tur: oge.hedef.tur, kimlik };
+        } else {
+          hedef = oge.hedef;
+        }
+        const kimlik = await ogeEkle(islem, kim, menuKimligi, {
+          metin: oge.metin ?? null,
+          hedef,
+          ust,
+        });
+        await yaz(oge.altlar, kimlik);
+      }
+    };
+    await yaz(menu.ogeler, null);
+  }
+  return { bulunamayanlar, kodlar };
+};
+
 // Menüler yazıldıysa true; dosya boşsa ya da menüler kuruluysa false.
 export const menuBaslangiciniKur = async (vt: Veritabani, site: Site): Promise<boolean> => {
   if (site.menuBaslangici.length === 0) return false;
-  const bulunamayanlar: string[] = [];
+  let bulunamayanlar: string[] = [];
   const yazildi = await vt.transaction(async (islem) => {
     await menuKilidiAl(islem);
     await kategoriKilidiAl(islem);
     const kurulu = await islem.select({ kimlik: menuler.kimlik }).from(menuler).limit(1);
     if (kurulu.length > 0) return false;
     const kimlikler = await kimlikleriBul(islem, site.menuBaslangici);
-    for (const menu of site.menuBaslangici) {
-      const menuKimligi = await menuEkle(islem, baslangicMenuYazari, {
-        kod: menu.kod,
-        ad: menu.ad,
-        tur: menu.tur,
-      });
-      const yaz = async (ogeler: BaslangicOgesi[], ust: string | null) => {
-        for (const oge of ogeler) {
-          let hedef: MenuHedefiGirdisi;
-          if ("adresAdi" in oge.hedef) {
-            const kimlik = kimlikler[oge.hedef.tur].get(oge.hedef.adresAdi);
-            if (kimlik === undefined) {
-              bulunamayanlar.push(`${menu.kod}: ${oge.hedef.tur} ${oge.hedef.adresAdi}`);
-              continue;
-            }
-            hedef = { tur: oge.hedef.tur, kimlik };
-          } else {
-            hedef = oge.hedef;
-          }
-          const kimlik = await ogeEkle(islem, baslangicMenuYazari, menuKimligi, {
-            metin: oge.metin ?? null,
-            hedef,
-            ust,
-          });
-          await yaz(oge.altlar, kimlik);
-        }
-      };
-      await yaz(menu.ogeler, null);
-    }
+    ({ bulunamayanlar } = await menuleriYaz(
+      islem,
+      site.menuBaslangici,
+      baslangicMenuYazari,
+      (tur, adresAdi) => kimlikler[tur].get(adresAdi),
+    ));
     return true;
   });
   if (yazildi && bulunamayanlar.length > 0) {
