@@ -21,6 +21,7 @@ Panelin Demolar ekranı (kart 0348, davranışı karar 0204, içe aktarmanın ya
    - Panel onları ve kartın önizlemesini `GET /kapi/yonetici/demo-gorseli` ile alır. Yalnız sunulan paketin, yalnız tanımın adlandırdığı dört görseli verilir; türü içerikten bulunur, önbellek özeldir.
 8. **İçerik sayıları.** Kartın sayıları (ürün, kategori, blog yazısı, sayfa, kupon) paketin parçalarından doğrulamadan sayılır (`demoIcerikSayilari`), süreç başına bir kez. Ekran sık okur; paket ayrıca içe aktarmada doğrulanır.
 9. **Örnek ürünler süzgeci.** Ürünler listesine "Örnek" süzgeci eklendi (`ornek`, karar 0204'ün sonucu): örnek işareti duran ürünler. Sonucun "Örnek ürünleri gör" bağlantısı bu süzgeçle açar (`ornekUrunlerAdresi`).
+10. **Çakışan stok kodu sayı alır (karar 0208'in 5. maddesinin eksiği).** Paketin bir biriminin stok kodu mağazanın silinmemiş bir biriminde (harf ayrımsız) varsa demonunki `<kod>-2`, `<kod>-3`... olur; aday paketin öteki kodlarıyla da çakışmaz, mağazanın kaydı değişmez (`stokKodlariniCoz`). Eskiden içe aktarma bütünüyle düşüyordu: Örnek Mağaza'ya kendi demosunu (demo1) aktaran tarayıcı testi buldu. Stok koduna başka kayıt başvurmadığı için paketin kopyasında değiştirilir.
 
 ## Neden
 

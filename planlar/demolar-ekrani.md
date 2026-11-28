@@ -22,13 +22,13 @@ kart sürerken teknik planı ve verilmiş kararları tutar; kart bitince kararla
 
 ## Yapılacaklar
 
-- [ ] Servis: ilerleme alanları (aşama, kaydedilen, toplam), özet alanı, değişiklik dosyası; görsel kaydında ilerleme
-- [ ] Servis: bitiş bildirimi (panel, e-postasız), bildirim kaydı ve metni
-- [ ] Paket: `gezinti` görselleri, şema ve doğrulama, panelin paket görseli ucu, içerik sayıları
-- [ ] İzin: `demo.gor` sınırlı rollere (değişiklik dosyası, başlangıç rolleri, belge)
-- [ ] Ekran: sayfa, veri, menü (Vitrin grubu), kartlar, pencere, ilerleme, sonuç, hata, geri dönüş, önizleme penceresi
-- [ ] Ürünler: "Örnek ürünler" süzgeci
-- [ ] demo1'in üç gezinti görseli (ŞİMDİLİK GEÇİCİ KOPYALAR: gezinti-*.jpg var olan görsellerin kopyası, ekran görüntüleriyle değişecek)
+- [x] Servis: ilerleme alanları (aşama, kaydedilen, toplam), özet alanı, değişiklik dosyası; görsel kaydında ilerleme
+- [x] Servis: bitiş bildirimi (panel, e-postasız), bildirim kaydı ve metni
+- [x] Paket: `gezinti` görselleri, şema ve doğrulama, panelin paket görseli ucu, içerik sayıları
+- [x] İzin: `demo.gor` sınırlı rollere (değişiklik dosyası, başlangıç rolleri, belge)
+- [x] Ekran: sayfa, veri, menü (Vitrin grubu), kartlar, pencere, ilerleme, sonuç, hata, geri dönüş, önizleme penceresi
+- [x] Ürünler: "Örnek ürünler" süzgeci
+- [x] demo1'in üç gezinti görseli: yansız adlı ("Mağazanız"), logosuz ve iletişim bilgisiz geçici site kopyasının temiz deneme veritabanında, masaüstü ilk ekran (1280 × 800)
 - [ ] Testler (gerçek veritabanı, jsdom, tarayıcı; düzen kilidi), bozmalar
 - [ ] Taslakla karşılaştırma, karar 0209, belgeler, kontrol tablosu, bağımsız kontrol
 - [ ] Bütün birim takımı, bitti sayılır denetimi, ana dala alma
