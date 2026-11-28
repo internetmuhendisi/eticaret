@@ -278,11 +278,52 @@ const paketB = {
   },
 };
 
+// Paket C (kart 0348): stok kodu paketin kendi içinde de çakışır (SK-1 mağazada varsa adayı SK-1-2 paketin öteki
+// ürünüdür); blog yazısı sayısı kategori sayısından farklıdır (kartın içerik sayıları).
+const paketC = {
+  katalog: {
+    kategoriler: [{ ad: "Ofis", adresAdi: "ofis" }],
+    markalar: [],
+    etiketler: [],
+    ozellikler: [],
+    urunler: [
+      {
+        ad: "Defter",
+        adresAdi: "defter",
+        durum: "yayinda",
+        vergiSinifi,
+        stokKodu: "SK-1",
+        kategoriler: ["ofis"],
+      },
+      {
+        ad: "Kalem",
+        adresAdi: "kalem",
+        durum: "yayinda",
+        vergiSinifi,
+        stokKodu: "SK-1-2",
+        kategoriler: ["ofis"],
+      },
+    ],
+  },
+  sayfalar: [],
+  blog: {
+    kategoriler: [],
+    yazilar: [
+      { baslik: "Ofis bir", adresAdi: "ofis-bir", icerik: "<p>Bir.</p>", durum: "taslak" },
+      { baslik: "Ofis iki", adresAdi: "ofis-iki", icerik: "<p>İki.</p>", durum: "taslak" },
+    ],
+  },
+  kuponlar: [],
+  menuler: [],
+  duzen: { "ust-kisim": [], "ana-sayfa": [], "alt-kisim": [] },
+};
+
 beforeAll(async () => {
   mkdirSync(siteKlasoru, { recursive: true });
   mkdirSync(dosyaKlasoru, { recursive: true });
   await paketYaz("deneme-a", paketA, ["kat.jpg", "tisort.jpg", "kapak.jpg"]);
   await paketYaz("deneme-b", paketB, ["mum.jpg"]);
+  await paketYaz("deneme-c", paketC, ["ofis.jpg"]);
 });
 afterAll(() => rmSync(kok, { recursive: true, force: true }));
 
@@ -627,6 +668,28 @@ describe("stok kodu çakışması (kart 0348)", () => {
         .map((k) => k.stokKodu)
         .sort(),
     ).toEqual(["DA-1-3", "DA-2"]);
+  });
+});
+
+describe("stok kodu çakışması: paketin içinde (kart 0348)", () => {
+  it("adayı paketin öteki ürününün kodu olan stok kodu bir sonraki sayıyı alır; paketin ürünü kendi kodunu korur", async () => {
+    const { vt, site } = await magazaAc();
+    await siteninUrunServisi(site).urunEkle(vt, yonetici, {
+      ad: "Mağazanın defteri",
+      durum: "yayinda",
+      vergiSinifi: null,
+      stokKodu: "sk-1",
+    });
+    const kimlik = await isteVeCalistir(vt, servisKur(site), { demo: "deneme-c", ornekVeri: true });
+    const kodlar = await vt
+      .select({ ad: urunler.ad, stokKodu: urunBirimleri.stok_kodu })
+      .from(urunBirimleri)
+      .innerJoin(urunler, eq(urunler.kimlik, urunBirimleri.urun_kimligi))
+      .where(and(isNull(urunBirimleri.silinme_zamani), eq(urunler.ice_aktarma_kimligi, kimlik)));
+    expect(Object.fromEntries(kodlar.map((k) => [k.ad.split(" ")[0], k.stokKodu]))).toEqual({
+      Defter: "SK-1-3",
+      Kalem: "SK-1-2",
+    });
   });
 });
 
@@ -1432,6 +1495,13 @@ describe("istek kuralları", () => {
       blogYazisi: paketA.blog.yazilar.length,
       sayfa: paketA.sayfalar.length,
       kupon: paketA.kuponlar.length,
+    });
+    expect(bos.acik && bos.demolar.find((d) => d.kod === "deneme-c")?.sayilar).toEqual({
+      urun: 2,
+      kategori: 1,
+      blogYazisi: 2,
+      sayfa: 0,
+      kupon: 0,
     });
     const { kimlik } = await servis.iste(
       vt,
