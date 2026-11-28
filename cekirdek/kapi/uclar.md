@@ -1230,17 +1230,17 @@ Bir demoyu mağazaya almayı ister (kart 0347, karar 0204, 0208). İstek satır�
 - Girdi: `{ "demo", "ornekVeri", "temaDegissin" }` (`demoIceAktarmaSemasi`).
 - Servis: `cekirdek/moduller/demo/servis.ts` (`iste`), iş `demo-ice-aktarma` (`cekirdek/moduller/demo/isler.ts`).
 - Başarılı (200): `{ "basarili": true, "veri": { "kimlik" } }`.
-- Hatalar: `dogrulama`, `bulunamadi` (paket yok ya da sunulmuyor), `is-kurali` (`demolar-kapali`; `demo-uygun-degil`: paket sitenin kurallarından geçmiyor; `tema-degistirilemez`; `magaza-satista`: satıştaki mağazaya örnek veri), `cakisma` (`is-suruyor`), `oturum-yok`, `yetki`.
+- Hatalar: `dogrulama`, `bulunamadi` (paket yok ya da sunulmuyor), `is-kurali` (`demolar-kapali`; `demo-uygun-degil`: paket sitenin kurallarından geçmiyor; `tema-degistirilemez`; `magaza-satista`: satıştaki mağazaya örnek veri), `cakisma` (`is-suruyor`: bekleyen ya da süren iş var; süren işi beklemeden döner), `oturum-yok`, `yetki`.
 
 ### POST /kapi/yonetici/demo-geri-al
 
-Son tamamlanan içe aktarmayı geri alır (kart 0347, karar 0204): içe aktarmadan önceki düzen yeni sürüm olarak yazılır, tema değiştiyse önceki tema sürümüne dönülür, içe aktarmanın dokunulmamış örnekleri ve menüleri kalkar. Değişiklik kaydına tek özet satırı girer.
+Son tamamlanan içe aktarmayı geri alır (kart 0347, karar 0204, 0208): içe aktarmadan önceki düzen yeni sürüm olarak yazılır, tema değiştiyse önceki tema sürümüne dönülür, içe aktarmanın dokunulmamış örnekleri ve menüleri kalkar, geçişte kaldırdığı önceki demonun örnekleri ve menüleri geri gelir. Değişiklik kaydına tek özet satırı girer.
 
 - İzin: `demo.ice-aktar`. Sınır: `genel`.
 - Girdi: `{ "iceAktarma" }` (`demoGeriAlmaSemasi`): ekranın gördüğü son içe aktarma.
 - Servis: `cekirdek/moduller/demo/servis.ts` (`geriAl`).
 - Başarılı (200): `{ "basarili": true, "veri": {} }`.
-- Hatalar: `dogrulama`, `is-kurali` (`demolar-kapali`), `cakisma` (`ice-aktarma-degisti`: son içe aktarma o değil; `sonra-degisti`: içe aktarmadan sonra düzen ya da tema değişti), `oturum-yok`, `yetki`.
+- Hatalar: `dogrulama`, `is-kurali` (`demolar-kapali`), `cakisma` (`ice-aktarma-degisti`: son içe aktarma o değil; `sonra-degisti`: içe aktarmadan sonra düzen ya da tema değişti; `is-suruyor`: içe aktarma sürüyor, beklemeden döner; `ornekler-geri-getirilemez`: geçişte kaldırılan önceki örneğin adresi ya da kodu arada başka kayda verildi), `oturum-yok`, `yetki`.
 
 ### GET /kapi/yonetici/duzen
 
