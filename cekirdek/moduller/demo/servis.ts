@@ -700,7 +700,8 @@ export const demoServisi = (
         ),
       );
 
-  // Arka plan işi. Hata atmaz: başarısız iş satırda "basarisiz" olur (yeniden denenmez: yarım kalmaz, tek işlemdir).
+  // Arka plan işi. Düşen iş satırda "basarisiz" olur, hata kuyruğa geri atılır (hata kaydı için); iş tek denemelidir:
+  // tek işlem olduğu için yarım bir şey kalmaz.
   const calistir = async (
     vt: Veritabani,
     kimlik: string,

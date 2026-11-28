@@ -15,6 +15,12 @@ Bölüm: Yeni mağaza. Önce 0346 ve 0347 bitmiş olmalı.
 - Kendi ekran görüntüsü taslakla yan yana konur, farklar düzeltilir ya da bilerek kalanlar karar kaydına yazılır (bölümün kuralı).
 - Yardım içeriği varsa aynı değişiklikte güncellenir.
 
+## Kart 0347'den notlar
+
+- Uçlar ve servis hazır: `GET /kapi/yonetici/demolar`, `POST /kapi/yonetici/demo-ice-aktar`, `POST /kapi/yonetici/demo-geri-al` (`cekirdek/kapi/uclar.md`, karar 0208). İş arka plandadır; ekran ilerlemeyi durum ucunu yoklayarak gösterir (`suren`, `son`, `sonHata`).
+- `demo.gor` bugün yalnız mağaza sahibindedir. Karar 0204'e göre öteki roller ekranı görür, düğmeleri görmez: sınırlı rollere `demo.gor` vermek bu kartın işidir (değişiklik dosyası ve `baslangic-rolleri.ts`, `cekirdek/moduller/ekip/testler/servis.test.ts`).
+- Panelin Ürünler ekranındaki "Örnek ürünler" süzgeci (karar 0204'ün sonuçları) yazılmadı.
+
 ## Sınırlar
 
 - Servisin davranışı değişmez (değişmesi gerekirse kart 0347'ye not düşülür).

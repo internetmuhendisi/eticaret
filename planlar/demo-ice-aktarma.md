@@ -41,17 +41,12 @@ kararlar karar 0208'e yazılır.
 
 ## Yapılacaklar
 
-- [x] Model, kayıt, değişiklik 0072
-- [x] İşaretin yönetici değişikliğinde kalkması
-- [ ] Paketin okunması (`demoPaketiniOku`) ve adres adlarının yeniden yazılması
-- [x] Katalog yazıcısı ayrıldı (`katalogYaz`, seçenekler: kim, eslesenler, adresAdi, ozellikAdi, urunAdi, yorumlar; döndürdüğü `YazilanKatalog` paketteki adres adından kimliğe)
-- [x] Sütun varsayılanı (değişiklik 0073)
-- [x] Menü (`menuleriYaz`, çözücü ve kod), sayfa (`sayfalariYaz`), blog (`blogYaz`), kupon (`kuponlariYaz`, çözücü ve kod) yazıcıları ayrıldı; mevcut testler değişmeden geçiyor
-- [x] `duzenBaglariniCevir` (duzen.ts) ve paketin okunması (`demoPaketiniOku`, `demoKodlari`, cekirdek/moduller/demo/paket.ts)
-- [ ] Düzen: `baslangictanDuzen` + `duzenBaglariniCevir` + `baslangicBaglariniCoz` (haritalarla) + `islemdeDuzenYaz` (yeni değişiklik işlemi adı gerekir)
-- [ ] İçe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza
-- [ ] Arka plan işi, yarıda kalan iş
-- [ ] Uçlar (başlat, durum, geri dön), izin (mağaza sahibi), uç belgesi, erişim testi, tema demosunda kapalı
-- [ ] Vitrin: örnek ürün uyarısı, noindex, site haritası
-- [ ] Site ayarları: Demolar ekranı açık mı, kullanılabilecek demolar
-- [ ] Testler (gerçek veritabanı), bozmalar, bağımsız kontrol, karar 0208, belgeler
+- [x] Model, kayıt, değişiklik 0072 ve 0073, işaretin yönetici değişikliğinde kalkması
+- [x] Yazıcıların ayrılması (katalog, sayfa, blog, menü, kupon), paket okuma, düzen bağ çevirisi
+- [x] İçe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza, tek özet kaydı
+- [x] Arka plan işi, yarıda kalan iş
+- [x] Uçlar, izinler, uç belgesi, erişim testi, tema demosunda kapalı
+- [x] Vitrin: örnek ürün uyarısı ve noindex (site haritası henüz yok)
+- [x] Site ayarları: `demolarEkrani`, `kullanilabilirDemolar`
+- [x] Testler, bozmalar (27), karar 0208, belgeler
+- [ ] Bağımsız kontrol
