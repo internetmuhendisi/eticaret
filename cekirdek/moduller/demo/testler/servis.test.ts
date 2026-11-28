@@ -16,6 +16,7 @@ import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
 import { urunSayfasiVerisi } from "../../../vitrin/urun-sayfasi/veri.ts";
+import { demolarEkraniVerisi } from "../../../yonetim-paneli/demolar/veri.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { dosyalar } from "../../dosya/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
@@ -1459,6 +1460,82 @@ describe("istek kuralları", () => {
         ozet: { yazilan: { urun: 2 }, kaldirilan: {} },
       },
     });
+  });
+
+  it("ekranın verisi: adresteki içe aktarmanın sonucu ya da hatası, süren işin aşaması, kurulu demo, görsellerin adresleri", async () => {
+    const { vt, site } = await magazaAc();
+    // Tema adları çalışan sitenin metninden (temaninAdi): site sürecin ortak alanına konur.
+    const ortak = globalThis as Record<symbol, unknown>;
+    const anahtar = Symbol.for("cekirdek.calisanSite");
+    ortak[anahtar] = site;
+    silinecekler.push(async () => {
+      delete ortak[anahtar];
+    });
+    const servis = servisKur(site);
+    const veri = (sonuc?: string) => demolarEkraniVerisi({ izinli: true, sonuc }, vt, site, servis);
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const b = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
+    const v = await veri(b.toUpperCase());
+    if (!v.acik) throw new Error("açık olmalı");
+    expect(v.sonuc).toEqual({
+      tur: "tamamlandi",
+      ad: "Deneme deneme-b",
+      ornekVeri: true,
+      yazilan: { urun: "1", kategori: "1" },
+      kaldirilanUrun: "2",
+    });
+    expect(v.demolar.find((d) => d.kod === "deneme-b")?.kurulu).toBe(true);
+    expect(v.demolar.find((d) => d.kod === "deneme-a")?.kurulu).toBe(false);
+    expect(v.demolar.find((d) => d.kod === "deneme-a")?.gorseller.kategori).toBe(
+      "/kapi/yonetici/demo-gorseli?demo=deneme-a&gorsel=kategori",
+    );
+    expect(v.son).toMatchObject({ kimlik: b, demo: "deneme-b", urun: "1" });
+    // Eski (geçilmiş) içe aktarmanın ve olmayan kimliğin sonucu gösterilmez.
+    for (const eski of [a, randomUUID(), undefined]) {
+      const e = await veri(eski);
+      expect(e.acik && e.sonuc).toBeNull();
+    }
+    // Başarısız iş: hatanın metni; süren iş: aşama ve sayılar.
+    const { kimlik: hatali } = await servis.iste(
+      vt,
+      yonetici,
+      { demo: "deneme-a", ornekVeri: false, temaDegissin: false },
+      async () => undefined,
+    );
+    await servis.isiBasarisizYaz(vt, hatali, "yarim-kaldi");
+    const h = await veri(hatali);
+    expect(h.acik && h.sonuc).toEqual({
+      tur: "basarisiz",
+      demo: "deneme-a",
+      ad: "Deneme deneme-a",
+      hata: "yonetim.demolar.hata.yarimKaldi",
+    });
+    const { kimlik: suren } = await servis.iste(
+      vt,
+      yonetici,
+      { demo: "deneme-a", ornekVeri: true, temaDegissin: false },
+      async () => undefined,
+    );
+    const bekleyen = await veri(suren);
+    expect(bekleyen.acik && bekleyen.suren).toMatchObject({ kimlik: suren, asama: "bekliyor" });
+    await vt
+      .update(demoIceAktarmalari)
+      .set({ durum: "calisiyor", asama: "gorseller", gorsel_kaydedilen: 2, gorsel_toplam: 3 })
+      .where(eq(demoIceAktarmalari.kimlik, suren));
+    const calisan = await veri(suren);
+    expect(calisan.acik && calisan.suren).toMatchObject({
+      asama: "gorseller",
+      kaydedilenYazisi: "2",
+      toplamYazisi: "3",
+    });
+    expect(calisan.acik && calisan.sonuc).toBeNull();
+    const kapali = await demolarEkraniVerisi(
+      { izinli: true, sonuc: undefined },
+      vt,
+      site,
+      servisKur({ ...site, ayarlar: { ...site.ayarlar, demolarEkrani: false } }),
+    );
+    expect(kapali).toEqual({ acik: false });
   });
 
   it("paketin görseli yalnız tanımın adlandırdığı dört görseldir; kapalı ekranda, sunulmayan pakette ve görsel olmayan dosyada bulunamadı", async () => {

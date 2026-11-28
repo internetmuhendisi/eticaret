@@ -103,8 +103,12 @@ export const demolarEkraniVerisi = async (
   g: { izinli: boolean; sonuc: string | undefined },
   vt: Veritabani = siteninVeritabani(),
   site: Site = calisanSite(),
+  servis: Pick<
+    ReturnType<typeof calisanSiteninDemoServisi>,
+    "durumOku"
+  > = calisanSiteninDemoServisi(),
 ): Promise<DemolarEkraniVerisi> => {
-  const durum = await calisanSiteninDemoServisi().durumOku(vt);
+  const durum = await servis.durumOku(vt);
   if (!durum.acik) return { acik: false };
   const b = siteninBicimleyicisi(site.ayarlar);
   const suankiKod = (await temaServisi(() => site).temaDurumu(vt)).tema;
