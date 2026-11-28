@@ -1,0 +1,40 @@
+# Demo içe aktarma planı (kart 0347)
+
+Davranış karar 0204'tedir. Bu dosya kart sürerken teknik planı ve verilmiş teknik kararları tutar; kart bitince
+kararlar karar 0208'e yazılır.
+
+## Verilmiş teknik kararlar
+
+1. **Örnek işareti tek sütun:** `ice_aktarma_kimligi` (`cekirdek/moduller/demo/model.ts`, `iceAktarmaKimligi`).
+   - Sütun şu tablolarda var: ürünler, kategoriler, markalar, etiketler, özellikler, blog kategorileri ve yazıları, sabit sayfalar, menüler, kuponlar.
+   - Değişiklik 0072. İçe aktarmalar `demo_ice_aktarmalari` tablosunda, durumlar `cekirdek/kayitlar/demo.ts`'te.
+2. **İşaretin kalkması:** Bir yönetici kaydı değiştirince işaret değişiklik kaydının yazıldığı tek yerde kalkar (`degisikligiKaydet`, `sahiplenilen`).
+   - Ürünün parçaları (birim, fiyat, stok, seçenek, değer, galeri) ürünü, menü öğesi menüyü, özellik seçeneği özelliği sahiplenir.
+   - Sistem işlemleri işareti bırakır.
+3. **İşaretin yazılması:** İçe aktarma, işleminin başında `set local altyapi.ice_aktarma = '<kimlik>'` yazar. Sütunun varsayılanı `nullif(current_setting('altyapi.ice_aktarma', true), '')::uuid`'dir. Mevcut kurulum yazıcıları değişmeden işaretli yazar. (Henüz uygulanmadı: varsayılan değişikliği 0072'ye eklenecek.)
+4. **Kurulum yazıcıları yeniden kullanılır:** katalog, sayfalar, menüler, düzen, blog ve kuponların yazan kısmı "kurulu mu" sorusundan ayrılır. İçe aktarma onları paketin parçalarıyla ve `demo-ice-aktarma` sistem işlemiyle çağırır.
+5. **Adres adı çakışması:** Paketin kayıtlarının adres adı mağazada (canlı ya da eski adres, karar 0193) varsa demonunki sayı alır. Bunun için paketin parçalarındaki adres adı başvuruları yapı bilinerek yeniden yazılır: katalogun iç bağları, menü hedefleri, düzenin kayıt bağları, kupon kapsamı, blog kategorisi. Kör metin değiştirme yapılmaz.
+6. **Menüler:** Demonun menüleri yeni menü olarak eklenir. Kodu çakışırsa sayı alır, düzenin menü bölümleri yeni koda bağlanır. Mağazanın menüleri silinmez. Geri dönüşte demonun işaretli menüleri silinir.
+7. **Düzen:** İçe aktarma düzene yeni bir sürüm yazar; önceki sürümün sırası saklanır. Geri dönüş, içe aktarmanın yazdığı sürüm hâlâ son sürümse önceki sürümün düzenini yeni sürüm olarak yazar; değilse çakışma verir.
+8. **Tema:** Seçilirse tema servisinin değişikliğiyle (düzen yolu "koru") önerilen temaya geçilir; temanın ayarları servis kuralıyla korunur. Önceki tema sürümü saklanır, geri dönüş o sürüme döner.
+9. **Örnek yorumlar aktarılmaz:** Paketin ürünlerindeki örnek yorumlar gerçek mağazaya sahte yorum olurdu.
+10. **Dokunulmamış örnek:** İşareti duran kayıt.
+    - Ürün ayrıca sipariş kalemi, yorum ve favori almamış olmalı.
+    - Kategori, marka ve etiket ancak işaretsiz (mağazanın) bir ürün bağlı değilse kaldırılır.
+    - Kupon ancak kullanılmamışsa kaldırılır.
+    - Kaldırma silme işaretidir (servislerin silme yolu); adres adı serbest kalır.
+11. **Satıştaki mağaza:** Satışa açılış ayarı Açılış bölümünde gelir. Servis "satışta mı" sorusunu tek işlevden alır; bugün her zaman hayır döner, testte iki değer verilir.
+12. **Arka plan işi:** İstek satırı `bekliyor` yazılır, iş `calisiyor` yapar ve tek işlemde yazar. Görseller işlemden önce kaydedilir (karar 0058), başarısızlıkta silinmiş işaretlenir. 30 dakikadır `calisiyor` ya da `bekliyor` görünen iş, süreç açılırken `basarisiz` yazılır. Aynı anda tek iş: istek, süren iş varken reddedilir (tekil kısmi indeks).
+
+## Yapılacaklar
+
+- [x] Model, kayıt, değişiklik 0072
+- [x] İşaretin yönetici değişikliğinde kalkması
+- [ ] Sütun varsayılanı (karar 3)
+- [ ] Paketin okunması (`demoPaketiniOku`) ve adres adlarının yeniden yazılması
+- [ ] Yazıcıların ayrılması, içe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza
+- [ ] Arka plan işi, yarıda kalan iş
+- [ ] Uçlar (başlat, durum, geri dön), izin (mağaza sahibi), uç belgesi, erişim testi, tema demosunda kapalı
+- [ ] Vitrin: örnek ürün uyarısı, noindex, site haritası
+- [ ] Site ayarları: Demolar ekranı açık mı, kullanılabilecek demolar
+- [ ] Testler (gerçek veritabanı), bozmalar, bağımsız kontrol, karar 0208, belgeler

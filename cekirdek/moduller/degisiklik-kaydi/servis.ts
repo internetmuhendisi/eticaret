@@ -4,6 +4,8 @@
 // Değerler maskelenmez: günlüğün maskesi "kararsızsa gizle" der, kimlikleri ve sayıları bozar, kayıt da
 // sonradan düzeltilemez. Bunun yerine yasak alan ya da değer işi durdurur: yanlış yazılan kod testte
 // kırmızı olur, kayda hiçbir şey girmez.
+
+import { type SQL, sql } from "drizzle-orm";
 import type {
   DegisikligiYapan,
   DegisiklikIslemi,
@@ -38,6 +40,44 @@ const degeriDenetle = (deger: unknown, yol: string): void => {
   }
 };
 
+// Örnek işaretinin kalkması (kart 0347, karar 0204): bir yönetici demodan aktarılmış bir kaydı değiştirince kayıt mağazanın
+// olur, geçişte ve geri dönüşte kaldırılmaz. Bütün değişiklikler buradan geçtiği için yeni bir düzenleme yolu da
+// kendiliğinden kapsanır. Kayıt türünden işaretin durduğu satıra: ürünün parçaları ürünü, menünün öğesi menüyü,
+// özelliğin seçeneği özelliği sahiplenir. Sistem işlemleri (içe aktarmanın kendisi, başlangıç kurulumu) işareti bırakır.
+const sahiplenilen: Partial<Record<DegisiklikKayitTuru, (k: string) => SQL>> = {
+  urun: (k) => sql`update urunler set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  "urun-birimi": (k) =>
+    urunuSahiplen(sql`select urun_kimligi from urun_birimleri where kimlik = ${k}`),
+  fiyat: (k) => urunuSahiplen(sql`select urun_kimligi from urun_birimleri where kimlik = ${k}`),
+  stok: (k) => urunuSahiplen(sql`select urun_kimligi from urun_birimleri where kimlik = ${k}`),
+  "urun-secenegi": (k) =>
+    urunuSahiplen(sql`select urun_kimligi from urun_secenekleri where kimlik = ${k}`),
+  "urun-secenek-degeri": (k) =>
+    urunuSahiplen(
+      sql`select s.urun_kimligi from urun_secenek_degerleri d join urun_secenekleri s on s.kimlik = d.secenek_kimligi where d.kimlik = ${k}`,
+    ),
+  "urun-galeri-ogesi": (k) =>
+    urunuSahiplen(sql`select urun_kimligi from urun_galerisi where kimlik = ${k}`),
+  kategori: (k) => sql`update kategoriler set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  marka: (k) => sql`update markalar set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  etiket: (k) => sql`update etiketler set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  ozellik: (k) => sql`update ozellikler set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  "ozellik-secenegi": (k) =>
+    sql`update ozellikler set ice_aktarma_kimligi = null where kimlik = (select ozellik_kimligi from ozellik_secenekleri where kimlik = ${k})`,
+  "blog-yazisi": (k) =>
+    sql`update blog_yazilari set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  "blog-kategorisi": (k) =>
+    sql`update blog_kategorileri set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  "sabit-sayfa": (k) =>
+    sql`update sabit_sayfalar set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  kupon: (k) => sql`update kuponlar set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  menu: (k) => sql`update menuler set ice_aktarma_kimligi = null where kimlik = ${k}`,
+  "menu-ogesi": (k) =>
+    sql`update menuler set ice_aktarma_kimligi = null where kimlik = (select menu_kimligi from menu_ogeleri where kimlik = ${k})`,
+};
+const urunuSahiplen = (urun: SQL) =>
+  sql`update urunler set ice_aktarma_kimligi = null where kimlik = (${urun})`;
+
 export const degisikligiKaydet = async (
   islem: VeritabaniIslemi,
   girdi: {
@@ -66,5 +106,7 @@ export const degisikligiKaydet = async (
     })
     .returning({ kimlik: degisiklikKayitlari.kimlik });
   if (satir === undefined) throw new Error("Değişiklik kaydı yazılamadı.");
+  const sahiplen = kim.tur === "yonetici" ? sahiplenilen[kayit.tur] : undefined;
+  if (sahiplen !== undefined) await islem.execute(sql`${sahiplen(kayit.kimlik)}`);
   return satir;
 };
