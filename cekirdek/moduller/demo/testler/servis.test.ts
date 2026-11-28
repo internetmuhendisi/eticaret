@@ -10,7 +10,8 @@ import sharp from "sharp";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../../kapi/zarf.ts";
-import { demoIceAktarmaDurumlari } from "../../../kayitlar/demo.ts";
+import { sistemIslemi } from "../../../kayitlar/degisiklik-islemleri.ts";
+import { demoIceAktarmaAsamalari, demoIceAktarmaDurumlari } from "../../../kayitlar/demo.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
@@ -19,6 +20,7 @@ import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { dosyalar } from "../../dosya/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
 import { yoneticiler } from "../../ekip/model.ts";
+import { rolVer, tamYetkiliYoneticiAc } from "../../ekip/servis.ts";
 import { favoriler } from "../../favori/model.ts";
 import { fiyatGirisiServisi } from "../../fiyat/giris-degisikligi.ts";
 import { blogKategorileri, blogYazilari, sabitSayfalar } from "../../icerik/model.ts";
@@ -34,6 +36,7 @@ import { menuler } from "../../menu/model.ts";
 import { menuEkle, ogeEkle } from "../../menu/servis.ts";
 import { musteriler } from "../../musteri/model.ts";
 import { odemeOturumlari } from "../../odeme/model.ts";
+import { hesapAc } from "../../oturum/servis.ts";
 import { ozellikler, urunOzellikDegerleri } from "../../ozellik/model.ts";
 import { ozellikServisi } from "../../ozellik/servis.ts";
 import { siparisKalemleri, siparisler } from "../../siparis/model.ts";
@@ -42,6 +45,7 @@ import { bosKatalog } from "../../urun/baslangic-semasi.ts";
 import { urunBirimleri, urunler } from "../../urun/model.ts";
 import { siteninUrunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
+import { panelBildirimleri } from "../../yonetici-bildirimi/model.ts";
 import { yorumlar } from "../../yorum/model.ts";
 import { demoIceAktarmalari } from "../model.ts";
 import { demoServisi } from "../servis.ts";
@@ -1081,6 +1085,16 @@ describe("tek işlem ve yarış", () => {
     await alindi;
     const ice = servis.calistir(vt, kimlik);
     await kilitBekleyeniGor(vt);
+    // Görseller kaydedildi, paket tek işlemde yazılıyor: ilerleme işlemin dışında görünür (kart 0348).
+    const [beklerken] = await vt
+      .select({
+        asama: demoIceAktarmalari.asama,
+        kaydedilen: demoIceAktarmalari.gorsel_kaydedilen,
+        toplam: demoIceAktarmalari.gorsel_toplam,
+      })
+      .from(demoIceAktarmalari)
+      .where(eq(demoIceAktarmalari.kimlik, kimlik));
+    expect(beklerken).toEqual({ asama: "yaziliyor", kaydedilen: 3, toplam: 3 });
     birak();
     await panel;
     expect(await ice).toBe("tamamlandi");
@@ -1148,6 +1162,162 @@ describe("yarıda kalan iş", () => {
       .from(demoIceAktarmalari)
       .where(eq(demoIceAktarmalari.kimlik, tamam));
     expect(tamamSatiri?.durum).toBe("tamamlandi");
+  });
+});
+
+// --- İlerleme, özet ve bitiş bildirimi (kart 0348) ---
+
+// İçe aktarma izni olan (mağaza sahibi) ve olmayan (görevli: yalnız demo.gor) iki yönetici.
+const yoneticilerAc = async (vt: Veritabani) => {
+  const sistem = sistemIslemi("deneme");
+  const { hesapKimligi: sahip } = await tamYetkiliYoneticiAc(
+    vt,
+    { eposta: `sahip-${randomUUID().slice(0, 8)}@ornek.test`, sifre: "uzun-bir-sifre-123" },
+    sistem,
+  );
+  const { hesapKimligi: gorevli } = await hesapAc(vt, "yonetici", {
+    eposta: `gorevli-${randomUUID().slice(0, 8)}@ornek.test`,
+    sifre: "uzun-bir-sifre-123",
+  });
+  await rolVer(vt, { yoneticiKimligi: gorevli, rolKodu: "gorevli" }, sistem);
+  return { sahip, gorevli };
+};
+const bildirimleri = (vt: Veritabani, yonetici: string) =>
+  vt
+    .select({
+      bildirim: panelBildirimleri.bildirim,
+      kayit: panelBildirimleri.kayit_kimligi,
+      ozet: panelBildirimleri.ozet,
+    })
+    .from(panelBildirimleri)
+    .where(eq(panelBildirimleri.yonetici_kimligi, yonetici));
+const satiriOku = async (vt: Veritabani, kimlik: string) => {
+  const [satir] = await vt
+    .select()
+    .from(demoIceAktarmalari)
+    .where(eq(demoIceAktarmalari.kimlik, kimlik));
+  return satir;
+};
+
+describe("ilerleme, özet ve bitiş bildirimi", () => {
+  it("veritabanının aşama denetimi kayıttaki aşamalarla aynı", async () => {
+    const { vt } = await magazaAc();
+    const {
+      rows: [satir],
+    } = await vt.execute<{ tanim: string }>(
+      sql`select pg_get_constraintdef(oid) as tanim from pg_constraint where conname = 'demo_ice_aktarmalari_asama'`,
+    );
+    const listede = [...(satir?.tanim ?? "").matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
+    expect([...listede].sort()).toEqual([...demoIceAktarmaAsamalari].sort());
+  });
+
+  it("tamamlanan içe aktarma özetini kayıtla aynı yazar, ilerleme biter; bildirim yalnız içe aktarma iznine gider", async () => {
+    const { vt, site } = await magazaAc();
+    const { sahip, gorevli } = await yoneticilerAc(vt);
+    const servis = servisKur(site);
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const satir = await satiriOku(vt, a);
+    const [kayit] = await vt
+      .select({ yeni: degisiklikKayitlari.yeni_deger })
+      .from(degisiklikKayitlari)
+      .where(
+        and(
+          eq(degisiklikKayitlari.islem, "demo.ice-aktarildi"),
+          eq(degisiklikKayitlari.kayit_kimligi, a),
+        ),
+      );
+    const yeni = kayit?.yeni as { yazilan: unknown; kaldirilan: unknown };
+    expect(satir?.ozet).toEqual({ yazilan: yeni.yazilan, kaldirilan: yeni.kaldirilan });
+    expect(satir?.ozet?.yazilan).toMatchObject({
+      urun: 2,
+      menu: 1,
+      kupon: 1,
+      sayfa: 1,
+      blogYazisi: 1,
+    });
+    expect(satir?.ozet?.kaldirilan).toEqual({});
+    expect(satir).toMatchObject({ asama: null, gorsel_kaydedilen: 3, gorsel_toplam: 3 });
+    expect(await bildirimleri(vt, sahip)).toEqual([
+      { bildirim: "demo", kayit: a, ozet: { ad: "Deneme deneme-a", durum: "tamamlandi" } },
+    ]);
+    expect(await bildirimleri(vt, gorevli)).toEqual([]);
+    // Geçiş: özet önceki demonun kaldırılan örneklerini sayar; her içe aktarmanın kendi bildirimi.
+    const b = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
+    expect((await satiriOku(vt, b))?.ozet).toMatchObject({
+      yazilan: { urun: 1 },
+      kaldirilan: { urun: 2 },
+    });
+    expect((await bildirimleri(vt, sahip)).map((x) => x.kayit).sort()).toEqual([a, b].sort());
+  });
+
+  it("görsel kaydı yarıda kesilirse ilerleme kaydedilende kalır, satır başarısız ve bildirimi bir kez", async () => {
+    const { vt, site } = await magazaAc();
+    const { sahip } = await yoneticilerAc(vt);
+    // İkinci görselin klasörü yazılamaz.
+    let cagri = 0;
+    const servis = servisKur(site, {
+      klasor: () => {
+        cagri += 1;
+        return cagri === 2 ? join(kok, "olmayan", "klasor") : dosyaKlasoru;
+      },
+    });
+    const { kimlik } = await servis.iste(
+      vt,
+      yonetici,
+      { demo: "deneme-a", ornekVeri: true, temaDegissin: false },
+      async () => undefined,
+    );
+    await expect(servis.calistir(vt, kimlik)).rejects.toThrow();
+    expect(await satiriOku(vt, kimlik)).toMatchObject({
+      durum: "basarisiz",
+      asama: null,
+      gorsel_kaydedilen: 1,
+      gorsel_toplam: 3,
+      ozet: null,
+    });
+    // Kuyruğun son hatası aynı satırı yeniden kapatmaz, ikinci bildirim yazılmaz.
+    await servis.isiBasarisizYaz(vt, kimlik, "beklenmeyen");
+    expect(await bildirimleri(vt, sahip)).toEqual([
+      { bildirim: "demo", kayit: kimlik, ozet: { ad: "Deneme deneme-a", durum: "basarisiz" } },
+    ]);
+  });
+
+  it("son hatanın ve yarıda kalan işin kapattığı satır da bildirilir; paketi okunamayan demonun adı kodudur", async () => {
+    const { vt, site } = await magazaAc();
+    const { sahip } = await yoneticilerAc(vt);
+    const servis = servisKur(site);
+    const [olen] = await vt
+      .insert(demoIceAktarmalari)
+      .values({ demo: "deneme-b", ornek_veri: true, durum: "calisiyor", isteyen: sahip })
+      .returning({ kimlik: demoIceAktarmalari.kimlik });
+    const [yarim] = await vt
+      .insert(demoIceAktarmalari)
+      .values({
+        demo: "silinmis-paket",
+        ornek_veri: false,
+        durum: "bekliyor",
+        isteyen: sahip,
+        istek_zamani: new Date(Date.now() - 31 * 60_000),
+      })
+      .returning({ kimlik: demoIceAktarmalari.kimlik });
+    await servis.isiBasarisizYaz(vt, olen?.kimlik ?? "", "beklenmeyen");
+    expect(await servis.yarimKalanlariKapat(vt, 30)).toBe(1);
+    const gelen = await bildirimleri(vt, sahip);
+    expect(gelen).toHaveLength(2);
+    expect(gelen).toEqual(
+      expect.arrayContaining([
+        {
+          bildirim: "demo",
+          kayit: olen?.kimlik,
+          ozet: { ad: "Deneme deneme-b", durum: "basarisiz" },
+        },
+        {
+          bildirim: "demo",
+          kayit: yarim?.kimlik,
+          ozet: { ad: "silinmis-paket", durum: "basarisiz" },
+        },
+      ]),
+    );
   });
 });
 

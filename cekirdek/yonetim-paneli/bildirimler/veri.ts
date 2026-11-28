@@ -4,7 +4,7 @@
 import type { PanelIkonAdi } from "../../../bilesenler/ikonlar/panel-sozlugu";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
 import type { Site } from "../../ayar-semasi/site-klasoru";
-import type { YoneticiBildirimi } from "../../kayitlar/yonetici-bildirimi";
+import type { PanelBildirimTuru } from "../../kayitlar/yonetici-bildirimi";
 import { goreliZaman, takvimGunuYazisi } from "../../metinler/bicimleyici";
 import { doldur } from "../../metinler/doldur";
 import { type MetinAnahtari, metinOkuyucu } from "../../metinler/metin";
@@ -16,6 +16,7 @@ import {
 } from "../../moduller/yonetici-bildirimi/panel";
 import type { Veritabani } from "../../veritabani/baglanti";
 import {
+  demolarAdresi,
   siparisAyrintisiAdresi,
   siparislerAdresi,
   urunEkraniAdresi,
@@ -37,7 +38,7 @@ export type PanelBildirimi = {
 };
 export type PanelBildirimListesi = { okunmamis: number; bildirimler: PanelBildirimi[] };
 
-export const bildirimIkonlari: Record<YoneticiBildirimi, PanelIkonAdi> = {
+export const bildirimIkonlari: Record<PanelBildirimTuru, PanelIkonAdi> = {
   "yeni-siparis": "paket",
   "havale-bildirimi": "havale",
   "iade-talebi": "iade",
@@ -46,6 +47,7 @@ export const bildirimIkonlari: Record<YoneticiBildirimi, PanelIkonAdi> = {
   yorum: "yorumlar",
   "kartla-odeme-uyusmazligi": "kart",
   "bekleyen-iade": "iade",
+  demo: "demolar",
 };
 
 const anahtar = (yol: string) => `yonetim.bildirimler.${yol}` as MetinAnahtari;
@@ -158,6 +160,13 @@ export const panelBildiriminiKur = (
         baslik: baslik("bekleyen-iade", { numara }),
         alt: metin(anahtar(`bekleyenIadeNedeni.${satir.ozet.neden}`)),
         adres: siparisAdresi,
+      };
+    case "demo":
+      return {
+        ...ortak,
+        baslik: baslik(`demo.${satir.ozet.durum}`, { ad: satir.ozet.ad }),
+        alt: metin(anahtar(`demoAlt.${satir.ozet.durum}`)),
+        adres: demolarAdresi,
       };
   }
 };

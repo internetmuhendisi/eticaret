@@ -51,6 +51,26 @@ export const yoneticiBildirimleri = Object.keys(yoneticiBildirimTanimlari) as [
   ...YoneticiBildirimi[],
 ];
 
+// Yalnız panelin içinde görünen bildirimler (kart 0348): e-postaları yoktur, Sipariş ayarlarında anahtarları yoktur,
+// her zaman açıktır. izin: yukarıdakiyle aynı anlamda.
+// - demo: demo içe aktarma bitti (tamamlandı ya da içe aktarılamadı); içe aktaran izni olanlara.
+export const yalnizPanelBildirimTanimlari = {
+  demo: { izin: "demo.ice-aktar" },
+} as const satisfies Record<string, { izin: GirisIzni<"yonetici"> }>;
+export type YalnizPanelBildirimi = keyof typeof yalnizPanelBildirimTanimlari;
+
+// Panelin içindeki bildirimin türü: e-postalı yönetici bildirimleri ve yalnız paneldekiler. Veritabanındaki denetim
+// (panel_bildirimleri_bildirim) bu listeyle aynıdır.
+export type PanelBildirimTuru = YoneticiBildirimi | YalnizPanelBildirimi;
+export const panelBildirimTurleri = [
+  ...yoneticiBildirimleri,
+  ...(Object.keys(yalnizPanelBildirimTanimlari) as YalnizPanelBildirimi[]),
+] as [PanelBildirimTuru, ...PanelBildirimTuru[]];
+export const panelBildirimIzni = (bildirim: PanelBildirimTuru): GirisIzni<"yonetici"> =>
+  bildirim in yalnizPanelBildirimTanimlari
+    ? yalnizPanelBildirimTanimlari[bildirim as YalnizPanelBildirimi].izin
+    : yoneticiBildirimTanimlari[bildirim as YoneticiBildirimi].izin;
+
 export const yoneticiBildirimSinirlari = {
   // Alıcı adresi en çok (kart 0233 önerisi, karar 0145).
   aliciEnCok: 5,

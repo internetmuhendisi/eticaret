@@ -58,7 +58,8 @@ import type { GrupTablosu } from "../urun/grup.ts";
 import { urunKilidiAl } from "../urun/kilit.ts";
 import { urunBirimleri, urunler } from "../urun/model.ts";
 import { vergiKilidiAl } from "../vergi/servis.ts";
-import { demoIceAktarmalari, iceAktarmaAyari } from "./model.ts";
+import { panelBildirimiYaz } from "../yonetici-bildirimi/panel.ts";
+import { type DemoOzeti, demoIceAktarmalari, iceAktarmaAyari } from "./model.ts";
 import { type DemoPaketi, demoKodlari, demoPaketiniOku } from "./paket.ts";
 
 const durum = Object.fromEntries(demoIceAktarmaDurumlari.map((d) => [d, d])) as {
@@ -721,16 +722,44 @@ export const demoServisi = (
     });
   };
 
+  // Bitiş bildirimi (kart 0348): içe aktarma iznine sahip yöneticilere panelde, e-postasız. Tamamlanan içe aktarmada
+  // yazımla aynı işlemde, başarısızda satırı kapatan yazımla aynı işlemde.
+  const bitisBildirimi = (
+    islem: Veritabani | VeritabaniIslemi,
+    kimlik: string,
+    ad: string,
+    sonuc: "tamamlandi" | "basarisiz",
+  ) =>
+    panelBildirimiYaz(islem, {
+      bildirim: "demo",
+      anahtar: `demo-ice-aktarma:${kimlik}`,
+      kayit: kimlik,
+      ozet: { ad, durum: sonuc },
+    });
+
+  // Paketin adı (bildirim için): tanım okunamazsa kodu.
+  const demoAdi = (kod: string): string => {
+    const tanim = demoTaniminiOku(demoKlasoru(siteKlasoru(), kod));
+    return tanim.gecerli ? tanim.deger.ad : kod;
+  };
+
+  // Satırı kapatan her yazım (işin hatası, son hatası, yarıda kalan işin temizliği) kapattığı satırın bitiş bildirimini
+  // aynı işlemde yazar: mağaza sahibi sonucu sayfadan ayrılmış olsa da öğrenir.
+  const basarisizKapat = (vt: Veritabani, kosul: SQL, hata: string): Promise<number> =>
+    vt.transaction(async (islem) => {
+      const kapanan = await islem
+        .update(demoIceAktarmalari)
+        .set({ durum: durum.basarisiz, hata, asama: null, bitis_zamani: sql`now()` })
+        .where(and(kosul, inArray(demoIceAktarmalari.durum, [durum.bekliyor, durum.calisiyor])))
+        .returning({ kimlik: demoIceAktarmalari.kimlik, demo: demoIceAktarmalari.demo });
+      for (const satir of kapanan) {
+        await bitisBildirimi(islem, satir.kimlik, demoAdi(satir.demo), "basarisiz");
+      }
+      return kapanan.length;
+    });
+
   const basarisizYaz = (vt: Veritabani, kimlik: string, hata: string) =>
-    vt
-      .update(demoIceAktarmalari)
-      .set({ durum: durum.basarisiz, hata, bitis_zamani: sql`now()` })
-      .where(
-        and(
-          eq(demoIceAktarmalari.kimlik, kimlik),
-          inArray(demoIceAktarmalari.durum, [durum.bekliyor, durum.calisiyor]),
-        ),
-      );
+    basarisizKapat(vt, eq(demoIceAktarmalari.kimlik, kimlik), hata);
 
   // Arka plan işi. Düşen iş satırda "basarisiz" olur, hata kuyruğa geri atılır (hata kaydı için). İş tek denemelidir:
   // tek işlem olduğu için yarım bir şey kalmaz; süreç iş sırasında ölürse kuyruk işi yeniden çalıştırmaz, işin son
@@ -758,8 +787,22 @@ export const demoServisi = (
           ? [...katalogGorselAdlari(paket.katalog), ...blogGorselAdlari(paket.blog)]
           : []),
       ]);
-      const yaz = (gorseller: ReadonlyMap<string, string>) =>
-        vt.transaction(async (islem) => {
+      // İlerleme (kart 0348): her yazım kendi başına görünür; tek işlemin içindekiler iş bitene kadar görünmez.
+      const ilerlemeYaz = async (deger: Partial<typeof demoIceAktarmalari.$inferInsert>) => {
+        await vt
+          .update(demoIceAktarmalari)
+          .set(deger)
+          .where(
+            and(
+              eq(demoIceAktarmalari.kimlik, satir.kimlik),
+              eq(demoIceAktarmalari.durum, durum.calisiyor),
+            ),
+          );
+      };
+      await ilerlemeYaz({ asama: "gorseller", gorsel_toplam: adlar.size, gorsel_kaydedilen: 0 });
+      const yaz = async (gorseller: ReadonlyMap<string, string>) => {
+        await ilerlemeYaz({ asama: "yaziliyor" });
+        return vt.transaction(async (islem) => {
           await butunKilitleriAl(islem, { bekle: true });
           await islem.execute(sql`select set_config(${iceAktarmaAyari}, ${satir.kimlik}, true)`);
           // Geçiş: önceki içe aktarmaların dokunulmamış örnekleri kaldırılır.
@@ -809,10 +852,16 @@ export const demoServisi = (
             },
           );
           if (sinyal?.aborted === true) throw new Error("Demo içe aktarmanın süresi doldu.");
+          const ozet: DemoOzeti = {
+            yazilan: await yazilanSayilari(islem, satir.kimlik),
+            kaldirilan,
+          };
           const [bitti] = await islem
             .update(demoIceAktarmalari)
             .set({
               durum: durum.tamamlandi,
+              asama: null,
+              ozet,
               tema: temaDegisti ? satir.tema : null,
               onceki_duzen_surumu: oncekiDuzen.sira,
               onceki_tema_surumu: oncekiTema.sira,
@@ -837,12 +886,13 @@ export const demoServisi = (
               demo: satir.demo,
               ornekVeri: satir.ornek_veri,
               tema: satir.tema,
-              yazilan: await yazilanSayilari(islem, satir.kimlik),
-              kaldirilan,
+              ...ozet,
             },
           });
+          await bitisBildirimi(islem, satir.kimlik, paket.tanim.ad, "tamamlandi");
           return true;
         });
+      };
       await (adlar.size === 0
         ? yaz(new Map())
         : baslangicGorselleriyle(
@@ -851,6 +901,7 @@ export const demoServisi = (
             adlar,
             klasor,
             yaz,
+            (adet) => ilerlemeYaz({ gorsel_kaydedilen: adet }),
           ));
       return "tamamlandi";
     } catch (hata) {
@@ -945,19 +996,12 @@ export const demoServisi = (
 
   // Yarım kalma süresini geçmiş "bekliyor" ve "calisiyor" iş başarısız yazılır (karar 0208); temizlik işi yarım saatte
   // bir çalışır.
-  const yarimKalanlariKapat = async (vt: Veritabani, dakika: number): Promise<number> => {
-    const kapatilan = await vt
-      .update(demoIceAktarmalari)
-      .set({ durum: durum.basarisiz, hata: "yarim-kaldi", bitis_zamani: sql`now()` })
-      .where(
-        and(
-          inArray(demoIceAktarmalari.durum, [durum.bekliyor, durum.calisiyor]),
-          sql`${demoIceAktarmalari.istek_zamani} < now() - make_interval(mins => ${dakika})`,
-        ),
-      )
-      .returning({ kimlik: demoIceAktarmalari.kimlik });
-    return kapatilan.length;
-  };
+  const yarimKalanlariKapat = (vt: Veritabani, dakika: number): Promise<number> =>
+    basarisizKapat(
+      vt,
+      sql`${demoIceAktarmalari.istek_zamani} < now() - make_interval(mins => ${dakika})`,
+      "yarim-kaldi",
+    );
 
   return {
     sunulanKodlar,

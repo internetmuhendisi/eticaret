@@ -89,6 +89,8 @@ export const baslangicGorselleriyle = async (
   adlar: ReadonlySet<string>,
   klasor: () => string,
   yaz: (gorseller: Map<string, string>) => Promise<boolean>,
+  // Her görsel kaydedilince kaydedilenlerin sayısıyla çağrılır (demo içe aktarmanın ilerlemesi, kart 0348).
+  kaydedildi?: (adet: number) => Promise<void>,
 ): Promise<boolean> => {
   const kaydedilenler: string[] = [];
   let yazildi = false;
@@ -104,6 +106,7 @@ export const baslangicGorselleriyle = async (
       }
       kaydedilenler.push(sonuc.dosya.kimlik, ...Object.values(sonuc.boyutlar).map((d) => d.kimlik));
       kimlikler.set(ad, sonuc.dosya.kimlik);
+      await kaydedildi?.(kimlikler.size);
     }
     yazildi = await yaz(kimlikler);
     return yazildi;

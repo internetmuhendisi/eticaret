@@ -12,6 +12,8 @@ export const donusParametresi = "donus";
 // Tema ve tema ayarları (kart 0260): iki sayfa birbirine bağlanır.
 export const temaAdresi = `${panelAdresi}/tema`;
 export const temaAyarlariAdresi = `${temaAdresi}/ayarlar`;
+// Demolar (kart 0348): demo içe aktarmanın bildirimi buraya bağlanır.
+export const demolarAdresi = `${panelAdresi}/demolar`;
 export const siparislerAdresi = `${panelAdresi}/siparisler`;
 export const siparisAyrintisiAdresi = (numara: string): string =>
   `${siparislerAdresi}/ayrinti?numara=${encodeURIComponent(numara)}`;

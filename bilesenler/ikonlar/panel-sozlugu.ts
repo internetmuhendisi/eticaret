@@ -24,6 +24,7 @@ import {
   HouseIcon,
   ItalicIcon,
   KeyRoundIcon,
+  LayoutTemplateIcon,
   ListChecksIcon,
   ListIcon,
   ListOrderedIcon,
@@ -68,6 +69,8 @@ export const panelIkonlari = {
   slider: GalleryHorizontalIcon,
   bolumler: PanelsTopLeftIcon,
   menuler: ListTreeIcon,
+  // Demolar (kart 0348): ekranın menü sayfası, boş hâli ve bildirimi.
+  demolar: LayoutTemplateIcon,
   kategoriler: FolderTreeIcon,
   markalar: TagsIcon,
   // Raporlar (kart 0317): menüdeki sayfa ve boş hâli; grafiğin tablo görünümü.

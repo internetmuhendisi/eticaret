@@ -45,6 +45,8 @@ export const baslangicRolleri = {
       "ekip.kendi-hesabi.degistir",
       // Kuponları görür, açamaz ve değiştiremez (kart 0313, kullanıcı kararı).
       "kupon.gor",
+      // Demolar ekranını görür, içe aktaramaz (kart 0348, karar 0204).
+      "demo.gor",
     ],
   },
   // Kart 0274 (karar 0157, 0178): siparişleri görür ve yönetir, havaleyi onaylar, müşterileri görür; iade yapamaz,
@@ -62,6 +64,8 @@ export const baslangicRolleri = {
       "dosya.gor",
       // Kuponları görür (kart 0313, kullanıcı kararı).
       "kupon.gor",
+      // Demolar ekranını görür (kart 0348, karar 0204).
+      "demo.gor",
     ],
   },
   // Kart 0274 (karar 0157, 0178): blog, sabit sayfalar, vitrin bölümleri ve menüler. Ürünleri yalnız görür: menüye ve
@@ -80,6 +84,8 @@ export const baslangicRolleri = {
       "menu.degistir",
       "dosya.gor",
       "urun.gor",
+      // Demolar ekranını görür (kart 0348, karar 0204).
+      "demo.gor",
     ],
   },
 } as const satisfies Record<

@@ -8,8 +8,14 @@
 // - <tablo>.ice_aktarma_kimligi: geçişte ve geri dönüşte bir içe aktarmanın kayıtları aranırken. Tablolar katalog
 //   büyüklüğündedir, işlem nadirdir: indeks yoktur.
 import { sql } from "drizzle-orm";
-import { boolean, check, integer, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
+
+// Kayıt türlerine göre sayılar (urun, kategori, menu, ...): yalnız sıfırdan büyükler.
+export type DemoOzeti = {
+  yazilan: Record<string, number>;
+  kaldirilan: Record<string, number>;
+};
 
 export const demoIceAktarmalari = pgTable(
   "demo_ice_aktarmalari",
@@ -22,6 +28,15 @@ export const demoIceAktarmalari = pgTable(
     // Seçilen tema: paketin önerdiği tema; null ise şimdiki tema kaldı.
     tema: text(),
     durum: text().notNull(),
+    // Süren işin aşaması ve görsellerin ilerlemesi (kart 0348): ekran ilerlemeyi bunlarla gösterir. Görseller işlemden
+    // önce tek tek kaydedilir, her biri ayrı bir yazımla sayılır; aşama "yaziliyor" tek işlemin başında yazılır.
+    // cekirdek/kayitlar/demo.ts: demoIceAktarmaAsamalari.
+    asama: text(),
+    gorsel_kaydedilen: integer().notNull().default(0),
+    gorsel_toplam: integer().notNull().default(0),
+    // Tamamlanan içe aktarmanın sayıları (kart 0348): türlere göre yazılan ve geçişte kaldırılan kayıtlar. Değişiklik
+    // kaydının özet satırıyla aynıdır; ekran sonucu ve son içe aktarmayı bununla yazar.
+    ozet: jsonb().$type<DemoOzeti>(),
     // Başarısız işin nedeni: bilinen hata kodu ya da "beklenmeyen". Ayrıntı günlüktedir.
     hata: text(),
     // İsteyen yönetici.
@@ -36,6 +51,10 @@ export const demoIceAktarmalari = pgTable(
     geri_alinma_zamani: zaman(),
   },
   (tablo) => [
+    check(
+      "demo_ice_aktarmalari_asama",
+      sql`${tablo.asama} is null or ${tablo.asama} in ('gorseller', 'yaziliyor')`,
+    ),
     check(
       "demo_ice_aktarmalari_durum",
       sql`${tablo.durum} in ('bekliyor', 'calisiyor', 'tamamlandi', 'basarisiz', 'geri-alindi')`,

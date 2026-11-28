@@ -3835,7 +3835,11 @@
         },
         "yorum": "Yorum onay bekliyor",
         "kartla-odeme-uyusmazligi": "Kartla ödemeler kuruluşun kaydıyla uyuşmuyor",
-        "bekleyen-iade": "Kartla iade takıldı: {numara}"
+        "bekleyen-iade": "Kartla iade takıldı: {numara}",
+        "demo": {
+          "tamamlandi": "Demo içe aktarıldı: {ad}",
+          "basarisiz": "Demo içe aktarılamadı: {ad}"
+        }
       },
       "stokAlt": {
         "dusuk": "Kalan {miktar}",
@@ -3848,6 +3852,10 @@
       "bekleyenIadeNedeni": {
         "raporda-yok": "Kuruluşun raporunda bulunamadı, elle bakın",
         "kismi-red": "Bir kısmını kuruluş reddetti, elle bakın"
+      },
+      "demoAlt": {
+        "tamamlandi": "Ana sayfa ve menüler demonun, sonucu Demolar'da",
+        "basarisiz": "Hiçbir şey değişmedi, nedeni Demolar'da"
       },
       "ayrac": " · ",
       "urunSayisi": "{sayi} ürün",

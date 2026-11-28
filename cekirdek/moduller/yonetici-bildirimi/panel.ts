@@ -6,11 +6,11 @@
 // görmez. Arka plan süreci de yükler (temizlik): içe aktarmalar uzantılıdır.
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
+  type PanelBildirimTuru,
+  panelBildirimIzni,
   panelBildirimSinirlari,
+  panelBildirimTurleri,
   type StokUyarisiTuru,
-  type YoneticiBildirimi,
-  yoneticiBildirimleri,
-  yoneticiBildirimTanimlari,
 } from "../../kayitlar/yonetici-bildirimi.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { kimlikMi } from "../../veritabani/kimlik.ts";
@@ -32,10 +32,12 @@ export type PanelBildirimOzeti = {
   yorum: { puan: number };
   "kartla-odeme-uyusmazligi": { gun: string; sayi: number };
   "bekleyen-iade": { neden: "raporda-yok" | "kismi-red" };
+  // Demonun adı paketin tanımından (kişisel değil), sonuç içe aktarmanın satırından.
+  demo: { ad: string; durum: "tamamlandi" | "basarisiz" };
 };
 
 // İlgili kaydı sipariş olan bildirimler.
-const siparisBildirimleri = new Set<YoneticiBildirimi>([
+const siparisBildirimleri = new Set<PanelBildirimTuru>([
   "yeni-siparis",
   "havale-bildirimi",
   "iade-talebi",
@@ -44,11 +46,11 @@ const siparisBildirimleri = new Set<YoneticiBildirimi>([
 ]);
 
 // Olayla aynı işlemde: iznine sahip her yöneticiye bir satır. Aynı olay bir yöneticiye ikinci kez yazılmaz.
-export const panelBildirimiYaz = async <B extends YoneticiBildirimi>(
+export const panelBildirimiYaz = async <B extends PanelBildirimTuru>(
   islem: Veritabani | VeritabaniIslemi,
   g: { bildirim: B; anahtar: string; kayit: string | null; ozet: PanelBildirimOzeti[B] },
 ): Promise<void> => {
-  const alicilar = await izniOlanYoneticiler(islem, yoneticiBildirimTanimlari[g.bildirim].izin);
+  const alicilar = await izniOlanYoneticiler(islem, panelBildirimIzni(g.bildirim));
   if (alicilar.length === 0) return;
   await islem
     .insert(panelBildirimleri)
@@ -67,10 +69,10 @@ export const panelBildirimiYaz = async <B extends YoneticiBildirimi>(
 };
 
 // Yöneticinin görebildiği bildirim türleri: iznine göre.
-export const gorulebilenBildirimler = (yetkili: YoneticiYetkileri): YoneticiBildirimi[] =>
-  yoneticiBildirimleri.filter((b) => yetkili(yoneticiBildirimTanimlari[b].izin));
+export const gorulebilenBildirimler = (yetkili: YoneticiYetkileri): PanelBildirimTuru[] =>
+  panelBildirimTurleri.filter((b) => yetkili(panelBildirimIzni(b)));
 
-const yoneticininBildirimleri = (yonetici: string, turler: YoneticiBildirimi[]) =>
+const yoneticininBildirimleri = (yonetici: string, turler: PanelBildirimTuru[]) =>
   and(
     eq(panelBildirimleri.yonetici_kimligi, yonetici),
     inArray(panelBildirimleri.bildirim, turler),
@@ -105,7 +107,7 @@ export type PanelBildirimKaydi =
   | { tur: "birim"; urun: string; urunAdi: string; secim: string[] };
 
 export type PanelBildirimSatiri = {
-  [B in YoneticiBildirimi]: {
+  [B in PanelBildirimTuru]: {
     kimlik: string;
     bildirim: B;
     an: Date;
@@ -113,7 +115,7 @@ export type PanelBildirimSatiri = {
     ozet: PanelBildirimOzeti[B];
     kayit: PanelBildirimKaydi | null;
   };
-}[YoneticiBildirimi];
+}[PanelBildirimTuru];
 
 // En yeni bildirimler (okunmuşlar da) ve okunmamış sayısı. İlgili kayıtlar türüne göre birer sorguyla gelir.
 export const panelBildirimleriniOku = async (
@@ -132,10 +134,10 @@ export const panelBildirimleriniOku = async (
       .orderBy(desc(panelBildirimleri.olusturma_zamani), desc(panelBildirimleri.kimlik))
       .limit(panelBildirimSinirlari.liste),
   ]);
-  const kayitlari = (secici: (b: YoneticiBildirimi) => boolean) => [
+  const kayitlari = (secici: (b: PanelBildirimTuru) => boolean) => [
     ...new Set(
       satirlar.flatMap((s) =>
-        s.kayit_kimligi !== null && secici(s.bildirim as YoneticiBildirimi)
+        s.kayit_kimligi !== null && secici(s.bildirim as PanelBildirimTuru)
           ? [s.kayit_kimligi]
           : [],
       ),
@@ -167,7 +169,7 @@ export const panelBildirimleriniOku = async (
           .where(inArray(yorumlar.kimlik, yorumKimlikleri)),
     birimBilgileri(vt, birimKimlikleri),
   ]);
-  const kaydi = (bildirim: YoneticiBildirimi, kimlik: string | null): PanelBildirimKaydi | null => {
+  const kaydi = (bildirim: PanelBildirimTuru, kimlik: string | null): PanelBildirimKaydi | null => {
     if (kimlik === null) return null;
     if (siparisBildirimleri.has(bildirim)) {
       const s = siparisSatirlari.find((satir) => satir.kimlik === kimlik);
@@ -200,7 +202,7 @@ export const panelBildirimleriniOku = async (
           an: s.olusturma_zamani,
           okundu: s.okunma_zamani !== null,
           ozet: s.ozet,
-          kayit: kaydi(s.bildirim as YoneticiBildirimi, s.kayit_kimligi),
+          kayit: kaydi(s.bildirim as PanelBildirimTuru, s.kayit_kimligi),
         }) as PanelBildirimSatiri,
     ),
   };

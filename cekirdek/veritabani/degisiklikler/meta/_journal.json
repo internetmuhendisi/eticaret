@@ -519,6 +519,13 @@
       "when": 1795888844990,
       "tag": "0073_ornek-isareti-varsayilani",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795905341931,
+      "tag": "0074_demo-ilerleme-ve-bildirim",
+      "breakpoints": true
     }
   ]
 }

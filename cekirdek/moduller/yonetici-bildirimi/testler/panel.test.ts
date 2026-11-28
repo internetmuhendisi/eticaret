@@ -16,8 +16,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { izinler } from "../../../kayitlar/izinler.ts";
 import {
+  type PanelBildirimTuru,
+  panelBildirimTurleri,
   type YoneticiBildirimi,
-  yoneticiBildirimleri,
 } from "../../../kayitlar/yonetici-bildirimi.ts";
 import { takvimGunuYazisi } from "../../../metinler/bicimleyici.ts";
 import { siteninBicimleyicisi } from "../../../metinler/site-metni.ts";
@@ -616,7 +617,7 @@ describe("kayıt", () => {
       sql`select pg_get_constraintdef(oid) as tanim from pg_constraint where conname = 'panel_bildirimleri_bildirim'`,
     );
     const listede = [...(satir?.tanim ?? "").matchAll(/'([a-z-]+)'/g)].map((m) => m[1]);
-    expect([...listede].sort()).toEqual([...yoneticiBildirimleri].sort());
+    expect([...listede].sort()).toEqual([...panelBildirimTurleri].sort());
     const gorevli = await yoneticininYetkileri(h.vt, h.kisiler.gorevli);
     expect(gorulebilenBildirimler(gorevli).sort()).toEqual(
       (
@@ -635,8 +636,8 @@ describe("kayıt", () => {
   it("panelBildiriminiKur her türü yazar (kayıt bulunamazsa da)", () => {
     const an = new Date("2026-11-20T09:00:00Z");
     const simdi = new Date("2026-11-20T09:05:00Z");
-    for (const bildirim of yoneticiBildirimleri) {
-      const ozetler: Record<YoneticiBildirimi, Record<string, unknown>> = {
+    for (const bildirim of panelBildirimTurleri) {
+      const ozetler: Record<PanelBildirimTuru, Record<string, unknown>> = {
         "yeni-siparis": {},
         "havale-bildirimi": { tutar: 100 },
         "iade-talebi": { adet: 2 },
@@ -645,6 +646,7 @@ describe("kayıt", () => {
         yorum: { puan: 3 },
         "kartla-odeme-uyusmazligi": { gun: "2026-11-20", sayi: 1 },
         "bekleyen-iade": { neden: "raporda-yok" },
+        demo: { ad: "Deneme demosu", durum: "tamamlandi" },
       };
       const sonuc = panelBildiriminiKur(
         {
