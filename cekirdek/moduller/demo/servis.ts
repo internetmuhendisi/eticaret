@@ -337,70 +337,77 @@ const ornekleriKaldir = async (
 
 // Geri dönüş (kullanıcı kararı): geri alınan içe aktarmanın geçişte kaldırdığı önceki örnekler geri gelir. Onlar o
 // içe aktarmanın işleminde, işlemin anıyla kaldırılmıştı; satırın bitiş zamanı aynı işlemde now() ile yazıldığı için o
-// andır. Arada adres adı, stok kodu ya da kod başka bir kayda verildiyse geri getirilemez: hiçbir şey yazılmaz
-// (cakisma).
+// andır. Arada adres adı, stok kodu ya da kodu başka bir kayda verilen örnek geri gelmez (kendi kayıt noktasında
+// denenir), atlananlarda sayılır; geri kalanı gelir (bağımsız kontrolün bulgusu: tek çakışma geri dönüşü durdurmasın).
 const ornekleriGeriGetir = async (
   islem: VeritabaniIslemi,
   iceAktarma: string,
-): Promise<Record<string, number>> => {
-  const sayilar: Record<string, number> = {};
+): Promise<{ geriGelen: Record<string, number>; atlanan: Record<string, number> }> => {
+  const geriGelen: Record<string, number> = {};
+  const atlanan: Record<string, number> = {};
   // An veritabanında karşılaştırılır: uygulamanın tarihi mikrosaniyeyi taşımaz.
   const an = sql`(select bitis_zamani from demo_ice_aktarmalari where kimlik = ${iceAktarma})`;
-  const getir = async (tur: string, tablo: string) => {
-    const sonuc = await islem.execute<{ kimlik: string }>(
-      sql`update ${sql.identifier(tablo)} set silinme_zamani = null
+  const getir = async (tur: string, tablo: string): Promise<string[]> => {
+    const adaylar = await islem.execute<{ kimlik: string }>(
+      sql`select kimlik from ${sql.identifier(tablo)}
         where ice_aktarma_kimligi is not null and ice_aktarma_kimligi <> ${iceAktarma}
-          and silinme_zamani = ${an}
-        returning kimlik`,
+          and silinme_zamani = ${an}`,
     );
-    if (sonuc.rows.length > 0) sayilar[tur] = sonuc.rows.length;
-    return sonuc.rows.map((satir) => satir.kimlik);
+    const gelenler: string[] = [];
+    for (const { kimlik } of adaylar.rows) {
+      try {
+        await islem.transaction(async (nokta) => {
+          await nokta.execute(
+            sql`update ${sql.identifier(tablo)} set silinme_zamani = null where kimlik = ${kimlik}`,
+          );
+        });
+        gelenler.push(kimlik);
+      } catch (yakalanan) {
+        const kod = (yakalanan as { cause?: { code?: string } }).cause?.code;
+        if (kod !== "23505") throw yakalanan;
+        atlanan[tur] = (atlanan[tur] ?? 0) + 1;
+      }
+    }
+    if (gelenler.length > 0) geriGelen[tur] = gelenler.length;
+    return gelenler;
   };
-  try {
-    const urunler_ = await getir("urun", "urunler");
-    if (urunler_.length > 0) {
-      await islem
-        .update(urunBirimleri)
-        .set({ silinme_zamani: null })
-        .where(
-          and(
-            inArray(urunBirimleri.urun_kimligi, urunler_),
-            sql`${urunBirimleri.silinme_zamani} = ${an}`,
-          ),
-        );
-    }
-    for (const [tur, tablo] of [
-      ["kupon", "kuponlar"],
-      ["kategori", "kategoriler"],
-      ["marka", "markalar"],
-      ["etiket", "etiketler"],
-      ["ozellik", "ozellikler"],
-      ["blogKategorisi", "blog_kategorileri"],
-      ["blogYazisi", "blog_yazilari"],
-      ["sayfa", "sabit_sayfalar"],
-    ] as const) {
-      await getir(tur, tablo);
-    }
-    const menuler_ = await getir("menu", "menuler");
-    if (menuler_.length > 0) {
-      await islem
-        .update(menuOgeleri)
-        .set({ silinme_zamani: null })
-        .where(
-          and(
-            inArray(menuOgeleri.menu_kimligi, menuler_),
-            sql`${menuOgeleri.silinme_zamani} = ${an}`,
-          ),
-        );
-    }
-  } catch (yakalanan) {
-    const kod = (yakalanan as { cause?: { code?: string } }).cause?.code;
-    if (kod === "23505") {
-      throw new BilinenHata("cakisma", [{ alan: "iceAktarma", kod: "ornekler-geri-getirilemez" }]);
-    }
-    throw yakalanan;
+  const urunler_ = await getir("urun", "urunler");
+  if (urunler_.length > 0) {
+    await islem
+      .update(urunBirimleri)
+      .set({ silinme_zamani: null })
+      .where(
+        and(
+          inArray(urunBirimleri.urun_kimligi, urunler_),
+          sql`${urunBirimleri.silinme_zamani} = ${an}`,
+        ),
+      );
   }
-  return sayilar;
+  for (const [tur, tablo] of [
+    ["kupon", "kuponlar"],
+    ["kategori", "kategoriler"],
+    ["marka", "markalar"],
+    ["etiket", "etiketler"],
+    ["ozellik", "ozellikler"],
+    ["blogKategorisi", "blog_kategorileri"],
+    ["blogYazisi", "blog_yazilari"],
+    ["sayfa", "sabit_sayfalar"],
+  ] as const) {
+    await getir(tur, tablo);
+  }
+  const menuler_ = await getir("menu", "menuler");
+  if (menuler_.length > 0) {
+    await islem
+      .update(menuOgeleri)
+      .set({ silinme_zamani: null })
+      .where(
+        and(
+          inArray(menuOgeleri.menu_kimligi, menuler_),
+          sql`${menuOgeleri.silinme_zamani} = ${an}`,
+        ),
+      );
+  }
+  return { geriGelen, atlanan };
 };
 
 // Paketin parçalarını mağazaya yazar ve düzeni kurar. Çağıranın işleminde, kilitler alındıktan ve örnek işareti
@@ -921,7 +928,7 @@ export const demoServisi = (
       // Önce bu içe aktarmanın örnekleri kalkar (adres adları ve kodlar serbest kalır), sonra geçişte kaldırdığı
       // önceki örnekler geri gelir (kullanıcı kararı).
       const kaldirilan = await ornekleriKaldir(islem, son.kimlik);
-      const geriGelen = await ornekleriGeriGetir(islem, son.kimlik);
+      const { geriGelen, atlanan } = await ornekleriGeriGetir(islem, son.kimlik);
       await islem
         .update(demoIceAktarmalari)
         .set({ durum: durum["geri-alindi"], geri_alinma_zamani: sql`now()` })
@@ -931,7 +938,7 @@ export const demoServisi = (
         islem: "demo.geri-alindi",
         kayit: { tur: "demo-ice-aktarma", kimlik: son.kimlik },
         eski: { demo: son.demo },
-        yeni: { kaldirilan, geriGelen },
+        yeni: { kaldirilan, geriGelen, atlanan },
       });
     });
   };

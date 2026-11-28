@@ -820,19 +820,27 @@ describe("geçiş ve geri dönüş", () => {
     );
   });
 
-  it("geçişte kaldırılan örneğin adresi arada başkasına verildiyse geri dönüş hiçbir şey yazmaz", async () => {
+  it("geçişte kaldırılan örneğin adresi arada başkasına verildiyse yalnız o örnek geri gelmez, geri dönüş yapılır", async () => {
     const { vt, site } = await magazaAc();
     const servis = servisKur(site);
-    await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const aSonrasi = await isaretliSayisi(vt, a);
     const b = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
     // A'nın kupalar-2 kategorisinin adresi geçişte serbest kaldı, mağaza sahibi aldı.
     await kategoriEkle(vt, yonetici, { ad: "Bardaklar", adresAdi: "kupalar-2" });
-    const once = await isaretliSayisi(vt, b);
-    await expect(servis.geriAl(vt, yonetici, b)).rejects.toMatchObject({
-      kod: "cakisma",
-      ayrinti: [{ alan: "iceAktarma", kod: "ornekler-geri-getirilemez" }],
+    const [kayitOnce] = await vt.select({ adet: count() }).from(degisiklikKayitlari);
+    await servis.geriAl(vt, yonetici, b);
+    expect(await isaretliSayisi(vt, a)).toEqual({
+      ...aSonrasi,
+      kategoriler: (aSonrasi["kategoriler"] ?? 0) - 1,
     });
-    expect(await isaretliSayisi(vt, b)).toEqual(once);
+    expect((await isaretliSayisi(vt, b))["urunler"]).toBe(0);
+    const [ozet] = await vt
+      .select({ yeni: degisiklikKayitlari.yeni_deger })
+      .from(degisiklikKayitlari)
+      .orderBy(degisiklikKayitlari.zaman)
+      .offset(kayitOnce?.adet ?? 0);
+    expect(ozet?.yeni).toMatchObject({ atlanan: { kategori: 1 } });
   });
 
   it("içe aktarma sürerken istek ve geri dönüş beklemeden reddedilir", async () => {
