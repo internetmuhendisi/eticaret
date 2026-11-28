@@ -18,6 +18,7 @@ import {
   type Kip,
   kayitliKip,
   type ListeTarifi,
+  type TekAlanTarifi,
 } from "./tarif.ts";
 
 export type BolumKutuphanesi = Readonly<Record<string, BolumTarifi>>;
@@ -323,6 +324,50 @@ export const baslangicBaglariniCoz = (
     }
   }
   return { duzen: cozulen, bulunamayanlar };
+};
+
+// Düzendeki menü kodlarını ve blog kategorisi adres adlarını haritayla çevirir (demo içe aktarma, kart 0347): demonun
+// menüsü ve blog kategorisi mağazada kullanılan bir koda denk geldiyse sayılı kodla yazılmıştır. Haritada olmayan değer
+// olduğu gibi kalır. Değerler kopyalanır, verilen düzen değişmez.
+export const duzenBaglariniCevir = (
+  duzen: Duzen,
+  kutuphane: BolumKutuphanesi,
+  haritalar: { menu: ReadonlyMap<string, string>; "blog-kategorisi": ReadonlyMap<string, string> },
+): Duzen => {
+  const cevir = (alan: TekAlanTarifi, deger: unknown): unknown => {
+    if (typeof deger !== "string") return deger;
+    if (alan.tur === "menu") return haritalar.menu.get(deger) ?? deger;
+    if (alan.tur === "blog-kategorisi") return haritalar["blog-kategorisi"].get(deger) ?? deger;
+    return deger;
+  };
+  return Object.fromEntries(
+    duzenAlanlari.map((alan) => [
+      alan,
+      duzen[alan].map((bolum) => {
+        const tarif = Object.hasOwn(kutuphane, bolum.tur) ? kutuphane[bolum.tur] : undefined;
+        if (tarif === undefined) return bolum;
+        const degerler: Record<string, unknown> = { ...bolum.degerler };
+        for (const [kod, alanTarifi] of Object.entries(tarif.alanlar)) {
+          if (!(kod in degerler)) continue;
+          if (alanTarifi.tur !== "liste") {
+            degerler[kod] = cevir(alanTarifi, degerler[kod]);
+            continue;
+          }
+          const liste = degerler[kod];
+          if (!Array.isArray(liste)) continue;
+          degerler[kod] = liste.map((oge: Record<string, unknown>) =>
+            Object.fromEntries(
+              Object.entries(oge).map(([altKod, altDeger]) => {
+                const alt = alanTarifi.alanlar[altKod];
+                return [altKod, alt === undefined ? altDeger : cevir(alt, altDeger)];
+              }),
+            ),
+          );
+        }
+        return { ...bolum, degerler: degerler as BolumDegerleri };
+      }),
+    ]),
+  ) as Duzen;
 };
 
 // Başlangıç düzeninden kurulacak düzen: her bölüme yeni bir kimlik verilir. Düzen önce

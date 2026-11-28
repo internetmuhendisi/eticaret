@@ -31,6 +31,14 @@ kararlar karar 0208'e yazılır.
    - Yazıcıların kendi kilit alması yeniden girişlidir (aynı işlemde ikinci kez almak bekletmez).
 12. **Arka plan işi:** İstek satırı `bekliyor` yazılır, iş `calisiyor` yapar ve tek işlemde yazar. Görseller işlemden önce kaydedilir (karar 0058), başarısızlıkta silinmiş işaretlenir. 30 dakikadır `calisiyor` ya da `bekliyor` görünen iş, süreç açılırken `basarisiz` yazılır. Aynı anda tek iş: istek, süren iş varken reddedilir (tekil kısmi indeks).
 
+## Servisin akışı (yazılacak: cekirdek/moduller/demo/servis.ts)
+
+- `iste(vt, kim, { demo, ornekVeri, tema: "onerilen" | "simdiki" })`: site ayarı (Demolar ekranı, kullanılabilir demolar) ve yalnız mağaza sahibi (uçta izin); satıştaki mağazada örnek veri yazılmaz (ornek_veri false); süren iş varken reddedilir; satır `bekliyor`, arka plan işi kuyruğa.
+- `calistir(vt, kimlik)` (arka plan işi): `calisiyor`; paket okunur; görseller işlemden önce kaydedilir; tek işlem: kilitler (karar 11b), `set local altyapi.ice_aktarma`, önceki içe aktarmaların dokunulmamış örnekleri kaldırılır (geçiş), önceki düzen ve tema sürümü saklanır, tema (seçildiyse), katalog (örnek veride), sayfalar ve blog (örnek veride), menüler, düzen, kuponlar (örnek veride); satır `tamamlandi`. Hata: işlem geri alınır, satır ayrı işlemde `basarisiz`, görseller silinmiş işaretlenir.
+- Eşleşenler (karar 5) örnek veri olmasa da hesaplanır: menü ve düzen mağazanın aynı adlı kaydına bağlanır.
+- `geriAl(vt, kim, gorulen)`: yalnız son `tamamlandi` içe aktarma; düzenin son sürümü içe aktarmanınki değilse çakışma; önceki düzen yeni sürüm olarak yazılır, tema önceki sürümüne döner (değiştiyse), bu içe aktarmanın dokunulmamış örnekleri ve menüleri kaldırılır; satır `geri-alindi`.
+- Kaldırma servislerin silme yoluyla, `demo-ice-aktarma` sistem işlemiyle; silme işlevleri işlemi de kabul edecek biçimde genişler.
+
 ## Yapılacaklar
 
 - [x] Model, kayıt, değişiklik 0072
@@ -39,7 +47,8 @@ kararlar karar 0208'e yazılır.
 - [x] Katalog yazıcısı ayrıldı (`katalogYaz`, seçenekler: kim, eslesenler, adresAdi, ozellikAdi, urunAdi, yorumlar; döndürdüğü `YazilanKatalog` paketteki adres adından kimliğe)
 - [x] Sütun varsayılanı (değişiklik 0073)
 - [x] Menü (`menuleriYaz`, çözücü ve kod), sayfa (`sayfalariYaz`), blog (`blogYaz`), kupon (`kuponlariYaz`, çözücü ve kod) yazıcıları ayrıldı; mevcut testler değişmeden geçiyor
-- [ ] Düzen: `baslangictanDuzen` + menü kodu ve blog kategorisi bağlarının çevrilmesi (`duzenBaglariniCevir`, yazılacak) + `baslangicBaglariniCoz` (haritalarla) + `islemdeDuzenYaz` (yeni değişiklik işlemi adı gerekir)
+- [x] `duzenBaglariniCevir` (duzen.ts) ve paketin okunması (`demoPaketiniOku`, `demoKodlari`, cekirdek/moduller/demo/paket.ts)
+- [ ] Düzen: `baslangictanDuzen` + `duzenBaglariniCevir` + `baslangicBaglariniCoz` (haritalarla) + `islemdeDuzenYaz` (yeni değişiklik işlemi adı gerekir)
 - [ ] İçe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza
 - [ ] Arka plan işi, yarıda kalan iş
 - [ ] Uçlar (başlat, durum, geri dön), izin (mağaza sahibi), uç belgesi, erişim testi, tema demosunda kapalı
