@@ -20,17 +20,18 @@ import { dosyalar } from "../../dosya/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
 import { yoneticiler } from "../../ekip/model.ts";
 import { favoriler } from "../../favori/model.ts";
+import { fiyatGirisiServisi } from "../../fiyat/giris-degisikligi.ts";
 import { blogKategorileri, blogYazilari, sabitSayfalar } from "../../icerik/model.ts";
 import { sabitSayfaServisi } from "../../icerik/sayfa.ts";
 import { icerikServisi } from "../../icerik/servis.ts";
 import { kuponlar } from "../../kampanya/model.ts";
 import { kuponServisi } from "../../kampanya/servis.ts";
 import { kategoriler, urunKategorileri } from "../../kategori/model.ts";
-import { kategoriEkle, kategoriKilidiAl } from "../../kategori/servis.ts";
+import { kategoriEkle, kategoriKilidiAl, kategorileriSirala } from "../../kategori/servis.ts";
 import { magazaninAdi } from "../../magaza-ayarlari/servis.ts";
 import { markalar } from "../../marka/model.ts";
 import { menuler } from "../../menu/model.ts";
-import { menuEkle } from "../../menu/servis.ts";
+import { menuEkle, ogeEkle } from "../../menu/servis.ts";
 import { musteriler } from "../../musteri/model.ts";
 import { odemeOturumlari } from "../../odeme/model.ts";
 import { ozellikler, urunOzellikDegerleri } from "../../ozellik/model.ts";
@@ -369,13 +370,33 @@ const korunanlar = async (vt: Veritabani) => {
     "sabit_sayfalar",
     "kuponlar",
     "urun_kategorileri",
+    "urun_birimleri",
+    "birim_fiyatlari",
+    "birim_stoklari",
+    "urun_galerisi",
+    "urun_ozellik_degerleri",
+    "ozellik_secenekleri",
+    "kupon_kapsami",
   ]) {
+    const magazaUrunu = sql`urun_kimligi in (select kimlik from urunler where ice_aktarma_kimligi is null)`;
+    const magazaBirimi = sql`birim_kimligi in (select b.kimlik from urun_birimleri b join urunler u on u.kimlik = b.urun_kimligi where u.ice_aktarma_kimligi is null)`;
     const kosul =
       tablo === "menu_ogeleri"
         ? sql`menu_kimligi in (select kimlik from menuler where ice_aktarma_kimligi is null)`
-        : tablo === "urun_kategorileri"
-          ? sql`urun_kimligi in (select kimlik from urunler where ice_aktarma_kimligi is null)`
-          : sql`ice_aktarma_kimligi is null`;
+        : tablo === "birim_fiyatlari" || tablo === "birim_stoklari"
+          ? magazaBirimi
+          : tablo === "ozellik_secenekleri"
+            ? sql`ozellik_kimligi in (select kimlik from ozellikler where ice_aktarma_kimligi is null)`
+            : tablo === "kupon_kapsami"
+              ? sql`kupon_kimligi in (select kimlik from kuponlar where ice_aktarma_kimligi is null)`
+              : [
+                    "urun_kategorileri",
+                    "urun_birimleri",
+                    "urun_galerisi",
+                    "urun_ozellik_degerleri",
+                  ].includes(tablo)
+                ? magazaUrunu
+                : sql`ice_aktarma_kimligi is null`;
     sonuc[tablo] = (
       await vt.execute(sql`select * from ${sql.identifier(tablo)} where ${kosul} order by 1`)
     ).rows;
@@ -753,6 +774,162 @@ describe("geçiş ve geri dönüş", () => {
     expect(satir?.durum).toBe("geri-alindi");
   });
 
+  it("geçişten sonra geri dönüş önceki demoyu getirir; ondan sonra önceki demo da geri alınabilir", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    const duzenOnce = await sonDuzen(vt, site);
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const aSonrasi = await isaretliSayisi(vt, a);
+    const aDuzeni = await sonDuzen(vt, site);
+    const b = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
+    expect((await isaretliSayisi(vt, a))["urunler"]).toBe(0);
+    await servis.geriAl(vt, yonetici, b);
+    expect(await isaretliSayisi(vt, a)).toEqual(aSonrasi);
+    expect((await isaretliSayisi(vt, b))["urunler"]).toBe(0);
+    const duzen = await sonDuzen(vt, site);
+    expect(JSON.parse(JSON.stringify(duzen))).toEqual(JSON.parse(JSON.stringify(aDuzeni)));
+    // Düzenin menüsü ve kategorileri canlı.
+    const menuKodu = duzen["ust-kisim"][0]?.degerler["anaMenu"];
+    const [menu] = await vt
+      .select({ kimlik: menuler.kimlik })
+      .from(menuler)
+      .where(and(eq(menuler.kod, String(menuKodu)), isNull(menuler.silinme_zamani)));
+    expect(menu).toBeDefined();
+    const ogeler = await vt.execute<{ adet: number }>(
+      sql`select count(*)::int as adet from menu_ogeleri where menu_kimligi = ${menu?.kimlik} and silinme_zamani is null`,
+    );
+    expect(ogeler.rows[0]?.adet).toBe(3);
+    const kutular = duzen["ana-sayfa"][0]?.degerler["kategoriler"] as { kategori: string }[];
+    for (const { kategori } of kutular) {
+      const [satir] = await vt
+        .select({ silinme: kategoriler.silinme_zamani })
+        .from(kategoriler)
+        .where(eq(kategoriler.kimlik, kategori));
+      expect(satir?.silinme).toBeNull();
+    }
+    const tisortBirimleri = await vt.execute<{ adet: number }>(
+      sql`select count(*)::int as adet from urun_birimleri b join urunler u on u.kimlik = b.urun_kimligi
+        where u.ice_aktarma_kimligi = ${a} and b.silinme_zamani is null`,
+    );
+    expect(tisortBirimleri.rows[0]?.adet).toBe(2);
+    // Şimdi son içe aktarma A'dır: o da geri alınır.
+    await servis.geriAl(vt, yonetici, a);
+    expect((await isaretliSayisi(vt, a))["urunler"]).toBe(0);
+    expect(JSON.parse(JSON.stringify(await sonDuzen(vt, site)))).toEqual(
+      JSON.parse(JSON.stringify(duzenOnce)),
+    );
+  });
+
+  it("geçişte kaldırılan örneğin adresi arada başkasına verildiyse geri dönüş hiçbir şey yazmaz", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const b = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
+    // A'nın kupalar-2 kategorisinin adresi geçişte serbest kaldı, mağaza sahibi aldı.
+    await kategoriEkle(vt, yonetici, { ad: "Bardaklar", adresAdi: "kupalar-2" });
+    const once = await isaretliSayisi(vt, b);
+    await expect(servis.geriAl(vt, yonetici, b)).rejects.toMatchObject({
+      kod: "cakisma",
+      ayrinti: [{ alan: "iceAktarma", kod: "ornekler-geri-getirilemez" }],
+    });
+    expect(await isaretliSayisi(vt, b)).toEqual(once);
+  });
+
+  it("içe aktarma sürerken istek ve geri dönüş beklemeden reddedilir", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: false });
+    // Süren içe aktarma: demo kilidini tutan işlem.
+    let birak: () => void = () => {};
+    const tutulan = new Promise<void>((cozul) => {
+      birak = cozul;
+    });
+    let alindi: () => void = () => {};
+    const alindiSozu = new Promise<void>((cozul) => {
+      alindi = cozul;
+    });
+    const suren = vt.transaction(async (islem) => {
+      await islem.execute(sql`select pg_advisory_xact_lock(hashtext('demo-ice-aktarma'))`);
+      alindi();
+      await tutulan;
+    });
+    await Promise.race([alindiSozu, suren]);
+    const sureli = <T>(soz: Promise<T>) =>
+      Promise.race([
+        soz,
+        new Promise<never>((_, red) => setTimeout(() => red(new Error("bekledi")), 5000)),
+      ]);
+    await expect(
+      sureli(
+        servis.iste(
+          vt,
+          yonetici,
+          { demo: "deneme-b", ornekVeri: false, temaDegissin: false },
+          async () => undefined,
+        ),
+      ),
+    ).rejects.toMatchObject({ kod: "cakisma" });
+    await expect(sureli(servis.geriAl(vt, yonetici, a))).rejects.toMatchObject({ kod: "cakisma" });
+    birak();
+    await suren;
+  });
+
+  it("tema istek ile iş arasında zaten önerilen temaya geçtiyse geri dönüş temaya dokunmadan çalışır", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    const tema = temaServisi(() => site);
+    const { kimlik } = await servis.iste(
+      vt,
+      yonetici,
+      { demo: "deneme-a", ornekVeri: false, temaDegissin: true },
+      async () => undefined,
+    );
+    const suanki = await tema.temaDurumu(vt);
+    await tema.temayiYayinla(vt, yonetici, {
+      tema: onerilenTema,
+      ayarlar: suanki.ayarlar,
+      duzen: "koru",
+    });
+    expect(await servis.calistir(vt, kimlik)).toBe("tamamlandi");
+    await servis.geriAl(vt, yonetici, kimlik);
+    expect((await tema.temaDurumu(vt)).tema).toBe(onerilenTema);
+  });
+
+  it("mağaza sahibinin ayar değişikliği ve sıralaması örneği sahiplenmez; menüsünün gösterdiği örnek geçişte kalır", async () => {
+    const { vt, site, magaza } = await magazaAc();
+    const servis = servisKur(site);
+    const a = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    const once = await isaretliSayisi(vt, a);
+    // Fiyat girişinin değişmesi bütün fiyatları ve tutar kuponlarını çevirir.
+    const giris = fiyatGirisiServisi(site);
+    const plan = await giris.onizle(vt, "vergi-haric");
+    await giris.uygula(vt, yonetici, { yeni: "vergi-haric", surum: plan.surum });
+    // Üst düzey kategorilerin sıralanması örnek kategoriyi de taşır.
+    const ust = await vt
+      .select({ kimlik: kategoriler.kimlik })
+      .from(kategoriler)
+      .where(and(isNull(kategoriler.ust_kimligi), isNull(kategoriler.silinme_zamani)))
+      .orderBy(kategoriler.sira);
+    await kategorileriSirala(vt, yonetici, null, ust.map((k) => k.kimlik).reverse());
+    expect(await isaretliSayisi(vt, a)).toEqual(once);
+    // Mağazanın menüsü örnek kupayı gösteriyor: geçişte kalır.
+    const [kupa] = await vt
+      .select({ kimlik: urunler.kimlik })
+      .from(urunler)
+      .where(and(eq(urunler.ice_aktarma_kimligi, a), eq(urunler.adres_adi, "kupa")));
+    await ogeEkle(vt, yonetici, magaza.menu, {
+      metin: null,
+      hedef: { tur: "urun", kimlik: kupa?.kimlik ?? "" },
+      ust: null,
+    });
+    await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: true });
+    const [kupaSonra] = await vt
+      .select({ silinme: urunler.silinme_zamani, isaret: urunler.ice_aktarma_kimligi })
+      .from(urunler)
+      .where(eq(urunler.kimlik, kupa?.kimlik ?? ""));
+    expect(kupaSonra).toEqual({ silinme: null, isaret: a });
+  });
+
   it("içe aktarmadan sonra düzen değiştiyse ya da başka içe aktarma geldiyse geri dönüş hiçbir şey yazmaz", async () => {
     const { vt, site } = await magazaAc();
     const servis = servisKur(site);
@@ -813,6 +990,26 @@ describe("tek işlem ve yarış", () => {
       .from(demoIceAktarmalari)
       .where(eq(demoIceAktarmalari.kimlik, kimlik));
     expect(satir).toEqual({ durum: "basarisiz", hata: "beklenmeyen" });
+  });
+
+  it("kuyruğun iş süresi dolduysa işlem kaydedilmez, satır başarısız", async () => {
+    const { vt, site } = await magazaAc();
+    const servis = servisKur(site);
+    const { kimlik } = await servis.iste(
+      vt,
+      yonetici,
+      { demo: "deneme-b", ornekVeri: true, temaDegissin: false },
+      async () => undefined,
+    );
+    const durdur = new AbortController();
+    durdur.abort();
+    await expect(servis.calistir(vt, kimlik, durdur.signal)).rejects.toThrow();
+    expect(await isaretliSayisi(vt, kimlik)).toMatchObject({ urunler: 0, menuler: 0 });
+    const [satir] = await vt
+      .select({ durum: demoIceAktarmalari.durum })
+      .from(demoIceAktarmalari)
+      .where(eq(demoIceAktarmalari.kimlik, kimlik));
+    expect(satir?.durum).toBe("basarisiz");
   });
 
   it("süren iş varken ikinci istek reddedilir, aynı anda iki istekten biri yazılır", async () => {
@@ -898,7 +1095,7 @@ describe("yarıda kalan iş", () => {
     expect(satirlar.find((s) => s.kimlik === yeni?.kimlik)?.durum).toBe("bekliyor");
   });
 
-  it("süreç ölünce kuyruğun yeniden verdiği iş 'calisiyor' satırı baştan yazar", async () => {
+  it("çalışan satır yeniden alınmaz; işin son hatası satırı başarısız yazar", async () => {
     const { vt, site } = await magazaAc();
     const servis = servisKur(site);
     const { kimlik } = await servis.iste(
@@ -911,7 +1108,21 @@ describe("yarıda kalan iş", () => {
       .update(demoIceAktarmalari)
       .set({ durum: "calisiyor" })
       .where(eq(demoIceAktarmalari.kimlik, kimlik));
-    expect(await servis.calistir(vt, kimlik)).toBe("tamamlandi");
+    expect(await servis.calistir(vt, kimlik)).toBe("yok");
+    await servis.isiBasarisizYaz(vt, kimlik, "beklenmeyen");
+    const [satir] = await vt
+      .select({ durum: demoIceAktarmalari.durum })
+      .from(demoIceAktarmalari)
+      .where(eq(demoIceAktarmalari.kimlik, kimlik));
+    expect(satir?.durum).toBe("basarisiz");
+    // Tamamlanmış iş son hatayla değişmez.
+    const tamam = await isteVeCalistir(vt, servis, { demo: "deneme-b", ornekVeri: false });
+    await servis.isiBasarisizYaz(vt, tamam, "beklenmeyen");
+    const [tamamSatiri] = await vt
+      .select({ durum: demoIceAktarmalari.durum })
+      .from(demoIceAktarmalari)
+      .where(eq(demoIceAktarmalari.kimlik, tamam));
+    expect(tamamSatiri?.durum).toBe("tamamlandi");
   });
 });
 

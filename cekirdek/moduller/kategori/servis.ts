@@ -360,6 +360,8 @@ export const kategoriSil = (
         kayit: { tur: "kategori", kimlik: alt.kimlik },
         eski: { ust: kimlik },
         yeni: { ust: kategori.ust },
+        // Üstü silindiği için taşındı: örnek kategoriyi sahiplenmez (karar 0208).
+        yanEtki: true,
       });
     }
     const kalkan = await islem
@@ -420,6 +422,8 @@ export const kategorileriSirala = (
         kayit: { tur: "kategori", kimlik },
         eski: { sira: eski },
         yeni: { sira },
+        // Kardeşlerin sıralanması: örnek kategoriyi sahiplenmez (karar 0208).
+        yanEtki: true,
       });
     }
   });

@@ -390,6 +390,8 @@ export const fiyatGirisiServisi = (site: Site) => {
           kim,
           islem: "kupon.degisti",
           kayit: { tur: "kupon", kimlik: kupon.kimlik },
+          // Fiyat girişinin çevirmesi: örnek kuponu sahiplenmez (karar 0208).
+          yanEtki: true,
           eski: {
             ...(yeniDeger === undefined ? {} : { deger: kupon.eskiDeger }),
             ...(yeniEnAz === undefined ? {} : { enAzTutar: kupon.eskiEnAz }),

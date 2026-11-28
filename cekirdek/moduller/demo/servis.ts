@@ -10,14 +10,14 @@
 // - Kilit sırası (karar 0208): demo, tema, düzen, menü, katalog, kategori, marka, etiket, özellik, ürün, içerik, kupon,
 //   vergi. Yazıcıların kendi kilit alması aynı işlemde yeniden girişlidir.
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { isDeepStrictEqual } from "node:util";
+import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { demoKlasoru, demoTaniminiOku, type Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
-import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { demoIceAktarmaDurumlari, demoIceAktarmaYazari } from "../../kayitlar/demo.ts";
 import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { metinOkuyucu } from "../../metinler/metin.ts";
+import { yeniTemaninAyarlari } from "../../temalar/ayarlar.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import {
   type BolumKutuphanesi,
@@ -31,39 +31,33 @@ import { bolumKutuphanesi } from "../../vitrin/bolum-kutuphanesi/kutuphane.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { dosyaKlasoru } from "../dosya/servis.ts";
 import { duzenKilidiAl, duzenServisi } from "../duzen/servis.ts";
-import { etiketler, urunEtiketleri } from "../etiket/model.ts";
+import { etiketler } from "../etiket/model.ts";
 import { etiketServisi } from "../etiket/servis.ts";
-import { favoriler } from "../favori/model.ts";
 import { bosAdresAdiBul } from "../gorunurluk/adres-adi-kullanimi.ts";
 import { blogYaz } from "../icerik/baslangic.ts";
 import { blogGorselAdlari } from "../icerik/baslangic-semasi.ts";
 import { blogKategorileri, blogYazilari, sabitSayfalar } from "../icerik/model.ts";
-import { sabitSayfaServisi } from "../icerik/sayfa.ts";
 import { sayfalariYaz } from "../icerik/sayfa-kurulumu.ts";
-import { icerikKilidiAl, icerikServisi } from "../icerik/servis.ts";
+import { icerikKilidiAl } from "../icerik/servis.ts";
 import { kuponBaslangicKilidiAl, kuponlariYaz } from "../kampanya/baslangic.ts";
 import { kuponlar } from "../kampanya/model.ts";
-import { kuponServisi } from "../kampanya/servis.ts";
-import { kategoriler, urunKategorileri } from "../kategori/model.ts";
-import { kategoriKilidiAl, kategoriSil } from "../kategori/servis.ts";
+import { kategoriler } from "../kategori/model.ts";
+import { kategoriKilidiAl } from "../kategori/servis.ts";
 import { magazaninAdi } from "../magaza-ayarlari/servis.ts";
-import { markalar, urunMarkalari } from "../marka/model.ts";
+import { markalar } from "../marka/model.ts";
 import { markaServisi } from "../marka/servis.ts";
 import { menuleriYaz } from "../menu/baslangic.ts";
-import { menuler } from "../menu/model.ts";
-import { menuKilidiAl, menuSil } from "../menu/servis.ts";
-import { ozellikler, ozellikSecenekleri, urunOzellikDegerleri } from "../ozellik/model.ts";
+import { menuler, menuOgeleri } from "../menu/model.ts";
+import { menuKilidiAl } from "../menu/servis.ts";
+import { ozellikler, ozellikSecenekleri } from "../ozellik/model.ts";
 import { ozellikServisi } from "../ozellik/servis.ts";
-import { siparisKalemleri } from "../siparis/model.ts";
 import { temaKilidiAl, temaServisi } from "../tema/servis.ts";
 import { baslangicGorselleriyle, katalogKilidiAl, katalogYaz } from "../urun/baslangic.ts";
 import { katalogGorselAdlari } from "../urun/baslangic-semasi.ts";
 import type { GrupTablosu } from "../urun/grup.ts";
 import { urunKilidiAl } from "../urun/kilit.ts";
-import { urunler } from "../urun/model.ts";
-import { siteninUrunServisi } from "../urun/servis.ts";
+import { urunBirimleri, urunler } from "../urun/model.ts";
 import { vergiKilidiAl } from "../vergi/servis.ts";
-import { yorumlar } from "../yorum/model.ts";
 import { demoIceAktarmalari, iceAktarmaAyari } from "./model.ts";
 import { type DemoPaketi, demoKodlari, demoPaketiniOku } from "./paket.ts";
 
@@ -83,9 +77,20 @@ export type DemoIstegi = { demo: string; ornekVeri: boolean; temaDegissin: boole
 const demoKilidiAl = (islem: VeritabaniIslemi) =>
   islem.execute(sql`select pg_advisory_xact_lock(hashtext('demo-ice-aktarma'))`);
 
+// İstek ve geri dönüş demo kilidini beklemez: içe aktarma sürerken kilit dakikalarca tutulur, ekranın isteği beklemek
+// yerine "iş sürüyor" alır (bağımsız kontrolün bulgusu).
+const demoKilidiniDene = async (islem: VeritabaniIslemi) => {
+  const sonuc = await islem.execute<{ alindi: boolean }>(
+    sql`select pg_try_advisory_xact_lock(hashtext('demo-ice-aktarma')) as alindi`,
+  );
+  if (sonuc.rows[0]?.alindi !== true) {
+    throw new BilinenHata("cakisma", [{ alan: "demo", kod: "is-suruyor" }]);
+  }
+};
+
 // Kilit sırası (dosyanın başındaki not). Demo kilidi ilk alınır: aynı anda tek içe aktarma ya da geri dönüş.
-const butunKilitleriAl = async (islem: VeritabaniIslemi) => {
-  await demoKilidiAl(islem);
+const butunKilitleriAl = async (islem: VeritabaniIslemi, { bekle }: { bekle: boolean }) => {
+  await (bekle ? demoKilidiAl(islem) : demoKilidiniDene(islem));
   await temaKilidiAl(islem);
   await duzenKilidiAl(islem);
   await menuKilidiAl(islem);
@@ -193,188 +198,208 @@ const bosDegerBul = async (
   }
 };
 
-// Bir içe aktarmanın dokunulmamış örneklerini kaldırır (geçiş ve geri dönüş). Dokunulmamış: işareti duruyor. Ürün
-// ayrıca sipariş, yorum ve favori almamış; kategori, marka, etiket, özellik ve blog kategorisine mağazanın (işaretsiz
-// ya da başka içe aktarmanın) kaydı bağlı değil; kupon hiç kullanılmamış olmalı. Kaldırma servislerin silme yoludur.
+// Bir içe aktarmanın dokunulmamış örneklerini kaldırır (geçiş ve geri dönüş, karar 0208). Kaldırma silinme işaretidir
+// ve hepsi işlemin anıyla (now()) yazılır: geçişin kaldırdıkları geri dönüşte aynı anla bulunup geri getirilir
+// (ornekleriGeriGetir, kullanıcı kararı). Servislerin silme yolu kullanılmaz: bağlantıları kalıcı siler, geri
+// getirilemez. Bağlantı silmeye gerek yoktur: kaldırılan kayda kalan (silinmemiş) bir ürün ya da yazı bağlı değildir.
+//
+// Dokunulmamış örnek: işareti duruyor ve mağazanın kalan bir kaydı ona başvurmuyor.
+// - Ürün: sipariş kalemi, yorum, favori, süren ödemenin stok ayırması yok; mağazanın menü öğesi, kuponunun kapsamı ve
+//   kalan bir ürünün ilgili ürünleri onu göstermiyor.
+// - Kategori: kalan ürün ya da alt kategori bağlı değil, mağazanın menüsü ve kuponu göstermiyor.
+// - Marka, etiket, özellik: kalan ürün bağlı değil (markayı mağazanın menüsü göstermiyor).
+// - Blog yazısı ve sayfa: mağazanın menüsü göstermiyor. Blog kategorisi: kalan yazısı yok.
+// - Kupon: hiç kullanılmamış. Menü: her zaman (öğeleriyle).
+// "Mağazanın" kaydı: bu içe aktarmanın olmayan, silinmemiş kayıt (işaretsiz ya da başka bir içe aktarmanın).
 const ornekleriKaldir = async (
   islem: VeritabaniIslemi,
-  site: Site,
-  kim: DegisikligiYapan,
   iceAktarma: string,
 ): Promise<Record<string, number>> => {
   const sayilar: Record<string, number> = {};
-  const say = (tur: string, adet: number) => {
-    if (adet > 0) sayilar[tur] = (sayilar[tur] ?? 0) + adet;
+  const kaldir = async (tur: string, sorgu: SQL) => {
+    const sonuc = await islem.execute<{ kimlik: string }>(sql`${sorgu}`);
+    if (sonuc.rows.length > 0) sayilar[tur] = sonuc.rows.length;
+    return sonuc.rows.map((satir) => satir.kimlik);
   };
-  const bu = (sutun: AnyPgColumn) => eq(sutun, iceAktarma);
-  const urunServisi = siteninUrunServisi(site);
-  const urunSatirlari = await islem
-    .select({ kimlik: urunler.kimlik })
-    .from(urunler)
-    .where(
-      and(
-        bu(urunler.ice_aktarma_kimligi),
-        isNull(urunler.silinme_zamani),
-        notExists(
-          islem
-            .select({ k: siparisKalemleri.urun_kimligi })
-            .from(siparisKalemleri)
-            .where(eq(siparisKalemleri.urun_kimligi, urunler.kimlik)),
-        ),
-        notExists(
-          islem
-            .select({ k: yorumlar.urun_kimligi })
-            .from(yorumlar)
-            .where(eq(yorumlar.urun_kimligi, urunler.kimlik)),
-        ),
-        notExists(
-          islem
-            .select({ k: favoriler.urun_kimligi })
-            .from(favoriler)
-            .where(eq(favoriler.urun_kimligi, urunler.kimlik)),
-        ),
-      ),
-    );
-  for (const { kimlik } of urunSatirlari) await urunServisi.urunSil(islem, kim, kimlik);
-  say("urun", urunSatirlari.length);
+  // Mağazanın menüsünde bu sütunla gösterilen kayıt.
+  const menudeMi = (sutun: SQL, kimlik: SQL) => sql`exists (
+    select 1 from menu_ogeleri o join menuler m on m.kimlik = o.menu_kimligi
+    where o.${sutun} = ${kimlik} and o.silinme_zamani is null and m.silinme_zamani is null
+      and m.ice_aktarma_kimligi is distinct from ${iceAktarma})`;
+  const kuponKapsamindaMi = (sutun: SQL, kimlik: SQL) => sql`exists (
+    select 1 from kupon_kapsami kk join kuponlar k on k.kimlik = kk.kupon_kimligi
+    where kk.${sutun} = ${kimlik} and k.silinme_zamani is null
+      and k.ice_aktarma_kimligi is distinct from ${iceAktarma})`;
 
-  const kupon = kuponServisi(site);
-  const kuponSatirlari = await islem
-    .select({ kimlik: kuponlar.kimlik })
-    .from(kuponlar)
-    .where(and(bu(kuponlar.ice_aktarma_kimligi), isNull(kuponlar.silinme_zamani)));
-  // Kullanılmış kupon kalır (sil false döner).
-  for (const { kimlik } of kuponSatirlari) if (await kupon.sil(islem, kim, kimlik)) say("kupon", 1);
-
-  // Kalan ürün: silinmemiş. Bu içe aktarmanın dokunulmamış ürünleri yukarıda silindi; kalanlar mağazanın ürünü, başka
-  // içe aktarmanınki ya da sipariş, yorum veya favori aldığı için kalan örnektir. Ona bağlı grup da kalır.
-  const kalanUrun = (urunSutunu: AnyPgColumn) =>
-    islem
-      .select({ k: urunler.kimlik })
-      .from(urunler)
-      .where(and(eq(urunler.kimlik, urunSutunu), isNull(urunler.silinme_zamani)));
-
-  const kategoriSatirlari = await islem
-    .select({ kimlik: kategoriler.kimlik })
-    .from(kategoriler)
-    .where(
-      and(
-        bu(kategoriler.ice_aktarma_kimligi),
-        isNull(kategoriler.silinme_zamani),
-        notExists(
-          islem
-            .select({ k: urunKategorileri.urun_kimligi })
-            .from(urunKategorileri)
-            .where(
-              and(
-                eq(urunKategorileri.kategori_kimligi, kategoriler.kimlik),
-                sql`exists (${kalanUrun(urunKategorileri.urun_kimligi)})`,
-              ),
-            ),
-        ),
-        // Altında başka bir kategori (mağaza sahibinin açtığı ya da başka içe aktarmanınki) varsa kategori kalır.
-        sql`not exists (select 1 from kategoriler alt where alt.ust_kimligi = ${kategoriler.kimlik}
-          and alt.silinme_zamani is null
-          and (alt.ice_aktarma_kimligi is null or alt.ice_aktarma_kimligi <> ${iceAktarma}))`,
-      ),
-    );
-  for (const { kimlik } of kategoriSatirlari) await kategoriSil(islem, kim, kimlik);
-  say("kategori", kategoriSatirlari.length);
-
-  for (const [tablo, baglanti, servis] of [
-    [markalar, urunMarkalari, markaServisi],
-    [etiketler, urunEtiketleri, etiketServisi],
-  ] as const) {
-    const satirlar = await islem
-      .select({ kimlik: tablo.kimlik })
-      .from(tablo)
+  const urunler_ = await kaldir(
+    "urun",
+    sql`update urunler u set silinme_zamani = now(), guncellenme_zamani = now()
+      where u.ice_aktarma_kimligi = ${iceAktarma} and u.silinme_zamani is null
+        and not exists (select 1 from siparis_kalemleri where urun_kimligi = u.kimlik)
+        and not exists (select 1 from yorumlar where urun_kimligi = u.kimlik)
+        and not exists (select 1 from favoriler where urun_kimligi = u.kimlik)
+        and not exists (select 1 from stok_ayirmalari a join urun_birimleri b on b.kimlik = a.birim_kimligi
+          where b.urun_kimligi = u.kimlik and a.bitis_zamani > now())
+        and not ${menudeMi(sql`urun_kimligi`, sql`u.kimlik`)}
+        and not ${kuponKapsamindaMi(sql`urun_kimligi`, sql`u.kimlik`)}
+        and not exists (select 1 from urun_ilgilileri i join urunler s on s.kimlik = i.urun_kimligi
+          where i.ilgili_kimligi = u.kimlik and s.silinme_zamani is null
+            and s.ice_aktarma_kimligi is distinct from ${iceAktarma})
+      returning u.kimlik`,
+  );
+  if (urunler_.length > 0) {
+    await islem
+      .update(urunBirimleri)
+      .set({ silinme_zamani: sql`now()`, guncellenme_zamani: sql`now()` })
       .where(
-        and(
-          bu(tablo.ice_aktarma_kimligi),
-          isNull(tablo.silinme_zamani),
-          notExists(
-            islem
-              .select({ k: baglanti.urun_kimligi })
-              .from(baglanti)
-              .where(
-                and(
-                  eq(baglanti.grup_kimligi, tablo.kimlik),
-                  sql`exists (${kalanUrun(baglanti.urun_kimligi)})`,
-                ),
-              ),
-          ),
-        ),
+        and(inArray(urunBirimleri.urun_kimligi, urunler_), isNull(urunBirimleri.silinme_zamani)),
       );
-    for (const { kimlik } of satirlar) await servis.sil(islem, kim, kimlik);
-    say(tablo === markalar ? "marka" : "etiket", satirlar.length);
   }
+  await kaldir(
+    "kupon",
+    sql`update kuponlar k set silinme_zamani = now()
+      where k.ice_aktarma_kimligi = ${iceAktarma} and k.silinme_zamani is null
+        and not exists (select 1 from kupon_kullanimlari where kupon_kimligi = k.kimlik)
+      returning k.kimlik`,
+  );
+  // Kalan ürün: silinmemiş (bu içe aktarmanın dokunulmamış ürünleri az önce kaldırıldı).
+  const kalanUrunBagli = (tablo: SQL, sutun: SQL, kimlik: SQL) => sql`exists (
+    select 1 from ${tablo} b join urunler u on u.kimlik = b.urun_kimligi
+    where b.${sutun} = ${kimlik} and u.silinme_zamani is null)`;
+  await kaldir(
+    "kategori",
+    sql`update kategoriler k set silinme_zamani = now(), guncellenme_zamani = now()
+      where k.ice_aktarma_kimligi = ${iceAktarma} and k.silinme_zamani is null
+        and not ${kalanUrunBagli(sql`urun_kategorileri`, sql`kategori_kimligi`, sql`k.kimlik`)}
+        and not exists (select 1 from kategoriler alt where alt.ust_kimligi = k.kimlik and alt.silinme_zamani is null
+          and alt.ice_aktarma_kimligi is distinct from ${iceAktarma})
+        and not ${menudeMi(sql`kategori_kimligi`, sql`k.kimlik`)}
+        and not ${kuponKapsamindaMi(sql`kategori_kimligi`, sql`k.kimlik`)}
+      returning k.kimlik`,
+  );
+  await kaldir(
+    "marka",
+    sql`update markalar g set silinme_zamani = now(), guncellenme_zamani = now()
+      where g.ice_aktarma_kimligi = ${iceAktarma} and g.silinme_zamani is null
+        and not ${kalanUrunBagli(sql`urun_markalari`, sql`grup_kimligi`, sql`g.kimlik`)}
+        and not ${menudeMi(sql`marka_kimligi`, sql`g.kimlik`)}
+      returning g.kimlik`,
+  );
+  await kaldir(
+    "etiket",
+    sql`update etiketler g set silinme_zamani = now(), guncellenme_zamani = now()
+      where g.ice_aktarma_kimligi = ${iceAktarma} and g.silinme_zamani is null
+        and not ${kalanUrunBagli(sql`urun_etiketleri`, sql`grup_kimligi`, sql`g.kimlik`)}
+      returning g.kimlik`,
+  );
+  await kaldir(
+    "ozellik",
+    sql`update ozellikler o set silinme_zamani = now(), guncellenme_zamani = now()
+      where o.ice_aktarma_kimligi = ${iceAktarma} and o.silinme_zamani is null
+        and not ${kalanUrunBagli(sql`urun_ozellik_degerleri`, sql`ozellik_kimligi`, sql`o.kimlik`)}
+      returning o.kimlik`,
+  );
+  await kaldir(
+    "blogYazisi",
+    sql`update blog_yazilari y set silinme_zamani = now(), guncellenme_zamani = clock_timestamp()
+      where y.ice_aktarma_kimligi = ${iceAktarma} and y.silinme_zamani is null
+        and not ${menudeMi(sql`blog_yazisi_kimligi`, sql`y.kimlik`)}
+      returning y.kimlik`,
+  );
+  await kaldir(
+    "blogKategorisi",
+    sql`update blog_kategorileri k set silinme_zamani = now(), guncellenme_zamani = now()
+      where k.ice_aktarma_kimligi = ${iceAktarma} and k.silinme_zamani is null
+        and not exists (select 1 from blog_yazilari y where y.kategori_kimligi = k.kimlik and y.silinme_zamani is null)
+      returning k.kimlik`,
+  );
+  await kaldir(
+    "sayfa",
+    sql`update sabit_sayfalar s set silinme_zamani = now(), guncellenme_zamani = clock_timestamp()
+      where s.ice_aktarma_kimligi = ${iceAktarma} and s.silinme_zamani is null
+        and not ${menudeMi(sql`sayfa_kimligi`, sql`s.kimlik`)}
+      returning s.kimlik`,
+  );
+  const menuler_ = await kaldir(
+    "menu",
+    sql`update menuler m set silinme_zamani = now(), guncellenme_zamani = now()
+      where m.ice_aktarma_kimligi = ${iceAktarma} and m.silinme_zamani is null
+      returning m.kimlik`,
+  );
+  if (menuler_.length > 0) {
+    await islem
+      .update(menuOgeleri)
+      .set({ silinme_zamani: sql`now()`, guncellenme_zamani: sql`now()` })
+      .where(and(inArray(menuOgeleri.menu_kimligi, menuler_), isNull(menuOgeleri.silinme_zamani)));
+  }
+  return sayilar;
+};
 
-  const ozellikSatirlari = await islem
-    .select({ kimlik: ozellikler.kimlik })
-    .from(ozellikler)
-    .where(
-      and(
-        bu(ozellikler.ice_aktarma_kimligi),
-        isNull(ozellikler.silinme_zamani),
-        notExists(
-          islem
-            .select({ k: urunOzellikDegerleri.urun_kimligi })
-            .from(urunOzellikDegerleri)
-            .where(
-              and(
-                eq(urunOzellikDegerleri.ozellik_kimligi, ozellikler.kimlik),
-                sql`exists (${kalanUrun(urunOzellikDegerleri.urun_kimligi)})`,
-              ),
-            ),
-        ),
-      ),
+// Geri dönüş (kullanıcı kararı): geri alınan içe aktarmanın geçişte kaldırdığı önceki örnekler geri gelir. Onlar o
+// içe aktarmanın işleminde, işlemin anıyla kaldırılmıştı; satırın bitiş zamanı aynı işlemde now() ile yazıldığı için o
+// andır. Arada adres adı, stok kodu ya da kod başka bir kayda verildiyse geri getirilemez: hiçbir şey yazılmaz
+// (cakisma).
+const ornekleriGeriGetir = async (
+  islem: VeritabaniIslemi,
+  iceAktarma: string,
+): Promise<Record<string, number>> => {
+  const sayilar: Record<string, number> = {};
+  // An veritabanında karşılaştırılır: uygulamanın tarihi mikrosaniyeyi taşımaz.
+  const an = sql`(select bitis_zamani from demo_ice_aktarmalari where kimlik = ${iceAktarma})`;
+  const getir = async (tur: string, tablo: string) => {
+    const sonuc = await islem.execute<{ kimlik: string }>(
+      sql`update ${sql.identifier(tablo)} set silinme_zamani = null
+        where ice_aktarma_kimligi is not null and ice_aktarma_kimligi <> ${iceAktarma}
+          and silinme_zamani = ${an}
+        returning kimlik`,
     );
-  for (const { kimlik } of ozellikSatirlari) await ozellikServisi.sil(islem, kim, kimlik);
-  say("ozellik", ozellikSatirlari.length);
-
-  const icerik = icerikServisi(() => site.ayarlar.saatDilimi);
-  const yaziSatirlari = await islem
-    .select({ kimlik: blogYazilari.kimlik })
-    .from(blogYazilari)
-    .where(and(bu(blogYazilari.ice_aktarma_kimligi), isNull(blogYazilari.silinme_zamani)));
-  for (const { kimlik } of yaziSatirlari) await icerik.yaziSil(islem, kim, kimlik);
-  say("blogYazisi", yaziSatirlari.length);
-  const blogKategoriSatirlari = await islem
-    .select({ kimlik: blogKategorileri.kimlik })
-    .from(blogKategorileri)
-    .where(
-      and(
-        bu(blogKategorileri.ice_aktarma_kimligi),
-        isNull(blogKategorileri.silinme_zamani),
-        notExists(
-          islem
-            .select({ k: blogYazilari.kimlik })
-            .from(blogYazilari)
-            .where(
-              and(
-                eq(blogYazilari.kategori_kimligi, blogKategorileri.kimlik),
-                isNull(blogYazilari.silinme_zamani),
-              ),
-            ),
-        ),
-      ),
-    );
-  for (const { kimlik } of blogKategoriSatirlari) await icerik.kategoriSil(islem, kim, kimlik);
-  say("blogKategorisi", blogKategoriSatirlari.length);
-
-  const sayfaSatirlari = await islem
-    .select({ kimlik: sabitSayfalar.kimlik })
-    .from(sabitSayfalar)
-    .where(and(bu(sabitSayfalar.ice_aktarma_kimligi), isNull(sabitSayfalar.silinme_zamani)));
-  for (const { kimlik } of sayfaSatirlari) await sabitSayfaServisi.sayfaSil(islem, kim, kimlik);
-  say("sayfa", sayfaSatirlari.length);
-
-  const menuSatirlari = await islem
-    .select({ kimlik: menuler.kimlik })
-    .from(menuler)
-    .where(and(bu(menuler.ice_aktarma_kimligi), isNull(menuler.silinme_zamani)));
-  for (const { kimlik } of menuSatirlari) await menuSil(islem, kim, kimlik);
-  say("menu", menuSatirlari.length);
+    if (sonuc.rows.length > 0) sayilar[tur] = sonuc.rows.length;
+    return sonuc.rows.map((satir) => satir.kimlik);
+  };
+  try {
+    const urunler_ = await getir("urun", "urunler");
+    if (urunler_.length > 0) {
+      await islem
+        .update(urunBirimleri)
+        .set({ silinme_zamani: null })
+        .where(
+          and(
+            inArray(urunBirimleri.urun_kimligi, urunler_),
+            sql`${urunBirimleri.silinme_zamani} = ${an}`,
+          ),
+        );
+    }
+    for (const [tur, tablo] of [
+      ["kupon", "kuponlar"],
+      ["kategori", "kategoriler"],
+      ["marka", "markalar"],
+      ["etiket", "etiketler"],
+      ["ozellik", "ozellikler"],
+      ["blogKategorisi", "blog_kategorileri"],
+      ["blogYazisi", "blog_yazilari"],
+      ["sayfa", "sabit_sayfalar"],
+    ] as const) {
+      await getir(tur, tablo);
+    }
+    const menuler_ = await getir("menu", "menuler");
+    if (menuler_.length > 0) {
+      await islem
+        .update(menuOgeleri)
+        .set({ silinme_zamani: null })
+        .where(
+          and(
+            inArray(menuOgeleri.menu_kimligi, menuler_),
+            sql`${menuOgeleri.silinme_zamani} = ${an}`,
+          ),
+        );
+    }
+  } catch (yakalanan) {
+    const kod = (yakalanan as { cause?: { code?: string } }).cause?.code;
+    if (kod === "23505") {
+      throw new BilinenHata("cakisma", [{ alan: "iceAktarma", kod: "ornekler-geri-getirilemez" }]);
+    }
+    throw yakalanan;
+  }
   return sayilar;
 };
 
@@ -662,7 +687,7 @@ export const demoServisi = (
     }
     if (hedefTema !== null) paketiOku(girdi.demo, hedefTema);
     return vt.transaction(async (islem) => {
-      await demoKilidiAl(islem);
+      await demoKilidiniDene(islem);
       if (girdi.ornekVeri && (await satistaMi(islem))) {
         throw new BilinenHata("is-kurali", [{ alan: "ornekVeri", kod: "magaza-satista" }]);
       }
@@ -700,20 +725,19 @@ export const demoServisi = (
         ),
       );
 
-  // Arka plan işi. Düşen iş satırda "basarisiz" olur, hata kuyruğa geri atılır (hata kaydı için); iş tek denemelidir:
-  // tek işlem olduğu için yarım bir şey kalmaz.
+  // Arka plan işi. Düşen iş satırda "basarisiz" olur, hata kuyruğa geri atılır (hata kaydı için). İş tek denemelidir:
+  // tek işlem olduğu için yarım bir şey kalmaz; süreç iş sırasında ölürse kuyruk işi yeniden çalıştırmaz, işin son
+  // hatası satırı "basarisiz" yazar (isler.ts). sinyal: kuyruğun iş süresi dolunca işlem kaydedilmez.
   const calistir = async (
     vt: Veritabani,
     kimlik: string,
+    sinyal?: AbortSignal,
   ): Promise<"tamamlandi" | "basarisiz" | "yok"> => {
     const [satir] = await vt
       .update(demoIceAktarmalari)
       .set({ durum: durum.calisiyor })
       .where(
-        and(
-          eq(demoIceAktarmalari.kimlik, kimlik),
-          inArray(demoIceAktarmalari.durum, [durum.bekliyor, durum.calisiyor]),
-        ),
+        and(eq(demoIceAktarmalari.kimlik, kimlik), eq(demoIceAktarmalari.durum, durum.bekliyor)),
       )
       .returning();
     if (satir === undefined) return "yok";
@@ -729,7 +753,7 @@ export const demoServisi = (
       ]);
       const yaz = (gorseller: ReadonlyMap<string, string>) =>
         vt.transaction(async (islem) => {
-          await butunKilitleriAl(islem);
+          await butunKilitleriAl(islem, { bekle: true });
           await islem.execute(sql`select set_config(${iceAktarmaAyari}, ${satir.kimlik}, true)`);
           // Geçiş: önceki içe aktarmaların dokunulmamış örnekleri kaldırılır.
           const oncekiler = await islem
@@ -738,24 +762,22 @@ export const demoServisi = (
             .where(eq(demoIceAktarmalari.durum, durum.tamamlandi));
           const kaldirilan: Record<string, number> = {};
           for (const onceki of oncekiler) {
-            const sayilar = await ornekleriKaldir(
-              islem,
-              site(),
-              demoIceAktarmaYazari,
-              onceki.kimlik,
-            );
+            const sayilar = await ornekleriKaldir(islem, onceki.kimlik);
             for (const [tur, adet] of Object.entries(sayilar)) {
               kaldirilan[tur] = (kaldirilan[tur] ?? 0) + adet;
             }
           }
           const oncekiDuzen = await duzen.islemdekiDuzen(islem);
           const oncekiTema = await tema.temaDurumu(islem);
-          if (satir.tema !== null && satir.tema !== oncekiTema.tema) {
+          // Tema yalnız gerçekten değişirse yazılır ve satıra yazılır (geri dönüş ona bakar). Mağaza sahibinin renk,
+          // yazı tipi ve köşe ayarları korunur; yeni temanın kabul etmediği ayar atılır (panelin geçişiyle aynı kural).
+          const temaDegisti = satir.tema !== null && satir.tema !== oncekiTema.tema;
+          if (temaDegisti) {
             const yeniTema = site().temalar.find((t) => t.kod === satir.tema);
             if (yeniTema === undefined) throw new Error(`Tema bulunamadı: ${satir.tema}.`);
             await tema.temayiYayinla(islem, demoIceAktarmaYazari, {
               tema: yeniTema.kod,
-              ayarlar: oncekiTema.ayarlar,
+              ayarlar: yeniTemaninAyarlari(yeniTema.tanim, oncekiTema.ayarlar),
               duzen: "koru",
             });
           }
@@ -779,10 +801,12 @@ export const demoServisi = (
               yeni: { demo: satir.demo, iceAktarma: satir.kimlik },
             },
           );
+          if (sinyal?.aborted === true) throw new Error("Demo içe aktarmanın süresi doldu.");
           const [bitti] = await islem
             .update(demoIceAktarmalari)
             .set({
               durum: durum.tamamlandi,
+              tema: temaDegisti ? satir.tema : null,
               onceki_duzen_surumu: oncekiDuzen.sira,
               onceki_tema_surumu: oncekiTema.sira,
               duzen_surumu: yazilan.sira,
@@ -835,7 +859,7 @@ export const demoServisi = (
       throw new BilinenHata("is-kurali", [{ alan: "demo", kod: "demolar-kapali" }]);
     }
     return vt.transaction(async (islem) => {
-      await butunKilitleriAl(islem);
+      await butunKilitleriAl(islem, { bekle: false });
       const [son] = await islem
         .select()
         .from(demoIceAktarmalari)
@@ -845,11 +869,30 @@ export const demoServisi = (
       if (son === undefined || son.kimlik !== gorulen.toLowerCase()) {
         throw new BilinenHata("cakisma", [{ alan: "iceAktarma", kod: "ice-aktarma-degisti" }]);
       }
+      // İçe aktarmadan sonra düzen ya da tema değiştiyse hiçbir şey yazılmaz. İçerik karşılaştırılır, sıra değil: sonraki
+      // içe aktarmanın geri alınması bu içe aktarmanın bıraktığı hâli yeni sürümle getirir.
+      const ayni = (a: unknown, b: unknown) =>
+        isDeepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
       const suankiDuzen = await duzen.islemdekiDuzen(islem);
+      const yazilanDuzen =
+        son.duzen_surumu === null
+          ? undefined
+          : await duzen.islemdeSurumOku(islem, son.duzen_surumu);
       const suankiTema = await tema.temaDurumu(islem);
       const temaDegisti = son.tema !== null;
-      const beklenenTema = (son.onceki_tema_surumu ?? 0) + (temaDegisti ? 1 : 0);
-      if (suankiDuzen.sira !== son.duzen_surumu || suankiTema.sira !== beklenenTema) {
+      const birakilanTema =
+        son.onceki_tema_surumu === null
+          ? undefined
+          : await tema.islemdeSurumOku(islem, son.onceki_tema_surumu + (temaDegisti ? 1 : 0));
+      if (
+        yazilanDuzen === undefined ||
+        birakilanTema === undefined ||
+        !ayni(suankiDuzen.duzen, yazilanDuzen.duzen) ||
+        !ayni(
+          { tema: suankiTema.tema, ayarlar: suankiTema.ayarlar },
+          { tema: birakilanTema.tema, ayarlar: birakilanTema.ayarlar },
+        )
+      ) {
         throw new BilinenHata("cakisma", [{ alan: "iceAktarma", kod: "sonra-degisti" }]);
       }
       if (temaDegisti && son.onceki_tema_surumu !== null) {
@@ -875,7 +918,10 @@ export const demoServisi = (
           },
         );
       }
-      const kaldirilan = await ornekleriKaldir(islem, site(), demoIceAktarmaYazari, son.kimlik);
+      // Önce bu içe aktarmanın örnekleri kalkar (adres adları ve kodlar serbest kalır), sonra geçişte kaldırdığı
+      // önceki örnekler geri gelir (kullanıcı kararı).
+      const kaldirilan = await ornekleriKaldir(islem, son.kimlik);
+      const geriGelen = await ornekleriGeriGetir(islem, son.kimlik);
       await islem
         .update(demoIceAktarmalari)
         .set({ durum: durum["geri-alindi"], geri_alinma_zamani: sql`now()` })
@@ -885,12 +931,13 @@ export const demoServisi = (
         islem: "demo.geri-alindi",
         kayit: { tur: "demo-ice-aktarma", kimlik: son.kimlik },
         eski: { demo: son.demo },
-        yeni: { kaldirilan },
+        yeni: { kaldirilan, geriGelen },
       });
     });
   };
 
-  // Süreç açılırken: yarım kalma süresini geçmiş "bekliyor" ve "calisiyor" iş başarısız yazılır (karar 0208).
+  // Yarım kalma süresini geçmiş "bekliyor" ve "calisiyor" iş başarısız yazılır (karar 0208); temizlik işi yarım saatte
+  // bir çalışır.
   const yarimKalanlariKapat = async (vt: Veritabani, dakika: number): Promise<number> => {
     const kapatilan = await vt
       .update(demoIceAktarmalari)
@@ -905,5 +952,13 @@ export const demoServisi = (
     return kapatilan.length;
   };
 
-  return { sunulanKodlar, durumOku, iste, calistir, geriAl, yarimKalanlariKapat };
+  return {
+    sunulanKodlar,
+    durumOku,
+    iste,
+    isiBasarisizYaz: basarisizYaz,
+    calistir,
+    geriAl,
+    yarimKalanlariKapat,
+  };
 };

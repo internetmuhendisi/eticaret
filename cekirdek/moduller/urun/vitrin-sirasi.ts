@@ -69,6 +69,8 @@ export const vitrinSirasiniDegistir = async (
         kayit: { tur: "urun", kimlik },
         eski: { vitrinSirasi: sira },
         yeni: { vitrinSirasi: yeni },
+        // Listenin sıralanması: örnek ürünü sahiplenmez (karar 0208).
+        yanEtki: true,
       });
     }
   });

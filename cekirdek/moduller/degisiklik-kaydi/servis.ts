@@ -87,6 +87,10 @@ export const degisikligiKaydet = async (
     kayit: { tur: DegisiklikKayitTuru; kimlik: string };
     eski: Record<string, unknown> | null;
     yeni: Record<string, unknown> | null;
+    // Mağaza sahibinin başka bir işinin yan etkisi (fiyat girişinin çevirmesi, silinen kategorinin altlarının üste
+    // çıkması, bütün listenin sıralanması): kaydı yine yazılır, demo örneğinin işaretine dokunmaz (kart 0347, karar
+    // 0208). Yalnız kaydın kendisini düzenleyen işlem örneği sahiplenir.
+    yanEtki?: true;
   },
 ): Promise<{ kimlik: string | null }> => {
   const { kim, kayit, eski, yeni } = girdi;
@@ -109,7 +113,8 @@ export const degisikligiKaydet = async (
     })
     .returning({ kimlik: degisiklikKayitlari.kimlik });
   if (satir === undefined) throw new Error("Değişiklik kaydı yazılamadı.");
-  const sahiplen = kim.tur === "yonetici" ? sahiplenilen[kayit.tur] : undefined;
+  const sahiplen =
+    kim.tur === "yonetici" && girdi.yanEtki !== true ? sahiplenilen[kayit.tur] : undefined;
   if (sahiplen !== undefined) await islem.execute(sql`${sahiplen(kayit.kimlik)}`);
   return satir;
 };

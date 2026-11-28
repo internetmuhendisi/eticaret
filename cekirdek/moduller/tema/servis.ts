@@ -407,6 +407,19 @@ export const temaServisi = (
     });
   };
 
+  // Bir sürüm sırasıyla, çağıranın işleminde (demo içe aktarmanın geri dönüşü içe aktarmanın bıraktığı temayla bugünkünü
+  // karşılaştırır, kart 0347). Yoksa undefined.
+  const islemdeSurumOku = async (
+    islem: VeritabaniIslemi,
+    sira: number,
+  ): Promise<TemaSurumu | undefined> => {
+    const [satir] = await islem
+      .select(alanlar)
+      .from(temaSurumleri)
+      .where(eq(temaSurumleri.sira, sira));
+    return satir === undefined ? undefined : surum(satir);
+  };
+
   // Sürümler, en yeniden eskiye, sayfa sayfa.
   const temaSurumleriniOku = async (vt: Veritabani, sayfa = 0): Promise<TemaSurumu[]> => {
     await temaDurumu(vt);
@@ -425,6 +438,7 @@ export const temaServisi = (
 
   return {
     temaDurumu,
+    islemdeSurumOku,
     gecerliTema,
     temayiYayinla,
     oncekiSurumeDon,

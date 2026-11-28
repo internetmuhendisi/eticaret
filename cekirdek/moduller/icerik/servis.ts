@@ -559,6 +559,8 @@ export const icerikServisi = (saatDilimi: () => string) => {
           kayit: { tur: "blog-kategorisi", kimlik },
           eski: { sira: eski },
           yeni: { sira },
+          // Listenin sıralanması: örnek kategoriyi sahiplenmez (karar 0208).
+          yanEtki: true,
         });
       }
     });

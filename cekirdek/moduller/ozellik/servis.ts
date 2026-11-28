@@ -585,6 +585,9 @@ const siralamayiYaz = async (
       kayit: { tur: yazilacak.tur, kimlik },
       eski: { sira: eski },
       yeni: { sira },
+      // Bütün özelliklerin sıralanması örnek özelliği sahiplenmez; bir özelliğin seçeneklerini sıralamak onu düzenlemektir
+      // (karar 0208).
+      ...(yazilacak.tur === "ozellik" ? { yanEtki: true as const } : {}),
     });
   }
 };

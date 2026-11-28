@@ -232,6 +232,8 @@ export const fiyatServisi = (ayarlar: () => FiyatAyarlari) => {
         kayit: { tur: "fiyat", kimlik: birim },
         eski: kayitDegeri(eski),
         yeni: kayitDegeri(yeni),
+        // Fiyat girişinin çevirmesi: örnek ürünü sahiplenmez (karar 0208).
+        yanEtki: true,
       });
     }
   };
