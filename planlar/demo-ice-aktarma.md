@@ -35,9 +35,11 @@ kararlar karar 0208'e yazılır.
 
 - [x] Model, kayıt, değişiklik 0072
 - [x] İşaretin yönetici değişikliğinde kalkması
-- [ ] Sütun varsayılanı (karar 3)
 - [ ] Paketin okunması (`demoPaketiniOku`) ve adres adlarının yeniden yazılması
-- [ ] Yazıcıların ayrılması, içe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza
+- [x] Katalog yazıcısı ayrıldı (`katalogYaz`, seçenekler: kim, eslesenler, adresAdi, ozellikAdi, urunAdi, yorumlar; döndürdüğü `YazilanKatalog` paketteki adres adından kimliğe)
+- [x] Sütun varsayılanı (değişiklik 0073)
+- [ ] Menü, sayfa, blog, kupon, düzen yazıcılarının ayrılması (çözücüyle)
+- [ ] İçe aktarma servisi, geçiş, geri dönüş, satıştaki mağaza
 - [ ] Arka plan işi, yarıda kalan iş
 - [ ] Uçlar (başlat, durum, geri dön), izin (mağaza sahibi), uç belgesi, erişim testi, tema demosunda kapalı
 - [ ] Vitrin: örnek ürün uyarısı, noindex, site haritası

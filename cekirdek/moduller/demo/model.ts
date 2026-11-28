@@ -43,6 +43,11 @@ export const demoIceAktarmalari = pgTable(
   ],
 );
 
-// Aktarılan kaydın örnek işareti: hangi içe aktarmadan geldiği. Mağazanın kendi kaydında boştur.
+// Aktarılan kaydın örnek işareti: hangi içe aktarmadan geldiği. Mağazanın kendi kaydında boştur. Varsayılanı işlemin
+// altyapi.ice_aktarma ayarıdır: içe aktarma işleminin başında yazar (set local), kurulum yazıcıları değişmeden işaretli
+// yazar; başka her işlemde ayar yoktur, alan boş kalır.
+export const iceAktarmaAyari = "altyapi.ice_aktarma";
 export const iceAktarmaKimligi = () =>
-  uuid().references(() => demoIceAktarmalari.kimlik, { onDelete: "restrict" });
+  uuid()
+    .references(() => demoIceAktarmalari.kimlik, { onDelete: "restrict" })
+    .default(sql`nullif(current_setting('altyapi.ice_aktarma', true), '')::uuid`);

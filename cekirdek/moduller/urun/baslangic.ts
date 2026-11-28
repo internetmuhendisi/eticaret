@@ -29,7 +29,7 @@ import { readFile } from "node:fs/promises";
 import { sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { gunluk } from "../../izleme/gunluk.ts";
-import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
+import { type DegisikligiYapan, sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { dosyaKlasoru, dosyaSil, gorselKaydet } from "../dosya/servis.ts";
 import { etiketler } from "../etiket/model.ts";
@@ -72,7 +72,7 @@ export const katalogKuruluMu = async (islem: VeritabaniIslemi) => {
   return false;
 };
 
-const kimligi = (harita: Map<string, string>, adresAdi: string) => {
+const kimligi = (harita: ReadonlyMap<string, string>, adresAdi: string) => {
   const kimlik = harita.get(adresAdi);
   // Şema bağlantıların dosyada karşılığı olduğunu denetler; buraya düşen bir yazılım hatasıdır.
   if (kimlik === undefined) throw new Error(`Başlangıç kataloğunda ${adresAdi} bulunamadı.`);
@@ -141,13 +141,8 @@ const katalogIsleminiYaz = (
   vt: Veritabani,
   site: Site,
   gorseller: Map<string, string>,
-): Promise<boolean> => {
-  const katalog = site.katalogBaslangici;
-  const kim = baslangicKatalogYazari;
-  const urunServisi = siteninUrunServisi(site);
-  const fiyatServisi = siteninFiyatServisi(site);
-  const stok = stokServisi();
-  return vt.transaction(async (islem) => {
+): Promise<boolean> =>
+  vt.transaction(async (islem) => {
     await kilitle(islem);
     await kategoriKilidiAl(islem);
     await markaServisi.kilidiAl(islem);
@@ -155,186 +150,269 @@ const katalogIsleminiYaz = (
     await ozellikServisi.kilidiAl(islem);
     await urunKilidiAl(islem);
     if (await katalogKuruluMu(islem)) return false;
-
-    // Vergi sınıfı adla bulunur; yalnız silinmemiş sınıflar. Vergi tablosu henüz kurulmamışsa bu okuma
-    // onu da başlangıç verisiyle kurar.
-    const vergiSiniflari = new Map(
-      (await siteninVergiServisi(site).tabloyuOku(islem)).map((sinif) => [sinif.ad, sinif.kimlik]),
-    );
-    const kategoriKimlikleri = new Map<string, string>();
-    for (const kategori of katalog.kategoriler) {
-      const { gorsel, ...alanlar } = kategori;
-      kategoriKimlikleri.set(
-        kategori.adresAdi,
-        await kategoriEkle(
-          islem,
-          kim,
-          gorsel === undefined ? alanlar : { ...alanlar, gorsel: kimligi(gorseller, gorsel) },
-        ),
-      );
-    }
-    const markaKimlikleri = new Map<string, string>();
-    for (const marka of katalog.markalar) {
-      markaKimlikleri.set(marka.adresAdi, await markaServisi.ekle(islem, kim, marka));
-    }
-    const etiketKimlikleri = new Map<string, string>();
-    for (const etiket of katalog.etiketler) {
-      etiketKimlikleri.set(etiket.adresAdi, await etiketServisi.ekle(islem, kim, etiket));
-    }
-
-    // Özellik adından kimliğine ve (liste türünde) seçenek adından kimliğine.
-    const ozellikKimlikleri = new Map<
-      string,
-      { kimlik: string; secenekler: Map<string, string> }
-    >();
-    for (const ozellik of katalog.ozellikler) {
-      const kimlik = await ozellikServisi.ekle(islem, kim, ozellik);
-      const okunan = await ozellikServisi.oku(kimlik, islem);
-      if (okunan === undefined) throw new Error(`${ozellik.ad} özelliği okunamadı.`);
-      ozellikKimlikleri.set(ozellik.ad, {
-        kimlik,
-        secenekler: new Map(okunan.secenekler.map((s) => [s.ad, s.kimlik])),
-      });
-    }
-
-    // İlgili ürünler bütün ürünler yazıldıktan sonra bağlanır: dosyada sonra gelen ürün de seçilebilir.
-    const urunKimlikleri = new Map<string, string>();
-    for (const urun of katalog.urunler) {
-      const {
-        fiyat,
-        stok: miktar,
-        ilgiliUrunler,
-        galeri,
-        vergiSinifi,
-        kategoriler,
-        etiketler,
-        marka,
-        ozellikler: degerler,
-        secenekler,
-        birlesimler,
-        // Örnek yorumlar ürünler yazıldıktan sonra yazılır (aşağıda).
-        yorumlar: _yorumlar,
-        ...alanlar
-      } = urun;
-      const sinif = vergiSinifi === null ? null : vergiSiniflari.get(vergiSinifi);
-      if (sinif === undefined) {
-        throw new Error(
-          `Başlangıç kataloğundaki ${urun.adresAdi} ürününün vergi sınıfı yok: ${vergiSinifi}.`,
-        );
-      }
-      const kimlik = await urunServisi.urunEkle(islem, kim, {
-        ...alanlar,
-        vergiSinifi: sinif,
-        kategoriler: kategoriler.map((ad) => kimligi(kategoriKimlikleri, ad)),
-        etiketler: etiketler.map((ad) => kimligi(etiketKimlikleri, ad)),
-        marka: marka === undefined ? null : kimligi(markaKimlikleri, marka),
-        ozellikler: degerler.map(({ ozellik, deger }) => {
-          const tanim = ozellikKimlikleri.get(ozellik);
-          if (tanim === undefined)
-            throw new Error(`Başlangıç kataloğunda ${ozellik} özelliği yok.`);
-          const secenek = typeof deger === "string" ? tanim.secenekler.get(deger) : undefined;
-          return { ozellik: tanim.kimlik, deger: secenek ?? deger };
-        }),
-      });
-      urunKimlikleri.set(urun.adresAdi, kimlik);
-      const galeriOgeleri = new Map<string, string>();
-      for (const oge of galeri) {
-        if ("video" in oge) {
-          await urunServisi.galeriyeVideoEkle(islem, kim, kimlik, {
-            adres: oge.video,
-            alternatifMetin: oge.alternatifMetin,
-          });
-          continue;
-        }
-        const dosya = gorseller.get(oge.gorsel);
-        if (dosya === undefined) throw new Error(`Görsel kaydedilmemiş: ${oge.gorsel}.`);
-        galeriOgeleri.set(
-          oge.gorsel,
-          await urunServisi.galeriyeGorselEkle(islem, kim, kimlik, {
-            dosya,
-            alternatifMetin: oge.alternatifMetin,
-          }),
-        );
-      }
-      const birimiDoldur = async (
-        birim: string,
-        birimFiyati: typeof fiyat,
-        birimStogu: number | undefined,
-      ) => {
-        if (birimFiyati !== undefined) await fiyatServisi.fiyatYaz(islem, kim, birim, birimFiyati);
-        if (birimStogu !== undefined && birimStogu > 0) {
-          await stok.stokDuzelt(islem, kim, birim, {
-            gorulenMiktar: 0,
-            yeniMiktar: birimStogu,
-            sebep: "yeni-mal",
-          });
-        }
-      };
-      if (secenekler.length === 0) {
-        const birim = (await urunServisi.urunuOku(islem, kimlik))?.birimler[0]?.kimlik;
-        if (birim === undefined) throw new Error(`${urun.adresAdi} ürününün birimi okunamadı.`);
-        await birimiDoldur(birim, fiyat, miktar);
-        continue;
-      }
-      // Basit ürünün birimi seçenekler eklenince ilk değerlerin birleşimi olur (karar 0163): katalogda o birleşim varsa
-      // alanlarını alır, yoksa silinir.
-      const ilkBirim = (await urunServisi.urunuOku(islem, kimlik))?.birimler[0]?.kimlik;
-      if (ilkBirim === undefined) throw new Error(`${urun.adresAdi} ürününün birimi okunamadı.`);
-      for (const secenek of secenekler) await urunServisi.secenekEkle(islem, kim, kimlik, secenek);
-      // Seçeneklerin sırasıyla, değer adından kimliğine.
-      const degerKimlikleri = (
-        (await secenekleriOku(islem, [kimlik], { silinmisler: false })).get(kimlik) ?? []
-      ).map((secenek) => new Map(secenek.degerler.map((d) => [d.ad, d.kimlik])));
-      const ilkAnahtar = birlesimAnahtari(
-        degerKimlikleri.map((degerler) => degerler.values().next().value ?? ""),
-      );
-      let ilkBirimKullanildi = false;
-      for (const {
-        degerler: adlar,
-        gorsel,
-        fiyat: birimFiyati,
-        stok: birimStogu,
-        ...birimAlanlari
-      } of birlesimler) {
-        const degerler = adlar.map((ad, sira) => {
-          const deger = degerKimlikleri[sira]?.get(ad);
-          if (deger === undefined) throw new Error(`${urun.adresAdi} ürününde ${ad} değeri yok.`);
-          return deger;
-        });
-        const alanlar = {
-          ...birimAlanlari,
-          ...(gorsel === undefined ? {} : { gorsel: kimligi(galeriOgeleri, gorsel) }),
-        };
-        let birim: string;
-        if (!ilkBirimKullanildi && birlesimAnahtari(degerler) === ilkAnahtar) {
-          await urunServisi.birlesimDegistir(islem, kim, ilkBirim, alanlar);
-          birim = ilkBirim;
-          ilkBirimKullanildi = true;
-        } else {
-          birim = await urunServisi.birlesimEkle(islem, kim, kimlik, { ...alanlar, degerler });
-        }
-        await birimiDoldur(birim, birimFiyati, birimStogu);
-      }
-      if (!ilkBirimKullanildi) await urunServisi.birlesimSil(islem, kim, ilkBirim);
-    }
-    // Örnek yorumlar (kart 0139): ürünler yazıldıktan sonra, katalogdaki sırayla (sonra gelen daha yeni).
-    const yorumYazari = yorumServisi(site);
-    for (const urun of katalog.urunler) {
-      for (const yorum of urun.yorumlar) {
-        await yorumYazari.baslangicYorumuEkle(
-          islem,
-          kim,
-          kimligi(urunKimlikleri, urun.adresAdi),
-          yorum,
-        );
-      }
-    }
-    for (const urun of katalog.urunler) {
-      if (urun.ilgiliUrunler.length === 0) continue;
-      await urunServisi.urunDegistir(islem, kim, kimligi(urunKimlikleri, urun.adresAdi), {
-        ilgiliUrunler: urun.ilgiliUrunler.map((ad) => kimligi(urunKimlikleri, ad)),
-      });
-    }
+    await katalogYaz(islem, site, site.katalogBaslangici, gorseller, {
+      kim: baslangicKatalogYazari,
+    });
     return true;
   });
+
+// Katalogun yazılmış kayıtları: paketteki adres adından (özellikte addan) kimliğe. Eşleşen kayıt (demo içe aktarma)
+// mağazanın kimliğiyle girer.
+export type YazilanKatalog = {
+  kategori: Map<string, string>;
+  marka: Map<string, string>;
+  etiket: Map<string, string>;
+  urun: Map<string, string>;
+};
+
+// Demo içe aktarmanın seçenekleri (kart 0347, karar 0204). Başlangıç kurulumu yalnız kim verir.
+export type KatalogYazmaSecenekleri = {
+  kim: DegisikligiYapan;
+  // Mağazada aynı adlı kayıt: yazılmaz, kimliği kullanılır. Anahtar paketteki adres adı (özellikte ad).
+  eslesenler?: {
+    kategori: ReadonlyMap<string, string>;
+    marka: ReadonlyMap<string, string>;
+    etiket: ReadonlyMap<string, string>;
+    ozellik: ReadonlyMap<string, { kimlik: string; secenekler: ReadonlyMap<string, string> }>;
+  };
+  // Yazılan kaydın adres adı (mağazada kullanılmışsa sayılı). Verilmezse paketteki ad.
+  adresAdi?: (tur: "kategori" | "marka" | "etiket" | "urun", adresAdi: string) => Promise<string>;
+  // Yazılan özelliğin adı (aynı adlı ama eşleşmeyen özellik sayılı ad alır).
+  ozellikAdi?: (ad: string) => Promise<string>;
+  urunAdi?: (ad: string) => string;
+  // Örnek yorumlar: başlangıç kurulumunda yazılır, içe aktarmada yazılmaz (gerçek mağazada sahte yorum olurdu).
+  yorumlar?: boolean;
+};
+
+// Katalogun kayıtlarını çağıranın işleminde yazar. Kilitler ve "kurulu mu" sorusu çağıranındır (kilit sırası yukarıda).
+export const katalogYaz = async (
+  islem: VeritabaniIslemi,
+  site: Site,
+  katalog: KatalogBaslangici,
+  gorseller: ReadonlyMap<string, string>,
+  secenekler: KatalogYazmaSecenekleri,
+): Promise<YazilanKatalog> => {
+  const { kim, eslesenler } = secenekler;
+  const adresAdi = secenekler.adresAdi ?? (async (_tur, ad) => ad);
+  const ozellikAdi = secenekler.ozellikAdi ?? (async (ad: string) => ad);
+  const urunAdi = secenekler.urunAdi ?? ((ad: string) => ad);
+  const urunServisi = siteninUrunServisi(site);
+  const fiyatServisi = siteninFiyatServisi(site);
+  const stok = stokServisi();
+  // Vergi sınıfı adla bulunur; yalnız silinmemiş sınıflar. Vergi tablosu henüz kurulmamışsa bu okuma
+  // onu da başlangıç verisiyle kurar.
+  const vergiSiniflari = new Map(
+    (await siteninVergiServisi(site).tabloyuOku(islem)).map((sinif) => [sinif.ad, sinif.kimlik]),
+  );
+  const kategoriKimlikleri = new Map<string, string>();
+  for (const kategori of katalog.kategoriler) {
+    const { gorsel, ...alanlar } = kategori;
+    const eslesen = eslesenler?.kategori.get(kategori.adresAdi);
+    if (eslesen !== undefined) {
+      kategoriKimlikleri.set(kategori.adresAdi, eslesen);
+      continue;
+    }
+    const yazilan = { ...alanlar, adresAdi: await adresAdi("kategori", alanlar.adresAdi) };
+    kategoriKimlikleri.set(
+      kategori.adresAdi,
+      await kategoriEkle(
+        islem,
+        kim,
+        gorsel === undefined ? yazilan : { ...yazilan, gorsel: kimligi(gorseller, gorsel) },
+      ),
+    );
+  }
+  const markaKimlikleri = new Map<string, string>();
+  for (const marka of katalog.markalar) {
+    const eslesen = eslesenler?.marka.get(marka.adresAdi);
+    markaKimlikleri.set(
+      marka.adresAdi,
+      eslesen ??
+        (await markaServisi.ekle(islem, kim, {
+          ...marka,
+          adresAdi: await adresAdi("marka", marka.adresAdi),
+        })),
+    );
+  }
+  const etiketKimlikleri = new Map<string, string>();
+  for (const etiket of katalog.etiketler) {
+    const eslesen = eslesenler?.etiket.get(etiket.adresAdi);
+    etiketKimlikleri.set(
+      etiket.adresAdi,
+      eslesen ??
+        (await etiketServisi.ekle(islem, kim, {
+          ...etiket,
+          adresAdi: await adresAdi("etiket", etiket.adresAdi),
+        })),
+    );
+  }
+
+  // Özellik adından kimliğine ve (liste türünde) seçenek adından kimliğine.
+  const ozellikKimlikleri = new Map<string, { kimlik: string; secenekler: Map<string, string> }>();
+  for (const ozellik of katalog.ozellikler) {
+    const eslesen = eslesenler?.ozellik.get(ozellik.ad);
+    if (eslesen !== undefined) {
+      ozellikKimlikleri.set(ozellik.ad, {
+        kimlik: eslesen.kimlik,
+        secenekler: new Map(eslesen.secenekler),
+      });
+      continue;
+    }
+    const kimlik = await ozellikServisi.ekle(islem, kim, {
+      ...ozellik,
+      ad: await ozellikAdi(ozellik.ad),
+    });
+    const okunan = await ozellikServisi.oku(kimlik, islem);
+    if (okunan === undefined) throw new Error(`${ozellik.ad} özelliği okunamadı.`);
+    ozellikKimlikleri.set(ozellik.ad, {
+      kimlik,
+      secenekler: new Map(okunan.secenekler.map((s) => [s.ad, s.kimlik])),
+    });
+  }
+
+  // İlgili ürünler bütün ürünler yazıldıktan sonra bağlanır: dosyada sonra gelen ürün de seçilebilir.
+  const urunKimlikleri = new Map<string, string>();
+  for (const urun of katalog.urunler) {
+    const {
+      fiyat,
+      stok: miktar,
+      ilgiliUrunler,
+      galeri,
+      vergiSinifi,
+      kategoriler,
+      etiketler,
+      marka,
+      ozellikler: degerler,
+      secenekler,
+      birlesimler,
+      // Örnek yorumlar ürünler yazıldıktan sonra yazılır (aşağıda).
+      yorumlar: _yorumlar,
+      ...alanlar
+    } = urun;
+    const sinif = vergiSinifi === null ? null : vergiSiniflari.get(vergiSinifi);
+    if (sinif === undefined) {
+      throw new Error(
+        `Başlangıç kataloğundaki ${urun.adresAdi} ürününün vergi sınıfı yok: ${vergiSinifi}.`,
+      );
+    }
+    const kimlik = await urunServisi.urunEkle(islem, kim, {
+      ...alanlar,
+      ad: urunAdi(alanlar.ad),
+      adresAdi: await adresAdi("urun", alanlar.adresAdi),
+      vergiSinifi: sinif,
+      kategoriler: kategoriler.map((ad) => kimligi(kategoriKimlikleri, ad)),
+      etiketler: etiketler.map((ad) => kimligi(etiketKimlikleri, ad)),
+      marka: marka === undefined ? null : kimligi(markaKimlikleri, marka),
+      ozellikler: degerler.map(({ ozellik, deger }) => {
+        const tanim = ozellikKimlikleri.get(ozellik);
+        if (tanim === undefined) throw new Error(`Başlangıç kataloğunda ${ozellik} özelliği yok.`);
+        const secenek = typeof deger === "string" ? tanim.secenekler.get(deger) : undefined;
+        return { ozellik: tanim.kimlik, deger: secenek ?? deger };
+      }),
+    });
+    urunKimlikleri.set(urun.adresAdi, kimlik);
+    const galeriOgeleri = new Map<string, string>();
+    for (const oge of galeri) {
+      if ("video" in oge) {
+        await urunServisi.galeriyeVideoEkle(islem, kim, kimlik, {
+          adres: oge.video,
+          alternatifMetin: oge.alternatifMetin,
+        });
+        continue;
+      }
+      const dosya = gorseller.get(oge.gorsel);
+      if (dosya === undefined) throw new Error(`Görsel kaydedilmemiş: ${oge.gorsel}.`);
+      galeriOgeleri.set(
+        oge.gorsel,
+        await urunServisi.galeriyeGorselEkle(islem, kim, kimlik, {
+          dosya,
+          alternatifMetin: oge.alternatifMetin,
+        }),
+      );
+    }
+    const birimiDoldur = async (
+      birim: string,
+      birimFiyati: typeof fiyat,
+      birimStogu: number | undefined,
+    ) => {
+      if (birimFiyati !== undefined) await fiyatServisi.fiyatYaz(islem, kim, birim, birimFiyati);
+      if (birimStogu !== undefined && birimStogu > 0) {
+        await stok.stokDuzelt(islem, kim, birim, {
+          gorulenMiktar: 0,
+          yeniMiktar: birimStogu,
+          sebep: "yeni-mal",
+        });
+      }
+    };
+    if (secenekler.length === 0) {
+      const birim = (await urunServisi.urunuOku(islem, kimlik))?.birimler[0]?.kimlik;
+      if (birim === undefined) throw new Error(`${urun.adresAdi} ürününün birimi okunamadı.`);
+      await birimiDoldur(birim, fiyat, miktar);
+      continue;
+    }
+    // Basit ürünün birimi seçenekler eklenince ilk değerlerin birleşimi olur (karar 0163): katalogda o birleşim varsa
+    // alanlarını alır, yoksa silinir.
+    const ilkBirim = (await urunServisi.urunuOku(islem, kimlik))?.birimler[0]?.kimlik;
+    if (ilkBirim === undefined) throw new Error(`${urun.adresAdi} ürününün birimi okunamadı.`);
+    for (const secenek of secenekler) await urunServisi.secenekEkle(islem, kim, kimlik, secenek);
+    // Seçeneklerin sırasıyla, değer adından kimliğine.
+    const degerKimlikleri = (
+      (await secenekleriOku(islem, [kimlik], { silinmisler: false })).get(kimlik) ?? []
+    ).map((secenek) => new Map(secenek.degerler.map((d) => [d.ad, d.kimlik])));
+    const ilkAnahtar = birlesimAnahtari(
+      degerKimlikleri.map((degerler) => degerler.values().next().value ?? ""),
+    );
+    let ilkBirimKullanildi = false;
+    for (const {
+      degerler: adlar,
+      gorsel,
+      fiyat: birimFiyati,
+      stok: birimStogu,
+      ...birimAlanlari
+    } of birlesimler) {
+      const degerler = adlar.map((ad, sira) => {
+        const deger = degerKimlikleri[sira]?.get(ad);
+        if (deger === undefined) throw new Error(`${urun.adresAdi} ürününde ${ad} değeri yok.`);
+        return deger;
+      });
+      const alanlar = {
+        ...birimAlanlari,
+        ...(gorsel === undefined ? {} : { gorsel: kimligi(galeriOgeleri, gorsel) }),
+      };
+      let birim: string;
+      if (!ilkBirimKullanildi && birlesimAnahtari(degerler) === ilkAnahtar) {
+        await urunServisi.birlesimDegistir(islem, kim, ilkBirim, alanlar);
+        birim = ilkBirim;
+        ilkBirimKullanildi = true;
+      } else {
+        birim = await urunServisi.birlesimEkle(islem, kim, kimlik, { ...alanlar, degerler });
+      }
+      await birimiDoldur(birim, birimFiyati, birimStogu);
+    }
+    if (!ilkBirimKullanildi) await urunServisi.birlesimSil(islem, kim, ilkBirim);
+  }
+  // Örnek yorumlar (kart 0139): ürünler yazıldıktan sonra, katalogdaki sırayla (sonra gelen daha yeni).
+  const yorumYazari = yorumServisi(site);
+  for (const urun of secenekler.yorumlar === false ? [] : katalog.urunler) {
+    for (const yorum of urun.yorumlar) {
+      await yorumYazari.baslangicYorumuEkle(
+        islem,
+        kim,
+        kimligi(urunKimlikleri, urun.adresAdi),
+        yorum,
+      );
+    }
+  }
+  for (const urun of katalog.urunler) {
+    if (urun.ilgiliUrunler.length === 0) continue;
+    await urunServisi.urunDegistir(islem, kim, kimligi(urunKimlikleri, urun.adresAdi), {
+      ilgiliUrunler: urun.ilgiliUrunler.map((ad) => kimligi(urunKimlikleri, ad)),
+    });
+  }
+  return {
+    kategori: kategoriKimlikleri,
+    marka: markaKimlikleri,
+    etiket: etiketKimlikleri,
+    urun: urunKimlikleri,
+  };
 };

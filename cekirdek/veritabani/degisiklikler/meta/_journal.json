@@ -512,6 +512,13 @@
       "when": 1795888711089,
       "tag": "0072_demo-ice-aktarma",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795888844990,
+      "tag": "0073_ornek-isareti-varsayilani",
+      "breakpoints": true
     }
   ]
 }
