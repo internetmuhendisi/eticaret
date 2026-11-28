@@ -29,6 +29,6 @@ kart sürerken teknik planı ve verilmiş kararları tutar; kart bitince kararla
 - [x] Ekran: sayfa, veri, menü (Vitrin grubu), kartlar, pencere, ilerleme, sonuç, hata, geri dönüş, önizleme penceresi
 - [x] Ürünler: "Örnek ürünler" süzgeci
 - [x] demo1'in üç gezinti görseli: yansız adlı ("Mağazanız"), logosuz ve iletişim bilgisiz geçici site kopyasının temiz deneme veritabanında, masaüstü ilk ekran (1280 × 800)
-- [ ] Testler (gerçek veritabanı, jsdom, tarayıcı; düzen kilidi), bozmalar
-- [ ] Taslakla karşılaştırma, karar 0209, belgeler, kontrol tablosu, bağımsız kontrol
-- [ ] Bütün birim takımı, bitti sayılır denetimi, ana dala alma
+- [x] Testler (gerçek veritabanı, jsdom, tarayıcı; düzen kilidi), bozmalar
+- [x] Taslakla karşılaştırma, karar 0209, belgeler, kontrol tablosu, bağımsız kontrol
+- [x] Bütün birim takımı, bitti sayılır denetimi, ana dala alma
