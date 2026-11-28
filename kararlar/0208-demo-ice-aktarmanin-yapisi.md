@@ -41,7 +41,7 @@ Açık bir mağazaya demo içe aktarma (davranışı karar 0204) şöyle yapıl�
     - İçe aktarmanın bıraktığı düzen ve tema (sıra değil, içerik) bugünküyle aynı değilse hiçbir şey yazılmaz (`cakisma`, `sonra-degisti`).
     - Aynıysa önceki düzen yeni sürüm olarak yazılır, tema değiştiyse önceki tema sürümüne dönülür.
     - Önce bu içe aktarmanın örnekleri kalkar. Sonra geçişte kaldırdığı önceki örnekler, aynı anla bulunup geri gelir (kullanıcı kararı, 2026-11-28: başka demoya geçişten sonraki dönüş önceki demoyu getirir). Ardından o da geri alınabilir.
-    - Arada adres adı, stok kodu ya da kod başka bir kayda verildiyse geri dönüş hiçbir şey yazmaz (`ornekler-geri-getirilemez`).
+    - Arada adres adı, stok kodu ya da kodu başka bir kayda verilen örnek geri gelmez, geri kalanı gelir (her biri kendi kayıt noktasında denenir). Atlananlar özet satırında sayılır (`atlanan`). Gelmeyen menüye bağlı düzen bölümü boş görünür.
 11. **Arka plan işi.**
     - İstek satırı (`bekliyor`) ve kuyruktaki iş aynı işlemde yazılır.
     - İstek ve geri dönüş demo kilidini beklemez: kilit tutuluyorsa (iş sürüyor) hemen `is-suruyor` alır. Süren iş varken yeni istek de reddedilir.

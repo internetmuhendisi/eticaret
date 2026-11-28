@@ -1240,7 +1240,7 @@ Son tamamlanan içe aktarmayı geri alır (kart 0347, karar 0204, 0208): içe ak
 - Girdi: `{ "iceAktarma" }` (`demoGeriAlmaSemasi`): ekranın gördüğü son içe aktarma.
 - Servis: `cekirdek/moduller/demo/servis.ts` (`geriAl`).
 - Başarılı (200): `{ "basarili": true, "veri": {} }`.
-- Hatalar: `dogrulama`, `is-kurali` (`demolar-kapali`), `cakisma` (`ice-aktarma-degisti`: son içe aktarma o değil; `sonra-degisti`: içe aktarmadan sonra düzen ya da tema değişti; `is-suruyor`: içe aktarma sürüyor, beklemeden döner; `ornekler-geri-getirilemez`: geçişte kaldırılan önceki örneğin adresi ya da kodu arada başka kayda verildi), `oturum-yok`, `yetki`.
+- Hatalar: `dogrulama`, `is-kurali` (`demolar-kapali`), `cakisma` (`ice-aktarma-degisti`: son içe aktarma o değil; `sonra-degisti`: içe aktarmadan sonra düzen ya da tema değişti; `is-suruyor`: içe aktarma sürüyor, beklemeden döner), `oturum-yok`, `yetki`. Geçişte kaldırılan önceki örneğin adresi ya da kodu arada başka kayda verildiyse o örnek geri gelmez, geri dönüş yine yapılır (özet kayıtta `atlanan`).
 
 ### GET /kapi/yonetici/duzen
 
