@@ -22,6 +22,11 @@ Panelin Demolar ekranı (kart 0348, davranışı karar 0204, içe aktarmanın ya
 8. **İçerik sayıları.** Kartın sayıları (ürün, kategori, blog yazısı, sayfa, kupon) paketin parçalarından doğrulamadan sayılır (`demoIcerikSayilari`), süreç başına bir kez. Ekran sık okur; paket ayrıca içe aktarmada doğrulanır.
 9. **Örnek ürünler süzgeci.** Ürünler listesine "Örnek" süzgeci eklendi (`ornek`, karar 0204'ün sonucu): örnek işareti duran ürünler. Sonucun "Örnek ürünleri gör" bağlantısı bu süzgeçle açar (`ornekUrunlerAdresi`).
 10. **Çakışan stok kodu sayı alır (karar 0208'in 5. maddesinin eksiği).** Paketin bir biriminin stok kodu mağazanın silinmemiş bir biriminde (harf ayrımsız) varsa demonunki `<kod>-2`, `<kod>-3`... olur; aday paketin öteki kodlarıyla da çakışmaz, mağazanın kaydı değişmez (`stokKodlariniCoz`). Eskiden içe aktarma bütünüyle düşüyordu: Örnek Mağaza'ya kendi demosunu (demo1) aktaran tarayıcı testi buldu. Stok koduna başka kayıt başvurmadığı için paketin kopyasında değiştirilir.
+11. **Bağımsız kontrolün bulgularıyla:**
+    - Başarısız içe aktarmanın sonucu yalnız son tamamlanandan sonra istendiyse gösterilir; eski hatanın bağlantısı sonradan kurulan demonun yanında "içe aktarılamadı" demez.
+    - İzlenen iş bitip sonuç gelince odak sonucun kutusuna geçer (ekran okuyucu okur). Pencereler kapanınca odak pencereyi açan öğeye döner ("Yeniden dene" de).
+    - İsteyen yöneticinin e-postası servisten yalnız istenince döner (`durumOku`'nun `isteyenEpostasi`'sı): uç hiç vermez, ekran yalnız `ekip.gor` izni olana gösterir. Bunun nedeni, ekip listesini göremeyen rolün bir iş arkadaşının e-postasını görmemesidir.
+    - İçerik sayılarında var olup okunamayan parça önbelleğe girmez. Çakışan stok kodunun uzunluğu şemanın sınırından okunur (`stokKoduEnCok`).
 
 ## Neden
 
