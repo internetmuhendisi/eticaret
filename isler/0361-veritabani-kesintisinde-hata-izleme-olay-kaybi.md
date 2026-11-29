@@ -45,6 +45,7 @@ Kart 0350'nin sunucu denemesinde iki kez ölçüldü. 2026-11-29'da deneme-kurul
 - Aynı kutuda c-ares (`dns.Resolver`) veritabanı adını 3 ms'de çözdü, var olmayan adda 13 ms'de ESERVFAIL verdi; bu sırada `dns.lookup` ile hata izleme adresi 169 ms'de çözüldü.
 - Düzeltme: veritabanı soketi adı c-ares ile çözer (`cekirdek/veritabani/soket.ts`); havuz hataları araca dakikada bir gider. Test `cekirdek/veritabani/testler/kesinti.test.ts`, beş bozma kırmızı.
 - Bağımsız kontrolün bulgularıyla: c-ares localhost'u yalnız sistemin ad sunucusu üretirse çözüyordu (soket artık kendisi çevirir, ad sunucusu kapalıyken testte); çözücünün en uzun süresi 2 sn değil 6 sn'ydi (iki katlanan bekleme, 5992 ms ölçüldü), 1,5 sn'ye indi (en çok 4,5 sn). Havuz penceresinin 60 sn içindeki ikinci kesintiyi yalnız günlüğe yazması bilinçli seçimdir.
+- Sunucuda sonuç (2026-11-29): hat 46282158733 (cb29f7e2) yeşil; deneme-kurulum 0.82.2 ile yayınlandı (yayın 3, sağlıklı); `pnpm yeni-site-kur … --onay=hata-izleme` ile hata izleme denemesi dolu havuzlu (demo2 örnekli) sitede yeşil geçti (adım durum dosyasına yazıldı; önceki iki çalışma 0.82.1'de "uçtaki hata" ile kırmızıydı). Denemenin satır satır çıktısı saklanmadı, yalnız sonucu.
 
 ## Durum
 
