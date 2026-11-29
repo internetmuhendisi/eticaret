@@ -31,6 +31,19 @@ Seramik satışa açılacak gerçek bir mağazadır; satışa açılış bir son
 - Örnek Mağaza etkilenmedi (ölçüldü).
 - Tarif güncel.
 
+## Sonuç (2026-11-29)
+
+Kullanıcının cevapları: mağaza Toprak Atölye, sahibi Deniz Arslan (panel daveti; e-posta kayda girmez), kategoriler Kupa, Tabak, Kâse, Vazo, Saksı; demo1 örnek ürünlerle; eklenti stoğa gelince haber ver; bütün temalar, başlangıç Yumuşak Mevsim, sahibi değiştirebilir; TL, KDV %20, kargoya verme 3 gün; logoyu sahibi yükler. Kullanıcı kararı: geri alınamaz her adımda ayrı onay.
+
+- **Kod adı:** "seramik" çekirdekte sözcük olarak geçtiği için (demo1'in "Seramik Saksı" ürünü, iki test) doğrulama adımında `site-adi-yok.test.ts` ile durdu. Kullanıcı kararıyla kod adı `toprak-atolye`, asıl adres `seramik.eticaretmagazasi.com` (karar 0202 izin verir). Kuru çalıştırma bunu yakalamadı (kart 0364).
+- **Elle yapılan iki adım (kart 0364):** komut site kaydını (4e9183b7) ana dala aldı ama göndermedi; `git push origin main` elle yapıldı (kart 0364 ile birlikte, 32a07e1b). Hat 46296924767 yeşil (53 dk); komut hiç çalışmamış hattı beklemeye devam ettiği için durum dosyasındaki kayıt elle 32a07e1b yapıldı.
+- **Komutla:** alan adı (A ve AAAA, vekil kapalı), ilk yayın (0.82.2, yayın 1), ilk yönetici (altyapı sahibi), demo1 içe aktarma (21 örnek ürün, işaretli), sahip daveti (bağlantı altyapı sahibinin dosyasında), yedek (ilk veritabanı yedeği ve 305 dosya), hata izleme denemesi, sunucu denetimi, panel denemesi ve yedek provası (83 tablo, 1265 satır) yeşil. Asıl adres IPv4 ve IPv6'da şifreli açılıyor (sertifika 89 gün), arama motorlarına kapalı, deneme adresi 308 ile yönleniyor, sağlık ucu deneme adresinde 0.82.2 diyor.
+- **Kaynak:** kurulumdan önce 7,7 GB belleğin 1,46 GB'ı, sonra 1,85 GB'ı kullanılıyor; yük 0,1'den 0,4'e; disk %9. Site kutusu 218 MB, arka plan 141 MB (sınır 1 GB). Tema Galerisi yayında değil.
+- **Gezinti** (`sunucu/olusan/gezinti-0352.mts`, kayda girmez; telefon 390 ve bilgisayar 1280): ana sayfa, demo1 kategorisi, Kupa ve ürün sayfası 200, yana kayma ve kod hatası yok; ödeme adımı açılıyor ve "açık bir ödeme yöntemi yok" diyor (banka hesabı yok, kapıda ödeme kapalı: sipariş verilemez); panel girişi asıl adreste, Demolar ekranında demo1 kurulu. **Sepet kırmızı:** sepet ucu `422 vergi-bolgesi-yok` (mağaza adresi boş, kart 0365). Kullanıcı kararı: adresi mağaza sahibi girer, sepet gezintisi ondan sonra yeniden çalışır.
+- **Örnek Mağaza:** kurulum boyunca değişiklik kaydına satır düşmedi, yalnız zamanlı işler çalıştı, vitrini 200; sunucu denetiminde yayını yeşil.
+- **Veri ayrımı:** `pnpm sunucu-gizli-denemesi` yeşil (Örnek Mağaza ile geçici site; Toprak Atölye'nin kendi dosyaları denenmez). `pnpm sunucu-veritabani-denemesi` ölçüm yapmadan kırmızı: çekirdek 0.82.2, Örnek Mağaza 0.82.0, deneme görüntüyü Örnek Mağaza'nın sürümüyle etiketliyor (kart 0366). Hiçbir siteye dokunulmadı.
+- **Açık kalanlar:** sepet gezintisi (adres girilince), veritabanı ayrımı denemesi (kart 0366), komutun ana dal adımı.
+
 ## Durum
 
 yapılacak

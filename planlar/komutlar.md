@@ -275,6 +275,19 @@ Komut soruları bir cevap dosyasından okur (`sunucu/olusan/yeni-site/<kod>.ceva
 - **Yedek provası:** Prova, yedeği o anki canlıyla karşılaştırır; arka plan süreci yedekten hemen sonra zamanlı iş yazınca fark çıkar (ölçüldü: yedek 17:09:58, iş 17:10:08). Yedek doğrudur; prova yeniden çalışınca yeşil geçti. Kalıcı düzeltmesi kart 0363.
 - **Yedek ayarı:** Yedek adımı `sunucu/yedek/ayar.json`'u değiştirir; yayın kilidi kirli ana klasörde durduğu için bu dosya yayından önce kaydedilmelidir (ana dal adımı da kaydeder).
 
+### İlk gerçek mağaza: Toprak Atölye (kart 0352, 2026-11-29)
+
+`toprak-atolye`, asıl adres `seramik.eticaretmagazasi.com`, demo1 örnek ürünlerle; geri alınamaz her adım ayrı onayla. Sonuçlar kartın "Sonuç" bölümünde.
+
+Öğrenilenler:
+
+- **Kod adı genel bir sözcük olmamalı:** "seramik" çekirdekteki bir demo ürününde ve testlerde geçtiği için site adı taramasında durdu. Kod adı mağazaya özgü seçilir; alt adres kod adından farklı olabilir. Kuru çalıştırma bunu yakalamıyor (kart 0364).
+- **Gönderme ve hat:** İlk kayıtta komut göndermedi, hattı yalnız kaydın kendisinde arıyor (kart 0364).
+- **Mağaza adresi:** Mağaza bilgileri kurulumda sorulmadığı için adres boştur; sahibi girene kadar sepet açılmaz (kart 0365). Kurulumdan sonra sahibine ilk iş olarak söylenir.
+- **Ödeme:** Banka hesabı sorulmaz, kapıda ödeme kapalı başlar; sahibi panelden açana kadar sipariş alınamaz. Sahibi açarsa yasal metinler yer tutucuyken sipariş alınabilir: satışa açılıştan önce sahibine söylenir.
+- **Menü:** Demoyla gelen düzen ve menü demonun kategorilerini gösterir; mağazanın kendi kategorileri menüye kendiliğinden girmez.
+- **Veri ayrımı denemesi:** Çekirdek Örnek Mağaza'dan ilerideyken `sunucu-veritabani-denemesi` çalışmıyor (kart 0366).
+
 ## Henüz açık olanlar
 
 - Klasör adları karar 0015 ile, gizli bilgilerin sunucuda saklanması karar 0031 ile, deneme adresinin biçimi (`<kod-adi>.deneme.eticaretmagazasi.com`) karar 0032 ile kapandı.
