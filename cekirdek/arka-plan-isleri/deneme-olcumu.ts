@@ -4,7 +4,8 @@
 // Kuyruk işleri çalışma zamanına göre tek tek alır. Denemenin işlerinden önce sırası gelmiş işler varsa
 // (hatta tarayıcı testlerinin ortak sitesinde bıraktığı e-posta ve bildirim işleri; o testlerde arka
 // plan süreci yoktur) süreç önce onları işler ve hatalı işin ikinci denemesi pencereye sığmaz (kart 0328).
-// Bu yüzden önce o işlerin bitmesi beklenir, pencere ondan sonra başlar. Pencere dolunca kuyruğun o anki
+// Bu yüzden önce o işlerin ve onların çalışırken koyduğu işlerin bitmesi beklenir (kart 0360), pencere
+// ondan sonra başlar. Pencere dolunca kuyruğun o anki
 // hâli de yazılır: bir sonraki düşüşün sebebi çıktıdan okunur.
 import { and, eq, inArray, lte, or, sql } from "drizzle-orm";
 import { denemeOlcumuAyari, isDurumu } from "../kayitlar/arka-plan.ts";
@@ -64,16 +65,23 @@ export const kuyrukDenemesi = async (
 ): Promise<string[]> => {
   const satirlar: string[] = [];
 
+  // Her yoklamada o anki saatle sayılır: öndeki işlerin çalışırken koyduğu işler (bildirimin e-postası)
+  // denemenin işlerinden önce kuyruğa girer ve önce alınır, ilk sayımın sınırıyla görünmezler (kart 0360).
   const sinir = await veritabaniSaati(vt);
   const ilkOnde = await say(vt, sinir);
   const ondeBaslangic = Date.now();
   let kalan = ilkOnde;
   while (kalan > 0 && Date.now() - ondeBaslangic < ayar.ondekiSinirMs) {
     await bekle(ayar.aralikMs);
-    kalan = await say(vt, sinir);
+    kalan = await say(vt, await veritabaniSaati(vt));
   }
+  const [doganSatir] = await vt
+    .select({ sayi: sql<number>`count(*)::int` })
+    .from(arkaPlanIsleri)
+    .where(sql`${arkaPlanIsleri.olusturulma_zamani} > ${sinir}`);
+  const dogan = doganSatir?.sayi ?? 0;
   satirlar.push(
-    `onde=${ilkOnde} ${Math.round((Date.now() - ondeBaslangic) / 1000)} sn${kalan > 0 ? ` kalan ${kalan}` : ""}`,
+    `onde=${ilkOnde} ${Math.round((Date.now() - ondeBaslangic) / 1000)} sn${dogan > 0 ? ` dogan ${dogan}` : ""}${kalan > 0 ? ` kalan ${kalan}` : ""}`,
   );
 
   const basarili = await isEkle(vt, basariliDenemeIsi, { isaret });

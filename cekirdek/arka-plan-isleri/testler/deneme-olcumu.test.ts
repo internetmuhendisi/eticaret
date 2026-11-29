@@ -1,6 +1,8 @@
 // Kuyruk denemesi gerçek veritabanı ve gerçek döngüyle (kart 0328). Denemenin önünde sırası gelmiş işler
 // varken (hatta tarayıcı testlerinin ortak sitesinde bıraktığı işler) süreç önce onları işler: beklemeden
-// başlayan pencere hatalı işin ikinci denemesine yetmez. Deneme önce onların bitmesini bekler.
+// başlayan pencere hatalı işin ikinci denemesine yetmez. Deneme önce onların bitmesini bekler. Öndeki işlerin
+// çalışırken koyduğu işler de (bildirimin e-postası) denemenin işlerinden önce alınır, onlar da beklenir
+// (kart 0360).
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { hataIzlemeAraciniBagla } from "../../izleme/hata-katmani.ts";
@@ -29,6 +31,24 @@ const yavasIs = isTanimla({
   calistir: () => new Promise<void>((coz) => setTimeout(coz, yavasMs)),
 });
 
+// Önde bekleyen ve çalışırken kısa işler koyan iş (hatta bildirimin e-postaları). Koyulan işler denemenin
+// işlerinden önce kuyruğa girer; aralarındaki boşlukta "çalışan iş" de yoktur, yalnız ilk sayımın sınırıyla
+// bakan yoklama önde iş görmez. Koydukları toplam, pencereden uzundur.
+const kisaMs = 5;
+const doganSayi = 100;
+const kisaIs = isTanimla({
+  tur: "deneme-kisa",
+  sema: z.object({}),
+  calistir: () => new Promise<void>((coz) => setTimeout(coz, kisaMs)),
+});
+const doguranIs = isTanimla({
+  tur: "deneme-doguran",
+  sema: z.object({}),
+  calistir: async (_girdi, { vt }) => {
+    for (let i = 0; i < doganSayi; i++) await isEkle(vt, kisaIs, {});
+  },
+});
+
 beforeAll(async () => {
   site = await denemeSitesiAc("kuyrukdenemesi");
   vt = site.vt;
@@ -46,7 +66,7 @@ beforeEach(async () => {
   durdur = new AbortController();
   dongu = calistiriciKur({
     vt,
-    isler: [yavasIs, basariliDenemeIsi, hataliDenemeIsi],
+    isler: [yavasIs, kisaIs, doguranIs, basariliDenemeIsi, hataliDenemeIsi],
     ayar: { ...kuyrukAyari, bosBeklemeMs: 10 },
   }).dongu(durdur.signal);
 });
@@ -63,7 +83,9 @@ describe("kuyruk denemesi", () => {
       { isaret: "denemeolcumuonde" },
       { ...denemeOlcumuAyari, ondekiSinirMs: 0, pencereMs, aralikMs: 100 },
     );
-    expect(satirlar[0]).toBe(`onde=${ondekiSayi} 0 sn kalan ${ondekiSayi}`);
+    expect(satirlar[0]).toMatch(
+      new RegExp(`^onde=${ondekiSayi} 0 sn( dogan \\d+)? kalan ${ondekiSayi}$`),
+    );
     expect(satirlar).not.toContain("hatali=hata 2");
     expect(satirlar.find((satir) => satir.startsWith("kuyruk="))).toMatch(/deneme-/);
   }, 30_000);
@@ -74,9 +96,25 @@ describe("kuyruk denemesi", () => {
       { isaret: "denemeolcumubekler" },
       { ...denemeOlcumuAyari, ondekiSinirMs: 30_000, pencereMs, aralikMs: 100 },
     );
-    expect(satirlar[0]).toMatch(new RegExp(`^onde=${ondekiSayi} \\d+ sn$`));
+    expect(satirlar[0]).toMatch(new RegExp(`^onde=${ondekiSayi} \\d+ sn( dogan \\d+)?$`));
     expect(satirlar.slice(1)).toEqual(["basarili=bitti 1", "hatali=hata 2"]);
     const kalanlar = await vt.select({ tur: arkaPlanIsleri.tur }).from(arkaPlanIsleri);
     expect(kalanlar.map(({ tur }) => tur)).toEqual(Array(ondekiSayi).fill(yavasIs.tur));
+  }, 60_000);
+
+  it("önündeki işlerin çalışırken koyduğu işler de beklenir, pencere yeter", async () => {
+    await vt.delete(arkaPlanIsleri);
+    for (let i = 0; i < ondekiSayi; i++) {
+      await isEkle(vt, doguranIs, {}, { gecikmeSaniye: -60 });
+    }
+    const satirlar = await kuyrukDenemesi(
+      vt,
+      { isaret: "denemeolcumudogan" },
+      { ...denemeOlcumuAyari, ondekiSinirMs: 30_000, pencereMs, aralikMs: 100 },
+    );
+    // Doğanlar arasında sürecin kendi zamanlı işleri de olabilir.
+    const dogan = satirlar[0]?.match(new RegExp(`^onde=${ondekiSayi} \\d+ sn dogan (\\d+)$`))?.[1];
+    expect(Number(dogan)).toBeGreaterThanOrEqual(ondekiSayi);
+    expect(satirlar.slice(1)).toEqual(["basarili=bitti 1", "hatali=hata 2"]);
   }, 60_000);
 });

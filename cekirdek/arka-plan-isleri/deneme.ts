@@ -3,7 +3,7 @@
 // plan kutusunun içinde çalıştırır:
 //   docker exec <arka plan kutusu> node arka-plan/deneme.mjs <işaret>
 // İki işi kuyruğa koyar, kutudaki sürecin işlemesini bekler ve sonucu yazar; satırlarını siler.
-// Dışarıdan bir adresle tetiklenemez. Çıktı satırları: onde=<sırası gelmiş iş> <bekleme>,
+// Dışarıdan bir adresle tetiklenemez. Çıktı satırları: onde=<sırası gelmiş iş> <bekleme> [dogan <bekleme sırasında doğan iş>],
 // basarili=<durum> <deneme>, hatali=<durum> <deneme>; işler sonuçlanmadıysa kuyruk=<türe göre sayılar>.
 // İkinci argüman verilirse o adrese deneme e-postası da gönderilir: eposta=<durum> (kart 0032).
 // Denemenin kendisi deneme-olcumu.ts'tedir (kart 0328).
