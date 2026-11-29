@@ -46,4 +46,4 @@ Kart 0352'nin gezintisinde (Toprak Atölye, 2026-11-29) sepet sayfası "Sepet ş
 
 ## Durum
 
-yapılacak
+bitti
