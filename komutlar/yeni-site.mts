@@ -52,6 +52,12 @@ const ayriSorulanAyarlar = [
 
 // Logo site klasörünün marka/ klasöründen gelir (kendi sorusu); mağaza ayarı olarak yazılmaz.
 const ayriSorulanMagazaAyarlari = ["logo"] as const;
+// Kayıtta gizli işaretli olmasa da kişisel veri taşıyabilen mağaza ayarları (karar 0212): banka hesabı hesap sahibinin
+// adını ve IBAN'ı taşır. Panelden girilir.
+const paneldenGirilenMagazaAyarlari = ["bankaHesaplari"] as const;
+const kisiselOlabilir = (ad: string, alan: z.ZodType): boolean =>
+  ayarBilgileri.get(alan)?.kayittaGizli === true ||
+  (paneldenGirilenMagazaAyarlari as readonly string[]).includes(ad);
 
 const kodSemasi = z.string().regex(adresAdiKalibi, "Küçük harf, rakam ve tireden oluşmalı.");
 
@@ -114,7 +120,12 @@ export const cevapHatalari = (cevap: Cevaplar, ortam: CevapOrtami): string[] => 
   const kodAdi = kodAdiOnerisi(cevap);
   // Tarifin girdi denetimi (kimlik ve ayar şeması, asıl adres, varsayılan değer) baştan: numara ve çalışma kopyası
   // açılmadan önce.
-  hatalar.push(...girdiHatalari(kurulusGirdisi(cevap, ortam.cekirdekSurumu)));
+  // Eklentinin şema hatası komutun yol gösteren hatasıyla aynı şeyi söyler: o yazılmaz.
+  hatalar.push(
+    ...girdiHatalari(kurulusGirdisi(cevap, ortam.cekirdekSurumu)).filter(
+      (h) => !h.startsWith("ayarlar: eklentiler"),
+    ),
+  );
   hatalar.push(...kodAdiKullanimHatalari(kodAdi, ortam.proje).map((h) => `kodAdi: ${h}`));
   if (cevap.baslangicDemosu !== undefined && !ortam.demolar.includes(cevap.baslangicDemosu)) {
     hatalar.push(`baslangicDemosu: "${cevap.baslangicDemosu}" diye bir demo paketi yok.`);
@@ -149,9 +160,9 @@ export const cevapHatalari = (cevap: Cevaplar, ortam: CevapOrtami): string[] => 
       continue;
     }
     // Karar 0212: kişisel veri taşıyabilen mağaza bilgileri panelden girilir, site klasörüne yazılmaz.
-    if (ayarBilgileri.get(alan)?.kayittaGizli) {
+    if (kisiselOlabilir(ad, alan)) {
       hatalar.push(
-        `magazaAyarlari: ${ad}: kişisel veri taşıyabilir, panelin Mağaza bilgileri ekranından girilir (karar 0212).`,
+        `magazaAyarlari: ${ad}: kişisel veri taşıyabilir, panelden girilir (karar 0212).`,
       );
       continue;
     }
@@ -325,13 +336,17 @@ const ayarSorulari = (sema: z.ZodObject, onek: string, ayrilar: readonly string[
   Object.entries(sema.shape as Record<string, z.ZodType>).flatMap(([ad, alan]) => {
     if (ayrilar.includes(ad)) return [];
     const bilgi = ayarBilgileri.get(alan);
-    if (bilgi?.kayittaGizli) return [];
+    if (kisiselOlabilir(ad, alan)) return [];
     const varsayilan = varsayilani(alan);
     return [
       {
         kod: `${onek}.${ad}`,
         soru: bilgi ? okuyucu(bilgi.aciklama) : ad,
-        ...(varsayilan.var ? { varsayilan: varsayilan.deger } : { not: "varsayılanı yok" }),
+        ...(!varsayilan.var
+          ? { not: "varsayılanı yok" }
+          : varsayilan.deger === undefined
+            ? { not: "varsayılan boş" }
+            : { varsayilan: varsayilan.deger }),
       },
     ];
   });
@@ -563,3 +578,30 @@ export const kayitIslemleri = (g: KayitGozlemi): KayitIslemi[] | { hata: string 
   if (g.dalVar) islemler.push("dali-sil");
   return islemler;
 };
+
+// --- Kuru çalıştırma ---
+
+// Bu sitenin adımları: her biri yapılır mı, onay ister mi (nedeniyle). --kuru bunu yazar; sunucuya ve git'e dokunmaz.
+export const adimPlani = (
+  cevap: Cevaplar,
+  adimlar: readonly Adim[] = kurulusAdimlari,
+): {
+  kod: AdimKodu;
+  ad: string;
+  yer: Adim["yer"];
+  durum: "yapilir" | "yok" | "onay";
+  neden?: string;
+}[] =>
+  adimlar.map((adim) =>
+    !adimGerekli(adim, cevap)
+      ? { kod: adim.kod, ad: adim.ad, yer: adim.yer, durum: "yok", neden: "asıl adres yok" }
+      : onayGerekir(adim)
+        ? {
+            kod: adim.kod,
+            ad: adim.ad,
+            yer: adim.yer,
+            durum: "onay",
+            neden: adim.geriAlinamaz ? `geri alınamaz: ${adim.geriAlis}` : (adim.etkiler ?? ""),
+          }
+        : { kod: adim.kod, ad: adim.ad, yer: adim.yer, durum: "yapilir" },
+  );

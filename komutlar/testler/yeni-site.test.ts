@@ -18,6 +18,7 @@ import { type Adim, kurulusAdimlari } from "../kurulus-tarifi.mts";
 import { kok } from "../sunucu.mts";
 import {
   adimiYapildiYaz,
+  adimPlani,
   type Cevaplar,
   type CevapOrtami,
   cevapHatalari,
@@ -188,6 +189,7 @@ describe("cevapların denetimi", () => {
           magazaAyarlari: {
             saticiBilgileri: { ulke: "TR", isletmeTuru: "sahis", unvan: "X" },
             iletisimEpostasi: "a@ornek.test",
+            bankaHesaplari: [],
             uydurma: 1,
             logo: "x",
             havaleIptalSuresi: -1,
@@ -199,6 +201,7 @@ describe("cevapların denetimi", () => {
     ).toEqual([
       expect.stringMatching(/^magazaAyarlari: saticiBilgileri: kişisel veri/),
       expect.stringMatching(/^magazaAyarlari: iletisimEpostasi: kişisel veri/),
+      expect.stringMatching(/^magazaAyarlari: bankaHesaplari: kişisel veri/),
       "magazaAyarlari: uydurma: mağaza sahibinin ayarı değil.",
       "magazaAyarlari: logo: kendi sorusuyla verilir, magazaAyarlari içinde değil.",
       expect.stringMatching(/^magazaAyarlari: havaleIptalSuresi: /),
@@ -271,6 +274,10 @@ describe("sorular", () => {
     );
     expect(liste.find((s) => s.kod === "ayarlar.paraBirimi")?.not).toBe("varsayılanı yok");
     expect(liste.find((s) => s.kod === "ayarlar.dil")?.varsayilan).toBe("tr");
+    expect(liste.find((s) => s.kod === "ayarlar.bakimMetni")).toMatchObject({
+      not: "varsayılan boş",
+    });
+    expect(liste.find((s) => s.kod === "ayarlar.bakimMetni")).not.toHaveProperty("varsayilan");
     expect(liste.find((s) => s.kod === "ayarlar.dil")?.soru).not.toBe("dil");
   });
 
@@ -278,6 +285,7 @@ describe("sorular", () => {
     for (const kod of [
       "magazaAyarlari.saticiBilgileri",
       "magazaAyarlari.iletisimEpostasi",
+      "magazaAyarlari.bankaHesaplari",
       "magazaAyarlari.logo",
       "ayarlar.temalar",
       "ayarlar.baslangicDemosu",
@@ -529,5 +537,27 @@ describe("kayıt ve gönderme", () => {
     expect(kayitIslemleri({ ...temiz, kopyaVar: false })).toEqual({
       hata: expect.stringContaining("çalışma kopyası yok"),
     });
+  });
+});
+
+describe("kuru çalıştırmanın adım planı", () => {
+  it("asıl adressiz sitede alan adı yok, onay isteyenler nedeniyle, ötekiler yapılır", () => {
+    const plan = adimPlani(cevap());
+    expect(plan.find((a) => a.kod === "alan-adi")).toMatchObject({ durum: "yok" });
+    expect(plan.filter((a) => a.durum === "onay").map((a) => a.kod)).toEqual([
+      "kayit-ve-hat",
+      "yayin",
+      "yedek",
+      "hata-izleme",
+      "ana-dal",
+    ]);
+    expect(plan.find((a) => a.kod === "yayin")?.neden).toContain("veritabanı kutusu");
+    expect(plan.find((a) => a.kod === "yedek")?.neden).toMatch(/^geri alınamaz: /);
+    expect(plan.find((a) => a.kod === "kapasite")).toMatchObject({ durum: "yapilir" });
+    expect(
+      adimPlani(cevap({ asilAdres: "https://cini.eticaretmagazasi.com" })).find(
+        (a) => a.kod === "alan-adi",
+      ),
+    ).toMatchObject({ durum: "onay" });
   });
 });

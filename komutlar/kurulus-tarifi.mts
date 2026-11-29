@@ -373,7 +373,7 @@ export const kurulusAdimlari: readonly Adim[] = [
   },
   {
     kod: "site-klasoru",
-    ad: "Site klasörü yazılır: kimlik, ayarlar, KURALLAR.md, başlangıç, marka, testler",
+    ad: "Site klasörü yazılır: kimlik, ayarlar, KURALLAR.md, başlangıç dosyaları, logo",
     komut: "kuruCalistir (kimlik.json, ayarlar.json)",
     elle: "KURALLAR.md, marka/, testler/ ve mağazanın kendi başlangıç dosyaları siteye özeldir; içerik demo paketinden gelir (karar 0203)",
     yer: "bilgisayar",
@@ -495,7 +495,7 @@ export const kurulusAdimlari: readonly Adim[] = [
     geriAlinamaz: true,
     oncekiler: ["yedek-prova"],
     denetim: "ana dalda site klasörü ve numara",
-    geriAlis: "yok",
+    geriAlis: "gönderilen kayıt geri alınmaz, düzeltme yeni kayıtla gelir",
   },
 ];
 

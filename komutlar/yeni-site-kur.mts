@@ -3,6 +3,9 @@
 //
 //   pnpm yeni-site-kur --sorular                                   soruları varsayılan ve notlarıyla yazar
 //   pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>]... [--bastan]  özeti yazar, sıradaki adımları yürütür
+//   pnpm yeni-site-kur <cevap dosyası> --kuru                      sunucuya ve git'e dokunmadan: cevapları denetler,
+//                                                                   site klasörünü sunucu/olusan/yeni-site/<kod>-kuru/
+//                                                                   altına kurup doğrular, adımları ve onayları yazar
 //
 // Komut ana klasörün main dalında çalışır. Cevap dosyası kayda girmez (sunucu/olusan/yeni-site/<kod>.cevaplar.json
 // önerilir). Kurulum başlamadan site klasörü geçici bir yerde kurulup doğrulanır. Geri alınamaz ya da başka siteleri
@@ -13,7 +16,15 @@
 // ana dalın yeşil kaydıyla sürer.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
@@ -27,6 +38,7 @@ import { denemeAdresi, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
 import {
   adimiYapildiYaz,
+  adimPlani,
   type Cevaplar,
   cevapHatalari,
   cevapOzeti,
@@ -295,6 +307,42 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
   },
 };
 
+// Kuru çalıştırma: site klasörü kayda girmeyen bir klasöre deponun düzeninde kurulur (paketler projedeki klasöre
+// bağlı) ve doğrulanır; adımlar yazılır. Sunucuya bağlanılmaz, git'e dokunulmaz, durum dosyası yazılmaz.
+const kuruCalis = (cevap: Cevaplar, kodAdi: string, numaralar: Record<string, number>): void => {
+  const kokKlasoru = join(durumKlasoru, `${kodAdi}-kuru`);
+  rmSync(kokKlasoru, { recursive: true, force: true });
+  mkdirSync(join(kokKlasoru, "cekirdek"), { recursive: true });
+  symlinkSync(demolarKlasoru, join(kokKlasoru, "cekirdek", "demolar"));
+  const klasor = join(kokKlasoru, "siteler", kodAdi);
+  const numara = siteKlasorunuYaz(klasor, cevap, cekirdekSurumu, numaralar, bugun(cevap));
+  const sonuc = siteKlasorunuDogrula(klasor);
+  console.log("");
+  console.log(`klasör      ${klasor} (numara ${numara}, kayda girmez)`);
+  for (const dosya of dosyalariListele(klasor)) console.log(`            ${dosya}`);
+  console.log(
+    `doğrulama   ${sonuc.gecerli ? "geçti" : `GEÇMEDİ\n            ${sonuc.hatalar.join("\n            ")}`}`,
+  );
+  console.log("");
+  for (const adim of adimPlani(cevap)) {
+    const durum = { yapilir: "yapılır", yok: "yok    ", onay: "DURUR  " }[adim.durum];
+    console.log(
+      `${durum}     ${adim.kod.padEnd(14)} ${adim.yer.padEnd(10)} ${adim.ad}${adim.neden ? `\n                                       ${adim.neden}` : ""}`,
+    );
+  }
+  console.log("");
+  console.log(
+    "Kuru çalıştırma: sunucuya bağlanılmadı, git'e dokunulmadı, durum dosyası yazılmadı.",
+  );
+};
+
+const dosyalariListele = (klasor: string, onek = ""): string[] =>
+  readdirSync(join(klasor, onek), { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((g) =>
+      g.isDirectory() ? dosyalariListele(klasor, join(onek, g.name)) : [join(onek, g.name)],
+    );
+
 const durumDosyasi = (kodAdi: string) => join(durumKlasoru, `${kodAdi}.durum.json`);
 
 const durumuOku = (kodAdi: string): Durum | undefined => {
@@ -337,7 +385,8 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   const dosya = argumanlar.find((a) => !a.startsWith("--"));
   if (!dosya)
     throw new Error("Kullanım: pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>] [--bastan]");
-  if (git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main") {
+  const kuru = argumanlar.includes("--kuru");
+  if (!kuru && git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main") {
     throw new Error("Komut ana klasörün main dalında çalışır.");
   }
   const onaylar = argumanlar.filter((a) => a.startsWith("--onay=")).map((a) => a.slice(7));
@@ -360,7 +409,7 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   };
   let onceki = durumuOku(kodAdi);
   // Cevaplar gönderimden önce değiştiyse istenirse baştan: komutun kendi çalışma kopyası, dalı ve durumu silinir.
-  if (argumanlar.includes("--bastan")) {
+  if (argumanlar.includes("--bastan") && !kuru) {
     if (onceki?.kayit !== undefined) {
       throw new Error("Site gönderildi: baştan kurulmaz. Kaldırmak için pnpm site-kaldir.");
     }
@@ -391,6 +440,10 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   const girdi = kurulusGirdisi(cevap, cekirdekSurumu);
   for (const satir of ozetMetni(cevap, girdi, numaralar[kodAdi] ?? yeniSiteNumarasi(numaralar))) {
     console.log(satir);
+  }
+  if (kuru) {
+    kuruCalis(cevap, kodAdi, numaralar);
+    return;
   }
   for (;;) {
     const siradaki = siradakiAdim(cevap, b.durum, onaylar);
@@ -431,7 +484,9 @@ if (import.meta.main) {
     await calis(process.argv.slice(2));
   } catch (hata) {
     console.error((hata as Error).message);
-    console.error("Yapılan adımlar durum dosyasında; düzeltmeden sonra yeniden çalıştırılır.");
+    console.error(
+      "Düzeltmeden sonra yeniden çalıştırılır; yapılmış adımlar durum dosyasındadır, yeniden yapılmaz.",
+    );
     process.exitCode = 1;
   }
 }

@@ -5,6 +5,7 @@ Kartın kararları: karar 0212 (sorular, demo, kategoriler, kaldırma). Tarifin 
 ## Komutlar
 
 - `pnpm yeni-site-kur --sorular`: soruları varsayılan ve önerileriyle yazar, cevap dosyasının boş kalıbını verir. Hiçbir şey yazmaz.
+- `pnpm yeni-site-kur <cevap dosyası> --kuru`: sunucuya ve git'e dokunmadan cevapları denetler, site klasörünü `sunucu/olusan/yeni-site/<kod>-kuru/` altına kurup doğrular, adımları ve onayları yazar.
 - `pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>]...`: cevapları denetler, özeti yazar, tarifin adımlarını sırayla yürütür. Geri alınamaz ya da başka siteleri etkileyen adımın önünde durur; o adımın onayıyla yeniden çalıştırılınca sürer. Onay çalıştırma başınadır, kaydedilmez.
 - `pnpm site-kaldir <kod adı> [--onayli]`: hiç teslim edilmemiş siteyi kaldırır. Onaysız yalnız kaldırılacakları yazar.
 
@@ -24,7 +25,7 @@ Cevap dosyası ve durum dosyası `sunucu/olusan/yeni-site/` altındadır (kayda 
 | `eklentiler` | Açılacak eklentiler | kodu çekirdekte olmalı (`eklentiKodlari`), tarifi `eklentiler/` altında; yoksa durur, `/eklenti-ekle` önerilir |
 | `temalar`, `baslangicTemasi`, `temaDegistirilebilir` | Temalar | site doğrulaması |
 | `ayarlar` | Altyapı sahibinin öteki ayarları | varsayılanıyla aynı değer yazılmaz |
-| `magazaAyarlari` | Mağaza sahibinin ayarlarının başlangıç değerleri | kişisel veri taşıyabilen (`kayittaGizli`) ayar verilmez (karar 0212) |
+| `magazaAyarlari` | Mağaza sahibinin ayarlarının başlangıç değerleri | kişisel veri taşıyabilen (`kayittaGizli` ve banka hesapları) ayar verilmez (karar 0212) |
 | `logo` | Logo dosyası | isteğe bağlı |
 | `yoneticiEpostasi` | Altyapı sahibinin yönetici hesabı | zorunlu, kayda girmez |
 
