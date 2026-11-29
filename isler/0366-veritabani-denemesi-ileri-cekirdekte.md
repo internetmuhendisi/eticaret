@@ -28,4 +28,4 @@ Kart 0352'de (2026-11-29) `pnpm sunucu-veritabani-denemesi` çalıştırıldı: 
 
 ## Durum
 
-yapılacak
+bitti
