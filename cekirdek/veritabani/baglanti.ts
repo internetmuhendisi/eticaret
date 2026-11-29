@@ -3,6 +3,7 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { gizliBilgi } from "../ayar-semasi/gizli-bilgi.ts";
 import { hatayiKaydet } from "../izleme/hata-katmani.ts";
+import { VeritabaniSoketi } from "./soket.ts";
 
 export type Veritabani = NodePgDatabase & { $client: import("pg").Pool };
 // Bir veritabanı işleminin içi. Birlikte olması gereken yazmalar bunu ister.
@@ -30,13 +31,28 @@ export const siteninAdresi = (kodAdi: string): string | null => {
 // Veritabanına ulaşılamazsa istek bu süreden sonra hatayla biter, uygulama beklemede kalmaz.
 const baglantiZamanAsimi = 5_000;
 
+// Veritabanı kesilince havuzun her boş bağlantısı aynı anda ayrı hata verir (sunucuda ölçüldü: 20).
+// Hepsi günlüğe yazılır; hata izleme aracına bu süre içinde yalnız ilki gider (kart 0361).
+export const havuzHatasiPenceresi = 60_000;
+
 export const baglan = (adres: string): Veritabani => {
   const veritabani = drizzle({
-    connection: { connectionString: adres, connectionTimeoutMillis: baglantiZamanAsimi },
+    connection: {
+      connectionString: adres,
+      connectionTimeoutMillis: baglantiZamanAsimi,
+      // Ad ortak işçi havuzunu kullanmadan çözülür (soket.ts, karar 0213).
+      stream: () => new VeritabaniSoketi(),
+    },
   });
   // Veritabanı kapanınca boştaki bağlantılar hata verir. Dinleyici olmazsa bu hata uygulamayı
   // düşürür; dinleyiciyle bağlantı atılır, sonraki istek yeniden bağlanmayı dener.
-  veritabani.$client.on("error", (hata) => hatayiKaydet(hata, { kaynak: "veritabani-havuzu" }));
+  let sonGonderim = Number.NEGATIVE_INFINITY;
+  veritabani.$client.on("error", (hata) => {
+    const simdi = Date.now();
+    const izlemeAracina = simdi - sonGonderim >= havuzHatasiPenceresi;
+    if (izlemeAracina) sonGonderim = simdi;
+    hatayiKaydet(hata, { kaynak: "veritabani-havuzu" }, "hata", { izlemeAracina });
+  });
   return veritabani;
 };
 

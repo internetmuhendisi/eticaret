@@ -26,6 +26,7 @@ paths:
 
 ## Araçlar ve komutlar (karar 0022)
 
+- Uygulamanın bağlantısı yalnız `baglan` ile açılır (`cekirdek/veritabani/baglanti.ts`): soket veritabanının adını Node.js'in ortak işçi havuzunu kullanmadan çözer (karar 0213), havuzun kesinti hataları araca dakikada bir gider.
 - Erişim Drizzle ile yapılır. Kimlik, zaman ve tutar alanları yalnız `cekirdek/veritabani/turler.ts` dosyasından alınır.
 - Dışarıdan gelen kimlik koda girmeden küçük harfe çevrilir (karar 0112): şemalarda yalnız `kimlikSemasi`, şemadan geçmeyen kimlikte (servisin kimlik değişkeni) kodda karşılaştırmadan önce `kimligiDuzelt`; kimlik biçimi `kimlikMi` ile denetlenir (üçü `cekirdek/veritabani/kimlik.ts`). Zod'un kimlik doğrulayıcısını başka yerde çağırmak testte kırmızıdır (`cekirdek/testler/kimlik-semasi.test.ts`); servis değişkeninin çevrilmesi yalnız disiplindir.
 - Değişiklik üretmek: `pnpm veritabani-degisikligi-uret --name <kisa-ad>`, sonra dosyanın ilk satırına geri dönüş notu yazılır. Uygulamak: `pnpm veritabani-guncelle siteler/<kod-adi>`.

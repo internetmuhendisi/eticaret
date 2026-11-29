@@ -35,6 +35,17 @@ Kart 0350'nin sunucu denemesinde iki kez ölçüldü. 2026-11-29'da deneme-kurul
 - `pnpm hata-izleme-denemesi` dolu havuzlu sitede yeşil.
 - Kurallar tablosunun (`.claude/rules/kurallari-koruyan-kontroller.md`) hata izleme satırı güncel.
 
+## Notlar
+
+2026-11-29, sebep ölçüldü (karar 0213):
+
+- Kartın tahmini doğrulanmadı. Havuzun 20 hatalık yığını (13:10:25.48–25.76, hepsi 57P01) Bugsink'e 13:10:26.07'ye kadar ulaştı (kutunun erişim günlüğü). Yerelde aynı Bugsink görüntüsü, sunucudaki gibi dört işçiyle, 21 olaylık yığını 0,04–0,2 sn'de, 40 olaylığı 0,3 sn'de aldı; ardından gönderilen olay 0,08–0,3 sn'de ulaştı.
+- Yığından sonra sitenin gönderdiği hiçbir olay Bugsink'e varmadı: 13:10:31'den sonraki her olay (sağlık, giriş ucu, vitrin görseli) tam 5 sn sonra TimeoutError ile düştü. Aynı anda Örnek Mağaza'nın olayları ulaştı.
+- Sebep ad çözümü. Site kutusunda `dns.lookup` ile var olan ad 12–60 ms, var olmayan ad 5008 ms (EAI_AGAIN) sürdü. Veritabanı kutusu durunca adı Docker'ın çözücüsünden kalkar; her bağlanma denemesi 5 sn ad çözmede bekler (günlükte "Connection terminated due to connection timeout"). `dns.lookup` Node.js'in dört işçili ortak havuzunda çalışır; dört deneme havuzu doldurur, hata izleme adresinin çözümü sıraya girer ve 5 sn'lik gönderim süresi dolar. Kayıp, aynı anda dört bağlanma denemesi bekleyince başlar; deneme-kurulum'un sayfası 13 vitrin görseli istediği için oldu, Örnek Mağaza'da olmamış olabilir (ölçülmedi).
+- Aynı kutuda c-ares (`dns.Resolver`) veritabanı adını 3 ms'de çözdü, var olmayan adda 13 ms'de ESERVFAIL verdi; bu sırada `dns.lookup` ile hata izleme adresi 169 ms'de çözüldü.
+- Düzeltme: veritabanı soketi adı c-ares ile çözer (`cekirdek/veritabani/soket.ts`); havuz hataları araca dakikada bir gider. Test `cekirdek/veritabani/testler/kesinti.test.ts`, beş bozma kırmızı.
+- Bağımsız kontrolün bulgularıyla: c-ares localhost'u yalnız sistemin ad sunucusu üretirse çözüyordu (soket artık kendisi çevirir, ad sunucusu kapalıyken testte); çözücünün en uzun süresi 2 sn değil 6 sn'ydi (iki katlanan bekleme, 5992 ms ölçüldü), 1,5 sn'ye indi (en çok 4,5 sn). Havuz penceresinin 60 sn içindeki ikinci kesintiyi yalnız günlüğe yazması bilinçli seçimdir.
+
 ## Durum
 
-yapılacak
+çalışılıyor

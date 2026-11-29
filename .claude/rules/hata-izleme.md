@@ -33,4 +33,5 @@ paths:
 - Araca olayı yalnız `cekirdek/izleme/hata-izleme-araci.ts` gönderir. Sunucuda `hata-izleme-baglantisi.ts`, tarayıcıda kök düzendeki `istemci-hata-izleme.tsx` bağlar. Hazır Sentry paketi ekleme: istek başlığını, çerezi ve ziyaretçi adresini kendiliğinden toplar.
 - Her olay site kod adı, çekirdek sürümü ve ortamla etiketlenir. Olaya yeni bir alan eklenirse maskeden geçer; ziyaretçi, istek, çerez ve başlık alanı eklenmez.
 - Sunucudaki araç bağlantısı sürecin ortak alanında durur: Next.js açılışı, uçları ve ara katmanı ayrı paketlere derler (karar 0043). Paketler arasında paylaşılması gereken yeni bir durum da aynı yolla tutulur.
+- Aynı hatanın kısa sürede tekrarı yalnız günlüğe yazılabilir: `hatayiKaydet(..., { izlemeAracina: false })` (veritabanı havuzu, kart 0361). Uç ve sayfa hatası her zaman araca gider.
 - Gerçek deneme: `pnpm hata-izleme-denemesi <site klasörü>`. Uç ve ara katman hatasını ölçmek için ortamın veritabanını kısa süre durdurur. Yönetim ekranı: `pnpm hata-izleme-ac`.

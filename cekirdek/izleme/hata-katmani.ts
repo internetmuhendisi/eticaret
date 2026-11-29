@@ -29,10 +29,16 @@ export const hatayiKaydet = (
   hata: unknown,
   baglam: GunlukAlanlari = {},
   seviye: IzlenenHata["seviye"] = "hata",
+  // Aynı hatanın tekrarı yalnız günlüğe yazılabilir (veritabanı havuzu, kart 0361).
+  { izlemeAracina = true }: { izlemeAracina?: boolean } = {},
 ): void => {
-  gunluk[seviye]("beklenmeyen hata", { ...baglam, hata });
+  gunluk[seviye]("beklenmeyen hata", {
+    ...baglam,
+    hata,
+    ...(izlemeAracina ? {} : { izlemeAraci: "tekrar, gönderilmedi" }),
+  });
   const izlemeAraci = ortak[anahtar];
-  if (izlemeAraci === undefined) return;
+  if (izlemeAraci === undefined || !izlemeAracina) return;
   try {
     izlemeAraci({ seviye, hata: maskele(hata), baglam: maskele(baglam) });
   } catch (aracHatasi) {
