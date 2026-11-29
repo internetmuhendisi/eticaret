@@ -71,6 +71,7 @@ import {
   demoKodlari,
   demoPaketiniOku,
 } from "./paket.ts";
+import { demolarAcikMi, demoSiteyeUygunMu, sunulanDemoKodlari } from "./sunulan.ts";
 
 const durum = Object.fromEntries(demoIceAktarmaDurumlari.map((d) => [d, d])) as {
   [D in (typeof demoIceAktarmaDurumlari)[number]]: D;
@@ -652,11 +653,6 @@ const yazilanSayilari = async (
   return sayilar;
 };
 
-// Demolar ekranı açık mı: altyapı sahibinin ayarı; tema demosunda (ziyaretçi yalnız gezer) her zaman kapalı. Panelin
-// menüsü de bununla sorar (kart 0348).
-export const demolarAcikMi = (site: Site): boolean =>
-  site.ayarlar.demolarEkrani && !site.ayarlar.temaDemosu;
-
 export const demoServisi = (
   site: () => Site,
   siteKlasoru: () => string,
@@ -672,12 +668,10 @@ export const demoServisi = (
   const duzen = duzenServisi(site, kutuphane);
   const tema = temaServisi(site, kutuphane);
 
-  // Sitenin ayarıyla sunulan paketlerin kodları; diline, para birimine ya da saat dilimine uymayan paket okunurken
-  // reddedilir (paketiOku).
-  const sunulanKodlar = (): string[] => {
-    const liste = site().ayarlar.kullanilabilirDemolar;
-    return demoKodlari(siteKlasoru()).filter((kod) => liste === undefined || liste.includes(kod));
-  };
+  // Sitenin ayarıyla sunulan paketlerin kodları (sunulan.ts); diline, para birimine ya da saat dilimine uymayan paket
+  // okunurken reddedilir (paketiOku).
+  const sunulanKodlar = (): string[] =>
+    sunulanDemoKodlari(site().ayarlar, demoKodlari(siteKlasoru()));
   const paketiOku = (kod: string, temaKodu: string) => {
     if (!sunulanKodlar().includes(kod)) throw new BilinenHata("bulunamadi");
     const sonuc = demoPaketiniOku(siteKlasoru(), kod, site(), temaKodu);
@@ -687,7 +681,7 @@ export const demoServisi = (
     return sonuc.paket;
   };
 
-  const acikMi = () => demolarAcikMi(site());
+  const acikMi = () => demolarAcikMi(site().ayarlar);
 
   // Ekranın verisi: sunulan paketlerin tanımları (sitenin diline, para birimine ve saat dilimine uymayan paket
   // sunulmaz), son tamamlanan içe aktarma (geri dönüş onu alır), süren iş ve son başarısız iş.
@@ -696,12 +690,7 @@ export const demoServisi = (
     sunulanKodlar().flatMap((kod) => {
       const tanim = demoTaniminiOku(demoKlasoru(siteKlasoru(), kod));
       if (!tanim.gecerli) return [];
-      const { ayarlar } = site();
-      const uygun =
-        tanim.deger.dil === ayarlar.dil &&
-        tanim.deger.paraBirimi === ayarlar.paraBirimi &&
-        tanim.deger.saatDilimi === ayarlar.saatDilimi;
-      return uygun ? [tanim.deger] : [];
+      return demoSiteyeUygunMu(tanim.deger, site().ayarlar) ? [tanim.deger] : [];
     });
 
   // isteyenEpostasi: isteyen yöneticinin e-postası yalnız istenince döner (ekran, ekip.gor izni olana; kart 0348).

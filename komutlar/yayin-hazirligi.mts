@@ -11,7 +11,9 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { ayarSemasi } from "../cekirdek/ayar-semasi/ayarlar.ts";
+import { yayinaGidenDemoKodlari } from "../cekirdek/moduller/demo/sunulan.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { hatDosyasi, hatSonucunuOku } from "./hat-sonucu.mts";
 import { asilAdresiCoz } from "./on-kapi.mts";
@@ -104,6 +106,67 @@ export const yayinKilitleri = (): string => {
   return kayit;
 };
 
+// Kayıttaki demo paketlerinin kodları (cekirdek/demolar altındaki klasörler), sıralı. Gizli klasör ayrıca süzülmez:
+// kutudaki ekran onu saymaz (demoKodlari).
+const kayittakiDemolar = (kayit: string): string[] => {
+  const sonuc = spawnSync(
+    "git",
+    ["-C", kok, "ls-tree", "-d", "--name-only", "-z", `${kayit}:cekirdek/demolar`],
+    { encoding: "utf8" },
+  );
+  if (sonuc.status !== 0) return [];
+  return sonuc.stdout
+    .split("\0")
+    .filter((ad) => ad !== "")
+    .sort();
+};
+
+// Sitenin klasöründeki ayarlarla yayına giden paketler (sunulan.ts). Başlangıç demosunun kodu kalıba uymazsa durur.
+export const yayinaGidenDemolar = (kayit: string, siteKlasoru: string): string[] => {
+  const ayarlarYolu = join(siteKlasoru, "ayarlar.json");
+  const ham: unknown = existsSync(ayarlarYolu) ? JSON.parse(readFileSync(ayarlarYolu, "utf8")) : {};
+  const baslangic = (ham as { baslangicDemosu?: unknown }).baslangicDemosu;
+  if (
+    baslangic !== undefined &&
+    (typeof baslangic !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(baslangic))
+  ) {
+    throw new Error(`ayarlar.json: baslangicDemosu geçersiz: ${String(baslangic)}`);
+  }
+  const ayarlar = ayarSemasi.safeParse(ham);
+  const paketler = kayittakiDemolar(kayit);
+  if (!ayarlar.success) return typeof baslangic === "string" ? [baslangic] : [];
+  const kodlar = yayinaGidenDemoKodlari(ayarlar.data, paketler);
+  // Kayıtta olmayan başlangıç demosu da istenir: çıkarma onu "kayıtta paket yok" diye durdurur.
+  return typeof baslangic === "string" && !kodlar.includes(baslangic)
+    ? [baslangic, ...kodlar]
+    : kodlar;
+};
+
+// Sitenin yayına giden demo paketleri (karar 0203, 0211: başlangıç demosu ve Demolar ekranının sunduğu paketler)
+// aynı kayıttan, site klasörünün iki üstündeki cekirdek/demolar altına çıkarılır: site doğrulaması, Demolar ekranı
+// ve yayının yüklemesi onları orada bulur. Ayarlar şemadan geçmezse yalnız başlangıç demosu çıkar; doğrulama hatayı
+// söyler.
+export const kayittanDemolariCikar = (kayit: string, siteKlasoru: string): void => {
+  for (const demo of yayinaGidenDemolar(kayit, siteKlasoru)) {
+    // pipefail: git'in hatası (kayıtta paket yok) tar'ın başarısıyla gizlenmesin.
+    const paket = spawnSync(
+      "bash",
+      [
+        "-c",
+        'set -o pipefail; git -C "$0" archive "$1" "$2" | tar -x -C "$3"',
+        kok,
+        kayit,
+        `cekirdek/demolar/${demo}`,
+        dirname(dirname(siteKlasoru)),
+      ],
+      { encoding: "utf8" },
+    );
+    if (paket.status !== 0) {
+      throw new Error(`Demo paketi ${demo} kayıttan çıkarılamadı: ${paket.stderr.trim()}`);
+    }
+  }
+};
+
 // Sitenin klasörü kayıttan geçici bir klasöre çıkarılır; dönen yol site klasörüdür.
 export const kayittanSiteKlasoru = (kayit: string, klasor: string): string => {
   const yol = klasor.replace(/\/+$/, "");
@@ -120,34 +183,7 @@ export const kayittanSiteKlasoru = (kayit: string, klasor: string): string => {
   );
   if (sonuc.status !== 0)
     throw new Error(`Site klasörü kayıttan çıkarılamadı: ${sonuc.stderr.trim()}`);
-  // Sitenin demo paketi (karar 0203) aynı kayıttan, site klasörünün iki üstündeki cekirdek/demolar altına çıkarılır:
-  // site doğrulaması ve yayın paketi orada bulur.
-  const ayarlarYolu = join(gecici, yol, "ayarlar.json");
-  const demo: unknown = existsSync(ayarlarYolu)
-    ? (JSON.parse(readFileSync(ayarlarYolu, "utf8")) as { baslangicDemosu?: unknown })
-        .baslangicDemosu
-    : undefined;
-  if (demo !== undefined) {
-    if (typeof demo !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(demo)) {
-      throw new Error(`ayarlar.json: baslangicDemosu geçersiz: ${String(demo)}`);
-    }
-    // pipefail: git'in hatası (kayıtta paket yok) tar'ın başarısıyla gizlenmesin.
-    const paket = spawnSync(
-      "bash",
-      [
-        "-c",
-        'set -o pipefail; git -C "$0" archive "$1" "$2" | tar -x -C "$3"',
-        kok,
-        kayit,
-        `cekirdek/demolar/${demo}`,
-        gecici,
-      ],
-      { encoding: "utf8" },
-    );
-    if (paket.status !== 0) {
-      throw new Error(`Demo paketi ${demo} kayıttan çıkarılamadı: ${paket.stderr.trim()}`);
-    }
-  }
+  kayittanDemolariCikar(kayit, join(gecici, yol));
   return join(gecici, yol);
 };
 

@@ -8,6 +8,7 @@
 // - Bilerek bozulmuş bir görüntüyle yayın başarısız oluyor; site eski yayınıyla açık kalıyor.
 // - İkinci bir yayından (başka bir logoyla) sonra geri dönüş siteyi önceki yayına döndürüyor. Yayınlar
 //   sitenin ilk logosuyla ayırt edilir; mağaza adı veritabanında kaldığı için ayırt etmez (kart 0209).
+// - Demolar ekranı yayının götürdüğü bütün paketleri görüyor; paketlerin sunucudaki boyutu yazılır (kart 0359).
 // - Yayın kaydında bütün çalıştırmalar sırasıyla görünüyor.
 // - Elle bakım yalnız o sitenin vitrinini kapatıyor; yayın bakım açıkken çalışıyor, bakımı kapatmıyor.
 // - Gizli bilgi yenilenince yayındaki kutu yeni değerle yeniden başlıyor; kesinti ölçülür.
@@ -24,6 +25,12 @@ import {
 } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import {
+  ekraninSunduklari,
+  kutudakiDemolarBetigi,
+  kutudakiDemolariCoz,
+  kutudakiDemolarSatiri,
+} from "./demo-olcumu.mts";
 import { denemeSitesiAyarDosyasi } from "./deneme-sitesi-ayarlari.mts";
 import {
   denemeSiteNumarasi,
@@ -63,7 +70,12 @@ import {
   yayinla,
 } from "./yayin.mts";
 import { denemeLogolari, logoUcu, logoYayiniGosteriyor } from "./yayin-denemesi-logosu.mts";
-import { yayinGoruntusunuHazirla, yayinKilitleri } from "./yayin-hazirligi.mts";
+import {
+  kayittanDemolariCikar,
+  yayinaGidenDemolar,
+  yayinGoruntusunuHazirla,
+  yayinKilitleri,
+} from "./yayin-hazirligi.mts";
 import { vitrinBasligi } from "./yerel-ortam.mts";
 
 const ortam: Ortam = yayinOrtami;
@@ -93,14 +105,18 @@ const olc = (ad: string, gecti: boolean, ayrinti = "") => {
   console.log(`${gecti ? "tamam " : "HATA  "} ${ad}${ayrinti ? `  (${ayrinti})` : ""}`);
 };
 
-// Deneme sitesinin klasörü bilgisayarda üretilir ve şemadan geçer.
+// Deneme sitesinin klasörü bilgisayarda üretilir ve şemadan geçer. Klasör deponun düzenindedir
+// (<kök>/siteler/<kod adı>): yayına giden demo paketleri yayın komutundaki gibi kayıttan <kök>/cekirdek/demolar altına
+// çıkarılır (kart 0359).
 const siteKlasoru = (
+  kayit: string,
   kodAdi: string,
   gorunenAd: string,
   logo: Buffer,
 ): { klasor: string; site: Site } => {
-  const klasor = join(klasorKoku, kodAdi);
-  rmSync(klasor, { recursive: true, force: true });
+  const siteKoku = join(klasorKoku, kodAdi);
+  rmSync(siteKoku, { recursive: true, force: true });
+  const klasor = join(siteKoku, "siteler", kodAdi);
   mkdirSync(klasor, { recursive: true });
   const kimlik = {
     kodAdi,
@@ -114,6 +130,7 @@ const siteKlasoru = (
   writeFileSync(join(klasor, "ayarlar.json"), denemeSitesiAyarDosyasi());
   mkdirSync(join(klasor, markaKlasoru));
   writeFileSync(join(klasor, markaKlasoru, "logo.webp"), logo);
+  kayittanDemolariCikar(kayit, klasor);
   const sonuc = siteKlasorunuDogrula(klasor);
   if (!sonuc.gecerli) throw new Error(`Deneme sitesi geçersiz: ${sonuc.hatalar.join("; ")}`);
   return { klasor, site: sonuc.site };
@@ -246,13 +263,15 @@ try {
   const etiket = yayinGoruntusunuHazirla(cekirdekSurumu, kayit);
   bozukGoruntuUret(etiket);
   temizlikGerekli = true;
+  let sonGirdi: { klasor: string; site: Site } | undefined;
   const yayinGirdisi = (
     site: typeof a,
     gorunenAd: string,
     kullanilacakLogo: Buffer,
     kullanilacak = etiket,
   ) => {
-    const { klasor, site: okunan } = siteKlasoru(site.kodAdi, gorunenAd, kullanilacakLogo);
+    const { klasor, site: okunan } = siteKlasoru(kayit, site.kodAdi, gorunenAd, kullanilacakLogo);
+    sonGirdi = { klasor, site: okunan };
     return {
       ipv4,
       ortam,
@@ -276,6 +295,38 @@ try {
       logoYayiniGosteriyor(ilkLogo, logolar.birinci, logolar.ikinci),
     ilk.neden ?? ilkSaglik ?? `vitrin "${ilkVitrin.ad}", ${hangiLogo(ilkLogo)}`,
   );
+  // Demolar ekranının paketleri (kart 0359, karar 0211): kutudaki paketlerden ekranın kuralıyla sunulanlar, kayıttan
+  // yayına giden ve siteye uyan paketlerle aynı; deneme sitesinin ekranı açık ve listesiz, bütün paketler gider.
+  // Sunucudaki boyut yazılır.
+  if (sonGirdi && ilk.sonuc === "basarili") {
+    const { klasor, site: okunan } = sonGirdi;
+    const kutuIlk = siteKutusuAdi(ortam, a.kodAdi, ilk.etkin);
+    const kutudaki = sunucuda(ipv4, kutudakiDemolarSatiri(kutuIlk));
+    const yerel = spawnSync(
+      "node",
+      ["-e", kutudakiDemolarBetigi(join(klasor, "..", "..", "cekirdek", "demolar"))],
+      { encoding: "utf8" },
+    );
+    const giden = yayinaGidenDemolar(kayit, klasor);
+    const beklenen = ekraninSunduklari(okunan.ayarlar, kutudakiDemolariCoz(yerel.stdout));
+    const gorulen =
+      kutudaki.durum === 0
+        ? ekraninSunduklari(okunan.ayarlar, kutudakiDemolariCoz(kutudaki.cikti))
+        : [];
+    const boyut = sunucuda(
+      ipv4,
+      `sudo du -sm ${yayinKlasoru(ortam, a.kodAdi)}/${ilk.etkin}/demolar | cut -f1`,
+    );
+    olc(
+      "Demolar ekranı yayına giden bütün paketleri görüyor",
+      gorulen.length > 1 &&
+        gorulen.join(",") === beklenen.join(",") &&
+        beklenen.join(",") === giden.join(","),
+      `kutuda ${gorulen.join(", ") || kutudaki.hata.trim()}; giden ${giden.join(", ")}; sunucuda ${boyut.cikti.trim()} MB`,
+    );
+  } else {
+    olc("Demolar ekranı yayına giden bütün paketleri görüyor", false, "ilk yayın başarısız");
+  }
   const ikinciSite = await yayinla(yayinGirdisi(b, "Yayın Denemesi B", logolar.birinci));
   olc("ikinci deneme sitesi yayınlandı", ikinciSite.sonuc === "basarili", ikinciSite.neden ?? "");
 

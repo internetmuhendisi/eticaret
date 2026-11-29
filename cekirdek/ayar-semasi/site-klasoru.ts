@@ -816,6 +816,13 @@ const demoKaynaklari = (
       }
     }
   }
+  // Demolar ekranının listesindeki her kodun paketi olmalı (karar 0211): yayın listedekileri götürür, yanlış yazılmış
+  // kod sessizce düşmesin.
+  for (const liste of ayarlar?.kullanilabilirDemolar ?? []) {
+    if (!existsSync(join(demoKlasoru(klasor, liste), demoTanimDosyasi))) {
+      hatalar.push(`ayarlar.json: kullanilabilirDemolar: "${liste}" diye bir demo paketi yok.`);
+    }
+  }
   const yerler = Object.fromEntries(
     demoParcaKodlari.map((p) => [p, kaynak[p] === klasor ? "" : `cekirdek/demolar/${kod ?? ""}/`]),
   ) as Record<DemoParcasi, string>;

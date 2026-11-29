@@ -211,6 +211,30 @@ describe("paketi kullanan site", () => {
     );
   });
 
+  it("Demolar ekranının listesindeki her kodun paketi olmalı (karar 0211)", () => {
+    expect(
+      hatalar(
+        siteKlasorunuDogrula(
+          kur({ ayarlar: { kullanilabilirDemolar: ["deneme-paketi", "olmayan-paket"] } }).site,
+        ),
+      ),
+    ).toEqual(['ayarlar.json: kullanilabilirDemolar: "olmayan-paket" diye bir demo paketi yok.']);
+    // Demosuz sitede de denetlenir.
+    expect(
+      hatalar(
+        siteKlasorunuDogrula(
+          kur({ ayarlar: { baslangicDemosu: undefined, kullanilabilirDemolar: ["olmayan-paket"] } })
+            .site,
+        ),
+      ),
+    ).toEqual(['ayarlar.json: kullanilabilirDemolar: "olmayan-paket" diye bir demo paketi yok.']);
+    expect(
+      hatalar(
+        siteKlasorunuDogrula(kur({ ayarlar: { kullanilabilirDemolar: ["deneme-paketi"] } }).site),
+      ),
+    ).toEqual([]);
+  });
+
   it("dili, para birimi ya da saat dilimi farklı paket ve sitede olmayan vergi sınıfı durur", () => {
     expect(
       hatalar(siteKlasorunuDogrula(kur({ ayarlar: { paraBirimi: "EUR" } }).site)),

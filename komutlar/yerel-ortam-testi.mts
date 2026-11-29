@@ -10,7 +10,8 @@
 //   - kayıt olan müşteriye hoş geldin e-postası gerçek arka plan kutusundan ulaşır (kart 0033);
 //   - şifre sıfırlama e-postası ulaşır, bağlantısı sitenin adresindedir ve yeni şifreyi kurar (kart 0034);
 //   - görüntüdeki parça yalnız kendi sitesine yönetici açar, şifre girişte geçer (kart 0048);
-//   - bileşen kataloğu deneme ortamında açılır, canlı ve ortamı bilinmeyen kutuda açılmaz (kart 0104).
+//   - bileşen kataloğu deneme ortamında açılır, canlı ve ortamı bilinmeyen kutuda açılmaz (kart 0104);
+//   - Demolar ekranı depodaki uygun bütün paketleri görür (kart 0359).
 // Sonunda ortamı kapatır ve deneme sitelerini siler. Bir ölçüm kalırsa kırmızı biter.
 // Çalıştırma: pnpm yerel-ortam-testi [--acik-birak]
 //   --acik-birak: ortamı ve deneme sitelerini açık bırakır; kapatmak: pnpm yerel-ortam-kapat
@@ -39,6 +40,7 @@ import { kodAdimi, zamanliKod } from "../cekirdek/moduller/oturum/iki-asama.ts";
 import { soruyuCoz } from "../cekirdek/moduller/robot-korumasi/testler/soru-coz.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import { ekraninSunduklari, kutudakiDemolarBetigi, kutudakiDemolariCoz } from "./demo-olcumu.mts";
 import {
   arkaPlanKutuAdi,
   bellekBaytlari,
@@ -364,6 +366,30 @@ const cerezler = (basliklar: Record<string, string | string[] | undefined>): str
 // kodlar, kutunun bellek zirvesi sınırın altında kalır; logo ucu yeni logoyu verir, kaldırınca ilk logoya döner;
 // dosya sınırını aşan gövde reddedilir. Site ve arka plan kutusunun gerçek bellek sınırı tanımla
 // aynıdır. Yönetici iki aşamalı girişi kurulum sayfasındaki anahtarla, kapıdan bitirir.
+// Demolar ekranının paketleri (kart 0359, karar 0211): kutuya bağlanan deponun paketlerinden ekranın kuralıyla
+// sunulanlar, bilgisayardaki klasörden aynı kuralla hesaplananlarla aynı. Örnek Mağaza ve deneme sitesi listesiz ve
+// ekranı açık: siteye uyan bütün paketler, en az iki.
+const demolariOlc = (site: OrtamSitesi): void => {
+  const kutudaki = spawnSync(
+    "docker",
+    ["exec", kutuAdi(site.kimlik.kodAdi), "node", "-e", kutudakiDemolarBetigi()],
+    { encoding: "utf8" },
+  );
+  const yerel = spawnSync("node", ["-e", kutudakiDemolarBetigi(join(kok, "cekirdek", "demolar"))], {
+    encoding: "utf8",
+  });
+  const beklenen = ekraninSunduklari(site.ayarlar, kutudakiDemolariCoz(yerel.stdout));
+  const gorulen =
+    kutudaki.status === 0
+      ? ekraninSunduklari(site.ayarlar, kutudakiDemolariCoz(kutudaki.stdout))
+      : [];
+  olc(
+    `${site.kimlik.kodAdi}: Demolar ekranı depodaki bütün uygun paketleri görüyor`,
+    gorulen.length > 1 && gorulen.join(",") === beklenen.join(","),
+    `kutuda ${gorulen.join(", ") || kutudaki.stderr.trim()}; beklenen ${beklenen.join(", ")}`,
+  );
+};
+
 const logoOlc = async (kodAdi: string): Promise<void> => {
   const kutu = kutuAdi(kodAdi);
   for (const ad of [kutu, arkaPlanKutuAdi(kutu)]) {
@@ -726,6 +752,8 @@ const calistir = async (): Promise<void> => {
     // Giriş ucunun sınırı aşağıda doldurulur, bu ölçüm ondan önce gelir.
     await yoneticiOlc(denemeSitesi.kimlik.kodAdi, ornek.kimlik.kodAdi);
     await logoOlc(denemeSitesi.kimlik.kodAdi);
+    demolariOlc(ornek);
+    demolariOlc(denemeSitesi);
 
     const tanimsiz = await iste("tanimsiz-site", "/");
     olc("tanınmayan adres hiçbir siteye gitmiyor", tanimsiz.durum === 404, `${tanimsiz.durum}`);
