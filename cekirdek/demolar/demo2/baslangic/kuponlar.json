@@ -1,0 +1,27 @@
+[
+  {
+    "kod": "HOSGELDIN10",
+    "ad": "Hoş geldin",
+    "tur": "yuzde",
+    "deger": 10,
+    "enAzTutar": 50000,
+    "kisiBasiSinir": 1
+  },
+  {
+    "kod": "SES200",
+    "ad": "Ses indirimi",
+    "tur": "tutar",
+    "deger": 20000,
+    "kapsam": "kategoriler",
+    "kapsamAdresAdlari": ["ses"],
+    "enAzTutar": 150000,
+    "indirimdeGecmez": true
+  },
+  {
+    "kod": "KARGOBEDAVA",
+    "ad": "Ücretsiz kargo",
+    "tur": "ucretsiz-kargo",
+    "deger": 0,
+    "enAzTutar": 30000
+  }
+]

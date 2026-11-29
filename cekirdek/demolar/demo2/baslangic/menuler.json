@@ -1,0 +1,140 @@
+[
+  {
+    "kod": "ana-menu",
+    "ad": "Ana menü",
+    "tur": "elle",
+    "ogeler": [
+      {
+        "hedef": {
+          "tur": "kategori",
+          "adresAdi": "ses"
+        }
+      },
+      {
+        "hedef": {
+          "tur": "kategori",
+          "adresAdi": "sarj-ve-guc"
+        }
+      },
+      {
+        "hedef": {
+          "tur": "kategori",
+          "adresAdi": "bilgisayar-aksesuarlari"
+        },
+        "altlar": [
+          {
+            "hedef": {
+              "tur": "urun",
+              "adresAdi": "voltis-k75"
+            }
+          },
+          {
+            "hedef": {
+              "tur": "urun",
+              "adresAdi": "voltis-glide"
+            }
+          }
+        ]
+      },
+      {
+        "hedef": {
+          "tur": "kategori",
+          "adresAdi": "akilli-yasam"
+        }
+      },
+      {
+        "metin": "Garanti",
+        "hedef": {
+          "tur": "sayfa",
+          "adresAdi": "garanti-ve-servis"
+        }
+      }
+    ]
+  },
+  {
+    "kod": "kategori-menusu",
+    "ad": "Kategori menüsü",
+    "tur": "kategori-agaci"
+  },
+  {
+    "kod": "alt-bilgi",
+    "ad": "Alt bilgi",
+    "tur": "elle",
+    "ogeler": [
+      {
+        "metin": "Alışveriş",
+        "hedef": {
+          "tur": "baslik"
+        },
+        "altlar": [
+          {
+            "hedef": {
+              "tur": "kategori",
+              "adresAdi": "ses"
+            }
+          },
+          {
+            "hedef": {
+              "tur": "kategori",
+              "adresAdi": "sarj-ve-guc"
+            }
+          },
+          {
+            "hedef": {
+              "tur": "kategori",
+              "adresAdi": "bilgisayar-aksesuarlari"
+            }
+          },
+          {
+            "hedef": {
+              "tur": "kategori",
+              "adresAdi": "akilli-yasam"
+            }
+          }
+        ]
+      },
+      {
+        "metin": "Kurumsal",
+        "hedef": {
+          "tur": "baslik"
+        },
+        "altlar": [
+          {
+            "hedef": {
+              "tur": "sayfa",
+              "adresAdi": "hakkimizda"
+            }
+          },
+          {
+            "hedef": {
+              "tur": "sayfa",
+              "adresAdi": "garanti-ve-servis"
+            }
+          }
+        ]
+      },
+      {
+        "metin": "Sözleşmeler",
+        "hedef": {
+          "tur": "baslik"
+        },
+        "altlar": [
+          {
+            "metin": "Üyelik sözleşmesi",
+            "hedef": {
+              "tur": "adres",
+              "adres": "/yasal/uyelik-sozlesmesi"
+            }
+          },
+          {
+            "metin": "KVKK aydınlatma metni",
+            "hedef": {
+              "tur": "adres",
+              "adres": "/yasal/kvkk-aydinlatma"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

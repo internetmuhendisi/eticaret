@@ -1,0 +1,22 @@
+[
+  {
+    "baslik": "Hakkımızda",
+    "adresAdi": "hakkimizda",
+    "icerik": "<p>{magazaAdi}, gündelik elektroniği sade ve uzun ömürlü ürünlerle buluşturur. Kulaklıktan şarj aksesuarlarına kadar her ürünü kendimiz deneyip seçiyoruz.</p><h3>Neden biz?</h3><p>Her ürün iki yıl garantilidir; sorunda hızlı değişim yaparız.</p>",
+    "aciklama": "Gündelik elektronikte sade ve uzun ömürlü ürünler.",
+    "durum": "yayinda"
+  },
+  {
+    "baslik": "Garanti ve servis",
+    "adresAdi": "garanti-ve-servis",
+    "icerik": "<p>Ürünlerimiz ürün sayfasında yazan süre boyunca garantilidir. Arızalı ürünü sipariş numaranızla bize bildirin; inceleyip onarır ya da değiştiririz.</p><h3>Garanti kapsamı dışında</h3><ul><li>Darbe ve sıvı teması</li><li>Yetkisiz onarım</li></ul>",
+    "aciklama": "Garanti süresi, kapsamı ve arızalı ürün bildirimi.",
+    "durum": "yayinda"
+  },
+  {
+    "baslik": "Sıkça sorulan sorular",
+    "adresAdi": "sss",
+    "icerik": "<p>Bu sayfa hazırlanıyor.</p>",
+    "durum": "taslak"
+  }
+]

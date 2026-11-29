@@ -1,0 +1,664 @@
+{
+  "kategoriler": [
+    {
+      "ad": "Ses",
+      "adresAdi": "ses",
+      "aciklama": "Kablosuz kulaklıklar ve Bluetooth hoparlörler.",
+      "gorsel": "kategori-ses.jpg"
+    },
+    {
+      "ad": "Şarj ve Güç",
+      "adresAdi": "sarj-ve-guc",
+      "aciklama": "Hızlı şarj adaptörleri, powerbank ve kablosuz şarj.",
+      "gorsel": "kategori-sarj-ve-guc.jpg"
+    },
+    {
+      "ad": "Bilgisayar Aksesuarları",
+      "adresAdi": "bilgisayar-aksesuarlari",
+      "aciklama": "Klavye, mouse, USB-C çoklayıcı ve web kamerası.",
+      "gorsel": "kategori-bilgisayar-aksesuarlari.jpg"
+    },
+    {
+      "ad": "Akıllı Yaşam",
+      "adresAdi": "akilli-yasam",
+      "aciklama": "Akıllı saat ve akıllı ev ürünleri.",
+      "gorsel": "kategori-akilli-yasam.jpg"
+    }
+  ],
+  "markalar": [
+    {
+      "ad": "VOLTIS",
+      "adresAdi": "voltis",
+      "aciklama": "Gündelik elektronikte sade tasarım ve uzun ömür."
+    }
+  ],
+  "etiketler": [
+    {
+      "ad": "kablosuz",
+      "adresAdi": "kablosuz"
+    },
+    {
+      "ad": "hızlı şarj",
+      "adresAdi": "hizli-sarj"
+    },
+    {
+      "ad": "yeni",
+      "adresAdi": "yeni"
+    }
+  ],
+  "ozellikler": [
+    {
+      "ad": "Bağlantı",
+      "tur": "liste",
+      "filtrede": true,
+      "secenekler": ["Bluetooth 5.3", "USB-C", "2,4 GHz kablosuz", "Wi-Fi"]
+    },
+    {
+      "ad": "Garanti süresi",
+      "tur": "sayi",
+      "birim": "ay"
+    },
+    {
+      "ad": "Suya dayanıklı",
+      "tur": "evet-hayir"
+    },
+    {
+      "ad": "Kutu içeriği",
+      "tur": "metin"
+    }
+  ],
+  "urunler": [
+    {
+      "ad": "VOLTIS Pulse TWS Kablosuz Kulaklık",
+      "adresAdi": "voltis-pulse-tws",
+      "kisaAciklama": "Aktif gürültü engellemeli, kılıfıyla 32 saat çalan kulak içi kulaklık.",
+      "uzunAciklama": "Kulak içi tasarımı hafiftir, gün boyu takılır. Aktif gürültü engelleme yolda ve ofiste sesi temiz tutar. Kılıfıyla birlikte 32 saate kadar çalar, USB-C ile şarj olur.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-SES-001",
+      "kategoriler": ["ses"],
+      "marka": "voltis",
+      "etiketler": ["kablosuz", "yeni"],
+      "galeri": [
+        {
+          "gorsel": "kablosuz-kulaklik-tws.jpg",
+          "alternatifMetin": "Açık şarj kılıfında siyah kulak içi kulaklık"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "Bluetooth 5.3"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": true
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Kulaklık, şarj kılıfı, USB-C kablo, üç boy kulak ucu"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 129990,
+        "indirimliFiyat": 99990,
+        "indirimBaslangici": "2026-12-01T00:00",
+        "indirimBitisi": "2027-03-31T23:59"
+      },
+      "stok": 25,
+      "ilgiliUrunler": ["voltis-aura-700", "voltis-boom-s"],
+      "yorumlar": [
+        {
+          "puan": 5,
+          "baslik": "Gürültü engelleme çok iyi",
+          "metin": "Metroda müzik dinlerken dışarıyı neredeyse duymuyorum. Şarjı da uzun gidiyor.",
+          "ad": "Burak Şahin",
+          "anaSayfada": true
+        },
+        {
+          "puan": 4,
+          "metin": "Kulağa iyi oturuyor, kılıf biraz daha küçük olabilirdi.",
+          "ad": "Ece Yıldız"
+        }
+      ]
+    },
+    {
+      "ad": "VOLTIS Aura 700 Kafa Üstü Kulaklık",
+      "adresAdi": "voltis-aura-700",
+      "kisaAciklama": "Katlanabilir, yumuşak yastıklı kafa üstü kulaklık; 45 saat pil.",
+      "uzunAciklama": "Yumuşak kulak yastıkları uzun dinlemelerde de rahattır. Katlanır, kılıfına sığar. Tek şarjla 45 saate kadar çalar; kabloyla da kullanılır.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-SES-002",
+      "kategoriler": ["ses"],
+      "marka": "voltis",
+      "etiketler": ["kablosuz"],
+      "galeri": [
+        {
+          "gorsel": "kulaklik-kafa-ustu.jpg",
+          "alternatifMetin": "Gri kafa üstü kulaklık, yandan"
+        },
+        {
+          "gorsel": "kulaklik-kafa-ustu-katli.jpg",
+          "alternatifMetin": "Katlanmış gri kulaklık ve taşıma kılıfı"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "Bluetooth 5.3"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Kulaklık, taşıma kılıfı, USB-C kablo, 3,5 mm ses kablosu"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 249990
+      },
+      "stok": 14,
+      "ilgiliUrunler": ["voltis-pulse-tws"],
+      "yorumlar": [
+        {
+          "puan": 5,
+          "baslik": "Uzun yolculukta rahat",
+          "metin": "Uçakta saatlerce taktım, kulağımı sıkmadı. Ses dengeli.",
+          "ad": "Selin Doğan",
+          "anaSayfada": true
+        }
+      ]
+    },
+    {
+      "ad": "VOLTIS Boom S Bluetooth Hoparlör",
+      "adresAdi": "voltis-boom-s",
+      "kisaAciklama": "Suya dayanıklı, askılı taşınabilir hoparlör; 18 saat çalar.",
+      "uzunAciklama": "Kumaş kaplı gövdesi ve kayışıyla yanınızda taşınır. Suya dayanıklıdır, bahçede ve plajda kullanılır. Gri ve mavi renkte.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "kategoriler": ["ses"],
+      "marka": "voltis",
+      "etiketler": ["kablosuz"],
+      "galeri": [
+        {
+          "gorsel": "bluetooth-hoparlor.jpg",
+          "alternatifMetin": "Gri silindir hoparlör, mavi kayışlı"
+        },
+        {
+          "gorsel": "bluetooth-hoparlor-mavi.jpg",
+          "alternatifMetin": "Mavi silindir hoparlör, gri kayışlı"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "Bluetooth 5.3"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": true
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Hoparlör, USB-C kablo"
+        }
+      ],
+      "secenekler": [
+        {
+          "ad": "Renk",
+          "degerler": ["Gri", "Mavi"]
+        }
+      ],
+      "birlesimler": [
+        {
+          "degerler": ["Gri"],
+          "stokKodu": "VLT-SES-003-GRI",
+          "gorsel": "bluetooth-hoparlor.jpg",
+          "fiyat": {
+            "satisFiyati": 149990
+          },
+          "stok": 12
+        },
+        {
+          "degerler": ["Mavi"],
+          "stokKodu": "VLT-SES-003-MAV",
+          "gorsel": "bluetooth-hoparlor-mavi.jpg",
+          "fiyat": {
+            "satisFiyati": 149990
+          },
+          "stok": 2
+        }
+      ],
+      "yorumlar": [
+        {
+          "puan": 4,
+          "metin": "Mavisini aldım, rengi fotoğraftaki gibi. Sesi küçük boyuna göre yüksek.",
+          "ad": "Kerem Aslan"
+        }
+      ]
+    },
+    {
+      "ad": "VOLTIS Orbit Akıllı Saat",
+      "adresAdi": "voltis-orbit",
+      "kisaAciklama": "Nabız, uyku ve adım takibi yapan yuvarlak kasalı akıllı saat.",
+      "uzunAciklama": "Yuvarlak kasası ve silikon kayışıyla gün boyu takılır. Nabzı, uykuyu ve adımları izler, bildirimleri bileğinize getirir. Pil 7 güne kadar gider.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "kategoriler": ["akilli-yasam"],
+      "marka": "voltis",
+      "etiketler": ["yeni"],
+      "galeri": [
+        {
+          "gorsel": "akilli-saat.jpg",
+          "alternatifMetin": "Siyah kasalı, siyah kayışlı akıllı saat"
+        },
+        {
+          "gorsel": "akilli-saat-gumus.jpg",
+          "alternatifMetin": "Gümüş kasalı, gri kayışlı akıllı saat"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "Bluetooth 5.3"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": true
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Saat, manyetik şarj kablosu"
+        }
+      ],
+      "secenekler": [
+        {
+          "ad": "Renk",
+          "degerler": ["Siyah", "Gümüş"]
+        }
+      ],
+      "birlesimler": [
+        {
+          "degerler": ["Siyah"],
+          "stokKodu": "VLT-AKL-001-SYH",
+          "gorsel": "akilli-saat.jpg",
+          "fiyat": {
+            "satisFiyati": 349990
+          },
+          "stok": 8
+        },
+        {
+          "degerler": ["Gümüş"],
+          "stokKodu": "VLT-AKL-001-GMS",
+          "gorsel": "akilli-saat-gumus.jpg",
+          "fiyat": {
+            "satisFiyati": 369990
+          },
+          "stok": 0
+        }
+      ]
+    },
+    {
+      "ad": "VOLTIS 65W GaN Şarj Adaptörü",
+      "adresAdi": "voltis-65w-gan",
+      "kisaAciklama": "İki USB-C ve bir USB-A çıkışlı, 65 W hızlı şarj adaptörü.",
+      "uzunAciklama": "Küçük gövdesiyle dizüstü bilgisayarı, telefonu ve kulaklığı aynı anda şarj eder. GaN teknolojisi daha az ısınır. AB fişlidir.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-SRJ-001",
+      "kategoriler": ["sarj-ve-guc"],
+      "marka": "voltis",
+      "etiketler": ["hizli-sarj"],
+      "galeri": [
+        {
+          "gorsel": "sarj-adaptoru-65w.jpg",
+          "alternatifMetin": "Beyaz üç çıkışlı şarj adaptörü, AB fişli"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "USB-C"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Adaptör"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 79990,
+        "indirimliFiyat": 64990,
+        "indirimBaslangici": "2026-12-01T00:00",
+        "indirimBitisi": "2027-03-31T23:59"
+      },
+      "stok": 40,
+      "ilgiliUrunler": ["voltis-volt-10000", "voltis-trio"]
+    },
+    {
+      "ad": "VOLTIS Volt 10000 Powerbank",
+      "adresAdi": "voltis-volt-10000",
+      "kisaAciklama": "Ekranlı, 10.000 mAh, 22,5 W hızlı şarjlı powerbank.",
+      "uzunAciklama": "İnce gövdesi cebe sığar. Ekranı kalan şarjı yüzde olarak gösterir. Telefonu iki kez doldurur; USB-C ile hem şarj eder hem şarj olur.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-SRJ-002",
+      "kategoriler": ["sarj-ve-guc"],
+      "marka": "voltis",
+      "etiketler": ["hizli-sarj"],
+      "galeri": [
+        {
+          "gorsel": "powerbank-10000.jpg",
+          "alternatifMetin": "Ekranlı koyu gri powerbank"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "USB-C"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 12
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Powerbank, USB-C kablo"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 89990,
+        "indirimliFiyat": 74990
+      },
+      "stok": 30,
+      "yorumlar": [
+        {
+          "puan": 5,
+          "baslik": "Ekranı çok işe yarıyor",
+          "metin": "Ne kadar şarj kaldığını görmek güzel. Telefonu iki kez doldurdu.",
+          "ad": "Deniz Kurt",
+          "anaSayfada": true
+        },
+        {
+          "puan": 4,
+          "metin": "Biraz ağır ama hızlı şarj ediyor.",
+          "ad": "Hakan Öz"
+        }
+      ]
+    },
+    {
+      "ad": "VOLTIS Trio 3'ü 1 Arada Şarj Standı",
+      "adresAdi": "voltis-trio",
+      "kisaAciklama": "Telefon, saat ve kulaklığı aynı anda şarj eden kablosuz stant.",
+      "uzunAciklama": "Masada tek bir stant, üç cihaz. Telefon dik durur, saat ve kulaklık altta şarj olur. 15 W kablosuz şarj.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-SRJ-003",
+      "kategoriler": ["sarj-ve-guc"],
+      "marka": "voltis",
+      "etiketler": ["kablosuz", "hizli-sarj"],
+      "galeri": [
+        {
+          "gorsel": "sarj-standi-3in1.jpg",
+          "alternatifMetin": "Siyah üç cihazlı kablosuz şarj standı"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "USB-C"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Stant, USB-C kablo"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 119990
+      },
+      "stok": 18,
+      "ilgiliUrunler": ["voltis-orbit", "voltis-pulse-tws", "voltis-65w-gan"]
+    },
+    {
+      "ad": "VOLTIS K75 Mekanik Klavye",
+      "adresAdi": "voltis-k75",
+      "kisaAciklama": "Yüzde 75 düzenli, sessiz anahtarlı kablosuz mekanik klavye.",
+      "uzunAciklama": "Kompakt düzeni masada yer açar. Sessiz anahtarları ofiste rahatsız etmez. Üç cihaza bağlanır, kabloyla da çalışır.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-BLG-001",
+      "kategoriler": ["bilgisayar-aksesuarlari"],
+      "marka": "voltis",
+      "etiketler": ["kablosuz"],
+      "galeri": [
+        {
+          "gorsel": "mekanik-klavye.jpg",
+          "alternatifMetin": "Koyu gri mekanik klavye, mavi tuşlu"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "2,4 GHz kablosuz"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Klavye, USB alıcı, USB-C kablo, tuş sökücü"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 219990
+      },
+      "stok": 10,
+      "ilgiliUrunler": ["voltis-glide"]
+    },
+    {
+      "ad": "VOLTIS Glide Kablosuz Mouse",
+      "adresAdi": "voltis-glide",
+      "kisaAciklama": "Sessiz tıklamalı, şarj edilebilir kablosuz mouse.",
+      "uzunAciklama": "Avuca oturan gövdesi uzun çalışmada yormaz. Sessiz tıklar. Bir şarjla iki ay gider.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-BLG-002",
+      "kategoriler": ["bilgisayar-aksesuarlari"],
+      "marka": "voltis",
+      "etiketler": ["kablosuz"],
+      "galeri": [
+        {
+          "gorsel": "kablosuz-mouse.jpg",
+          "alternatifMetin": "Koyu gri kablosuz mouse, mavi tekerlekli"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "2,4 GHz kablosuz"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Mouse, USB alıcı, USB-C kablo"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 54990,
+        "indirimliFiyat": 44990,
+        "indirimBaslangici": "2026-12-01T00:00",
+        "indirimBitisi": "2027-02-28T23:59"
+      },
+      "stok": 35,
+      "ilgiliUrunler": ["voltis-k75"]
+    },
+    {
+      "ad": "VOLTIS Hub 7'si 1 Arada USB-C Çoklayıcı",
+      "adresAdi": "voltis-hub-7",
+      "kisaAciklama": "HDMI, üç USB-A, SD kart ve 100 W şarj girişli USB-C çoklayıcı.",
+      "uzunAciklama": "Dizüstü bilgisayarın tek USB-C girişini yedi bağlantıya çevirir. 4K HDMI ile ekrana bağlanır, şarjı da üstünden geçirir.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-BLG-003",
+      "kategoriler": ["bilgisayar-aksesuarlari"],
+      "marka": "voltis",
+      "galeri": [
+        {
+          "gorsel": "usb-c-hub-7in1.jpg",
+          "alternatifMetin": "Gümüş renkli USB-C çoklayıcı, örgülü kablolu"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "USB-C"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Çoklayıcı"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 89990
+      },
+      "stok": 22
+    },
+    {
+      "ad": "VOLTIS View 1080p Web Kamerası",
+      "adresAdi": "voltis-view-1080p",
+      "kisaAciklama": "Çift mikrofonlu, otomatik odaklı 1080p web kamerası.",
+      "uzunAciklama": "Görüntülü görüşmelerde yüzünüz net görünür. Otomatik ışık düzeltmesi loş odada da çalışır. Ekranın üstüne ya da üç ayağa takılır.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-BLG-004",
+      "kategoriler": ["bilgisayar-aksesuarlari"],
+      "marka": "voltis",
+      "galeri": [
+        {
+          "gorsel": "webcam-1080p.jpg",
+          "alternatifMetin": "Siyah web kamerası, ekran tutuculu"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "USB-C"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Kamera, USB-C kablo, gizlilik kapağı"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 139990
+      },
+      "stok": 3,
+      "dusukStokEsigi": 5
+    },
+    {
+      "ad": "VOLTIS Akıllı Priz",
+      "adresAdi": "voltis-akilli-priz",
+      "kisaAciklama": "Telefondan açılıp kapanan, enerji ölçen Wi-Fi priz.",
+      "uzunAciklama": "Prize takılır, cihazı telefondan açıp kapatır. Zamanlayıcı kurulur, harcanan enerji ölçülür.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-AKL-002",
+      "kategoriler": ["akilli-yasam"],
+      "marka": "voltis",
+      "galeri": [
+        {
+          "gorsel": "akilli-priz.jpg",
+          "alternatifMetin": "Beyaz akıllı priz, mavi ışık halkalı"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "Wi-Fi"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Akıllı priz"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 44990
+      },
+      "stok": 0
+    }
+  ]
+}

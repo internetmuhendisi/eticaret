@@ -1,0 +1,17 @@
+{
+  "kod": "demo2",
+  "ad": "Elektronik mağazası",
+  "sektor": "Elektronik",
+  "aciklama": "VOLTIS markalı kulaklık, hoparlör, şarj, bilgisayar aksesuarı ve akıllı yaşam ürünleriyle bir elektronik mağazası: renk seçenekli ürünler, teknik özellik tabloları, fırsatlar, blog ve kuponlar.",
+  "onizleme": "afis-slider-1-ses.jpg",
+  "gezinti": {
+    "anaSayfa": "gezinti-ana-sayfa.jpg",
+    "kategori": "gezinti-kategori.jpg",
+    "urun": "gezinti-urun.jpg"
+  },
+  "onerilenTema": "keskin-cizgi",
+  "dil": "tr",
+  "paraBirimi": "TRY",
+  "saatDilimi": "Europe/Istanbul",
+  "vergiSiniflari": ["%20"]
+}

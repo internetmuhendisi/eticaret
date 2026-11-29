@@ -1,0 +1,53 @@
+{
+  "kategoriler": [
+    {
+      "ad": "Rehber",
+      "adresAdi": "rehber"
+    },
+    {
+      "ad": "Masa düzeni",
+      "adresAdi": "masa-duzeni"
+    }
+  ],
+  "yazilar": [
+    {
+      "baslik": "Kulaklık seçerken nelere bakmalı?",
+      "adresAdi": "kulaklik-secimi",
+      "ozet": "Kulak içi mi kafa üstü mü, gürültü engelleme ne işe yarar: kısa bir rehber.",
+      "icerik": "<p>Kulaklık seçimi nerede dinleyeceğinizle başlar. Yolda ve sporda kulak içi, evde ve uzun yolculukta kafa üstü daha rahattır.</p><h3>Gürültü engelleme</h3><p>Aktif gürültü engelleme sabit uğultuyu (metro, uçak) azaltır, konuşmaları tam silmez.</p><h3>Pil</h3><p>Kılıflı kulak içi kulaklıklarda kılıfın sağladığı toplam süreye bakın.</p>",
+      "kapak": {
+        "gorsel": "blog-1-kulaklik-secimi.jpg",
+        "metin": "Grafit zeminde kulak içi ve kafa üstü kulaklık"
+      },
+      "kategori": "rehber",
+      "durum": "yayinda",
+      "yayinZamani": "2026-11-12T10:00"
+    },
+    {
+      "baslik": "Masa düzeninizi kablosuz kurun",
+      "adresAdi": "kablosuz-masa",
+      "ozet": "Klavye, mouse ve tek bir çoklayıcıyla kablosuz ve düzenli bir çalışma masası.",
+      "icerik": "<p>Masadaki kabloların çoğu birkaç adımda azalır.</p><ol><li>Kablosuz klavye ve mouse tek bir USB alıcıyla çalışsın.</li><li>Dizüstü bilgisayarı tek USB-C kabloyla çoklayıcıya bağlayın.</li><li>Telefonu kablosuz şarj standına koyun.</li></ol>",
+      "kapak": {
+        "gorsel": "blog-2-masa-duzeni.jpg",
+        "metin": "Açık zeminde klavye, mouse ve USB-C çoklayıcı"
+      },
+      "kategori": "masa-duzeni",
+      "durum": "yayinda",
+      "yayinZamani": "2026-11-18T10:00"
+    },
+    {
+      "baslik": "Powerbank kapasitesi nasıl okunur?",
+      "adresAdi": "powerbank-kapasitesi",
+      "ozet": "mAh, watt ve gerçek dolum sayısı: powerbank alırken yanılmamak için.",
+      "icerik": "<p>Powerbank'in üstündeki mAh değeri iç pilin kapasitesidir; telefona aktarılan enerji dönüşüm kaybı yüzünden daha azdır.</p><p>10.000 mAh bir powerbank çoğu telefonu yaklaşık iki kez doldurur.</p>",
+      "kapak": {
+        "gorsel": "blog-3-powerbank.jpg",
+        "metin": "Mavi zeminde powerbank ve kablosuz şarj standı"
+      },
+      "kategori": "rehber",
+      "durum": "yayinda",
+      "yayinZamani": "2026-11-24T10:00"
+    }
+  ]
+}

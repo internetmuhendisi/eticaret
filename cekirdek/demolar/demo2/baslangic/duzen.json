@@ -1,0 +1,327 @@
+{
+  "ust-kisim": [
+    {
+      "tur": "duyuru-seridi",
+      "gorunum": "iki-yana",
+      "degerler": {
+        "metin": "Bütün ürünlerde 2 yıl garanti",
+        "baglanti": {
+          "adres": "/sayfa/garanti-ve-servis"
+        },
+        "zemin": "alt-kisim"
+      }
+    },
+    {
+      "tur": "ust-satir",
+      "gorunum": "logo-solda",
+      "degerler": {
+        "menuler": [
+          {
+            "menu": "ana-menu"
+          },
+          {
+            "menu": "kategori-menusu"
+          }
+        ]
+      }
+    },
+    {
+      "tur": "menu-satiri",
+      "gorunum": "sola-yasli",
+      "degerler": {
+        "anaMenu": "ana-menu",
+        "kategoriMenusu": "kategori-menusu"
+      }
+    }
+  ],
+  "ana-sayfa": [
+    {
+      "tur": "kayan-afis",
+      "gorunum": "gorsel-arkada",
+      "degerler": {
+        "slaytlar": [
+          {
+            "gorsel": "afis-slider-1-ses.jpg",
+            "gorselMetni": "Grafit zeminde gri kafa üstü kulaklık",
+            "ustYazi": "Ses",
+            "baslik": "Sessizliği siz seçin",
+            "metin": "Gürültü engellemeli kulaklıklar ve taşınabilir hoparlörler.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/kategori/ses"
+            }
+          },
+          {
+            "gorsel": "afis-slider-2-sarj.jpg",
+            "gorselMetni": "Mavi zeminde kablosuz şarj standı ve powerbank",
+            "ustYazi": "Şarj ve Güç",
+            "baslik": "Bir stant, üç cihaz",
+            "metin": "Telefon, saat ve kulaklık aynı anda şarj olsun.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/kategori/sarj-ve-guc"
+            }
+          },
+          {
+            "gorsel": "afis-slider-3-masa.jpg",
+            "gorselMetni": "Açık zeminde mekanik klavye ve kablosuz mouse",
+            "ustYazi": "Bilgisayar Aksesuarları",
+            "baslik": "Masanız kablosuz olsun",
+            "metin": "Sessiz klavye, rahat mouse, tek kabloyla çoklayıcı.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/kategori/bilgisayar-aksesuarlari"
+            }
+          }
+        ],
+        "zemin": "afis"
+      }
+    },
+    {
+      "tur": "guven-seridi",
+      "gorunum": "ikonlu",
+      "degerler": {
+        "maddeler": [
+          {
+            "ikon": "paket",
+            "metin": "{kargoyaVermeSuresi} iş gününde kargoda"
+          },
+          {
+            "ikon": "guvenlik",
+            "metin": "Bütün ürünlerde 2 yıl garanti"
+          },
+          {
+            "ikon": "iade",
+            "metin": "14 gün içinde iade"
+          }
+        ]
+      }
+    },
+    {
+      "tur": "kampanya-afisleri",
+      "gorunum": "yatay",
+      "degerler": {
+        "afisler": [
+          {
+            "gorsel": "afis-kampanya-1-hoparlor.jpg",
+            "gorselMetni": "Mavi zeminde mavi Bluetooth hoparlör",
+            "baslik": "Boom S",
+            "metin": "Suya dayanıklı, 18 saat çalar.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/urun/voltis-boom-s"
+            },
+            "zemin": "kutu-2"
+          },
+          {
+            "gorsel": "afis-kampanya-2-saat.jpg",
+            "gorselMetni": "Grafit zeminde siyah akıllı saat",
+            "rozet": "Yeni",
+            "baslik": "Orbit Akıllı Saat",
+            "metin": "Nabız, uyku ve adım bileğinizde.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/urun/voltis-orbit"
+            },
+            "zemin": "kutu-1"
+          },
+          {
+            "gorsel": "afis-kampanya-3-powerbank.jpg",
+            "gorselMetni": "Açık zeminde ekranlı powerbank",
+            "baslik": "Volt 10000",
+            "metin": "Telefonunuzu iki kez doldurur.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/urun/voltis-volt-10000"
+            },
+            "zemin": "kutu-4"
+          }
+        ]
+      }
+    },
+    {
+      "tur": "kategori-kutulari",
+      "gorunum": "izgara",
+      "degerler": {
+        "baslik": "Kategoriler",
+        "kategoriler": [
+          {
+            "kategori": "ses",
+            "zemin": "kutu-1"
+          },
+          {
+            "kategori": "sarj-ve-guc",
+            "zemin": "kutu-2"
+          },
+          {
+            "kategori": "bilgisayar-aksesuarlari",
+            "zemin": "kutu-3"
+          },
+          {
+            "kategori": "akilli-yasam",
+            "zemin": "kutu-4"
+          }
+        ]
+      }
+    },
+    {
+      "tur": "urun-vitrini",
+      "gorunum": "izgara",
+      "degerler": {
+        "urunler": {
+          "tur": "yeni",
+          "adet": 4
+        },
+        "yanBaslik": "Yeni gelenler",
+        "yanMetin": "Kataloğa son eklenen ürünler.",
+        "yanGorsel": "afis-yan-1-yeni.jpg",
+        "yanGorselMetni": "Mavi zeminde kulak içi kulaklık"
+      }
+    },
+    {
+      "tur": "firsatlar",
+      "gorunum": "yan-panelli",
+      "degerler": {
+        "ustYazi": "Süreli fırsatlar",
+        "baslik": "Bitmeden yakalayın",
+        "adet": "dort"
+      }
+    },
+    {
+      "tur": "sekmeli-vitrin",
+      "gorunum": "izgara",
+      "degerler": {
+        "baslik": "Kategoriye göre",
+        "sekmeler": [
+          {
+            "baslik": "Ses",
+            "urunler": {
+              "tur": "kategori",
+              "kategori": "ses",
+              "adet": 6
+            }
+          },
+          {
+            "baslik": "Şarj ve Güç",
+            "urunler": {
+              "tur": "kategori",
+              "kategori": "sarj-ve-guc",
+              "adet": 6
+            }
+          },
+          {
+            "baslik": "Bilgisayar Aksesuarları",
+            "urunler": {
+              "tur": "kategori",
+              "kategori": "bilgisayar-aksesuarlari",
+              "adet": 6
+            }
+          },
+          {
+            "baslik": "Akıllı Yaşam",
+            "urunler": {
+              "tur": "kategori",
+              "kategori": "akilli-yasam",
+              "adet": 6
+            }
+          }
+        ],
+        "kartGorunumu": "yatay"
+      }
+    },
+    {
+      "tur": "kampanya-afisleri",
+      "gorunum": "gorsel-solda",
+      "degerler": {
+        "afisler": [
+          {
+            "gorsel": "afis-gorselli-1-kamera.jpg",
+            "gorselMetni": "Açık zeminde siyah web kamerası",
+            "baslik": "View 1080p",
+            "metin": "Görüntülü görüşmelerde net ve aydınlık.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/urun/voltis-view-1080p"
+            },
+            "zemin": "kutu-5"
+          },
+          {
+            "gorsel": "afis-gorselli-2-hub.jpg",
+            "gorselMetni": "Grafit zeminde USB-C çoklayıcı",
+            "baslik": "Hub 7'si 1 Arada",
+            "metin": "Tek kabloyla ekran, USB ve şarj.",
+            "dugmeYazisi": "İncele",
+            "baglanti": {
+              "adres": "/urun/voltis-hub-7"
+            },
+            "zemin": "kutu-3"
+          }
+        ]
+      }
+    },
+    {
+      "tur": "musteri-yorumlari",
+      "degerler": {
+        "baslik": "Müşterilerimiz ne diyor"
+      }
+    },
+    {
+      "tur": "genis-afis",
+      "gorunum": "tam-genislik",
+      "degerler": {
+        "ustYazi": "Şarj ve Güç",
+        "baslik": "65W GaN Adaptör",
+        "metin": "Dizüstü bilgisayar, telefon ve kulaklık tek adaptörde.",
+        "dugmeYazisi": "İncele",
+        "baglanti": {
+          "adres": "/urun/voltis-65w-gan"
+        },
+        "zemin": "kutu-4",
+        "gorsel": "afis-genis-serit.jpg",
+        "gorselMetni": "Grafit zeminde kulak içi kulaklık ve şarj adaptörü"
+      }
+    },
+    {
+      "tur": "blog-yazilari",
+      "degerler": {
+        "baslik": "Blogdan",
+        "tumuBaglantisi": {
+          "adres": "/blog"
+        }
+      }
+    },
+    {
+      "tur": "bulten-kaydi",
+      "gorunum": "serit",
+      "degerler": {
+        "baslik": "Bültenimize katılın",
+        "metin": "Yeni ürünlerden ve fırsatlardan ilk siz haberdar olun."
+      }
+    }
+  ],
+  "alt-kisim": [
+    {
+      "tur": "iletisim-bilgileri",
+      "gorunum": "liste"
+    },
+    {
+      "tur": "baglanti-sutunlari",
+      "gorunum": "sutunlu",
+      "degerler": {
+        "menu": "alt-bilgi"
+      }
+    },
+    {
+      "tur": "sosyal-hesaplar",
+      "gorunum": "liste"
+    },
+    {
+      "tur": "telif-satiri",
+      "gorunum": "duz"
+    },
+    {
+      "tur": "odeme-isaretleri",
+      "gorunum": "yazili"
+    }
+  ]
+}
