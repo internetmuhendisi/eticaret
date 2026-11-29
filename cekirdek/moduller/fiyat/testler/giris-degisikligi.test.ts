@@ -377,7 +377,7 @@ describe("kuponlar", () => {
 });
 
 describe("hatalar, yarış ve ayrım", () => {
-  it("aynı giriş ve bölgesi bulunamayan mağaza iş kuralı; fiyat girişi genel ayar değiştirmeyle değişmez", async () => {
+  it("aynı giriş ve bölgesi bulunamayan mağaza iş kuralı, adressiz tek ülkede ülkenin oranı; fiyat girişi genel ayar değiştirmeyle değişmez", async () => {
     const h = await hazirla();
     await h.urunAc(11_800, h.genel);
     await expect(h.servis.onizle(h.vt, "vergi-dahil")).rejects.toMatchObject({
@@ -387,10 +387,19 @@ describe("hatalar, yarış ve ayrım", () => {
     await expect(
       siteninServisi(site).degistir(h.vt, kim(), { fiyatGirisi: "vergi-haric" }),
     ).rejects.toThrow();
-    const yurtdisi: Site = { ...site, baslangic: { ...site.baslangic, magazaAdresi: undefined } };
-    const h2 = await hazirla(yurtdisi);
+    // Mağaza adresi yokken tek satış ülkesinde ülkenin genel oranı kullanılır (karar 0214); birden çok satış ülkesinde
+    // bölge bulunamaz.
+    const adressiz: Site = { ...site, baslangic: { ...site.baslangic, magazaAdresi: undefined } };
+    const h2 = await hazirla(adressiz);
     await h2.urunAc(11_800, h2.genel);
-    await expect(h2.servis.onizle(h2.vt, "vergi-haric")).rejects.toMatchObject({
+    expect((await h2.servis.onizle(h2.vt, "vergi-haric")).fiyatlar).toHaveLength(1);
+    const cokUlkeli: Site = {
+      ...adressiz,
+      ayarlar: { ...site.ayarlar, satisUlkeleri: ["TR", "DE"] },
+    };
+    const h3 = await hazirla(cokUlkeli);
+    await h3.urunAc(11_800, h3.genel);
+    await expect(h3.servis.onizle(h3.vt, "vergi-haric")).rejects.toMatchObject({
       kod: "is-kurali",
       ayrinti: [{ alan: "yeni", kod: "vergi-bolgesi-yok" }],
     });

@@ -607,7 +607,9 @@
           "sonra": "Sonra"
         },
         "ekranEskidi": "Fiyat girişi bu sayfa açıldıktan sonra değişti, tutarlar kaydedilmedi. Sayfayı yenileyip tutarları kontrol edin."
-      }
+      },
+      "adresYokUlke": "Mağaza adresi girilmemiş. Teslimat adresi henüz bilinmeyen sepette vergi {ulke} için tanımlı genel oranla hesaplanıyor. Adresi Mağaza bilgileri sayfasından girin.",
+      "adresYokDurur": "Mağaza adresi girilmemiş ve vergi tablosunda adres bilinmeyen sepet için kullanılacak bir oran yok. Müşteri teslimat adresini girene kadar sepetin tutarı hesaplanamıyor. Adresi Mağaza bilgileri sayfasından girin."
     },
     "urun": {
       "hata": {
@@ -3924,7 +3926,8 @@
         "magaza": {
           "baslik": "Mağaza bilgilerini doldurun",
           "aciklama": "Telefon, adres ve satıcı bilgileri vitrinin alt kısmında ve e-postalarda görünür.",
-          "eylem": "Bilgileri gir"
+          "eylem": "Bilgileri gir",
+          "aciklamaSepet": "Mağaza adresi girilene kadar müşteri teslimat adresini girmeden sepetin tutarını göremez. Telefon, adres ve satıcı bilgileri vitrinin alt kısmında ve e-postalarda da görünür."
         },
         "odeme": {
           "baslik": "Ödeme yöntemini açın",
@@ -4735,7 +4738,8 @@
           "en-az": "{kod} kuponu için sepetinize {kalan} daha ekleyin.",
           "kargo-ucretsiz": "Kargonuz zaten ücretsiz: {kod} kuponu bu sepette bir şey kazandırmaz, kullanılmadı."
         }
-      }
+      },
+      "bolgeYok": "Sepetinizin tutarı teslimat adresinize göre hesaplanır. Ödeme adımında adresinizi girince ürünleri, vergiyi ve toplamı görürsünüz."
     },
     "odeme": {
       "baslik": "Ödeme",
@@ -4856,7 +4860,8 @@
       "kayitliAdresler": "Kayıtlı adreslerim",
       "yeniAdres": "Yeni adres",
       "adresiKaydet": "Adreslerime kaydet",
-      "adresAdiVarsayilan": "Ev"
+      "adresAdiVarsayilan": "Ev",
+      "bolgeYok": "Bu adres için vergi hesaplanamadı. Ülkeyi, ili ve posta kodunu kontrol edin; düzelmezse mağazayla iletişime geçin."
     },
     "siparisAlindi": {
       "baslik": "Siparişiniz alındı",

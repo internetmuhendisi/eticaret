@@ -14,6 +14,7 @@ import {
   SecimOgesi,
   SecimTetikleyici,
 } from "../../../bilesenler/parcalar/secim-kutusu";
+import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { doldur } from "../../metinler/doldur";
 import type { MetinAnahtari } from "../../metinler/metin";
 import { usePanelMetni } from "../../metinler/panel-metni";
@@ -65,6 +66,11 @@ export function VergiEkrani({
 }) {
   return (
     <div className="grid items-start gap-6 masaustu:grid-cols-5">
+      {veri.magazaAdresiUyarisi === null ? null : (
+        <Uyari tur="uyari" className="masaustu:col-span-5">
+          {veri.magazaAdresiUyarisi}
+        </Uyari>
+      )}
       <div className="min-w-0 masaustu:col-span-3">
         <GenelAyarlar veri={veri} izinli={izinli} girisDegistirebilir={girisDegistirebilir} />
       </div>

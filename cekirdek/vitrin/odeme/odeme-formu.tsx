@@ -595,7 +595,9 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
   // durum bilinmiyor kalır (karar 0051), yeniden sorulmaz; müşteri sayfayı yeniler.
   const onayNedeni =
     durum.tur === "hata"
-      ? "vitrin.odeme.sepetHata"
+      ? durum.neden === "bolge-yok"
+        ? "vitrin.odeme.bolgeYok"
+        : "vitrin.odeme.sepetHata"
       : durum.tur !== "hazir"
         ? "vitrin.odeme.onayBekliyor"
         : "vitrin.odeme.hesapBekliyor";
@@ -844,7 +846,11 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
     gorunum !== undefined ? (
       <Ozet gorunum={gorunum} />
     ) : durum.tur === "hata" ? (
-      <Uyari tur="tehlike">{metin("vitrin.odeme.sepetHata")}</Uyari>
+      durum.neden === "bolge-yok" ? (
+        <Uyari tur="bilgi">{metin("vitrin.odeme.bolgeYok")}</Uyari>
+      ) : (
+        <Uyari tur="tehlike">{metin("vitrin.odeme.sepetHata")}</Uyari>
+      )
     ) : (
       <Yukleniyor />
     );

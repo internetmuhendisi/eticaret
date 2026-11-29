@@ -7,6 +7,8 @@
 // - Fiyat girişinin değişikliği (kart 0326): "Değiştir" klavyeyle yan pencereyi açar, önizleme görünür; pencere iki
 //   renkte ve üç genişlikte taranır; onay penceresiyle uygulanır, ayar değişir, testin ürününün vitrindeki fiyatı aynı
 //   kalır. Sonunda giriş servisle geri çevrilir.
+// - Mağaza adresi yokken (kart 0365, karar 0214) ekranın başında uyarı ülkenin genel oranının kullanıldığını söyler;
+//   ekran iki renkte ve üç genişlikte taramadan geçer. Sonunda adres geri yazılır.
 // Fiyatın gösterimi bütün vitrini değiştirir: test öteki tarayıcı testlerinden ve tema testinden sonra kendi aşamasında
 // çalışır (playwright.config.ts, "vitrin-ayari") ve sonunda ayarları, sınıfı ve ürünü geri alır.
 import { randomUUID } from "node:crypto";
@@ -26,6 +28,7 @@ import { vergiAyarlariniDegistir, vergiAyarlariniOku } from "../../moduller/verg
 import { siteninVergiServisi } from "../../moduller/vergi/servis";
 import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import { kayitAdresleri } from "../../vitrin/adresler";
+import { vergiEkraniAdresi } from "../../yonetim-paneli/adresler";
 import { konsoluDinle } from "./konsol";
 import { sayfaHazir } from "./sayfa-hazir";
 import { tara } from "./tarama";
@@ -262,7 +265,7 @@ test("fiyat girişinin değişikliği: klavyeyle önizleme ve onay, vitrinde fiy
   await ayriBaglanti(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await paneleGir(page, yoneticiAc());
-  await page.goto("/yonetim/vergi");
+  await page.goto(vergiEkraniAdresi);
   await sayfaHazir(page);
   const degistir = page.getByRole("button", { name: metin("yonetim.vergi.giris.degistir") });
   await degistir.focus();
@@ -298,5 +301,31 @@ test("fiyat girişinin değişikliği: klavyeyle önizleme ve onay, vitrinde fiy
     page.getByText(metin(`yonetim.vergi.fiyatGirisiDeger.${yeni}`)).first(),
   ).toBeVisible();
   expect(await gorunen()).toBe(once);
+  expect(hatalar).toEqual([]);
+});
+
+test("mağaza adresi yokken uyarı: vergi ülkenin genel oranıyla (kart 0365)", async ({ page }) => {
+  test.setTimeout(120_000);
+  const hatalar = konsoluDinle(page, { haric: (m) => m.includes("401") });
+  const site = calisanSite();
+  const { magazaAdresi } = await siteninServisi(site).oku(vt);
+  temizlik.push(() => siteninServisi(site).degistir(vt, yapan, { magazaAdresi }));
+  await siteninServisi(site).degistir(vt, yapan, { magazaAdresi: undefined });
+  expect(site.ayarlar.satisUlkeleri, "testin sitesi tek ülkeye satar").toHaveLength(1);
+
+  await ayriBaglanti(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await paneleGir(page, yoneticiAc());
+  await page.goto(vergiEkraniAdresi);
+  await sayfaHazir(page);
+  const uyari = doldur(metin("yonetim.vergi.adresYokUlke"), {
+    ulke: bicim().ulkeAdi(site.ayarlar.satisUlkeleri[0] ?? ""),
+  });
+  await expect(page.getByText(uyari)).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("adressiz-vergi-ekrani.png"),
+    fullPage: true,
+  });
+  await ikiRenkUcGenislik(page, "adressiz vergi ekranı");
   expect(hatalar).toEqual([]);
 });

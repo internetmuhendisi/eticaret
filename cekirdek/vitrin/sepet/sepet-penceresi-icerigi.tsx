@@ -5,7 +5,6 @@
 import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { BosHal } from "../../../bilesenler/parcalar/bos-hal";
 import { sinif } from "../../../bilesenler/parcalar/sinif";
-import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { doldur } from "../../metinler/doldur";
 import { useMetin } from "../../metinler/istemci-metni";
 import { useSepet, useSepetGorunumu } from "./durum";
@@ -17,6 +16,7 @@ import {
   satirAdi,
   uyariYazisi,
 } from "./satir-parcalari";
+import { SepetHatasi } from "./sepet-hatasi";
 import type { SepetGorunumuSatiri } from "./veri";
 
 // Sepet penceresinin satırı (taslak): küçük görsel ve üstünde adet, ad, seçim, "n adet" ve tutar. Pencerede adet
@@ -66,7 +66,7 @@ export function SepetPenceresiIcerigi({ acik }: { acik: boolean }) {
   const durum = useSepetGorunumu(acik);
   const { eklenen } = useSepet();
   if (durum.tur === "yukleniyor") return <SepetYukleniyor />;
-  if (durum.tur === "hata") return <Uyari tur="tehlike">{metin("vitrin.sepet.hata")}</Uyari>;
+  if (durum.tur === "hata") return <SepetHatasi neden={durum.neden} odemeBaglantisi={false} />;
   const { gorunum } = durum;
   if (gorunum.satirlar.length === 0) {
     return <BosHal ikon="sepet" baslik={metin("vitrin.sepet.bosBaslik")} duzey={3} />;

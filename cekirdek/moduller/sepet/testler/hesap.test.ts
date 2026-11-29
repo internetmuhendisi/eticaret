@@ -7,6 +7,8 @@
 // - Satılamayan satır: tükenmiş, fiyatsız (karar 0133), taslak, silinmiş birim, olmayan ve bozuk kimlik, başka
 //   sitenin birimi; tutara girmez, ödemeye geçmeyi durdurur.
 // - Müşterinin son gördüğü fiyat değiştiyse uyarı.
+// - Mağaza adresi yokken (kart 0365, karar 0214): tek satış ülkesinde vergi ülkenin genel oranıyla; birden çok satış
+//   ülkesinde teslimat bölgesi verilene kadar hesap durur (vergi-bolgesi-yok), verilince hesaplanır.
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -41,8 +43,14 @@ const site: Site = {
     },
   },
 };
+const { magazaAdresi: _adres, ...adressizBaslangic } = site.baslangic;
+// Mağaza adresi girilmemiş site: "Yeni site kur" mağaza bilgilerini sormaz (karar 0212).
+const adressizSite: Site = { ...site, baslangic: adressizBaslangic };
+const cokUlkeliSite: Site = {
+  ...adressizSite,
+  ayarlar: { ...site.ayarlar, satisUlkeleri: ["TR", "DE"] },
+};
 const urunler = urunServisi(() => site.ayarlar.saatDilimi);
-const fiyat = siteninFiyatServisi(site);
 const stok = stokServisi();
 
 const temizlenecekler: (() => Promise<void>)[] = [];
@@ -63,11 +71,12 @@ type UrunSecenekleri = {
   durum?: "yayinda" | "taslak";
 };
 
-const hazirla = async () => {
+const hazirla = async (s: Site = site) => {
+  const fiyat = siteninFiyatServisi(s);
   const deneme = await denemeSitesiAc("sepet");
   temizlenecekler.push(deneme.sil);
   const vt = deneme.vt;
-  const tablo = await siteninVergiServisi(site).tabloyuOku(vt);
+  const tablo = await siteninVergiServisi(s).tabloyuOku(vt);
   const genel = tablo.find((sinif) => sinif.ad === "Genel")?.kimlik;
   if (genel === undefined) throw new Error("Genel sınıf yok.");
   const urunAc = async (ek: UrunSecenekleri = {}) => {
@@ -98,7 +107,7 @@ const hazirla = async () => {
     return { urun, birim };
   };
   const ayarla = (ayarlar: Parameters<ReturnType<typeof siteninServisi>["degistir"]>[2]) =>
-    siteninServisi(site).degistir(vt, yonetici(), ayarlar);
+    siteninServisi(s).degistir(vt, yonetici(), ayarlar);
   return { vt, urunAc, ayarla };
 };
 
@@ -281,5 +290,44 @@ describe("sepet hesabı", () => {
     const a = await baska.urunAc();
     const sonuc = await hesapla(h.vt, [{ birim: a.birim, adet: 1 }]);
     expect(sonuc.satirlar[0]?.uyarilar).toEqual([{ kod: "kaldirildi" }]);
+  });
+
+  describe("mağaza adresi yokken (kart 0365, karar 0214)", () => {
+    it("tek satış ülkesinde vergi ülkenin genel oranıyla hesaplanır, sepet açılır", async () => {
+      const h = await hazirla(adressizSite);
+      const a = await h.urunAc();
+      const sonuc = await sepetiHesapla(h.vt, adressizSite, [{ birim: a.birim, adet: 2 }]);
+      expect(sonuc).toMatchObject({
+        araToplam: 23_600,
+        vergi: { toplam: 3_600 },
+        toplam: 23_600,
+        odemeyeGecilebilir: true,
+      });
+      // İl ve posta koduna bağlı "Ek" oran adres bilinmediği için uygulanmaz: yalnız ülkenin genel oranı.
+      expect(sonuc.vergi.dokum).toEqual([
+        expect.objectContaining({ oran: 180_000, matrah: 20_000, vergi: 3_600 }),
+      ]);
+    });
+
+    it("teslimat bölgesi verilince o bölgenin en özel oranı geçer", async () => {
+      const h = await hazirla(adressizSite);
+      const a = await h.urunAc();
+      const sonuc = await sepetiHesapla(h.vt, adressizSite, [{ birim: a.birim, adet: 1 }], {
+        adresler: { teslimat: { ulke: "TR", il: "TR-34", postaKodu: "34000" } },
+      });
+      expect(sonuc.vergi.dokum.map((satir) => satir.oran)).toEqual([5_000]);
+    });
+
+    it("birden çok satış ülkesinde teslimat bölgesi verilene kadar hesap durur", async () => {
+      const h = await hazirla(cokUlkeliSite);
+      const a = await h.urunAc();
+      await expect(
+        sepetiHesapla(h.vt, cokUlkeliSite, [{ birim: a.birim, adet: 1 }]),
+      ).rejects.toMatchObject({ kod: "is-kurali", ayrinti: { kod: "vergi-bolgesi-yok" } });
+      const sonuc = await sepetiHesapla(h.vt, cokUlkeliSite, [{ birim: a.birim, adet: 1 }], {
+        adresler: { teslimat: { ulke: "TR" } },
+      });
+      expect(sonuc.vergi.toplam).toBe(1_800);
+    });
   });
 });

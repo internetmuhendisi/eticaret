@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../ayar-semasi/site-klasoru.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { takvimGunu } from "../../metinler/bicimleyici.ts";
-import { siteninBicimleyicisi } from "../../metinler/site-metni.ts";
+import { metin, siteninBicimleyicisi } from "../../metinler/site-metni.ts";
 import { rolVer, tamYetkiliYoneticiAc, yoneticininYetkileri } from "../../moduller/ekip/servis.ts";
 import { siteninFiyatServisi } from "../../moduller/fiyat/servis.ts";
 import { siteninServisi } from "../../moduller/magaza-ayarlari/servis.ts";
@@ -206,6 +206,20 @@ describe("açılış adımları", () => {
       "/yonetim/odeme-yontemleri",
       "/yonetim/tema/ayarlar",
     ]);
+    // Mağaza adresi yokken: tek satış ülkesinde sepet ülkenin oranıyla çalışır, olağan açıklama; birden çok satış
+    // ülkesinde sepetin teslimat adresine kadar hesaplanamadığı söylenir (kart 0365, karar 0214).
+    expect(ilk?.adimlar[1]?.alt).toBe(metin("yonetim.pano.adim.magaza.aciklama"));
+    const cokUlkeli = await adimlar({
+      ...site,
+      ayarlar: { ...site.ayarlar, satisUlkeleri: ["TR", "DE"] },
+    });
+    expect(cokUlkeli?.adimlar[1]?.alt).toBe(metin("yonetim.pano.adim.magaza.aciklamaSepet"));
+    // Tek satış ülkesi ama tabloda o ülkenin oranı yok: sepet yine hesaplanamaz.
+    const oranlariYok = await adimlar({
+      ...site,
+      ayarlar: { ...site.ayarlar, satisUlkeleri: ["DE"] },
+    });
+    expect(oranlariYok?.adimlar[1]?.alt).toBe(metin("yonetim.pano.adim.magaza.aciklamaSepet"));
     await h.urunAc();
     // Telefon ve adres yetmez, satıcı bilgileri de gerekir.
     await siteninServisi(site).degistir(h.vt, sistem(), {
@@ -219,6 +233,11 @@ describe("açılış adımları", () => {
       },
     });
     expect((await adimlar())?.adimlar.map((a) => a.tamam)).toEqual([true, false, false, false]);
+    // Adres girilince birden çok ülkede de olağan açıklama.
+    expect(
+      (await adimlar({ ...site, ayarlar: { ...site.ayarlar, satisUlkeleri: ["TR", "DE"] } }))
+        ?.adimlar[1]?.alt,
+    ).toBe(metin("yonetim.pano.adim.magaza.aciklama"));
     await siteninServisi(site).degistir(h.vt, sistem(), {
       saticiBilgileri: {
         ulke: "TR",

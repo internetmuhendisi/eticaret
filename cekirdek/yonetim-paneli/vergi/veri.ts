@@ -5,8 +5,10 @@ import { calisanSite } from "../../ayar-semasi/calisan-site";
 import { ilAdi, ilListesiVarMi, ulkeninIlleri } from "../../bolgeler/bolgeler";
 import { doldur } from "../../metinler/doldur";
 import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
+import { siteninMagazaAyarlari } from "../../moduller/magaza-ayarlari/servis";
 import type { VergiAyarlari } from "../../moduller/vergi/ayarlar";
 import { vergiAyarlariniOku } from "../../moduller/vergi/ayarlar";
+import { adressizSepetHesaplanirMi } from "../../moduller/vergi/bolge";
 import { oranYuzdesi } from "../../moduller/vergi/semalar";
 import { siteninVergiServisi } from "../../moduller/vergi/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
@@ -40,6 +42,10 @@ export type VergiEkraniVerisi = {
   // Kargonun sınıfı silinmişse (kargo onun oranlarıyla vergilenmeye devam eder, karar 0060) adı: seçim kutusu onu
   // boş göstermesin.
   silinmisKargoSinifi: { kimlik: string; ad: string } | null;
+  // Mağaza adresi yokken verginin ne yaptığı (kart 0365, karar 0214): tek satış ülkesinin genel oranı tabloda varsa onunla
+  // hesaplanır; yoksa (birden çok ülke ya da tabloda ülkenin genel oranı yok) teslimat adresi girilene kadar sepet
+  // hesaplanamaz. Adres varsa ya da vergi kapalıysa null.
+  magazaAdresiUyarisi: string | null;
   // Oran formunun ülkeleri (sitenin satış ülkeleri) ve il listesi olan ülkelerin illeri.
   ulkeler: { kod: string; ad: string; iller: { kod: string; ad: string }[] }[];
 };
@@ -49,11 +55,13 @@ export const vergiEkraniVerisi = async (): Promise<VergiEkraniVerisi> => {
   const vt = siteninVeritabani();
   const bicim = siteninBicimleyicisi(site.ayarlar);
   const servis = siteninVergiServisi(site);
-  const [ayarlar, butunTablo, urunSayilari] = await Promise.all([
+  const [ayarlar, butunTablo, urunSayilari, magazaAyarlari] = await Promise.all([
     vergiAyarlariniOku(vt, site),
     servis.tabloyuOku(vt, { silinmisSiniflar: true }),
     servis.sinifUrunSayilari(vt),
+    siteninMagazaAyarlari(vt, site),
   ]);
+  const { magazaAdresi } = magazaAyarlari;
   const tablo = butunTablo.filter((sinif) => !sinif.silindi);
   const silinmisKargo = butunTablo.find((sinif) => sinif.silindi && sinif.kargo);
   const yuzdeYazisi = (oran: number) => {
@@ -78,6 +86,14 @@ export const vergiEkraniVerisi = async (): Promise<VergiEkraniVerisi> => {
         : doldur(metin(dahil ? "vitrin.fiyat.vergiDahil" : "vitrin.fiyat.vergiHaric"), {
             vergi: ayarlar.vergiAdi,
           }),
+    magazaAdresiUyarisi:
+      magazaAdresi !== undefined || !ayarlar.vergiAcik
+        ? null
+        : adressizSepetHesaplanirMi(site, magazaAdresi, butunTablo)
+          ? doldur(metin("yonetim.vergi.adresYokUlke"), {
+              ulke: bicim.ulkeAdi(site.ayarlar.satisUlkeleri[0] ?? ""),
+            })
+          : metin("yonetim.vergi.adresYokDurur"),
     silinmisKargoSinifi:
       silinmisKargo === undefined ? null : { kimlik: silinmisKargo.kimlik, ad: silinmisKargo.ad },
     siniflar: tablo.map((sinif) => ({

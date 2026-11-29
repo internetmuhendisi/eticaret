@@ -7,6 +7,8 @@
 // - Başka sekmedeki değişiklik görülür. Katalogun örnek kipinde depo kullanılmaz, istek gitmez.
 // - Ürün sayfasında seçim eksikken "Sepete ekle" kapalıdır; seçili birim eklenince ayara göre pencere açılır, bildirim
 //   çıkar ya da sepet sayfasına gidilir.
+// - Vergi bölgesi bulunamayan sepetin hatası (kart 0365, karar 0214) nedeniyle ayrılır: sepet tutarın teslimat
+//   adresine göre hesaplanacağını söyler ve ödeme adımına bağlanır; öteki hata genel uyarıdır.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sepetDepoAnahtari, sepetSinirlari } from "../../../kayitlar/sepet.ts";
@@ -25,6 +27,7 @@ import {
   useSepet,
   useSepetGorunumu,
 } from "../durum.ts";
+import { SepetHatasi } from "../sepet-hatasi.tsx";
 import { SepetSayisi } from "../sepet-sayisi.tsx";
 import { SepeteEkleAlani } from "../sepete-ekle.tsx";
 import type { SepetGorunumu } from "../veri.ts";
@@ -88,7 +91,11 @@ function Gozlemci({ etkin }: { etkin: boolean }) {
       <span data-testid="kalemler">{JSON.stringify(sepet.kalemler)}</span>
       <span data-testid="pencere">{String(sepet.pencereAcik)}</span>
       <span data-testid="gorunum">
-        {durum.tur === "hazir" ? durum.gorunum.satirlar.length : durum.tur}
+        {durum.tur === "hazir"
+          ? durum.gorunum.satirlar.length
+          : durum.tur === "hata"
+            ? `hata:${durum.neden}`
+            : durum.tur}
       </span>
       <span data-testid="sayi">
         <SepetSayisi ornekSayi={7} className="" />
@@ -268,7 +275,47 @@ describe("sepet durumu", () => {
     window.localStorage.setItem(sepetDepoAnahtari, JSON.stringify([{ birim: a, adet: 1 }]));
     ciz(sorulur, true);
     await act(async () => {});
-    expect(screen.getByTestId("gorunum").textContent).toBe("hata");
+    expect(screen.getByTestId("gorunum").textContent).toBe("hata:genel");
+  });
+
+  it("vergi bölgesi bulunamadıysa hatanın nedeni bölgedir; başka iş kuralı genel hatadır", async () => {
+    const zarf = (kod: string) =>
+      new Response(
+        JSON.stringify({ basarili: false, hata: { kod: "is-kurali", ayrinti: { kod } } }),
+        { status: 422 },
+      );
+    const istek = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => zarf("vergi-bolgesi-yok"));
+    window.localStorage.setItem(sepetDepoAnahtari, JSON.stringify([{ birim: a, adet: 1 }]));
+    ciz(sorulur, true);
+    await act(async () => {});
+    expect(screen.getByTestId("gorunum").textContent).toBe("hata:bolge-yok");
+    cleanup();
+    istek.mockImplementation(async () => zarf("baska-kural"));
+    ciz(sorulur, true);
+    await act(async () => {});
+    expect(screen.getByTestId("gorunum").textContent).toBe("hata:genel");
+  });
+
+  it("sepetin hatası: bölge yoksa tutarın adrese göre hesaplanacağı ve ödemeye geçiş, genelde uyarı", () => {
+    render(
+      <MetinSaglayici dil="tr">
+        <SepetHatasi neden="bolge-yok" />
+      </MetinSaglayici>,
+    );
+    expect(screen.getByText(metin("vitrin.sepet.bolgeYok"))).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: metin("vitrin.sepet.odemeyeGec") }).getAttribute("href"),
+    ).toBe("/odeme");
+    cleanup();
+    render(
+      <MetinSaglayici dil="tr">
+        <SepetHatasi neden="genel" />
+      </MetinSaglayici>,
+    );
+    expect(screen.getByText(metin("vitrin.sepet.hata"))).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("örnek kipte depo kullanılmaz, istek gitmez; sayı bağlamın örnek sayısıdır", async () => {

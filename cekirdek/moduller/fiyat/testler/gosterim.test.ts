@@ -42,8 +42,12 @@ const klasor = siteKlasorunuOku(
     "vergi-dolu",
   ),
 );
-const site = (baslangic: Partial<MagazaAyarlari> = {}) => ({
+const site = (
+  baslangic: Partial<MagazaAyarlari> = {},
+  satisUlkeleri = klasor.ayarlar.satisUlkeleri,
+) => ({
   ...klasor,
+  ayarlar: { ...klasor.ayarlar, satisUlkeleri },
   baslangic: {
     ...klasor.baslangic,
     vergiAdi: "Deneme vergisi",
@@ -64,11 +68,15 @@ afterEach(async () => {
 });
 
 // Sitenin veritabanı, vergi sınıfı "Genel" ve bir ürünün birimi.
-const hazirla = async (baslangic: Partial<MagazaAyarlari> = {}, sinifli = true) => {
+const hazirla = async (
+  baslangic: Partial<MagazaAyarlari> = {},
+  sinifli = true,
+  satisUlkeleri?: string[],
+) => {
   const deneme = await denemeSitesiAc("gosterim");
   silinecekler.push(deneme.sil);
   const vt = deneme.vt;
-  const s = site(baslangic);
+  const s = site(baslangic, satisUlkeleri);
   const siniflar = await siteninVergiServisi(s).tabloyuOku(vt);
   const genel = siniflar.find((sinif) => sinif.ad === "Genel");
   if (genel === undefined) throw new Error("Genel sınıfı yok.");
@@ -130,8 +138,12 @@ describe("vergi dahil ve hariç gösterim", () => {
     expect((await gosterileni(h)).ekMetin).toBe("Kargo hariç");
   });
 
+  // Bölge, birden çok ülkeye satan ve mağaza adresi olmayan sitede bulunamaz (karar 0214).
   it("bölge bulunamazsa vitrin düşmez: tutar girildiği biçimde, kendi metniyle; hata bir kez", async () => {
-    const h = await hazirla({ magazaAdresi: undefined, fiyatGosterimi: "vergi-haric" });
+    const h = await hazirla({ magazaAdresi: undefined, fiyatGosterimi: "vergi-haric" }, true, [
+      "TR",
+      "DE",
+    ]);
     await h.fiyat.fiyatYaz(h.vt, yonetici(), h.birim, { satisFiyati: 10_000 });
     const hata = vi.spyOn(gunluk, "hata").mockImplementation(() => undefined);
     try {
@@ -144,6 +156,18 @@ describe("vergi dahil ve hariç gösterim", () => {
       }
       expect(hata).toHaveBeenCalledTimes(1);
       expect(hata.mock.calls[0]?.[1]).toMatchObject({ kaynak: "fiyat-gosterimi" });
+    } finally {
+      hata.mockRestore();
+    }
+  });
+
+  it("tek satış ülkesinde mağaza adresi yoksa ülkenin genel oranıyla çevrilir, hata yok (karar 0214)", async () => {
+    const h = await hazirla({ magazaAdresi: undefined, fiyatGosterimi: "vergi-haric" });
+    await h.fiyat.fiyatYaz(h.vt, yonetici(), h.birim, { satisFiyati: 11_800 });
+    const hata = vi.spyOn(gunluk, "hata").mockImplementation(() => undefined);
+    try {
+      expect(await gosterileni(h)).toMatchObject({ tutar: 10_000, vergi: "vergi-haric" });
+      expect(hata).not.toHaveBeenCalled();
     } finally {
       hata.mockRestore();
     }

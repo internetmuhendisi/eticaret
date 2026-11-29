@@ -47,6 +47,7 @@ import {
   satirAdi,
   uyariYazisi,
 } from "./satir-parcalari";
+import { SepetHatasi } from "./sepet-hatasi";
 import { kuponNedeni, SepetOzeti } from "./sepet-ozeti";
 import type { SepetGorunumu, SepetGorunumuKuponu, SepetGorunumuSatiri } from "./veri";
 
@@ -346,7 +347,7 @@ export function SepetSayfasiIcerigi({
   const bosBilinir = cerezdeBos && (!sepet.hazir || sepet.kalemler.length === 0);
   if (durum.tur === "yukleniyor")
     return bosBilinir ? <BosSepet baglanti={bosBaglanti} /> : <SepetYukleniyor />;
-  if (durum.tur === "hata") return <Uyari tur="tehlike">{metin("vitrin.sepet.hata")}</Uyari>;
+  if (durum.tur === "hata") return <SepetHatasi neden={durum.neden} />;
   const { gorunum } = durum;
   if (gorunum.satirlar.length === 0) return <BosSepet baglanti={bosBaglanti} />;
   const degisiklik = gorunum.satirlar.some((satir) => satir.uyarilar.length > 0);

@@ -240,10 +240,27 @@ const bosGorunum: SepetGorunumu = {
   odemeyeGecilebilir: false,
 };
 
+// Hatanın nedeni (kart 0365, karar 0214): "bolge-yok", vergi bölgesi bulunamadı (birden çok ülkeye satan mağazada
+// mağaza adresi yok ve teslimat adresi henüz bilinmiyor); tutar teslimat adresi girilince hesaplanır. Öteki her hata
+// "genel"dir.
+export type SepetHataNedeni = "bolge-yok" | "genel";
 export type GorunumDurumu =
   | { tur: "yukleniyor" }
-  | { tur: "hata" }
+  | { tur: "hata"; neden: SepetHataNedeni }
   | { tur: "hazir"; gorunum: SepetGorunumu };
+
+// Kapının hata zarfından nedeni bulur: vergi hesabının bilinen hatası (is-kurali, vergi-bolgesi-yok).
+export const sepetHataNedeni = (zarf: {
+  hata?: { kod?: unknown; ayrinti?: unknown };
+}): SepetHataNedeni => {
+  const ayrinti = zarf.hata?.ayrinti;
+  return zarf.hata?.kod === "is-kurali" &&
+    typeof ayrinti === "object" &&
+    ayrinti !== null &&
+    (ayrinti as { kod?: unknown }).kod === "vergi-bolgesi-yok"
+    ? "bolge-yok"
+    : "genel";
+};
 
 // Sepetin sunucuda hesaplanmış görünümü. Etkin değilse istek gitmez. Örnek kipte örnek görünüm verilir.
 // Ödeme adımı teslimat ve fatura adresinin bölgesini verir, vergi ona göre hesaplanır (kart 0213); yenileme sayısı
@@ -265,7 +282,9 @@ export const useSepetGorunumu = (
   useEffect(() => {
     if (!etkin || !sepet.hazir) return;
     if (ayarKipi === "ornek") {
-      setSonuc(ornek === undefined ? { tur: "hata" } : { tur: "hazir", gorunum: ornek });
+      setSonuc(
+        ornek === undefined ? { tur: "hata", neden: "genel" } : { tur: "hazir", gorunum: ornek },
+      );
       return;
     }
     // Boş sepet için istek gitmez: boş hâl hemen çizilir.
@@ -286,14 +305,18 @@ export const useSepetGorunumu = (
             ...(durum.kupon === undefined ? {} : { kupon: durum.kupon }),
           }),
         });
-        const zarf = (await yanit.json()) as { basarili: boolean; veri?: SepetGorunumu };
+        const zarf = (await yanit.json()) as {
+          basarili: boolean;
+          veri?: SepetGorunumu;
+          hata?: { kod?: unknown; ayrinti?: unknown };
+        };
         if (!gecerli) return;
         if (zarf.basarili && zarf.veri !== undefined) {
           setSonuc({ tur: "hazir", gorunum: zarf.veri });
           gordugunuYaz(zarf.veri);
-        } else setSonuc({ tur: "hata" });
+        } else setSonuc({ tur: "hata", neden: sepetHataNedeni(zarf) });
       } catch {
-        if (gecerli) setSonuc({ tur: "hata" });
+        if (gecerli) setSonuc({ tur: "hata", neden: "genel" });
       }
     })();
     return () => {

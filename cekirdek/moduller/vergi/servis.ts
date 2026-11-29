@@ -28,6 +28,7 @@ import { kimligiDuzelt } from "../../veritabani/kimlik.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { siteninMagazaAyarlari } from "../magaza-ayarlari/servis.ts";
 import { urunler } from "../urun/model.ts";
+import { magazaninVergiBolgesi } from "./bolge.ts";
 import { type HesapGirdisi, hesapla, type VergiBolgesi, type VergiSonucu } from "./hesap.ts";
 import { vergiOranlari, vergiSiniflari } from "./model.ts";
 import {
@@ -576,7 +577,7 @@ export const vergiHesaplari = async (
 ): Promise<VergiSonucu[]> => {
   const ayarlar = await siteninMagazaAyarlari(vt, site);
   const tablo = await siteninVergiServisi(site).tabloyuOku(vt, { silinmisSiniflar: true });
-  const magaza = ayarlar.magazaAdresi;
+  const magaza = magazaninVergiBolgesi(site, ayarlar.magazaAdresi);
   return girdiler.map((girdi) =>
     hesapla({
       ayarlar,
@@ -584,9 +585,7 @@ export const vergiHesaplari = async (
       adresler: {
         ...(girdi.teslimatAdresi === undefined ? {} : { teslimat: girdi.teslimatAdresi }),
         ...(girdi.faturaAdresi === undefined ? {} : { fatura: girdi.faturaAdresi }),
-        ...(magaza === undefined
-          ? {}
-          : { magaza: { ulke: magaza.ulke, il: magaza.il, postaKodu: magaza.postaKodu } }),
+        ...(magaza === undefined ? {} : { magaza }),
       },
       satirlar: girdi.satirlar,
       ...(girdi.kargo === undefined ? {} : { kargo: girdi.kargo }),

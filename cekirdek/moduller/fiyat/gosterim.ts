@@ -32,6 +32,7 @@ import { siteninMagazaAyarlari } from "../magaza-ayarlari/servis.ts";
 import { siteninStokDurumlari } from "../stok/durum.ts";
 import { urunBirimleri, urunler } from "../urun/model.ts";
 import { urunlerinBirimleri } from "../urun/varyant.ts";
+import { magazaninVergiBolgesi } from "../vergi/bolge.ts";
 import type { VergiBolgesi } from "../vergi/hesap.ts";
 import type { FiyatGirisi } from "../vergi/semalar.ts";
 import { siteninVergiServisi, type VergiSinifi } from "../vergi/servis.ts";
@@ -157,12 +158,10 @@ export const fiyatGosterimServisi = (site: Site) => {
       [...siniflar.values()].some((sinif) => sinif !== null)
         ? await siteninVergiServisi(site).tabloyuOku(vt, { silinmisSiniflar: true })
         : [];
-    const magaza = ayarlar.magazaAdresi;
+    const magaza = magazaninVergiBolgesi(site, ayarlar.magazaAdresi);
     const adresler = {
       ...(secenekler.bolge === undefined ? {} : { teslimat: secenekler.bolge }),
-      ...(magaza === undefined
-        ? {}
-        : { magaza: { ulke: magaza.ulke, il: magaza.il, postaKodu: magaza.postaKodu } }),
+      ...(magaza === undefined ? {} : { magaza }),
     };
     const baglam: CeviriBaglami = {
       ayarlar,

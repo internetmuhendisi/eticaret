@@ -26,6 +26,7 @@ import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { siteninMagazaAyarlari } from "../magaza-ayarlari/servis.ts";
 import type { Fatura, Teslimat } from "../odeme/semalar.ts";
 import { teslimatKuraliHatasi } from "../odeme/teslimat-kurallari.ts";
+import { magazaninVergiBolgesi } from "../vergi/bolge.ts";
 import { bolgelerinOranlariAyniMi, type VergiBolgesi, vergiBolgesiniSec } from "../vergi/hesap.ts";
 import { siteninVergiServisi } from "../vergi/servis.ts";
 import { gecmiseYaz } from "./gecmis.ts";
@@ -149,7 +150,7 @@ export const siparisAdresServisi = (site: Site) => {
 
       // Vergi kapalı verilmiş ya da hiç vergilenmiş kalemi olmayan (döküm boş) siparişte bölge önemsizdir.
       if (satir.gosterim !== "yok" && satir.vergiDokumu.length > 0) {
-        const magaza = ayarlar.magazaAdresi;
+        const magaza = magazaninVergiBolgesi(site, ayarlar.magazaAdresi);
         const adresler = (b: { teslimat: Teslimat; fatura: Fatura }) => ({
           teslimat: bolgesi(b.teslimat.adres),
           fatura: bolgesi(b.fatura.adres ?? b.teslimat.adres),

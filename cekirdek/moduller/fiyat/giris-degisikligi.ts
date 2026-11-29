@@ -29,6 +29,7 @@ import { siparisler } from "../siparis/model.ts";
 import { urunKilidiAl } from "../urun/kilit.ts";
 import { urunBirimleri, urunler } from "../urun/model.ts";
 import { secenekleriOku } from "../urun/varyant.ts";
+import { magazaninVergiBolgesi } from "../vergi/bolge.ts";
 import type { FiyatGirisi } from "../vergi/semalar.ts";
 import { siteninVergiServisi, vergiKilidiAl } from "../vergi/servis.ts";
 import {
@@ -140,14 +141,8 @@ export const fiyatGirisiServisi = (site: Site) => {
       siteninVergiServisi(site).tabloyuOku(vt, { silinmisSiniflar: true }),
     ]);
     const eski = ayarlar.fiyatGirisi;
-    const magaza = ayarlar.magazaAdresi;
-    const baglam: CeviriBaglami = {
-      ayarlar,
-      tablo,
-      ...(magaza === undefined
-        ? {}
-        : { magaza: { ulke: magaza.ulke, il: magaza.il, postaKodu: magaza.postaKodu } }),
-    };
+    const magaza = magazaninVergiBolgesi(site, ayarlar.magazaAdresi);
+    const baglam: CeviriBaglami = { ayarlar, tablo, ...(magaza === undefined ? {} : { magaza }) };
     // Bölge bulunamazsa (mağaza adresi yok ya da vergi tablosunda değil) hiçbir tutar çevrilemez.
     const gorunen = (tutar: number, sinif: string | null) =>
       gosterimeCevir(baglam, tutar, sinif, yeni);

@@ -24,6 +24,7 @@ import {
   sepettenCikar,
 } from "../durum.ts";
 import { SepetSayfasiIcerigi } from "../sepet-gorunumu.tsx";
+import { SepetPenceresiIcerigi } from "../sepet-penceresi-icerigi.tsx";
 import { SepetSayfasi } from "../sepet-sayfasi.tsx";
 
 const { cerezler } = vi.hoisted(() => ({ cerezler: new Map<string, string>() }));
@@ -216,5 +217,38 @@ describe("sepet sayfasının bağlanması", () => {
     expect(kap.querySelectorAll('[data-slot="sepet-satiri"]')).toHaveLength(1);
     expect(istek).toHaveBeenCalledTimes(1);
     expect(hata).not.toHaveBeenCalled();
+  });
+});
+
+// Kart 0365, karar 0214: vergi bölgesi bulunamayan sepetin hatası sayfada ödemeye bağlanır; pencerenin alt çubuğunda
+// pencereyi kapatan "Ödemeye geç" zaten olduğu için pencere ikinci bağlantıyı çizmez.
+describe("vergi bölgesi bulunamayan sepet", () => {
+  // Her istekte yeni yanıt: gövde bir kez okunur.
+  const bolgeYok = () =>
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            basarili: false,
+            hata: { kod: "is-kurali", ayrinti: { kod: "vergi-bolgesi-yok" } },
+          }),
+          { status: 422 },
+        ),
+    );
+
+  it("sayfada nedeni ve ödemeye geçiş; pencerede nedeni, bağlantısız", async () => {
+    bolgeYok();
+    window.localStorage.setItem(sepetDepoAnahtari, JSON.stringify([{ birim: a, adet: 1 }]));
+    const sayfaKabi = render(sar(<SepetSayfasiIcerigi />));
+    await act(async () => {});
+    expect(sayfaKabi.container.textContent).toContain(metin("vitrin.sepet.bolgeYok"));
+    expect(
+      sayfaKabi.getByRole("link", { name: metin("vitrin.sepet.odemeyeGec") }).getAttribute("href"),
+    ).toBe(vitrinAdresleri.odeme);
+    cleanup();
+    const pencere = render(sar(<SepetPenceresiIcerigi acik />));
+    await act(async () => {});
+    expect(pencere.container.textContent).toContain(metin("vitrin.sepet.bolgeYok"));
+    expect(pencere.queryByRole("link")).toBeNull();
   });
 });

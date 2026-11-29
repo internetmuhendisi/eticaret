@@ -741,7 +741,8 @@
             "en-az": "{kod} kuponu için sepetinize {kalan} daha ekleyin.",
             "kargo-ucretsiz": "Kargonuz zaten ücretsiz: {kod} kuponu bu sepette bir şey kazandırmaz, kullanılmadı."
           }
-        }
+        },
+        "bolgeYok": "Sepetinizin tutarı teslimat adresinize göre hesaplanır. Ödeme adımında adresinizi girince ürünleri, vergiyi ve toplamı görürsünüz."
       },
       "odeme": {
         "baslik": "Ödeme",
@@ -862,7 +863,8 @@
         "kayitliAdresler": "Kayıtlı adreslerim",
         "yeniAdres": "Yeni adres",
         "adresiKaydet": "Adreslerime kaydet",
-        "adresAdiVarsayilan": "Ev"
+        "adresAdiVarsayilan": "Ev",
+        "bolgeYok": "Bu adres için vergi hesaplanamadı. Ülkeyi, ili ve posta kodunu kontrol edin; düzelmezse mağazayla iletişime geçin."
       },
       "siparisAlindi": {
         "baslik": "Siparişiniz alındı",

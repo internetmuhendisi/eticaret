@@ -24,6 +24,8 @@ import { satisRaporu } from "../../moduller/rapor/satis";
 import { siparisYonetimi } from "../../moduller/siparis/yonetim";
 import { siteninStokAyarlari } from "../../moduller/stok/durum";
 import { urunStokSayilari, urunVarMi } from "../../moduller/urun/panel-listesi";
+import { adressizSepetHesaplanirMi } from "../../moduller/vergi/bolge";
+import { siteninVergiServisi } from "../../moduller/vergi/servis";
 import { onayBekleyenYorumOzeti } from "../../moduller/yorum/panel-listesi";
 import type { Veritabani } from "../../veritabani/baglanti";
 import { raporAdresi, siparisAyrintisiAdresi } from "../adresler";
@@ -360,10 +362,11 @@ export const panoVerisi = async (
   const adimlar = async (): Promise<PanoVerisi["adimlar"]> => {
     if (!yetkili("magaza-ayarlari.degistir")) return null;
     return kutu("adimlar", async () => {
-      const [urun, ayarlar, logo] = await Promise.all([
+      const [urun, ayarlar, logo, vergiTablosu] = await Promise.all([
         urunVarMi(vt),
         siteninMagazaAyarlari(vt, site),
         magazaLogosu(vt, { site }),
+        siteninVergiServisi(site).tabloyuOku(vt, { silinmisSiniflar: true }),
       ]);
       const tamam: Record<PanoAdimi, boolean> = {
         urun,
@@ -380,7 +383,16 @@ export const panoVerisi = async (
           kod,
           ikon: (tamam[kod] ? "onay" : (sayfa?.ikon ?? "nokta")) as PanelIkonAdi,
           baslik: metin(anahtar(`adim.${kod}.baslik`)),
-          alt: tamam[kod] ? null : metin(anahtar(`adim.${kod}.aciklama`)),
+          // Mağaza adresi yokken sepetin vergisi hesaplanamıyorsa (birden çok ülke ya da tabloda ülkenin genel oranı
+          // yok) teslimat adresi girilmeden sepet hesaplanamaz (karar 0214).
+          alt: tamam[kod]
+            ? null
+            : kod === "magaza" &&
+                ayarlar.magazaAdresi === undefined &&
+                ayarlar.vergiAcik &&
+                !adressizSepetHesaplanirMi(site, ayarlar.magazaAdresi, vergiTablosu)
+              ? metin(anahtar("adim.magaza.aciklamaSepet"))
+              : metin(anahtar(`adim.${kod}.aciklama`)),
           tamam: tamam[kod],
           // Tamamlanan adımın bağlantısı yoktur.
           adres: tamam[kod] ? null : (sayfa?.adres ?? null),
