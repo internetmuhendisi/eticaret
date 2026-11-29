@@ -616,6 +616,20 @@ describe("kayıt ve gönderme", () => {
     ]);
   });
 
+  it("ilk çalışmada dalın kaydı yok (ucu ana dalınkiyle aynı): yine kaydedilir, ana dala alınır (sunucu denemesinin bulgusu)", () => {
+    expect(kayitIslemleri({ ...temiz, anaDalDaliIceriyor: true })).toEqual([
+      "kaydet",
+      "ana-dala-al",
+      "gonder",
+      "kopyayi-kaldir",
+      "dali-sil",
+    ]);
+    // Ana dal arada ilerlediyse kaydedilir ve yeniden temele alınır.
+    expect(kayitIslemleri({ ...temiz, anaDalDaliIceriyor: true, anaDalDalinAtasi: false })).toEqual(
+      ["kaydet", "yeniden-temele-al", "ana-dala-al", "gonder", "kopyayi-kaldir", "dali-sil"],
+    );
+  });
+
   it("yarıda kalan her noktadan kaldığı yerden sürer", () => {
     // Kaydedildi, ana dala alınmadı.
     expect(kayitIslemleri({ ...temiz, kopyadaDegisiklik: false })).toEqual([

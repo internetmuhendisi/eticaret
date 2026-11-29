@@ -664,12 +664,15 @@ export type KayitIslemi =
 export const kayitIslemleri = (g: KayitGozlemi): KayitIslemi[] | { hata: string } => {
   if (g.anaDalAdi !== "main") return { hata: `Ana klasör main dalında değil (${g.anaDalAdi}).` };
   const islemler: KayitIslemi[] = [];
-  if (!g.anaDalDaliIceriyor) {
+  // Kopyada kaydedilmemiş değişiklik varsa dal ana dalda görünse de kaydedilir: ilk çalışmada dalın kaydı yoktur, ucu
+  // ana dalınkiyle aynıdır (kart 0350'nin sunucu denemesi: kaydedilmeden gönderiliyordu).
+  const kaydedilecek = g.kopyaVar && g.kopyadaDegisiklik;
+  if (!g.anaDalDaliIceriyor || kaydedilecek) {
     if (!g.dalVar) return { hata: "Sitenin dalı yok ve ana dalda değil: site klasörü kaybolmuş." };
     if (!g.anaTemiz)
       return { hata: "Ana klasörde kaydedilmemiş değişiklik var: ana dala alınmadı." };
     if (!g.kopyaVar) return { hata: "Sitenin dalı ana dala alınmadı ve çalışma kopyası yok." };
-    if (g.kopyadaDegisiklik) islemler.push("kaydet");
+    if (kaydedilecek) islemler.push("kaydet");
     if (!g.anaDalDalinAtasi) islemler.push("yeniden-temele-al");
     islemler.push("ana-dala-al");
   }
