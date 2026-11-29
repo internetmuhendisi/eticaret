@@ -41,13 +41,32 @@ const kisaIs = isTanimla({
   sema: z.object({}),
   calistir: () => new Promise<void>((coz) => setTimeout(coz, kisaMs)),
 });
+// Döngü testin başından beri çalışır: doğuran işler ölçüm başlamadan alınıp işlerini koyarsa doğanlar
+// ilk sayıma girer (yavaş makinede satır "onde=511" olur, kart 0362). Doğuran iş kapı açılana kadar
+// bekler; kapı ölçüm ikinci sayımı başlatınca, yani ilk sayım bittikten sonra açılır.
+let kapiyiAc = () => {};
+let kapi = Promise.resolve();
 const doguranIs = isTanimla({
   tur: "deneme-doguran",
   sema: z.object({}),
   calistir: async (_girdi, { vt }) => {
+    await kapi;
     for (let i = 0; i < doganSayi; i++) await isEkle(vt, kisaIs, {});
   },
 });
+const ilkSayimdanSonraAc = (vt: Veritabani): Veritabani => {
+  let sayim = 0;
+  return new Proxy(vt, {
+    get: (hedef, ad, alici) => {
+      if (ad !== "select") return Reflect.get(hedef, ad, alici);
+      return (...girdi: Parameters<Veritabani["select"]>) => {
+        sayim += 1;
+        if (sayim === 2) kapiyiAc();
+        return hedef.select(...girdi);
+      };
+    },
+  });
+};
 
 beforeAll(async () => {
   site = await denemeSitesiAc("kuyrukdenemesi");
@@ -71,6 +90,8 @@ beforeEach(async () => {
   }).dongu(durdur.signal);
 });
 afterEach(async () => {
+  // Düşen testte kapı açılmadıysa döngü bekleyen doğuran işte takılmasın.
+  kapiyiAc();
   durdur.abort();
   await dongu;
   hataIzlemeAraciniBagla(undefined);
@@ -103,12 +124,15 @@ describe("kuyruk denemesi", () => {
   }, 60_000);
 
   it("önündeki işlerin çalışırken koyduğu işler de beklenir, pencere yeter", async () => {
+    kapi = new Promise<void>((coz) => {
+      kapiyiAc = coz;
+    });
     await vt.delete(arkaPlanIsleri);
     for (let i = 0; i < ondekiSayi; i++) {
       await isEkle(vt, doguranIs, {}, { gecikmeSaniye: -60 });
     }
     const satirlar = await kuyrukDenemesi(
-      vt,
+      ilkSayimdanSonraAc(vt),
       { isaret: "denemeolcumudogan" },
       { ...denemeOlcumuAyari, ondekiSinirMs: 30_000, pencereMs, aralikMs: 100 },
     );
