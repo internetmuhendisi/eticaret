@@ -1,15 +1,7 @@
 // demo2 (VOLTIS, elektronik; kart 0349): paket boş bir veritabanına kurulunca belgesindeki (cekirdek/demolar/demo2/
-// KURALLAR.md) her durum çekirdeğin kendi işlevleriyle gerçekten o durumda görünür. Site, Örnek Mağaza'nın
-// ayarlarıyla geçici bir klasörde demo2'yi önerilen temasıyla (Keskin Çizgi) kullanır. Zaman sabit verilir.
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+// KURALLAR.md) her durum çekirdeğin kendi işlevleriyle gerçekten o durumda görünür. Site geçici bir
+// klasörde demo2'yi önerilen temasıyla (Keskin Çizgi) kullanır. Zaman sabit verilir.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,28 +33,42 @@ import { demoIcerikSayilari } from "../paket.ts";
 const proje = join(import.meta.dirname, "..", "..", "..", "..");
 const paket = join(proje, "cekirdek", "demolar", "demo2");
 
-// Geçici depo düzeni: <kök>/siteler/demo2-deneme ve <kök>/cekirdek/demolar (gerçek paketlere bağ).
+// Geçici depo düzeni: <kök>/siteler/demo2-deneme ve <kök>/cekirdek/demolar (gerçek paketlere bağ). Site, paketin
+// tanımına uyan (TRY, %20) en küçük ayarlarla demo2'yi önerilen temasıyla kullanır.
 const kok = mkdtempSync(join(tmpdir(), "demo2-"));
 const siteKlasoru = join(kok, "siteler", "demo2-deneme");
-cpSync(join(proje, "siteler", "ornek-magaza"), siteKlasoru, {
-  recursive: true,
-  filter: (kaynak) => !kaynak.includes("/testler"),
-});
+mkdirSync(join(siteKlasoru, "baslangic"), { recursive: true });
 mkdirSync(join(kok, "cekirdek"));
 symlinkSync(join(proje, "cekirdek", "demolar"), join(kok, "cekirdek", "demolar"));
-const jsonDegistir = (dosya: string, degistir: (veri: Record<string, unknown>) => void) => {
-  const veri = JSON.parse(readFileSync(dosya, "utf8"));
-  degistir(veri);
-  writeFileSync(dosya, JSON.stringify(veri));
-};
-jsonDegistir(join(siteKlasoru, "kimlik.json"), (kimlik) => {
-  kimlik.kodAdi = "demo2-deneme";
+const yaz = (dosya: string, veri: unknown) =>
+  writeFileSync(join(siteKlasoru, dosya), JSON.stringify(veri));
+yaz("kimlik.json", {
+  kodAdi: "demo2-deneme",
+  gorunenAd: "Deneme Dükkanı",
+  tur: "gercek",
+  adresler: { canli: "https://deneme.example" },
+  cekirdekSurumu: "1.2.3",
+  teslimDurumu: { magazaSahibiHesabi: "tamam", yurtDisiAktarimBelgeleri: "bekliyor" },
 });
-jsonDegistir(join(siteKlasoru, "ayarlar.json"), (ayarlar) => {
-  ayarlar.baslangicDemosu = "demo2";
+yaz("ayarlar.json", {
+  paraBirimi: "TRY",
+  temalar: ["keskin-cizgi"],
+  baslangicDemosu: "demo2",
 });
-jsonDegistir(join(siteKlasoru, "baslangic", "tema.json"), (tema) => {
-  tema.tema = "keskin-cizgi";
+yaz("baslangic/tema.json", { tema: "keskin-cizgi", ayarlar: { koyuTema: false } });
+yaz("baslangic/vergi.json", {
+  siniflar: [{ ad: "%20", kargo: true, oranlar: [{ ulke: "TR", oran: "20" }] }],
+});
+yaz("baslangic/ayarlar.json", {
+  magazaAdresi: {
+    ulke: "TR",
+    il: "TR-06",
+    ilce: "TR-06-007",
+    adres: "Deneme Sokak No: 1",
+    postaKodu: "06420",
+  },
+  vergiAdi: "KDV",
+  blogAcik: true,
 });
 const site = siteKlasorunuOku(siteKlasoru);
 const urunServisi = siteninUrunServisi(site);
