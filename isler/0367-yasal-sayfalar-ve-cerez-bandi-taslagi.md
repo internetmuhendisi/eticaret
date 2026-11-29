@@ -57,4 +57,4 @@ Bölüm: Açılış (on yedinci bölüm). Bölümün yasal kartlarının ilki; 0
 
 ## Durum
 
-yapılacak
+bitti
