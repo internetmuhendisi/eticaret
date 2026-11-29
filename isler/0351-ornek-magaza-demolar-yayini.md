@@ -38,4 +38,4 @@ Bölüm: Yeni mağaza. Önce 0345–0349 ve 0359 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
