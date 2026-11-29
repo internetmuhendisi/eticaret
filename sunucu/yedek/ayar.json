@@ -10,6 +10,10 @@
       "ornek-magaza": {
         "acik_anahtar": "age1vakeap7uveesf9pcm0lhqmswnnz6j075c39cqyqjdzq8klcj6vnq9uwry4",
         "saklama_gun": 30
+      },
+      "toprak-atolye": {
+        "acik_anahtar": "age1l3lynxlcfa4k5y8krtwcdj6dtnk0kl9u3ddg6a7d0matzz06ngyspevv90",
+        "saklama_gun": 30
       }
     }
   }
