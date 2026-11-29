@@ -33,5 +33,5 @@
 - Fırsatlar ve eski fiyat 1 Aralık 2026'dan sonra kurulan mağazada görünmez (demo1 ile aynı sınır); kart 0357.
 - Ürün sayfasının hız ölçümü demo2'de kırmızıdır (ana görsel 5,8 sn): sebep çekirdeğin görsel boyutu seçimidir, gerçek fotoğraflı her mağazayı etkiler; kart 0358. Kart 0349'un "hız ölçümü yeşil" maddesi o kartla sağlanır (kullanıcı kararı).
 - Canlıda Demolar ekranı yalnız sitenin kendi başlangıç paketini görür; demo2 canlı bir sitede kart 0359'a kadar seçilemez.
-- Paket 4,8 MB'tır (35 görsel), çekirdeğin görüntüsüne girmez.
+- Paket 4,9 MB'tır (38 görsel), çekirdeğin görüntüsüne girmez.
 - Gezinti görselleri paketin içeriği değişince yeniden alınır (yalnız disiplin, karar 0209).

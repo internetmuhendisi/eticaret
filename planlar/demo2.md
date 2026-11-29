@@ -38,7 +38,7 @@ Kutu içeriği (metin). Elektroniğe özgü bilgi var olan özellik yapısıyla 
 
 - [x] Türetilen görseller (kayan afiş 3, kampanya 3, görselli kampanya 2, geniş afiş, yan afiş, kategori 4, blog 3)
 - [x] Paket: tanım, katalog, menüler, düzen, sayfalar, blog, kuponlar
-- [x] Paketin belgesi (`cekirdek/demolar/demo2/KURALLAR.md`), boyut ölçümü (4,8 MB, görüntüye girmez)
+- [x] Paketin belgesi (`cekirdek/demolar/demo2/KURALLAR.md`), boyut ölçümü (4,9 MB, görüntüye girmez)
 - [x] Demo testleri (`cekirdek/moduller/demo/testler/demo2.test.ts`), bozmalar
 - [x] Gezinti görselleri, vitrin taraması ve taslakla karşılaştırma
 - [ ] Hız ölçümü: ürün sayfası kırmızı, kart 0358 (kullanıcı kararı: 0349 beklemez)

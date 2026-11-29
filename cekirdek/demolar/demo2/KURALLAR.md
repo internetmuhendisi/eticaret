@@ -4,7 +4,7 @@ Sektöre özel ikinci demo (kart 0349). Paketin biçimi karar 0203 ve 0209'da. �
 
 - Marka uydurmadır: VOLTIS. Ürün ve model adları da uydurmadır; hiçbir gerçek markanın adı, logosu, ürünü ya da fotoğrafı kullanılmaz.
 - Durumların her biri boş veritabanına kurulumla ve sabit zamanla `cekirdek/moduller/demo/testler/demo2.test.ts`'te ölçülür; tablolar testle aynı kalır (yalnız disiplin).
-- Paketin boyutu 4,8 MB (35 görsel 4,5 MB; demo1 37 MB). Çekirdeğin görüntüsüne girmez (`sunucu/cekirdek/Dockerfile.dockerignore`), yayınla sitenin klasörüne gider (karar 0203; canlıda hangi paketlerin görüneceği kart 0359).
+- Paketin boyutu 4,9 MB (38 görsel 4,6 MB; demo1 37 MB). Çekirdeğin görüntüsüne girmez (`sunucu/cekirdek/Dockerfile.dockerignore`), yayınla sitenin klasörüne gider (karar 0203; canlıda hangi paketlerin görüneceği kart 0359).
 
 ## Katalog
 
@@ -36,5 +36,5 @@ Dört kategori: Ses, Şarj ve Güç, Bilgisayar Aksesuarları, Akıllı Yaşam. 
 ## Görseller ve kaynakları
 
 - Ürün görselleri (`gorseller/` altında akıllı priz, akıllı saat ve gümüşü, hoparlör ve mavisi, TWS, mouse, kafa üstü kulaklık ve katlı hâli, klavye, powerbank, 65W adaptör, şarj standı, USB-C çoklayıcı, web kamerası; 15 JPEG, 1856 × 2304, gömülü bilgisiz): altyapı sahibinin yapay zekâyla ürettiği görseller, kullanım hakkı altyapı sahibindedir (kullanıcının beyanı, 2026-11-29). Paketin üretim notu projeye alınmadı.
-- Afiş, kategori ve blog görselleri (`afis-*`, `kategori-*`, `blog-*`) ürün görsellerinden türetildi: ürün markanın renklerindeki (grafit, açık gri, elektrik mavisi) düz zemine yuvarlak köşeli kart olarak yerleştirildi, yazı yoktur (kullanıcı kararı). Ölçüler demo1'in aynı adlı görselleriyle aynıdır.
+- Afiş, kategori ve blog görselleri (`afis-*`, `kategori-*`, `blog-*`) ürün görsellerinden türetildi: ürün markanın renklerindeki (grafit, açık gri, elektrik mavisi) düz zemine yuvarlak köşeli kart olarak yerleştirildi, yazı yoktur (kullanıcı kararı). Ölçüler demo1'in aynı adlı görselleriyle aynıdır. Kayan afişin üç slaytının telefon görseli (`*-telefon.jpg`, 1536 × 1152) ürünü ortada tutar: masaüstü görseli telefonda ortadan kırpılınca sağdaki kart kesiliyordu (görüntüyle bulundu).
 - Gezinti görselleri (`gezinti-*`) demonun kendi vitrininin 1280 × 800 ekran görüntüleridir: yansız adlı ("Mağazanız"), logosuz geçici sitede, Keskin Çizgi ile. Paketin içeriği değişince yeniden alınır (yalnız disiplin, karar 0209).

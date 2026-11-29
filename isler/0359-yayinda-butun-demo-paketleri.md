@@ -9,7 +9,7 @@ Bölüm: Yeni mağaza.
 ## Olmazsa olmazlar
 
 - Hangi paketlerin hangi siteye gittiği karara bağlanır (bütün paketler mi, sahibin seçtikleri mi, site ayarı mı); siteden siteye değişebilecek davranış site ayarı olarak önerilir. Karar kaydı.
-- Yayın paketleri aynı kayıttan çıkarır; sunucudaki boyut ölçülür (demo1 37 MB, demo2 4,8 MB; her yayın klasörü kendi kopyasını taşır).
+- Yayın paketleri aynı kayıttan çıkarır; sunucudaki boyut ölçülür (demo1 37 MB, demo2 4,9 MB; her yayın klasörü kendi kopyasını taşır).
 - Yayın denemesi ve yerel ortam denemesi ekranın gördüğü paketleri ölçer.
 
 ## Sınırlar
