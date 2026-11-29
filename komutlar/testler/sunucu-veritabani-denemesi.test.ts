@@ -1,10 +1,12 @@
 // Sunucu veritabanı denemesi Örnek Mağaza'nın veritabanına yalnız yayındaki çekirdeğin görüntüsüyle dokunur (kart 0058).
+// Görüntünün sürümü ve etiketi bilgisayardaki çekirdeğinkidir, Örnek Mağaza'nın kimliğindeki sürüm değil (kart 0366).
 // Her kuralın bozuk bir örneği yakalanır.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { denemeSiteNumarasi, ikinciDenemeSiteNumarasi } from "../gizli-bilgi.mts";
 import { kok } from "../sunucu.mts";
-import { yayindakiCekirdekMi } from "../sunucu-veritabani.mts";
+import { denemeninSiteleri, yayindakiCekirdekMi } from "../sunucu-veritabani.mts";
 
 const izler: Record<string, string> = { aaaaaaa: "v1:A", bbbbbbb: "v1:A", ccccccc: "v1:C" };
 const kayittanIz = (kayit: string): string => {
@@ -86,6 +88,33 @@ describe("Örnek Mağaza'nın veritabanı kullanılır mı", () => {
   });
 });
 
+describe("denemenin siteleri (kart 0366)", () => {
+  it("Örnek Mağaza çekirdekten gerideyken sürüm ve etiket bilgisayardaki çekirdeğinkidir, üç sitede aynı", () => {
+    const deneme = denemeninSiteleri("0.82.2", { kodAdi: "ornek-magaza", numara: 1 });
+    expect(deneme.surum).toBe("0.82.2");
+    expect(deneme.surumunEtiketi).toBe("altyapi-cekirdek:0.82.2");
+    expect(deneme.etiket).toBe("altyapi-cekirdek:0.82.2-vt-deneme");
+    expect(deneme.ornek).toEqual({
+      kodAdi: "ornek-magaza",
+      numara: 1,
+      surum: "0.82.2",
+      etiket: "altyapi-cekirdek:0.82.2-vt-deneme",
+    });
+    expect(deneme.gecici).toEqual({
+      kodAdi: "vt-deneme",
+      numara: denemeSiteNumarasi,
+      surum: "0.82.2",
+      etiket: deneme.etiket,
+    });
+    expect(deneme.yedek).toEqual({
+      kodAdi: "vt-deneme-2",
+      numara: ikinciDenemeSiteNumarasi,
+      surum: "0.82.2",
+      etiket: deneme.etiket,
+    });
+  });
+});
+
 // Denemenin kararı kullanması yalnız yazıyla denetlenir: deneme sunucuya bağlanır.
 describe("sunucu veritabanı denemesi kararı kullanır", () => {
   const metin = readFileSync(join(kok, "komutlar", "sunucu-veritabani-denemesi.mts"), "utf8");
@@ -117,11 +146,20 @@ describe("sunucu veritabanı denemesi kararı kullanır", () => {
     );
   });
 
+  it("siteler, etiket ve kararın sürümü bilgisayardaki çekirdeğin sürümünden (kart 0366)", () => {
+    expect(metin).toMatch(/denemeninSiteleri\(cekirdekSurumu, \{/);
+    expect(metin).toMatch(/import \{ cekirdekSurumu \} from "\.\.\/cekirdek\/surum\.ts";/);
+    expect(metin).toMatch(
+      /const \{ surumunEtiketi, etiket: denemeEtiketi, ornek: ornekSite, gecici: b, yedek \} = deneme;/,
+    );
+    expect(metin).toMatch(/surum: deneme\.surum,\s+goruntuKaydi:/);
+    // Örnek Mağaza'nın kimliğindeki sürüm hiçbir yerde kullanılmaz.
+    expect(metin).not.toMatch(/ornek\.cekirdekSurumu/);
+  });
+
   it("görüntü sunucuya sürümün etiketiyle değil, denemenin kendi etiketiyle gider ve silinir", () => {
-    expect(metin).toMatch(/const denemeEtiketi = `\$\{surumunEtiketi\}-vt-deneme`;/);
     expect(metin).toMatch(/goruntuyuGonder\(ipv4, denemeEtiketi\)/);
     expect(metin).not.toMatch(/goruntuyuGonder\(ipv4, surum/);
-    expect(metin.match(/etiket: denemeEtiketi,/g)?.length).toBe(3);
     expect(metin).toMatch(/docker image rm \$\{denemeEtiketi\}/);
   });
 

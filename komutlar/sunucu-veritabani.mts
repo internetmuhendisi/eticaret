@@ -23,8 +23,10 @@ import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import { goruntuAdi, goruntuyuDenetle, kayitEtiketi } from "./cekirdek-goruntusu-denetle.mts";
 import { izBicimi } from "./cekirdek-izi.mts";
 import {
+  denemeSiteNumarasi,
   gizliKlasor,
   gizliKok,
+  ikinciDenemeSiteNumarasi,
   kutuKullanicisi,
   type Ortam,
   sablonParcalari,
@@ -236,6 +238,35 @@ const goruntuKimligi = (cikti: string): string => cikti.trim().split("\n")[0]?.t
 // Çekirdeğin görüntüsü bilgisayarda denetlenir ve sunucuda aynı görüntü yoksa aktarılır.
 // Ayrı bir görüntü deposu kullanılmaz (karar 0034). Dönen kimlik, görüntünün Docker kimliğidir.
 export const surumEtiketi = (surum: string): string => `${goruntuAdi}:${surum}`;
+
+// Sunucu veritabanı denemesinin siteleri (kart 0366): sürüm bilgisayardaki çekirdeğin sürümüdür, Örnek Mağaza'nın
+// kimliğindeki sürüm değil. Karar 0205'ten beri siteler farklı çekirdeklerde kalabilir; görüntü bilgisayardaki
+// çekirdekten üretilir, etiketi de onun sürümünü taşımalıdır (görüntü denetimi başka sürümü durdurur). Görüntü
+// sunucuya denemenin kendi etiketiyle gider: sürümün etiketi (altyapi-cekirdek:<sürüm>) sunucuda yayındaki görüntüyü
+// gösterir, bilgisayardaki aynı adlı görüntü onu kaydırırdı (kart 0058). Üç site aynı sürüm ve etiketi taşır. Geçici
+// sitelerin numarası kayda yazılmaz, gerçek sitelere verilmeyen ayrılmış numaralardır; ikincisi yalnız Örnek Mağaza
+// kullanılamayınca açılır.
+export const denemeninSiteleri = (
+  cekirdekSurumu: string,
+  ornek: { kodAdi: string; numara: number },
+) => {
+  const surumunEtiketi = surumEtiketi(cekirdekSurumu);
+  const etiket = `${surumunEtiketi}-vt-deneme`;
+  const site = (kodAdi: string, numara: number) => ({
+    kodAdi,
+    numara,
+    surum: cekirdekSurumu,
+    etiket,
+  });
+  return {
+    surum: cekirdekSurumu,
+    surumunEtiketi,
+    etiket,
+    ornek: site(ornek.kodAdi, ornek.numara),
+    gecici: site("vt-deneme", denemeSiteNumarasi),
+    yedek: site("vt-deneme-2", ikinciDenemeSiteNumarasi),
+  };
+};
 export const goruntuyuGonder = (
   ipv4: string,
   etiket: string,

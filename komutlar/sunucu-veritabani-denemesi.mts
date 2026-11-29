@@ -11,17 +11,18 @@
 // Bağlantıları sitenin kutu kullanıcısıyla, sitenin ağında ve gizli bilgi dosyasıyla açılan geçici
 // kutular dener; değerler ekrana basılmaz. Sonunda deneme sitesinin veritabanı, kullanıcısı,
 // gizli bilgileri ve ağı silinir (ikinci geçici site açıldıysa onunki de).
+// Görüntünün sürümü ve etiketi bilgisayardaki çekirdeğinkidir (kart 0366): Örnek Mağaza daha eski bir çekirdekte
+// kalabilir (karar 0205), o zaman ona dokunulmaz ve iki geçici site bilgisayardaki çekirdekle kurulur.
 
 import { spawnSync } from "node:child_process";
 import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
+import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import { cekirdekIzi } from "./cekirdek-izi.mts";
 import {
-  denemeSiteNumarasi,
   gizliKlasor,
   gizliKok,
-  ikinciDenemeSiteNumarasi,
   kutuKullanicisi,
   type Ortam,
   silmeBetigi,
@@ -30,12 +31,12 @@ import {
 } from "./gizli-bilgi.mts";
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
 import {
+  denemeninSiteleri,
   goruntununKaydi,
   goruntuyuGonder,
   sifreyiEsitle,
   siteAgi,
   siteVeritabaniniHazirla,
-  surumEtiketi,
   veritabaniKutusu,
   veritabaniKutusunuKur,
   yayindakiCekirdekMi,
@@ -44,31 +45,12 @@ import { etkinYigini, kayitlariOku as yayinKayitlariOku } from "./yayin.mts";
 
 const ortam: Ortam = "deneme";
 const ornek = siteKlasorunuOku(`${kok}/siteler/ornek-magaza`).kimlik;
-// Görüntü sunucuya denemenin kendi etiketiyle gider: sürümün etiketi (altyapi-cekirdek:<sürüm>) sunucuda yayındaki
-// görüntüyü gösterir, bilgisayardaki aynı adlı görüntü onu başka bir görüntüye kaydırırdı (kart 0058). Etiket
-// sonunda iki yerde de silinir.
-const surumunEtiketi = surumEtiketi(ornek.cekirdekSurumu);
-const denemeEtiketi = `${surumunEtiketi}-vt-deneme`;
-const ornekSite = {
+// Sürüm ve etiket bilgisayardaki çekirdeğinkidir (kart 0366); Örnek Mağaza'nın kimliğindeki sürüm başka olabilir.
+const deneme = denemeninSiteleri(cekirdekSurumu, {
   kodAdi: ornek.kodAdi,
   numara: siteNumaralariniOku()[ornek.kodAdi] as number,
-  surum: ornek.cekirdekSurumu,
-  etiket: denemeEtiketi,
-};
-// Deneme sitelerinin numarası kayda yazılmaz; gerçek sitelere verilmeyen ayrılmış numaraları kullanırlar. İkincisi
-// yalnız Örnek Mağaza kullanılamayınca açılır.
-const b = {
-  kodAdi: "vt-deneme",
-  numara: denemeSiteNumarasi,
-  surum: ornek.cekirdekSurumu,
-  etiket: denemeEtiketi,
-};
-const yedek = {
-  kodAdi: "vt-deneme-2",
-  numara: ikinciDenemeSiteNumarasi,
-  surum: ornek.cekirdekSurumu,
-  etiket: denemeEtiketi,
-};
+});
+const { surumunEtiketi, etiket: denemeEtiketi, ornek: ornekSite, gecici: b, yedek } = deneme;
 let a = ornekSite;
 
 const sonuclar: { ad: string; gecti: boolean }[] = [];
@@ -192,7 +174,7 @@ try {
   );
   const karar = yayindakiCekirdekMi(
     {
-      surum: ornek.cekirdekSurumu,
+      surum: deneme.surum,
       goruntuKaydi: goruntununKaydi(denemeEtiketi),
       // Etkin yayının kaydı bulunamazsa site yayında sayılır ve kullanılmaz.
       yayin: etkin === undefined ? undefined : (yayin ?? { surum: "bilinmiyor", kayit: "" }),
