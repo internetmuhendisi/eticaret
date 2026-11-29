@@ -283,10 +283,10 @@ Komut soruları bir cevap dosyasından okur (`sunucu/olusan/yeni-site/<kod>.ceva
 
 - **Kod adı genel bir sözcük olmamalı:** "seramik" çekirdekteki bir demo ürününde ve testlerde geçtiği için site adı taramasında durdu. Kod adı mağazaya özgü seçilir; alt adres kod adından farklı olabilir. Kuru çalıştırma bunu yakalamıyor (kart 0364).
 - **Gönderme ve hat:** İlk kayıtta komut göndermedi, hattı yalnız kaydın kendisinde arıyor (kart 0364).
-- **Mağaza adresi:** Mağaza bilgileri kurulumda sorulmadığı için adres boştur; sahibi girene kadar sepet açılmaz (kart 0365). Kurulumdan sonra sahibine ilk iş olarak söylenir.
+- **Mağaza adresi:** Mağaza bilgileri kurulumda sorulmadığı için adres boştur. Kurulumda sepet açılmadı (`vergi-bolgesi-yok`); kart 0365'ten beri tek ülkeye satan mağazada vergi adres girilene kadar ülkenin genel oranıyla hesaplanır, sepet açılır (karar 0214). Birden çok ülkeye satan mağazada sepet teslimat adresine kadar hesaplanamaz; panel bunu söyler. Adres vitrinin alt kısmında ve e-postalarda görünür: kurulumdan sonra sahibine ilk iş olarak söylenir. Toprak Atölye'de 2026-11-30'da panelden girildi.
 - **Ödeme:** Banka hesabı sorulmaz, kapıda ödeme kapalı başlar; sahibi panelden açana kadar sipariş alınamaz. Sahibi açarsa yasal metinler yer tutucuyken sipariş alınabilir: satışa açılıştan önce sahibine söylenir.
 - **Menü:** Demoyla gelen düzen ve menü demonun kategorilerini gösterir; mağazanın kendi kategorileri menüye kendiliğinden girmez.
-- **Veri ayrımı denemesi:** Çekirdek Örnek Mağaza'dan ilerideyken `sunucu-veritabani-denemesi` çalışmıyor (kart 0366).
+- **Veri ayrımı denemesi:** Çekirdek Örnek Mağaza'dan ilerideyken `sunucu-veritabani-denemesi` görüntüyü Örnek Mağaza'nın sürümüyle etiketleyip duruyordu. Kart 0366'dan beri sürüm bilgisayardaki çekirdeğinkidir; Örnek Mağaza gerideyken deneme iki geçici siteyle ölçer (2026-11-30'da sunucuda yeşil, 10 ölçüm).
 
 ## Henüz açık olanlar
 
