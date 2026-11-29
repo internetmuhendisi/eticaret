@@ -296,6 +296,18 @@ describe("düzen", () => {
     expect(izlenenler).toEqual([]);
   });
 
+  // Kataloğun son dört ürünü, son eklenen önce (kart 0127); tükenmiş ürün aralarında değildir.
+  it("yeni gelenler View 1080p, Hub, Glide ve K75; hepsi satılabilir", async () => {
+    const yeni = { tur: "yeni", adet: 4 } as const;
+    const kartlar =
+      (await kaynaklarinUrunleri(vt, site, [yeni], aralik))[urunKaynagiAnahtari(yeni)] ?? [];
+    expect(kartlar.map((kart) => kart.kimlik)).toEqual(
+      ["voltis-view-1080p", "voltis-hub-7", "voltis-glide", "voltis-k75"].map(
+        (adresAdi) => urun(adresAdi).kimlik,
+      ),
+    );
+  });
+
   it("bölümlerin on görseli dört boyutuyla kaydedilmiş, vitrin görseli ucu onları verir", async () => {
     const bolumler = (await duzen.duzenOku(vt)).duzen["ana-sayfa"];
     const deger = (sira: number, alan: string): unknown =>

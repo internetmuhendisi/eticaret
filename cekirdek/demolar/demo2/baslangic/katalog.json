@@ -318,6 +318,45 @@
       ]
     },
     {
+      "ad": "VOLTIS Akıllı Priz",
+      "adresAdi": "voltis-akilli-priz",
+      "kisaAciklama": "Telefondan açılıp kapanan, enerji ölçen Wi-Fi priz.",
+      "uzunAciklama": "Prize takılır, cihazı telefondan açıp kapatır. Zamanlayıcı kurulur, harcanan enerji ölçülür.",
+      "durum": "yayinda",
+      "vergiSinifi": "%20",
+      "stokKodu": "VLT-AKL-002",
+      "kategoriler": ["akilli-yasam"],
+      "marka": "voltis",
+      "galeri": [
+        {
+          "gorsel": "akilli-priz.jpg",
+          "alternatifMetin": "Beyaz akıllı priz, mavi ışık halkalı"
+        }
+      ],
+      "ozellikler": [
+        {
+          "ozellik": "Bağlantı",
+          "deger": "Wi-Fi"
+        },
+        {
+          "ozellik": "Garanti süresi",
+          "deger": 24
+        },
+        {
+          "ozellik": "Suya dayanıklı",
+          "deger": false
+        },
+        {
+          "ozellik": "Kutu içeriği",
+          "deger": "Akıllı priz"
+        }
+      ],
+      "fiyat": {
+        "satisFiyati": 44990
+      },
+      "stok": 0
+    },
+    {
       "ad": "VOLTIS 65W GaN Şarj Adaptörü",
       "adresAdi": "voltis-65w-gan",
       "kisaAciklama": "İki USB-C ve bir USB-A çıkışlı, 65 W hızlı şarj adaptörü.",
@@ -620,45 +659,6 @@
       },
       "stok": 3,
       "dusukStokEsigi": 5
-    },
-    {
-      "ad": "VOLTIS Akıllı Priz",
-      "adresAdi": "voltis-akilli-priz",
-      "kisaAciklama": "Telefondan açılıp kapanan, enerji ölçen Wi-Fi priz.",
-      "uzunAciklama": "Prize takılır, cihazı telefondan açıp kapatır. Zamanlayıcı kurulur, harcanan enerji ölçülür.",
-      "durum": "yayinda",
-      "vergiSinifi": "%20",
-      "stokKodu": "VLT-AKL-002",
-      "kategoriler": ["akilli-yasam"],
-      "marka": "voltis",
-      "galeri": [
-        {
-          "gorsel": "akilli-priz.jpg",
-          "alternatifMetin": "Beyaz akıllı priz, mavi ışık halkalı"
-        }
-      ],
-      "ozellikler": [
-        {
-          "ozellik": "Bağlantı",
-          "deger": "Wi-Fi"
-        },
-        {
-          "ozellik": "Garanti süresi",
-          "deger": 24
-        },
-        {
-          "ozellik": "Suya dayanıklı",
-          "deger": false
-        },
-        {
-          "ozellik": "Kutu içeriği",
-          "deger": "Akıllı priz"
-        }
-      ],
-      "fiyat": {
-        "satisFiyati": 44990
-      },
-      "stok": 0
     }
   ]
 }
