@@ -43,6 +43,7 @@ Bölüm: Yeni mağaza. Önce 0343, 0344, 0345 bitmiş olmalı; ikinci bir mağaz
 ## Notlar
 
 - 2026-11-29, kullanıcı kararı: karar 0212'nin ilk iki maddesi değişti. Mağaza sahibinin adı ve e-postası kurulumda sorulur, panele davet hazırlanır (bağlantı altyapı sahibine dosyayla, 3 gün, komutla yenilenir). Gerçek mağazada başlanacak demo ve örnek ürünler sorulur, demo Demolar ekranının içe aktarmasıyla uygulanır, örnekler işaretli gelir.
+- 2026-11-29, sunucu denemesinin bulgusu: kart 0360 çekirdeğin iki dosyasını değiştirdiği için ilk yayın karar 0205'in kuralıyla durdu (0.82.0 Örnek Mağaza'da başka çekirdekle yayında); sunucuya bir şey kurulmadı. Çekirdek 0.82.1 oldu, yeni sitenin kimliği 0.82.1; Örnek Mağaza 0.82.0'da kalır.
 
 ## Durum
 
