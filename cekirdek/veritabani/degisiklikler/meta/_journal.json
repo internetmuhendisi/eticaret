@@ -526,6 +526,13 @@
       "when": 1795905341931,
       "tag": "0074_demo-ilerleme-ve-bildirim",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795935017534,
+      "tag": "0075_davet-adi",
+      "breakpoints": true
     }
   ]
 }

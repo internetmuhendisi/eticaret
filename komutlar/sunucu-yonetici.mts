@@ -1,6 +1,7 @@
 // Sunucudaki sitenin yöneticisini açan ve kapatan geçici kutu (kart 0048, karar 0054). Yayındaki görüntünün
 // parçasını sitenin kutu kullanıcısıyla, sitenin ağında, salt okunur ve yetkisiz çalıştırır. Günlük kapalıdır:
 // şifre Docker'ın kutu günlüğüne de yazılmaz, yalnız çağıranın ekranına gelir.
+import { kutudakiDemoKlasoru } from "../cekirdek/kayitlar/demo-paketi.ts";
 import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import { epostaSemasi } from "../cekirdek/moduller/oturum/semalar.ts";
 import { gizliKlasor, kutuKullanicisi, type Ortam } from "./gizli-bilgi.mts";
@@ -40,4 +41,57 @@ export const sifreyiOku = (cikti: string): string | null =>
 export const sahipSayisiniOku = (cikti: string): number | null => {
   const sayi = /^sahip (\d+)$/m.exec(cikti)?.[1];
   return sayi === undefined ? null : Number(sayi);
+};
+
+// Sitenin klasörünü isteyen işlemler (kart 0350, karar 0212): mağaza sahibinin daveti ve demo içe aktarma. Yayının
+// site klasörü ve demo paketleri salt okunur, site kutusundaki yerlerine bağlanır (yayin.mts, yayinKutusuTanimi).
+export type SiteliIslem =
+  | { islem: "sahip-davet"; gonderen: string; eposta: string; ad: string }
+  | { islem: "demo-iste"; isteyen: string; demo: string; ornekVeri: boolean; temaDegissin: boolean }
+  | { islem: "demo-durum"; kimlik: string };
+
+const kimlikKalibi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// İşlemin kabuğa giden argümanları; her biri kabuğa gitmeden denetlenir. Ad base64url gider (boşluk, tırnak taşır).
+export const siteliIslemArgumanlari = (girdi: SiteliIslem): string => {
+  if (girdi.islem === "sahip-davet") {
+    const ad = Buffer.from(girdi.ad, "utf8").toString("base64url");
+    return `sahip-davet ${kabukEpostasi(girdi.gonderen)} ${kabukEpostasi(girdi.eposta)} ${ad}`;
+  }
+  if (girdi.islem === "demo-iste") {
+    if (!kodAdiGecerli(girdi.demo)) throw new Error(`Geçersiz demo kodu: ${girdi.demo}`);
+    return `demo-iste ${kabukEpostasi(girdi.isteyen)} ${girdi.demo} ${girdi.ornekVeri ? "ornekli" : "orneksiz"}${girdi.temaDegissin ? " tema" : ""}`;
+  }
+  if (!kimlikKalibi.test(girdi.kimlik)) throw new Error("Geçersiz içe aktarma kimliği.");
+  return `demo-durum ${girdi.kimlik}`;
+};
+
+export const siteliYoneticiBetigi = (
+  girdi: SiteliIslem,
+  ortam: Ortam,
+  kodAdi: string,
+  siteNumarasi: number,
+  etiket: string,
+  // Yayının klasörü (yayin.mts yayinKlasoru/<no>): site/ ve demolar/ onun altındadır.
+  yayinKlasoru: string,
+): string => {
+  if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
+  if (!/^\/[A-Za-z0-9/_.-]+$/.test(yayinKlasoru)) throw new Error("Geçersiz yayın klasörü.");
+  const argumanlar = siteliIslemArgumanlari(girdi);
+  const kullanici = kutuKullanicisi(ortam, siteNumarasi);
+  const dosya = `${gizliKlasor(ortam, kodAdi)}/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
+  const ic = `/run/secrets/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
+  return `set -eu
+docker run --rm --log-driver none --network ${siteAgi(ortam, kodAdi)} --user ${kullanici}:${kullanici} --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v ${dosya}:${ic}:ro -v ${yayinKlasoru}/site:/siteler/${kodAdi}:ro -v ${yayinKlasoru}/demolar:${kutudakiDemoKlasoru}:ro -e VERITABANI_ADRESI_DOSYASI=${ic} -e SITE_KLASORU=/siteler/${kodAdi} ${etiket} node yonetici/yonetici.mjs ${kodAdi} ${argumanlar}
+`;
+};
+
+export const davetBaglantisiniOku = (cikti: string): string | null =>
+  /^baglanti (https:\/\/\S+)$/m.exec(cikti)?.[1] ?? null;
+export const iceAktarmaKimliginiOku = (cikti: string): string | null =>
+  /^ice-aktarma (\S+)$/m.exec(cikti)?.[1] ?? null;
+export const demoDurumunuOku = (cikti: string): { durum: string; hata?: string } | null => {
+  const eslesme = /^demo (\S+)(?: (\S+))?$/m.exec(cikti);
+  if (!eslesme?.[1]) return null;
+  return eslesme[2] ? { durum: eslesme[1], hata: eslesme[2] } : { durum: eslesme[1] };
 };

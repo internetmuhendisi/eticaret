@@ -317,6 +317,8 @@ export type AdimKodu =
   | "alan-adi"
   | "yayin"
   | "ilk-yonetici"
+  | "demo-ice-aktarma"
+  | "sahip-daveti"
   | "yedek"
   | "hata-izleme"
   | "denetim"
@@ -432,12 +434,34 @@ export const kurulusAdimlari: readonly Adim[] = [
     kod: "ilk-yonetici",
     ad: "Altyapı sahibinin tam yetkili yönetici hesabı açılır",
     komut: "pnpm sunucu-yonetici-ac siteler/<kod adı> deneme <e-posta>",
-    elle: "şifre bir kez ekranda görünür, şifre yöneticisine konur; mağaza sahibi hesabı teslimde açılır (karar 0212)",
+    elle: "şifre yalnız altyapı sahibinin okuyabildiği dosyaya yazılır, şifre yöneticisine konur; mağaza sahibi davetle gelir (karar 0212)",
     yer: "sunucu",
     geriAlinamaz: false,
     oncekiler: ["yayin"],
     denetim: "panel denemesi bu hesabın yanında geçici bir yönetici açıp kapatır",
     geriAlis: "pnpm sunucu-yonetici-kapat",
+  },
+  {
+    kod: "demo-ice-aktarma",
+    ad: "Gerçek mağazada seçilen demo Demolar ekranının içe aktarmasıyla, örnek ürünlü ya da ürünsüz uygulanır",
+    komut: "pnpm yeni-site-kur (sunucu-site-islemi.mts: demo-iste, demo-durum)",
+    elle: "demo seçilmeyen ya da demo sitede adım yoktur; demo sitede içerik başlangıç demosundandır (karar 0212)",
+    yer: "sunucu",
+    geriAlinamaz: false,
+    oncekiler: ["ilk-yonetici"],
+    denetim: 'içe aktarma tamamlandı; örnekler panelin "Örnek ürünler" süzgecinde',
+    geriAlis: 'Demolar ekranında "Önceki hâline dön" (karar 0208)',
+  },
+  {
+    kod: "sahip-daveti",
+    ad: "Mağaza sahibine panel daveti hazırlanır (mağaza sahibi rolü)",
+    komut: "pnpm sunucu-sahip-daveti siteler/<kod adı> deneme <gönderen> <e-posta> --ad=<ad>",
+    elle: "bağlantı altyapı sahibinin okuyabildiği dosyaya yazılır (~/.altyapi/davet/), o mağaza sahibine iletir; davet 3 gün geçerlidir, süresi dolunca aynı komutla yenilenir (karar 0212). Demo sitede adım yoktur",
+    yer: "sunucu",
+    geriAlinamaz: false,
+    oncekiler: ["ilk-yonetici"],
+    denetim: "Ekip ekranında davet bekliyor",
+    geriAlis: 'Ekip ekranında "Daveti geri al"',
   },
   {
     kod: "yedek",
@@ -447,7 +471,7 @@ export const kurulusAdimlari: readonly Adim[] = [
     yer: "sunucu",
     // İlk yedek depoya silme kilidiyle yazılır, saklama süresi dolmadan silinemez.
     geriAlinamaz: true,
-    oncekiler: ["ilk-yonetici"],
+    oncekiler: ["sahip-daveti"],
     denetim: "sunucu denetimi: son gece yedeği ve son dosya yedeği, anahtarın ayarla aynılığı",
     geriAlis:
       "ayardan satır silinir; depodaki yedek ve dosya kopyaları süresi dolmadan silinemez (silme kilidi)",

@@ -40,6 +40,10 @@ Bölüm: Yeni mağaza. Önce 0343, 0344, 0345 bitmiş olmalı; ikinci bir mağaz
 - Yarıda kesilen kurulum kaldığı yerden sürdü (bir kez elle, kartta).
 - `planlar/komutlar.md` güncel.
 
+## Notlar
+
+- 2026-11-29, kullanıcı kararı: karar 0212'nin ilk iki maddesi değişti. Mağaza sahibinin adı ve e-postası kurulumda sorulur, panele davet hazırlanır (bağlantı altyapı sahibine dosyayla, 3 gün, komutla yenilenir). Gerçek mağazada başlanacak demo ve örnek ürünler sorulur, demo Demolar ekranının içe aktarmasıyla uygulanır, örnekler işaretli gelir.
+
 ## Durum
 
 yapılacak

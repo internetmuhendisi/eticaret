@@ -181,7 +181,7 @@ describe("davet kabul formu", () => {
   const okumaYaniti = () =>
     Response.json({
       basarili: true,
-      veri: { eposta: "ece@ornek.test", roller: ["gorevli", "siparis-gorevlisi"] },
+      veri: { eposta: "ece@ornek.test", ad: null, roller: ["gorevli", "siparis-gorevlisi"] },
     });
   const alan = (ad: string) => screen.getByLabelText(new RegExp(`^${ad}`));
   const devam = async () => {
@@ -247,6 +247,30 @@ describe("davet kabul formu", () => {
       govde: { anahtar: "abc", ad: "Ece Deniz", sifre: "uzun-bir-deneme-sifresi" },
     });
     expect(gec).toHaveBeenCalledWith(kurulumAdresi);
+  });
+
+  it("mağaza sahibinin davetinde ad hazır gelir, değiştirilebilir (karar 0212)", async () => {
+    window.history.replaceState(null, "", "/yonetim/giris/davet#anahtar=abc");
+    yanit = (adres) =>
+      adres.endsWith("davet-oku")
+        ? Response.json({
+            basarili: true,
+            veri: { eposta: "ayse@ornek.test", ad: "Ayşe Yılmaz", roller: ["magaza-sahibi"] },
+          })
+        : Response.json({ basarili: true, veri: {} });
+    await ciz();
+    const ad = alan(metin("yonetim.davet.ad")) as HTMLInputElement;
+    expect(ad.value).toBe("Ayşe Yılmaz");
+    expect(ad.readOnly).toBe(false);
+    fireEvent.change(ad, { target: { value: "Ayşe Y." } });
+    fireEvent.change(alan(metin("yonetim.davet.sifre")), {
+      target: { value: "uzun-bir-deneme-sifresi" },
+    });
+    await devam();
+    expect(istekler.at(-1)).toEqual({
+      adres: "/kapi/herkese-acik/yonetici-davet-kabul",
+      govde: { anahtar: "abc", ad: "Ayşe Y.", sifre: "uzun-bir-deneme-sifresi" },
+    });
   });
 
   it("hesap-var kendi metniyle; öteki is-kurali geçersiz ekranı", async () => {

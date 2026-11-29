@@ -180,7 +180,11 @@ describe("davetin kabulü", () => {
       istek("herkese-acik/yonetici-davet-oku", undefined, { anahtar }),
     );
     expect(oku.status).toBe(200);
-    expect(((await oku.json()) as { veri: unknown }).veri).toEqual({ eposta, roller: ["gorevli"] });
+    expect(((await oku.json()) as { veri: unknown }).veri).toEqual({
+      eposta,
+      ad: null,
+      roller: ["gorevli"],
+    });
 
     // Alanın kuralları uçta: kısa şifre ve boş ad hiçbir şey yazmaz.
     for (const govde of [

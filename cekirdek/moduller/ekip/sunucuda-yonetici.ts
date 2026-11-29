@@ -5,16 +5,27 @@
 //   node yonetici/yonetici.mjs <kod adı> kapat <e-posta>
 //   node yonetici/yonetici.mjs <kod adı> sahip-sayisi
 //   node yonetici/yonetici.mjs <kod adı> iki-asama-sifirla <e-posta>
+//   node yonetici/yonetici.mjs <kod adı> sahip-davet <gönderen e-posta> <e-posta> <ad, base64url>
+//   node yonetici/yonetici.mjs <kod adı> demo-iste <isteyen e-posta> <demo> ornekli|orneksiz [tema]
+//   node yonetici/yonetici.mjs <kod adı> demo-durum <içe aktarma kimliği>
+// sahip-davet, demo-iste ve demo-durum (kart 0350, karar 0212) sitenin klasörünü ister (SITE_KLASORU): komut onu ve
+// yayının demo paketlerini salt okunur bağlar. sahip-davet mağaza sahibinin davetini hazırlar ya da yeniler, bağlantıyı
+// bir kez yazar. demo-iste Demolar ekranının içe aktarmasını ister (işi sitenin arka plan kutusu yapar), demo-durum onu
+// sorar. Ad kabuğa base64url gider: tırnak ve boşluk taşıyabilir.
 // iki-asama-sifirla (kart 0053, karar 0178): telefonunu ve yedek kodlarını kaybeden yöneticinin iki aşamalı girişini
 // altyapı sahibi sıfırlar; kimliği önce elle doğrulanır (karar 0178). Panelde bunu mağaza sahibi yapar; komut son
 // mağaza sahibi kendi telefonunu kaybedince gerekir.
 // Şifreyi burada üretir, yalnız standart çıktıya bir kez yazar. Adres verilen siteye ait değilse hiçbir şey yapmaz.
 import { randomBytes } from "node:crypto";
 import { and, countDistinct, eq, isNull } from "drizzle-orm";
+import { isEkle } from "../../arka-plan-isleri/kuyruk.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
 import { baglan, siteninAdresi } from "../../veritabani/baglanti.ts";
+import { davetKabulAdresi } from "../../yonetim-paneli/adresler.ts";
+import { calisanSiteninDemoServisi, demoIceAktarmaIsi } from "../demo/isler.ts";
 import { epostaSemasi } from "../oturum/semalar.ts";
+import { magazaSahibiDavetiHazirla } from "./davet.ts";
 import { roller, yoneticiler, yoneticiRolleri } from "./model.ts";
 import { ikiAsamaliGirisiSifirla, tamYetkiliYoneticiAc, yoneticiHesabiKapat } from "./servis.ts";
 
@@ -32,7 +43,30 @@ const hataMesajlari: Record<string, string> = {
   bulunamadi: "Tam yetkili rol yok, önce veritabanı güncellenmeli.",
   "son-sahip": "Son tam yetkili yönetici kapatılamaz.",
   "kurulu-degil": "Bu yöneticinin iki aşamalı girişi kurulu değil, sıfırlanacak bir şey yok.",
+  ekipte: "Bu e-postayla açık bir yönetici var: davet kabul edilmiş, yenilenmez.",
+  "ad-gecersiz": "Ad geçersiz.",
+  "adres-yok": "Sitenin adresi yok.",
+  "davet-siniri": "Bekleyen davet sınırı dolu.",
+  "demolar-kapali": "Sitede Demolar ekranı kapalı.",
+  "demo-uygun-degil": "Demo paketi siteye uygun değil.",
+  "tema-degistirilemez": "Sitede tema değiştirilemiyor.",
+  "is-suruyor": "Sürmekte olan bir içe aktarma var.",
+  yetki: "Gönderen yöneticinin izni yok.",
 };
+
+// Açık yöneticinin kimliği e-postasıyla.
+const acikYonetici = async (
+  veritabani: ReturnType<typeof baglan>,
+  eposta: string,
+): Promise<string | undefined> => {
+  const [bulunan] = await veritabani
+    .select({ kimlik: yoneticiler.kimlik })
+    .from(yoneticiler)
+    .where(and(eq(yoneticiler.eposta, eposta), isNull(yoneticiler.silinme_zamani)));
+  return bulunan?.kimlik;
+};
+
+const yeniIslemler = ["sahip-davet", "demo-iste", "demo-durum"] as const;
 
 // İş kuralı hatasının hangisi olduğu ayrıntının ilk kodundadır (son-sahip, kurulu-degil).
 const ayrintiKodu = (ayrinti: unknown): string | undefined => {
@@ -42,16 +76,23 @@ const ayrintiKodu = (ayrinti: unknown): string | undefined => {
     : undefined;
 };
 
-const [kodAdi, islem, epostaGirdisi] = process.argv.slice(2);
+const [kodAdi, islem, epostaGirdisi, ...ekler] = process.argv.slice(2);
 const eposta = epostaSemasi.safeParse(epostaGirdisi);
 const adres = kodAdi ? siteninAdresi(kodAdi) : null;
+const yeniIslem = (yeniIslemler as readonly (string | undefined)[]).includes(islem);
 
 if (
   !kodAdi ||
-  (islem !== "ac" && islem !== "kapat" && islem !== "sahip-sayisi" && islem !== "iki-asama-sifirla")
+  (islem !== "ac" &&
+    islem !== "kapat" &&
+    islem !== "sahip-sayisi" &&
+    islem !== "iki-asama-sifirla" &&
+    !yeniIslem)
 ) {
-  hata("Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta> ya da sahip-sayisi");
-} else if (islem !== "sahip-sayisi" && !eposta.success) {
+  hata(
+    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum ya da sahip-sayisi",
+  );
+} else if (islem !== "sahip-sayisi" && islem !== "demo-durum" && !eposta.success) {
   hata("E-posta geçersiz.");
 } else if (adres === null) {
   hata(`Veritabanı adresi ${kodAdi} sitesinin değil, hiçbir şey yapılmadı.`);
@@ -59,7 +100,15 @@ if (
   const veritabani = baglan(adres);
   const kim = sistemIslemi("sunucu-yonetici");
   try {
-    if (islem === "sahip-sayisi") {
+    if (islem === "demo-durum") {
+      const durum = await calisanSiteninDemoServisi().durumOku(veritabani);
+      const satir = durum.acik
+        ? [durum.suren, durum.son, durum.sonHata].find((s) => s?.kimlik === epostaGirdisi)
+        : undefined;
+      yaz(
+        `demo ${satir === undefined ? "yok" : satir.durum}${satir?.hata ? ` ${satir.hata}` : ""}`,
+      );
+    } else if (islem === "sahip-sayisi") {
       const [sonuc] = await veritabani
         .select({ sayi: countDistinct(yoneticiler.kimlik) })
         .from(yoneticiler)
@@ -69,6 +118,45 @@ if (
       yaz(`sahip ${sonuc?.sayi ?? 0}`);
     } else if (!eposta.success) {
       hata("E-posta geçersiz.");
+    } else if (islem === "sahip-davet" || islem === "demo-iste") {
+      const kimlik = await acikYonetici(veritabani, eposta.data);
+      if (kimlik === undefined) {
+        hata("Bu e-postayla açık bir yönetici yok.");
+      } else if (islem === "sahip-davet") {
+        const davetli = epostaSemasi.safeParse(ekler[0]);
+        const ad = Buffer.from(ekler[1] ?? "", "base64url").toString("utf8");
+        if (!davetli.success) {
+          hata("Davet edilen e-posta geçersiz.");
+        } else {
+          const sonuc = await magazaSahibiDavetiHazirla(
+            veritabani,
+            { eposta: davetli.data, ad, yenilemeYolu: davetKabulAdresi },
+            { tur: "yonetici", kimlik },
+          );
+          yaz(`davet ${sonuc.yenilendi ? "yenilendi" : "hazir"}`);
+          yaz(`baglanti ${sonuc.baglanti}`);
+        }
+      } else {
+        const [demo, ornek, tema] = ekler;
+        if (!demo || (ornek !== "ornekli" && ornek !== "orneksiz")) {
+          hata("Kullanım: demo-iste <isteyen e-posta> <demo> ornekli|orneksiz [tema]");
+        } else {
+          const { kimlik: iceAktarma } = await calisanSiteninDemoServisi().iste(
+            veritabani,
+            { tur: "yonetici", kimlik },
+            { demo, ornekVeri: ornek === "ornekli", temaDegissin: tema === "tema" },
+            async (islem_, yazilan) => {
+              await isEkle(
+                islem_,
+                demoIceAktarmaIsi,
+                { kimlik: yazilan },
+                { tekillikAnahtari: `demo:${yazilan}` },
+              );
+            },
+          );
+          yaz(`ice-aktarma ${iceAktarma}`);
+        }
+      }
     } else if (islem === "ac") {
       const sifre = randomBytes(24).toString("base64url");
       await tamYetkiliYoneticiAc(veritabani, { eposta: eposta.data, sifre }, kim);

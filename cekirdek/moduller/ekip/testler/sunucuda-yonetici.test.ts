@@ -1,19 +1,42 @@
 // Sunucuda yönetici açan parça, gerçek süreç ve gerçek veritabanıyla (kart 0048, karar 0054).
 import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { arkaPlanIsleri } from "../../../arka-plan-isleri/model.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
+import { demoIceAktarmalari } from "../../demo/model.ts";
 import { hesapSifresiniDogrula } from "../../oturum/servis.ts";
-import { yoneticiIkiAsama, yoneticiler, yoneticiYedekKodlari } from "../model.ts";
+import {
+  yoneticiDavetleri,
+  yoneticiIkiAsama,
+  yoneticiler,
+  yoneticiYedekKodlari,
+} from "../model.ts";
 import { yoneticininIzniVarMi } from "../servis.ts";
 
 let vt: Veritabani;
 let adres: string;
 let sil: () => Promise<void>;
 let kodAdi: string;
+// Sitenin klasörü: başlangıç demosu demo1 olan proje sitesi (çekirdekte site adı geçmez, kart 0010).
+const sitelerKlasoru = join(import.meta.dirname, "..", "..", "..", "..", "siteler");
+const siteKlasoru = join(
+  sitelerKlasoru,
+  readdirSync(sitelerKlasoru)
+    .sort()
+    .find((kod) => {
+      const dosya = join(sitelerKlasoru, kod, "ayarlar.json");
+      return (
+        existsSync(dosya) &&
+        (JSON.parse(readFileSync(dosya, "utf8")) as { baslangicDemosu?: string })
+          .baslangicDemosu === "demo1"
+      );
+    }) ?? "",
+);
 
 const calistir = (kod: string, ...kalan: string[]) =>
   spawnSync(
@@ -182,6 +205,64 @@ describe(
         kayit_kimligi: hesap.kimlik,
       });
       expect(calistir(kodAdi, "iki-asama-sifirla", "yok@ornek.test").status).toBe(1);
+    });
+
+    // Kart 0350, karar 0212: sitenin klasörüyle (komut yayının site klasörünü bağlar).
+    const siteli = (...kalan: string[]) =>
+      spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "..", "sunucuda-yonetici.ts"), kodAdi, ...kalan],
+        {
+          encoding: "utf8",
+          env: { ...process.env, VERITABANI_ADRESI: adres, SITE_KLASORU: siteKlasoru },
+        },
+      );
+    const ad64 = (ad: string) => Buffer.from(ad, "utf8").toString("base64url");
+
+    it("mağaza sahibinin davetini hazırlar, bağlantıyı bir kez yazar, yeniler; açık gönderen ister", async () => {
+      const gonderen = "davet-eden@ornek.test";
+      calistir(kodAdi, "ac", gonderen);
+      const sahip = "magaza-sahibi-davet@ornek.test";
+      const ilk = siteli("sahip-davet", gonderen, sahip, ad64("Ayşe 'Yılmaz'"));
+      expect(ilk.status).toBe(0);
+      expect(ilk.stdout).toMatch(/^davet hazir$/m);
+      expect(ilk.stdout.match(/^baglanti https:\/\/\S+#anahtar=\S+$/gm)).toHaveLength(1);
+      const [davet] = await vt
+        .select()
+        .from(yoneticiDavetleri)
+        .where(eq(yoneticiDavetleri.eposta, sahip));
+      expect(davet?.ad).toBe("Ayşe 'Yılmaz'");
+      const ikinci = siteli("sahip-davet", gonderen, sahip, ad64("Ayşe"));
+      expect(ikinci.stdout).toMatch(/^davet yenilendi$/m);
+      const yok = siteli("sahip-davet", "yok@ornek.test", sahip, ad64("Ayşe"));
+      expect(yok.status).toBe(1);
+      expect(yok.stdout).not.toContain("baglanti");
+    });
+
+    it("demo içe aktarmayı ister ve sorar; işi kuyrukta, satır bekliyor", async () => {
+      const isteyen = "demo-isteyen@ornek.test";
+      calistir(kodAdi, "ac", isteyen);
+      const istek = siteli("demo-iste", isteyen, "demo1", "orneksiz");
+      expect(istek.stderr).toBe("");
+      const kimlik = /^ice-aktarma (\S+)$/m.exec(istek.stdout)?.[1] ?? "";
+      const [satir] = await vt
+        .select()
+        .from(demoIceAktarmalari)
+        .where(eq(demoIceAktarmalari.kimlik, kimlik));
+      expect(satir).toMatchObject({ demo: "demo1", ornek_veri: false, durum: "bekliyor" });
+      const [is] = await vt
+        .select()
+        .from(arkaPlanIsleri)
+        .where(eq(arkaPlanIsleri.tur, "demo-ice-aktarma"));
+      expect(is?.girdi).toEqual({ kimlik });
+      expect(siteli("demo-durum", kimlik).stdout).toMatch(/^demo bekliyor$/m);
+      // Süren iş varken ikinci istek reddedilir, kimlik yazılmaz.
+      const ikinci = siteli("demo-iste", isteyen, "demo1", "ornekli");
+      expect(ikinci.status).toBe(1);
+      expect(ikinci.stdout).not.toContain("ice-aktarma");
+      expect(siteli("demo-durum", "00000000-0000-4000-8000-000000000000").stdout).toMatch(
+        /^demo yok$/m,
+      );
     });
   },
   surecliTestSiniri,

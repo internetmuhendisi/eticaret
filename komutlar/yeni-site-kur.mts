@@ -3,6 +3,7 @@
 //
 //   pnpm yeni-site-kur --sorular                                   soruları varsayılan ve notlarıyla yazar
 //   pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>]... [--bastan]  özeti yazar, sıradaki adımları yürütür
+//   pnpm yeni-site-kur <cevap dosyası> --davet-yenile               mağaza sahibinin davetini yeniler (3 gün geçerli)
 //   pnpm yeni-site-kur <cevap dosyası> --kuru                      sunucuya ve git'e dokunmadan: cevapları denetler,
 //                                                                   site klasörünü sunucu/olusan/yeni-site/<kod>-kuru/
 //                                                                   altına kurup doğrular, adımları ve onayları yazar
@@ -27,6 +28,7 @@ import {
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as bekle } from "node:timers/promises";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { eklentiKodlari } from "../cekirdek/kayitlar/eklentiler.ts";
 import { takvimGunu } from "../cekirdek/metinler/bicimleyici.ts";
@@ -36,6 +38,12 @@ import { hatSonucunuOku } from "./hat-sonucu.mts";
 import { type AdimKodu, kurulusAdimlari, projedekiKodAdlari } from "./kurulus-tarifi.mts";
 import { denemeAdresi, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
+import {
+  davetKlasoru,
+  demoIceAktarmaDurumu,
+  demoIceAktarmaIste,
+  sahipDavetiHazirla,
+} from "./sunucu-site-islemi.mts";
 import {
   adimiYapildiYaz,
   adimPlani,
@@ -72,6 +80,10 @@ export const siteTestleri = [
 // İlk yöneticinin şifresi ekrana değil buraya yazılır (yalnız bu kullanıcı okur): komutu Claude çalıştırdığında
 // şifre onun çıktısına düşmesin diye (bağımsız kontrolün bulgusu).
 export const sifreKlasoru = join(homedir(), ".altyapi", "ilk-yonetici");
+
+// Demo içe aktarmanın beklenmesi: en çok 10 dakika, 5 saniyede bir sorulur (demo2 yerelde ~30 sn, kart 0347).
+const demoBeklemeMs = 5000;
+const demoBeklemeDenemesi = 120;
 
 type Baglam = {
   cevap: Cevaplar;
@@ -257,6 +269,55 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     ]);
     return bitti;
   },
+  // Demolar ekranının içe aktarması (karar 0212): bir kez istenir, kimliği durumdadır; işi arka plan kutusu yapar,
+  // komut bitmesini bekler. Süre dolarsa durur ("bekle"), yeniden çalıştırılınca aynı içe aktarmayı sorar.
+  "demo-ice-aktarma": async (b) => {
+    const demo = b.cevap.demo;
+    if (demo === undefined) return bitti;
+    const klasor = join(kok, siteYolu(b));
+    if (b.durum.demoIceAktarma === undefined) {
+      const kimlik = demoIceAktarmaIste(klasor, {
+        isteyen: b.cevap.yoneticiEpostasi,
+        demo: demo.kod,
+        ornekVeri: demo.ornekUrunler === true,
+        temaDegissin: b.cevap.baslangicTemasi === undefined,
+      });
+      b.durum = { ...b.durum, demoIceAktarma: kimlik };
+      b.durumuYaz();
+      console.log(`demo        ${demo.kod} istendi (${kimlik})`);
+    }
+    const kimlik = b.durum.demoIceAktarma ?? "";
+    for (let deneme = 0; deneme < demoBeklemeDenemesi; deneme++) {
+      const durum = demoIceAktarmaDurumu(klasor, kimlik);
+      if (durum.durum === "tamamlandi") return bitti;
+      if (durum.durum === "basarisiz" || durum.durum === "yok") {
+        // Başarısız içe aktarma yeniden istenebilir: kimlik silinir, sonraki çalıştırma yeniden ister.
+        const { demoIceAktarma: _, ...kalan } = b.durum;
+        b.durum = kalan;
+        b.durumuYaz();
+        throw new Error(
+          `Demo içe aktarma ${durum.durum === "yok" ? "bulunamadı" : `başarısız (${durum.hata ?? "nedeni yok"})`}; yeniden çalıştırılınca yeniden istenir.`,
+        );
+      }
+      await bekle(demoBeklemeMs);
+    }
+    return { tur: "bekle", neden: "demo içe aktarma sürüyor" };
+  },
+  // Mağaza sahibinin daveti (karar 0212): bağlantı altyapı sahibinin okuyabildiği dosyaya yazılır.
+  "sahip-daveti": (b) => {
+    const sahip = b.cevap.magazaSahibi;
+    if (sahip === undefined) return bitti;
+    const sonuc = sahipDavetiHazirla(
+      join(kok, siteYolu(b)),
+      { gonderen: b.cevap.yoneticiEpostasi, eposta: sahip.eposta, ad: sahip.ad },
+      join(davetKlasoru, `${b.kodAdi}-${Date.now()}.txt`),
+    );
+    console.log(`davet       ${sahip.eposta}: bağlantı ${sonuc.dosya} dosyasında`);
+    console.log(
+      "            mağaza sahibine iletin, dosyayı silin; 3 gün geçerli, yenilemek için --davet-yenile",
+    );
+    return bitti;
+  },
   yedek: () => {
     calistir("pnpm", ["yedek-kur"]);
     return bitti;
@@ -327,7 +388,7 @@ const kuruCalis = (cevap: Cevaplar, kodAdi: string, numaralar: Record<string, nu
   for (const adim of adimPlani(cevap)) {
     const durum = { yapilir: "yapılır", yok: "yok    ", onay: "DURUR  " }[adim.durum];
     console.log(
-      `${durum}     ${adim.kod.padEnd(14)} ${adim.yer.padEnd(10)} ${adim.ad}${adim.neden ? `\n                                       ${adim.neden}` : ""}`,
+      `${durum}     ${adim.kod.padEnd(17)} ${adim.yer.padEnd(10)} ${adim.ad}${adim.neden ? `\n                                          ${adim.neden}` : ""}`,
     );
   }
   console.log("");
@@ -443,6 +504,16 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   }
   if (kuru) {
     kuruCalis(cevap, kodAdi, numaralar);
+    return;
+  }
+  // Davetin süresi dolunca (3 gün) yenilenir: bekleyen davet geri alınır, yenisi hazırlanır (karar 0212).
+  if (argumanlar.includes("--davet-yenile")) {
+    if (!b.durum.yapilan.includes("sahip-daveti")) {
+      throw new Error(
+        "Davet henüz hazırlanmadı: komut kurulumla sürer, davet-yenile kurulumdan sonradır.",
+      );
+    }
+    await yurutuculer["sahip-daveti"](b);
     return;
   }
   for (;;) {

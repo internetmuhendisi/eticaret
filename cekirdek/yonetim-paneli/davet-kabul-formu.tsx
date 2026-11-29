@@ -53,7 +53,7 @@ const json = (govde: unknown): RequestInit => ({
   body: JSON.stringify(govde),
 });
 
-type Davet = { eposta: string; roller: string[] };
+type Davet = { eposta: string; ad: string | null; roller: string[] };
 type Durum =
   | { tur: "okunuyor" }
   | { tur: "gecersiz" }
@@ -246,6 +246,7 @@ export function DavetKabulFormu({
               {...alan}
               name="ad"
               autoComplete="name"
+              defaultValue={davet.ad ?? ""}
               maxLength={davetAyari.adEnUzun}
               required
             />

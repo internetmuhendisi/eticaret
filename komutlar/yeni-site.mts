@@ -22,10 +22,18 @@ import {
   magazaAyarSemasi,
   onekTuret,
 } from "../cekirdek/ayar-semasi/ayarlar.ts";
-import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import {
+  demoKlasoru,
+  demoTaniminiOku,
+  type Site,
+  siteKlasorunuDogrula,
+} from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { siteTurleri } from "../cekirdek/kayitlar/site.ts";
 import { adresAdiKalibi, adresAdiUret } from "../cekirdek/metinler/adres-adi.ts";
 import { metinOkuyucu } from "../cekirdek/metinler/metin.ts";
+import { demoPaketiniOku } from "../cekirdek/moduller/demo/paket.ts";
+import { demolarAcikMi, sunulanDemoKodlari } from "../cekirdek/moduller/demo/sunulan.ts";
+import { yoneticiAdiSemasi } from "../cekirdek/moduller/ekip/semalar.ts";
 import { epostaSemasi } from "../cekirdek/moduller/oturum/semalar.ts";
 import {
   type Adim,
@@ -66,7 +74,11 @@ export const cevapSemasi = z.strictObject({
   kodAdi: kodSemasi.max(40).optional(),
   tur: z.enum(siteTurleri),
   asilAdres: z.string().optional(),
-  baslangicDemosu: kodSemasi.optional(),
+  // Başlanacak demo (karar 0212): gerçek mağazada Demolar ekranının içe aktarmasıyla, örnek ürünlü ya da ürünsüz;
+  // demo sitede başlangıç demosu (baslangicDemosu ayarı), örnekUrunler verilmez.
+  demo: z.strictObject({ kod: kodSemasi, ornekUrunler: z.boolean().optional() }).optional(),
+  // Mağaza sahibi (karar 0212): gerçek mağazada zorunlu, panele davet hazırlanır. Kayda girmez.
+  magazaSahibi: z.strictObject({ ad: yoneticiAdiSemasi, eposta: epostaSemasi }).optional(),
   kategoriler: z
     .array(
       z.strictObject({ ad: z.string().trim().min(1).max(100), adresAdi: kodSemasi.optional() }),
@@ -127,14 +139,44 @@ export const cevapHatalari = (cevap: Cevaplar, ortam: CevapOrtami): string[] => 
     ),
   );
   hatalar.push(...kodAdiKullanimHatalari(kodAdi, ortam.proje).map((h) => `kodAdi: ${h}`));
-  if (cevap.baslangicDemosu !== undefined && !ortam.demolar.includes(cevap.baslangicDemosu)) {
-    hatalar.push(`baslangicDemosu: "${cevap.baslangicDemosu}" diye bir demo paketi yok.`);
+  const gercek = cevap.tur === "gercek";
+  if (cevap.demo !== undefined && !ortam.demolar.includes(cevap.demo.kod)) {
+    hatalar.push(`demo: "${cevap.demo.kod}" diye bir demo paketi yok.`);
   }
-  // Karar 0212: demoyla kurulan sitede demonun kategorileri kalır.
-  if (cevap.baslangicDemosu !== undefined && cevap.kategoriler !== undefined) {
+  // Karar 0212: gerçek mağazada demo içe aktarılır (örnek ürünler sorulur), demo sitede başlangıç demosudur.
+  if (gercek && cevap.demo !== undefined && cevap.demo.ornekUrunler === undefined) {
+    hatalar.push("demo.ornekUrunler: örnek ürünlerin gelip gelmeyeceği yazılmalı.");
+  }
+  if (!gercek && cevap.demo?.ornekUrunler !== undefined) {
     hatalar.push(
-      "kategoriler: demoyla kurulan sitede demonun kategorileri kalır, mağazanın kategorileri panelden eklenir (karar 0212).",
+      "demo.ornekUrunler: demo sitede sorulmaz, demonun içeriği sitenin kendisidir (karar 0212).",
     );
+  }
+  if (gercek && cevap.demo !== undefined) {
+    if (cevap.ayarlar["demolarEkrani"] === false) {
+      hatalar.push("demo: Demolar ekranı kapalı sitede demo içe aktarılamaz.");
+    }
+    const liste = cevap.ayarlar["kullanilabilirDemolar"];
+    if (Array.isArray(liste) && !liste.includes(cevap.demo.kod)) {
+      hatalar.push(`demo: "${cevap.demo.kod}" kullanilabilirDemolar listesinde olmalı.`);
+    }
+  }
+  // Demo sitenin içeriği tek parçadır (karar 0203): kategorileri demonundur.
+  if (!gercek && cevap.demo !== undefined && cevap.kategoriler !== undefined) {
+    hatalar.push(
+      "kategoriler: demo sitede demonun kategorileri kalır, kategori verilmez (karar 0203, 0212).",
+    );
+  }
+  if (gercek && cevap.magazaSahibi === undefined) {
+    hatalar.push(
+      "magazaSahibi: gerçek mağazada mağaza sahibinin adı ve e-postası yazılmalı (karar 0212).",
+    );
+  }
+  if (!gercek && cevap.magazaSahibi !== undefined) {
+    hatalar.push("magazaSahibi: demo sitede mağaza sahibi yoktur.");
+  }
+  if (cevap.magazaSahibi !== undefined && cevap.magazaSahibi.eposta === cevap.yoneticiEpostasi) {
+    hatalar.push("magazaSahibi.eposta: altyapı sahibinin yönetici e-postasından farklı olmalı.");
   }
   for (const eklenti of cevap.eklentiler) {
     if (!ortam.eklentiTarifleri.includes(eklenti)) {
@@ -199,7 +241,8 @@ export const cevapHatalari = (cevap: Cevaplar, ortam: CevapOrtami): string[] => 
 // girdi denetiminde hata olur.
 const ayarlarDosyasi = (cevap: Cevaplar): Record<string, unknown> => {
   const ayrilar: Record<string, unknown> = {
-    baslangicDemosu: cevap.baslangicDemosu,
+    // Gerçek mağazada demo içe aktarılır, başlangıç demosu yazılmaz (karar 0212).
+    baslangicDemosu: cevap.tur === "demo" ? cevap.demo?.kod : undefined,
     eklentiler: cevap.eklentiler,
     temalar: cevap.temalar,
     temaDegistirilebilir: cevap.temaDegistirilebilir,
@@ -251,9 +294,11 @@ export const siteEkDosyalari = (
   }
   const tur = cevap.tur === "demo" ? "Demo site" : "Gerçek mağaza";
   const icerik =
-    cevap.baslangicDemosu !== undefined
-      ? `Başlangıç içeriği \`${cevap.baslangicDemosu}\` paketindedir (\`cekirdek/demolar/${cevap.baslangicDemosu}/\`, karar 0203).`
-      : "Başlangıç demosu yoktur (karar 0212): ürünler ve görünüş panelden ya da Demolar ekranından gelir.";
+    cevap.demo === undefined
+      ? "Demo yoktur (karar 0212): ürünler ve görünüş panelden ya da Demolar ekranından gelir."
+      : cevap.tur === "demo"
+        ? `Başlangıç içeriği \`${cevap.demo.kod}\` paketindedir (\`cekirdek/demolar/${cevap.demo.kod}/\`, karar 0203).`
+        : `Kurulumda \`${cevap.demo.kod}\` demosu Demolar ekranının içe aktarmasıyla ${cevap.demo.ornekUrunler ? "örnek ürünleriyle" : "örnek ürünsüz"} uygulandı (karar 0212); örnekler işaretlidir.`;
   dosyalar["KURALLAR.md"] =
     `# ${cevap.gorunenAd}\n\n${tur}. ${tarih} tarihinde \`pnpm yeni-site-kur\` ile kuruldu (kart 0350, karar 0212).\n\n${icerik}\n\nMağaza sahibinin bilgileri (unvan, adres, iletişim, vergi bilgileri) site klasöründe değil, panelin Mağaza bilgileri ekranındadır.\n`;
   return {
@@ -301,6 +346,33 @@ export const siteKlasorunuYaz = (
   return kuru.numara;
 };
 
+// Gerçek mağazada içe aktarılacak demo, Demolar ekranının içe aktarmasının paket okuyucusundan (demoPaketiniOku) sitenin
+// kurallarıyla geçmeli: dil, para birimi, saat dilimi, vergi sınıfları, tema (karar 0204, 0208). Başlangıç teması
+// verilmediyse demonun önerdiği tema uygulanır: tema değiştirilebilir olmalı. Paket Demolar ekranında sunulmalı.
+export const demoIceAktarmaHatalari = (cevap: Cevaplar, klasor: string, site: Site): string[] => {
+  if (cevap.tur !== "gercek" || cevap.demo === undefined) return [];
+  const { kod } = cevap.demo;
+  const tanim = demoTaniminiOku(demoKlasoru(klasor, kod));
+  if (!tanim.gecerli) return tanim.hatalar.map((h) => `demo: ${h}`);
+  const hatalar: string[] = [];
+  if (!demolarAcikMi(site.ayarlar) || !sunulanDemoKodlari(site.ayarlar, [kod]).includes(kod)) {
+    hatalar.push(`demo: "${kod}" sitenin Demolar ekranında sunulmuyor.`);
+  }
+  if (cevap.baslangicTemasi === undefined && !site.ayarlar.temaDegistirilebilir) {
+    hatalar.push(
+      "demo: tema değiştirilemeyen sitede demonun önerdiği tema uygulanamaz; baslangicTemasi verilmeli.",
+    );
+  }
+  const paket = demoPaketiniOku(
+    klasor,
+    kod,
+    site,
+    cevap.baslangicTemasi ?? tanim.deger.onerilenTema,
+  );
+  if (!paket.gecerli) hatalar.push(...paket.hatalar.map((h) => `demo: ${h}`));
+  return hatalar;
+};
+
 // Kurulum başlamadan sitenin klasörünü geçici bir yerde (deponun düzeninde, paketler projedeki klasöre bağlı) kurar ve
 // site doğrulamasından geçirir: hata numara ve çalışma kopyası açılmadan çıkar. Geçici klasör silinir.
 export const onDogrulama = (
@@ -316,7 +388,8 @@ export const onDogrulama = (
     const klasor = join(kok, "siteler", kodAdiOnerisi(cevap));
     siteKlasorunuYaz(klasor, cevap, cekirdekSurumu, numaralar, "0000-00-00");
     const sonuc = siteKlasorunuDogrula(klasor);
-    return sonuc.gecerli ? [] : sonuc.hatalar;
+    if (!sonuc.gecerli) return sonuc.hatalar;
+    return demoIceAktarmaHatalari(cevap, klasor, sonuc.site);
   } catch (hata) {
     return [(hata as Error).message];
   } finally {
@@ -365,14 +438,19 @@ export const sorular = (demolar: string[], eklentiler: readonly string[]): Soru[
     not: "verilmezse yalnız deneme adresi (karar 0202)",
   },
   {
-    kod: "baslangicDemosu",
-    soru: "Başlanacak demo.",
-    not: `paketler: ${demolar.join(", ") || "yok"}; uygun sektör demosu yoksa boş başlar (karar 0212)`,
+    kod: "magazaSahibi",
+    soru: "Mağaza sahibinin adı ve e-postası ({ ad, eposta }).",
+    not: "gerçek mağazada zorunlu; panele davet hazırlanır, bağlantı ~/.altyapi/davet/ dosyasına yazılır; kayda girmez (karar 0212)",
+  },
+  {
+    kod: "demo",
+    soru: "Başlanacak demo ve örnek ürünler gelsin mi ({ kod, ornekUrunler }).",
+    not: `paketler: ${demolar.join(", ") || "yok"}; gerçek mağazada Demolar ekranının içe aktarmasıyla, örnekler işaretli; verilmezse boş başlar (karar 0212)`,
   },
   {
     kod: "kategoriler",
     soru: "Ne satıyor, kategorileri neler?",
-    not: "yalnız demosuz sitede; demoyla kurulan sitede demonun kategorileri kalır (karar 0212)",
+    not: "gerçek mağazada demoyla birlikte de; demonun aynı adlı kategorisi mağazanınkine bağlanır (karar 0208, 0212)",
   },
   { kod: "vergi", soru: "Vergi sınıfları ve oranları (baslangic/vergi.json)." },
   {
@@ -400,7 +478,7 @@ export const sorular = (demolar: string[], eklentiler: readonly string[]): Soru[
   {
     kod: "yoneticiEpostasi",
     soru: "Altyapı sahibinin yönetici hesabının e-postası.",
-    not: "kayda girmez; mağaza sahibinin hesabı teslimde açılır (karar 0212)",
+    not: "kayda girmez; daveti gönderen bu hesaptır (karar 0212)",
   },
   ...ayarSorulari(ayarSemasi, "ayarlar", ayriSorulanAyarlar),
   ...ayarSorulari(magazaAyarSemasi, "magazaAyarlari", ayriSorulanMagazaAyarlari),
@@ -430,12 +508,26 @@ export const durumSemasi = z.strictObject({
   yapilan: z.array(z.string()),
   // Gönderilen kayıt (kayit-ve-hat): yayın ve hat bu kayıtla.
   kayit: z.string().optional(),
+  // İstenen demo içe aktarmanın kimliği (demo-ice-aktarma): yeniden çalıştırılınca yeniden istenmez, durumu sorulur.
+  demoIceAktarma: z.string().optional(),
 });
 export type Durum = z.output<typeof durumSemasi>;
 
 // Adım bu sitede var mı: asıl adresi olmayan sitede alan adı adımı yoktur.
-export const adimGerekli = (adim: Adim, cevap: Cevaplar): boolean =>
-  adim.kod !== "alan-adi" || cevap.asilAdres !== undefined;
+// Gerçek mağazada demo seçilmediyse demo içe aktarma, demo sitede ikisi de yoktur (karar 0212).
+export const adimGerekli = (adim: Adim, cevap: Cevaplar): boolean => {
+  if (adim.kod === "alan-adi") return cevap.asilAdres !== undefined;
+  if (adim.kod === "demo-ice-aktarma") return cevap.tur === "gercek" && cevap.demo !== undefined;
+  if (adim.kod === "sahip-daveti") return cevap.tur === "gercek";
+  return true;
+};
+
+const adimYokNedeni = (adim: Adim, cevap: Cevaplar): string =>
+  adim.kod === "alan-adi"
+    ? "asıl adres yok"
+    : cevap.tur === "demo"
+      ? "demo site"
+      : "demo seçilmedi";
 
 export const onayGerekir = (adim: Adim): boolean => adim.geriAlinamaz || adim.etkiler !== undefined;
 
@@ -478,10 +570,13 @@ export const ozetMetni = (cevap: Cevaplar, girdi: KurulusGirdisi, numara: number
   `sipariş     öneki ${cevap.siparisOneki ?? onekTuret(cevap.gorunenAd)}`,
   `adres       https://${denemeAdresi(girdi.kodAdi)}${cevap.asilAdres ? `, asıl adres ${cevap.asilAdres}` : ""}`,
   `içerik      ${
-    cevap.baslangicDemosu
-      ? `${cevap.baslangicDemosu} paketi`
-      : `boş başlar, ${cevap.kategoriler?.length ?? 0} kategori`
-  }`,
+    cevap.demo === undefined
+      ? "demo yok, boş başlar"
+      : cevap.tur === "demo"
+        ? `${cevap.demo.kod} paketi (başlangıç demosu)`
+        : `${cevap.demo.kod} içe aktarılır, ${cevap.demo.ornekUrunler ? "örnek ürünlerle" : "örnek ürünsüz"}`
+  }; ${cevap.kategoriler?.length ?? 0} kategori`,
+  `sahip       ${cevap.magazaSahibi ? `${cevap.magazaSahibi.ad} <${cevap.magazaSahibi.eposta}>, panel daveti` : "yok"}`,
   `eklentiler  ${cevap.eklentiler.join(", ") || "yok"}`,
   `temalar     ${cevap.temalar?.join(", ") ?? "bütün hazır temalar"}${cevap.baslangicTemasi ? `, başlangıç ${cevap.baslangicTemasi}` : ""}`,
   `ayarlar     ${Object.keys(girdi.ayarlar).join(", ") || "varsayılanlar"}`,
@@ -594,7 +689,13 @@ export const adimPlani = (
 }[] =>
   adimlar.map((adim) =>
     !adimGerekli(adim, cevap)
-      ? { kod: adim.kod, ad: adim.ad, yer: adim.yer, durum: "yok", neden: "asıl adres yok" }
+      ? {
+          kod: adim.kod,
+          ad: adim.ad,
+          yer: adim.yer,
+          durum: "yok",
+          neden: adimYokNedeni(adim, cevap),
+        }
       : onayGerekir(adim)
         ? {
             kod: adim.kod,

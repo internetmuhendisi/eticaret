@@ -353,7 +353,7 @@ Müşterinin ucuyla aynı. Ayrıca yarım kalmış giriş adımlarını siler, d
 
 ### POST /kapi/herkese-acik/yonetici-davet-oku
 
-Ekibe davetin kabul sayfası bağlantının davetini okur (kart 0275, karar 0179): davet edilen e-posta ve roller. Davet bekliyor (kullanılmamış, geri alınmamış, süresi dolmamış) ve daveti gönderenin hesabı açık olmalıdır. Robot sorusu yoktur: anahtar 32 bayt rastgeledir. Tema demosunda kapalıdır.
+Ekibe davetin kabul sayfası bağlantının davetini okur (kart 0275, karar 0179): davet edilen e-posta, roller ve ad (yalnız kurulumda hazırlanan mağaza sahibi davetinde, formda hazır gelir; panelin davetinde `null`, kart 0350, karar 0212). Davet bekliyor (kullanılmamış, geri alınmamış, süresi dolmamış) ve daveti gönderenin hesabı açık olmalıdır. Robot sorusu yoktur: anahtar 32 bayt rastgeledir. Tema demosunda kapalıdır.
 
 - İzin: `herkese-acik`. Sınır: `siki`.
 - Girdi: `{ "anahtar" }` (`davetOkuSemasi`).

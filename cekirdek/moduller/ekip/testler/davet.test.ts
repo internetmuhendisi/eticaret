@@ -9,6 +9,8 @@
 // - Aynı anda iki kabulden biri geçer; tek hesap açılır. Gönderenin hesabı kapanınca bekleyen davetleri düşer.
 // - Davetten sonra aynı e-postayla hesap açılmışsa hesap-var, davet harcanmaz.
 // - Kapatılmış hesabın e-postası yeniden davet edilir (kullanıcı kararı): yeni hesap açılır, eski kapalı kalır.
+// - Mağaza sahibinin daveti (kart 0350, karar 0212): tam yetkili rolle, adla (kabul formunda hazır gelir), yalnız davet
+//   izni olanla; aynı e-postanın bekleyen daveti geri alınıp yenilenir (eski bağlantı geçmez); ekipteki e-posta yenilenmez.
 // - Temizlik saklama süresi geçen daveti siler, yenisini silmez. İki site birbirinin davetini görmez.
 import { randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
@@ -32,6 +34,7 @@ import {
   davetiKabulEt,
   davetiOku,
   davetTemizligi,
+  magazaSahibiDavetiHazirla,
 } from "../davet.ts";
 import {
   roller,
@@ -151,6 +154,7 @@ describe("davet gönderme", () => {
     expect(sure).toBeLessThanOrEqual(gun + 60_000);
     expect(await davetiOku(vt, anahtar)).toEqual({
       eposta: adres,
+      ad: null,
       roller: ["gorevli", "siparis-gorevlisi"],
     });
     expect(await bekleyenDavetler(vt)).toEqual([
@@ -490,6 +494,121 @@ describe("davetin kabulü", () => {
     expect(satirlar).toHaveLength(2);
     expect(satirlar.find((satir) => satir.kimlik === eski.kimlik)?.silinme).not.toBeNull();
     expect((await ekibiOku(vt, { kimlik: hesapKimligi }))[0]?.roller).toEqual(["icerik-editoru"]);
+  });
+});
+
+describe("mağaza sahibinin daveti (karar 0212)", () => {
+  it("tam yetkili rolle ve adla; ad kabul formunda hazır, kabul sahibi açar; panelin daveti adsız", async () => {
+    const vt = await siteAc();
+    const altyapi = await yonetici(vt, ["magaza-sahibi"]);
+    const adres = eposta();
+    const { kimlik, baglanti, yenilendi } = await magazaSahibiDavetiHazirla(
+      vt,
+      { eposta: adres.toUpperCase(), ad: "  Ayşe Yılmaz ", yenilemeYolu: yol },
+      altyapi.kim,
+    );
+    expect(yenilendi).toBe(false);
+    expect(baglanti.startsWith(`https://deneme.example${yol}#anahtar=`)).toBe(true);
+    const anahtar = anahtari(baglanti);
+    expect(await davetiOku(vt, anahtar)).toEqual({
+      eposta: adres,
+      ad: "Ayşe Yılmaz",
+      roller: ["magaza-sahibi"],
+    });
+    const [satir] = await vt
+      .select()
+      .from(yoneticiDavetleri)
+      .where(eq(yoneticiDavetleri.kimlik, kimlik));
+    expect(satir?.anahtar_ozeti).toBe(anahtarOzeti(anahtar));
+    expect(satir?.davet_eden).toBe(altyapi.kimlik);
+    const [eposta_] = await vt
+      .select()
+      .from(epostaKayitlari)
+      .where(eq(epostaKayitlari.alici, adres));
+    expect(eposta_?.sablon).toBe("yonetici-daveti");
+    const { hesapKimligi } = await davetiKabulEt(vt, { anahtar, ad: "Ayşe Yılmaz", sifre });
+    const [uye] = await ekibiOku(vt, { kimlik: hesapKimligi });
+    expect(uye).toMatchObject({ eposta: adres, ad: "Ayşe Yılmaz", roller: ["magaza-sahibi"] });
+    // Panelin daveti adsızdır.
+    const panel = await davetGonder(
+      vt,
+      { eposta: eposta(), roller: ["gorevli"], yenilemeYolu: yol },
+      altyapi.kim,
+    );
+    expect((await davetiOku(vt, anahtari(panel.baglanti))).ad).toBeNull();
+  });
+
+  it("bekleyen davet yenilenir: eskisi geri alınır, bağlantısı geçmez, kayda girer", async () => {
+    const vt = await siteAc();
+    const altyapi = await yonetici(vt, ["magaza-sahibi"]);
+    const adres = eposta();
+    const ilk = await magazaSahibiDavetiHazirla(
+      vt,
+      { eposta: adres, ad: "Ayşe", yenilemeYolu: yol },
+      altyapi.kim,
+    );
+    const ikinci = await magazaSahibiDavetiHazirla(
+      vt,
+      { eposta: adres, ad: "Ayşe Y.", yenilemeYolu: yol },
+      altyapi.kim,
+    );
+    expect(ikinci.yenilendi).toBe(true);
+    expect(await hatasi(davetiOku(vt, anahtari(ilk.baglanti)))).toMatchObject({ kod: "is-kurali" });
+    expect((await davetiOku(vt, anahtari(ikinci.baglanti))).ad).toBe("Ayşe Y.");
+    expect((await bekleyenDavetler(vt)).map((d) => d.kimlik)).toEqual([ikinci.kimlik]);
+    expect(await kayitlar(vt, ilk.kimlik)).toContainEqual([
+      "yonetici-daveti.geri-alindi",
+      altyapi.kimlik,
+      { davet: "bekliyor" },
+      { davet: "geri-alindi" },
+    ]);
+  });
+
+  it("ekipteki e-posta yenilenmez; izni olmayan, geçersiz ad ve e-posta hiçbir şey yazmaz", async () => {
+    const vt = await siteAc();
+    const altyapi = await yonetici(vt, ["magaza-sahibi"]);
+    const gorevli = await yonetici(vt, ["gorevli"]);
+    expect(
+      await hatasi(
+        magazaSahibiDavetiHazirla(
+          vt,
+          { eposta: gorevli.eposta, ad: "Ali", yenilemeYolu: yol },
+          altyapi.kim,
+        ),
+      ),
+    ).toEqual({ kod: "is-kurali", ayrinti: [{ alan: "eposta", kod: "ekipte" }] });
+    expect(
+      (
+        await hatasi(
+          magazaSahibiDavetiHazirla(
+            vt,
+            { eposta: eposta(), ad: "Ali", yenilemeYolu: yol },
+            gorevli.kim,
+          ),
+        )
+      ).kod,
+    ).toBe("yetki");
+    expect(
+      await hatasi(
+        magazaSahibiDavetiHazirla(
+          vt,
+          { eposta: eposta(), ad: "A\nB", yenilemeYolu: yol },
+          altyapi.kim,
+        ),
+      ),
+    ).toEqual({ kod: "dogrulama", ayrinti: [{ alan: "ad", kod: "ad-gecersiz" }] });
+    expect(
+      (
+        await hatasi(
+          magazaSahibiDavetiHazirla(
+            vt,
+            { eposta: "gecersiz", ad: "Ali", yenilemeYolu: yol },
+            altyapi.kim,
+          ),
+        )
+      ).ayrinti,
+    ).toEqual([{ alan: "eposta", kod: "eposta-gecersiz" }]);
+    expect(await davetSayisi(vt)).toBe(0);
   });
 });
 

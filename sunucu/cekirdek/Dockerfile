@@ -51,9 +51,10 @@ RUN pnpm exec esbuild cekirdek/arka-plan-isleri/surec.ts cekirdek/arka-plan-isle
       --banner:js="import { createRequire as __requireKur } from 'node:module'; const require = __requireKur(import.meta.url);" \
       --outdir=/kaynak/arka-plan --out-extension:.js=.mjs
 
-# Sunucuda yönetici açan parça (kart 0048, karar 0054): dışarıya uç açmaz, geçici kutuda çalışır.
+# Sunucuda yönetici açan parça (kart 0048, karar 0054): dışarıya uç açmaz, geçici kutuda çalışır. Mağaza sahibinin
+# davetini ve demo içe aktarma isteğini de yazar (kart 0350); demo servisi sharp'ı gömmez, istek görsel işlemez.
 RUN pnpm exec esbuild cekirdek/moduller/ekip/sunucuda-yonetici.ts --bundle --platform=node \
-      --format=esm --target=node24 --external:pg-native --log-level=warning \
+      --format=esm --target=node24 --external:pg-native --external:sharp --log-level=warning \
       --banner:js="import { createRequire as __requireKur } from 'node:module'; const require = __requireKur(import.meta.url);" \
       --outfile=/kaynak/yonetici/yonetici.mjs
 

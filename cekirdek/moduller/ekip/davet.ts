@@ -30,6 +30,7 @@ import {
   yoneticiler,
   yoneticiRolleri,
 } from "./model.ts";
+import { yoneticiAdiSemasi } from "./semalar.ts";
 import {
   bekleyenDavetKosulu,
   izniniDenetle,
@@ -46,6 +47,53 @@ export const rolAdlari = (kodlar: readonly string[]): string =>
   kodlar.map((kod) => metin(`yonetim.rol.${kod}` as MetinAnahtari)).join(", ");
 
 const isKurali = (alan: string, kod: string) => new BilinenHata("is-kurali", [{ alan, kod }]);
+
+type RolSatiri = { kimlik: string; kod: string; tamYetki: boolean };
+
+// Davetin satırını, rollerini, kaydını ve e-postasını yazar (davetGonder ve magazaSahibiDavetiHazirla); kilit ve
+// kurallar çağıranın işlemindedir.
+const davetiYaz = async (
+  islem: VeritabaniIslemi,
+  girdi: { eposta: string; ad: string | null; roller: string[]; anahtar: string; baglanti: string },
+  kim: Yonetici,
+  rolu: Map<string, RolSatiri>,
+  simdi: Date,
+): Promise<string> => {
+  const [davet] = await islem
+    .insert(yoneticiDavetleri)
+    .values({
+      eposta: girdi.eposta,
+      ad: girdi.ad,
+      anahtar_ozeti: anahtarOzeti(girdi.anahtar),
+      davet_eden: kim.kimlik,
+      bitis: new Date(simdi.getTime() + davetAyari.gecerlilikGun * gunMs),
+    })
+    .returning({ kimlik: yoneticiDavetleri.kimlik });
+  if (davet === undefined) throw new Error("Davet yazılamadı.");
+  await islem.insert(yoneticiDavetRolleri).values(
+    girdi.roller.map((kod) => ({
+      davet_kimligi: davet.kimlik,
+      rol_kimligi: rolu.get(kod)?.kimlik ?? "",
+    })),
+  );
+  await degisikligiKaydet(islem, {
+    kim,
+    islem: "yonetici-daveti.gonderildi",
+    kayit: { tur: "yonetici-daveti", kimlik: davet.kimlik },
+    eski: null,
+    yeni: { roller: girdi.roller },
+  });
+  await epostaGonder(islem, {
+    kime: girdi.eposta,
+    sablon: "yonetici-daveti",
+    degiskenler: {
+      baglanti: girdi.baglanti,
+      gun: String(davetAyari.gecerlilikGun),
+      roller: rolAdlari(girdi.roller),
+    },
+  });
+  return davet.kimlik;
+};
 
 // Davet gönderir; bağlantıyı bir kez döndürür (panel kişiye iletmek için gösterir) ve e-postasını kuyruğa koyar.
 // Kurallar: e-posta ekipte olmamalı (ekipte), aynı e-postanın bekleyen daveti olmamalı (davet-var), sitede en çok
@@ -99,42 +147,88 @@ export const davetGonder = async (
       throw isKurali("davet", "davet-siniri");
     }
 
-    const [davet] = await islem
-      .insert(yoneticiDavetleri)
-      .values({
-        eposta: eposta.data,
-        anahtar_ozeti: anahtarOzeti(anahtar),
-        davet_eden: kim.kimlik,
-        bitis: new Date(simdi.getTime() + davetAyari.gecerlilikGun * gunMs),
-      })
-      .returning({ kimlik: yoneticiDavetleri.kimlik });
-    if (davet === undefined) throw new Error("Davet yazılamadı.");
-    await islem.insert(yoneticiDavetRolleri).values(
-      istenen.map((kod) => ({
-        davet_kimligi: davet.kimlik,
-        rol_kimligi: rolu.get(kod)?.kimlik ?? "",
-      })),
-    );
-    await degisikligiKaydet(islem, {
+    return davetiYaz(
+      islem,
+      { eposta: eposta.data, ad: null, roller: istenen, anahtar, baglanti },
       kim,
-      islem: "yonetici-daveti.gonderildi",
-      kayit: { tur: "yonetici-daveti", kimlik: davet.kimlik },
-      eski: null,
-      yeni: { roller: istenen },
-    });
-    await epostaGonder(islem, {
-      kime: eposta.data,
-      sablon: "yonetici-daveti",
-      degiskenler: {
-        baglanti,
-        gun: String(davetAyari.gecerlilikGun),
-        roller: rolAdlari(istenen),
-      },
-    });
-    return davet.kimlik;
+      rolu,
+      simdi,
+    );
   });
   gunluk.bilgi("Ekibe davet gönderildi.", { eposta: eposta.data });
   return { kimlik, baglanti };
+};
+
+// Mağaza sahibinin daveti (kart 0350, karar 0212): yalnız sunucu aracından, altyapı sahibinin hesabıyla (kim) çağrılır.
+// Panelin daveti tam yetkili rol vermez (karar 0179); bu davet sitenin tam yetkili rolleriyle hazırlanır. Ad kabul
+// formunda hazır gelir. Aynı e-postanın bekleyen daveti varsa geri alınıp yenisi hazırlanır (yenileme, süresi 3 gün).
+// E-posta ekipteyse (davet kabul edildi) ekipte. Bağlantı bir kez döner, e-postası kuyruğa girer.
+export const magazaSahibiDavetiHazirla = async (
+  vt: Pick<Veritabani, "transaction">,
+  girdi: { eposta: string; ad: string; yenilemeYolu: string },
+  kim: Yonetici,
+): Promise<{ kimlik: string; baglanti: string; yenilendi: boolean }> => {
+  const eposta = epostaSemasi.safeParse(girdi.eposta);
+  if (!eposta.success) {
+    throw new BilinenHata("dogrulama", [{ alan: "eposta", kod: "eposta-gecersiz" }]);
+  }
+  const ad = yoneticiAdiSemasi.safeParse(girdi.ad);
+  if (!ad.success) throw new BilinenHata("dogrulama", [{ alan: "ad", kod: "ad-gecersiz" }]);
+  const adres = siteAdresi(calisanSite().kimlik);
+  if (adres === undefined) throw isKurali("davet", "adres-yok");
+  const anahtar = randomBytes(32).toString("base64url");
+  const baglanti = `${adres}${girdi.yenilemeYolu}#${anahtarParametresi}=${anahtar}`;
+
+  const sonuc = await vt.transaction(async (islem) => {
+    await tamYetkiliRolleriKilitle(islem);
+    await izniniDenetle(islem, kim, "ekip.davet-et");
+    const tumRoller = await islem
+      .select({ kimlik: roller.kimlik, kod: roller.kod, tamYetki: roller.tam_yetki })
+      .from(roller);
+    const rolu = new Map(tumRoller.map((rol) => [rol.kod, rol]));
+    const tamYetkili = tumRoller
+      .filter((rol) => rol.tamYetki)
+      .map((rol) => rol.kod)
+      .sort();
+    if (tamYetkili.length === 0) throw new BilinenHata("bulunamadi");
+    const [ekipte] = await islem
+      .select({ kimlik: yoneticiler.kimlik })
+      .from(yoneticiler)
+      .where(and(eq(yoneticiler.eposta, eposta.data), isNull(yoneticiler.silinme_zamani)));
+    if (ekipte !== undefined) throw isKurali("eposta", "ekipte");
+    const simdi = new Date();
+    const eskiler = await islem
+      .update(yoneticiDavetleri)
+      .set({ geri_alinma_zamani: simdi })
+      .where(and(eq(yoneticiDavetleri.eposta, eposta.data), bekleyenDavetKosulu(simdi)))
+      .returning({ kimlik: yoneticiDavetleri.kimlik });
+    for (const eski of eskiler) {
+      await degisikligiKaydet(islem, {
+        kim,
+        islem: "yonetici-daveti.geri-alindi",
+        kayit: { tur: "yonetici-daveti", kimlik: eski.kimlik },
+        eski: { davet: "bekliyor" },
+        yeni: { davet: "geri-alindi" },
+      });
+    }
+    const [bekleyen] = await islem
+      .select({ sayi: count() })
+      .from(yoneticiDavetleri)
+      .where(bekleyenDavetKosulu(simdi));
+    if ((bekleyen?.sayi ?? 0) >= davetAyari.bekleyenSiniri) {
+      throw isKurali("davet", "davet-siniri");
+    }
+    const kimlik = await davetiYaz(
+      islem,
+      { eposta: eposta.data, ad: ad.data, roller: tamYetkili, anahtar, baglanti },
+      kim,
+      rolu,
+      simdi,
+    );
+    return { kimlik, yenilendi: eskiler.length > 0 };
+  });
+  gunluk.bilgi("Mağaza sahibinin daveti hazırlandı.", { eposta: eposta.data });
+  return { ...sonuc, baglanti };
 };
 
 // Bekleyen daveti geri alır; bağlantı hemen geçersiz olur. Bekleyen değilse (kabul edilmiş, geri alınmış, süresi
@@ -209,6 +303,7 @@ const bekleyenDavet = async (vt: Veritabani | VeritabaniIslemi, anahtar: string)
     .select({
       kimlik: yoneticiDavetleri.kimlik,
       eposta: yoneticiDavetleri.eposta,
+      ad: yoneticiDavetleri.ad,
       davetEden: yoneticiDavetleri.davet_eden,
     })
     .from(yoneticiDavetleri)
@@ -223,15 +318,20 @@ const bekleyenDavet = async (vt: Veritabani | VeritabaniIslemi, anahtar: string)
   return bulunan;
 };
 
-// Kabul sayfasının bilgisi: davet edilen e-posta ve roller. Geçersiz bağlantıda "is-kurali".
+// Kabul sayfasının bilgisi: davet edilen e-posta, roller ve mağaza sahibinin davetinde ad (formda hazır gelir).
+// Geçersiz bağlantıda "is-kurali".
 export const davetiOku = async (
   vt: Veritabani,
   anahtar: string,
-): Promise<{ eposta: string; roller: string[] }> => {
+): Promise<{ eposta: string; ad: string | null; roller: string[] }> => {
   const davet = await gecerliDavet(vt, anahtar);
   if (davet === undefined) throw new BilinenHata("is-kurali");
   const rolSatirlari = await davetinRolleri(vt, [davet.kimlik]);
-  return { eposta: davet.eposta, roller: rolSatirlari.map((satir) => satir.kod) };
+  return {
+    eposta: davet.eposta,
+    ad: davet.ad,
+    roller: rolSatirlari.map((satir) => satir.kod),
+  };
 };
 
 // Daveti kabul eder: hesap adı, şifresi ve davetin rolleriyle açılır, bağlantı harcanır, iki aşamalı girişin kurulumu

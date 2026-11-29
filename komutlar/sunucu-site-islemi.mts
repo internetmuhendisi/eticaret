@@ -1,0 +1,80 @@
+// Yayındaki sitede sitenin klasörünü isteyen yönetici işlemleri (kart 0350, karar 0212): mağaza sahibinin daveti ve
+// demo içe aktarma. Sunucudaki yönetici aracını (cekirdek/moduller/ekip/sunucuda-yonetici.ts) geçici kutuda, yayının
+// site klasörü ve demo paketleri bağlanarak çalıştırır (sunucu-yonetici.mts, siteliYoneticiBetigi).
+import { mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import { siteNumarasiAl } from "./gizli-bilgi.mts";
+import { yayindakiSiteleriOku, yayinOrtami } from "./on-kapi.mts";
+import { kayitlariOku, sshKomutu } from "./sunucu.mts";
+import {
+  davetBaglantisiniOku,
+  demoDurumunuOku,
+  iceAktarmaKimliginiOku,
+  type SiteliIslem,
+  siteliYoneticiBetigi,
+} from "./sunucu-yonetici.mts";
+import { yayinGoruntusu, yayinKlasoru } from "./yayin.mts";
+
+// Davet bağlantısı ekrana değil buraya yazılır (yalnız bu kullanıcı okur): komutu Claude çalıştırdığında bağlantı
+// onun çıktısına düşmesin diye. Altyapı sahibi bağlantıyı mağaza sahibine iletir ve dosyayı siler.
+export const davetKlasoru = join(homedir(), ".altyapi", "davet");
+
+const siteliIslem = (klasor: string, girdi: SiteliIslem): { stdout: string; stderr: string } => {
+  const sonuc = siteKlasorunuDogrula(klasor);
+  if (!sonuc.gecerli) throw new Error(`${klasor} geçersiz:\n  ${sonuc.hatalar.join("\n  ")}`);
+  const { kodAdi } = sonuc.site.kimlik;
+  const [sunucu] = kayitlariOku();
+  if (!sunucu) throw new Error("sunucu/sunucular.json'da sunucu yok.");
+  const no = yayindakiSiteleriOku(sunucu.ipv4)[kodAdi];
+  if (no === undefined) throw new Error(`${kodAdi} yayında değil. Önce: pnpm yayinla`);
+  const betik = siteliYoneticiBetigi(
+    girdi,
+    yayinOrtami,
+    kodAdi,
+    siteNumarasiAl(kodAdi),
+    yayinGoruntusu(yayinOrtami, kodAdi, no),
+    `${yayinKlasoru(yayinOrtami, kodAdi)}/${no}`,
+  );
+  const kutu = sshKomutu(sunucu.ipv4, betik);
+  return { stdout: kutu.stdout, stderr: kutu.stderr };
+};
+
+// Mağaza sahibinin davetini hazırlar ya da yeniler; bağlantıyı 0600 yeni dosyaya yazar ve dosyanın yolunu döndürür.
+export const sahipDavetiHazirla = (
+  klasor: string,
+  girdi: { gonderen: string; eposta: string; ad: string },
+  dosya: string,
+): { dosya: string; yenilendi: boolean } => {
+  const kutu = siteliIslem(klasor, { islem: "sahip-davet", ...girdi });
+  // Bağlantı çıktıysa davet hazırlanmıştır: bağlantı sonra kopmuş olsa da yazılır, yoksa kaybolurdu.
+  const baglanti = davetBaglantisiniOku(kutu.stdout);
+  if (baglanti === null) throw new Error(kutu.stderr.trim() || "Davet hazırlanamadı.");
+  mkdirSync(dirname(dosya), { recursive: true, mode: 0o700 });
+  // "wx": var olan dosyanın üzerine yazılmaz.
+  writeFileSync(dosya, `${baglanti}\n`, { mode: 0o600, flag: "wx" });
+  return { dosya, yenilendi: /^davet yenilendi$/m.test(kutu.stdout) };
+};
+
+// Demolar ekranının içe aktarmasını ister; içe aktarmanın kimliğini döndürür. İşi sitenin arka plan kutusu yapar.
+export const demoIceAktarmaIste = (
+  klasor: string,
+  girdi: { isteyen: string; demo: string; ornekVeri: boolean; temaDegissin: boolean },
+): string => {
+  const kutu = siteliIslem(klasor, { islem: "demo-iste", ...girdi });
+  const kimlik = iceAktarmaKimliginiOku(kutu.stdout);
+  if (kimlik === null) throw new Error(kutu.stderr.trim() || "Demo içe aktarma istenemedi.");
+  return kimlik;
+};
+
+export const demoIceAktarmaDurumu = (
+  klasor: string,
+  kimlik: string,
+): { durum: string; hata?: string } => {
+  const kutu = siteliIslem(klasor, { islem: "demo-durum", kimlik });
+  const durum = demoDurumunuOku(kutu.stdout);
+  if (durum === null)
+    throw new Error(kutu.stderr.trim() || "Demo içe aktarmanın durumu okunamadı.");
+  return durum;
+};

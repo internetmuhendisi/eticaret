@@ -40,7 +40,7 @@ Var olan bir siteyi değiştirmek için kullanılmaz. Kurulan site satışa aç�
 
 Eklenti sorulmaz. Katalogdaki bir eklenti ayrıca istenmedikçe kurulmaz.
 
-Komutun soruları (kart 0350, karar 0212) bu listeden şöyle ayrılır: mağaza sahibinin adı ve e-postası sorulmaz (teslimde); mağaza bilgileri (7. soru) sorulmaz, kişisel veri taşıyabildikleri için panelin Mağaza bilgileri ekranından girilir; başlanacak demo, demosuz sitede kategoriler ve vergi sınıfları, eklentiler (kodu çekirdekte olan) ve altyapı sahibinin yönetici e-postası sorulur. Listenin kendisi `pnpm yeni-site-kur --sorular` ile şemadan yazılır.
+Komutun soruları (kart 0350, karar 0212) bu listeden şöyle ayrılır: mağaza bilgileri (7. soru) sorulmaz, kişisel veri taşıyabildikleri için panelin Mağaza bilgileri ekranından girilir. Gerçek mağazada mağaza sahibinin adı ve e-postası sorulur, panele davet hazırlanır; başlanacak demo ve örnek ürünlerin gelip gelmeyeceği sorulur, demo Demolar ekranının içe aktarmasıyla uygulanır ve örnekler işaretli gelir. Kategoriler ve vergi sınıfları, eklentiler (kodu çekirdekte olan) ve altyapı sahibinin yönetici e-postası da sorulur. Listenin kendisi `pnpm yeni-site-kur --sorular` ile şemadan yazılır.
 
 ### Adımlar
 
@@ -56,7 +56,9 @@ Komut: `pnpm yeni-site-kur` (kart 0350, karar 0212); sorular `--sorular` ile, ce
 | 5. Kayıt ve hat | Kaydedilir, ana dala alınır, gönderilir, hat yeşil beklenir | `pnpm yeni-site-kur` (`git push`, `pnpm hat-sonucu`) | komutlu; gönderme geri alınamaz, onay ister; hat sürerken komut durur, sonra yeniden çalıştırılır |
 | 5a. Alan adı | Asıl adres varsa alan adında sunucuya bağlanır: alt adreste sitenin A ve AAAA kaydı (`altyapi: site <kod>` açıklamasıyla); kendi alan adında mağaza sahibi www'lu ve www'suz adın kayıtlarını açar (karar 0202) | `pnpm alan-adi --onayli` | komutlu; geri alınamaz, onay ister. Kendi alan adında komut açılacak kayıtları yazar. Kimlikteki asıl adres herkese açık ad sunucularında sunucuyu göstermeden yayın komutu durur; ön kapı da çözülmeyen adı eklemez |
 | 6. Yayın | Gizli bilgiler, hata izleme projesi, veritabanı ve kullanıcısı, veritabanı kutusunun site ağı, dosya klasörü, kutular, ön kapı satırı, yayın kaydı ve `etkin` | `pnpm yayinla siteler/<kod adı> deneme` | komutlu; ilk yayında veritabanı kutusu yeniden kurulur ve ortamdaki siteler birkaç saniye kesilir (kart 0355): onay ister |
-| 6a. İlk yönetici | Altyapı sahibinin tam yetkili yönetici hesabı; şifre yalnız onun okuyabildiği dosyada (`--sifre-dosyasi`) | `pnpm sunucu-yonetici-ac` | komutlu; mağaza sahibi hesabı teslimde (karar 0212) |
+| 6a. İlk yönetici | Altyapı sahibinin tam yetkili yönetici hesabı; şifre yalnız onun okuyabildiği dosyada (`--sifre-dosyasi`) | `pnpm sunucu-yonetici-ac` | komutlu; mağaza sahibi davetle gelir (karar 0212) |
+| 6b. Demo | Gerçek mağazada seçilen demo Demolar ekranının içe aktarmasıyla, örnek ürünlü ya da ürünsüz; örnekler işaretli | `pnpm yeni-site-kur` (sunucudaki yönetici aracının `demo-iste`) | komutlu (kart 0350); demo seçilmezse ya da demo sitede adım yok |
+| 6c. Mağaza sahibinin daveti | Mağaza sahibi rolüyle panel daveti; bağlantı altyapı sahibinin okuyabildiği dosyada, o iletir; 3 gün geçerli | `pnpm sunucu-sahip-daveti` | komutlu (kart 0350); süresi dolunca aynı komutla yenilenir (karar 0212) |
 | 7. Yedek | Sitenin anahtar çifti, `sunucu/yedek/ayar.json` satırı, sunucuda sitenin yedek bilgisi, ilk yedek | `pnpm yedek-kur` | kısmen: açma anahtarının kopyası şifre yöneticisine elle konur; `sunucu/yedek/ayar.json` kayıt dışı değişiklik bırakır, ayrıca kaydedilir. Geri alınamaz: ilk yedek silme kilidiyle yazılır |
 | 8. Hata izleme | Olay etiketli ve maskeli araca ulaşıyor | `pnpm hata-izleme-denemesi siteler/<kod adı>` | komutlu; ortamın veritabanı kutusunu kısa süre durdurur, aynı ortamdaki bütün siteler o arada veritabanısız kalır: onay ister |
 | 9. Denetim | Sunucu denetimi (tarifin sunucu kayıtları dahil) ve panel | `pnpm sunucu-denetle`, `pnpm panel-denemesi siteler/<kod adı>` | komutlu; panel denemesi ilk yöneticinin yanında geçici bir yönetici açıp kapatır. Veri ayrımı denemesi (`pnpm sunucu-veritabani-denemesi`) ortamın denemesidir, veritabanı kutusunu yeniden kurup siteleri keser (kart 0355): kuruluşta çalıştırılmaz, sitenin veri ayrımını sunucu denetimi ölçer |
@@ -67,7 +69,7 @@ Sunucu kayıtları (bir site, bir ortam; `sunucuKayitlari`): gizli bilgi klasör
 
 Asıl adres (karar 0202): girdi `asilAdres`, kimlikte `adresler.canli`. Alt adres `<ad>.eticaretmagazasi.com`, komut kod adını önerir; ayrılmış adlar (`ayrilmisAltAdlar`) verilemez. Kendi alan adı www'suz yazılır, www'lu hâli ona yönlenir. Asıl adres ön kapıya girince deneme adresi ona 308 ile yönlenir; sağlık ucu ve `robots.txt` deneme adresinde kalır. Asıl adres `aramaMotorlarinaAcik` ayarı kapalıyken arama motorlarına kapalıdır (satışa açılışta açılır).
 
-Tarifte olmayanlar: deneme adreslerinin alan adı kaydı (joker kayıt, karar 0032; yeni site için dokunulmaz), sahip paneli (yok), ekran ölçümü (hatta, yayından sonra canlıda yok), mağaza sahibi hesabı (teslim), dışarıdan gelen gizli bilgiler (kartla ödeme anahtarları, `cekirdek/kayitlar/disaridan-gizli-bilgiler.ts`; sunucuya kuruluşu canlıya geçişte, mağazanın sözleşmesiyle). Tablo ile tanımın aynı kalması yalnız disiplindir.
+Tarifte olmayanlar: deneme adreslerinin alan adı kaydı (joker kayıt, karar 0032; yeni site için dokunulmaz), sahip paneli (yok), ekran ölçümü (hatta, yayından sonra canlıda yok), mağaza sahibinin kendi hesabı (davetle o açar), dışarıdan gelen gizli bilgiler (kartla ödeme anahtarları, `cekirdek/kayitlar/disaridan-gizli-bilgiler.ts`; sunucuya kuruluşu canlıya geçişte, mağazanın sözleşmesiyle). Tablo ile tanımın aynı kalması yalnız disiplindir.
 
 ### Ne zaman bitmiş sayılır
 
@@ -143,7 +145,7 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
 ### Sorduğu sorular
 
 1. **Hangi site?** Yalnız "teslim edilmedi" durumundaki gerçek mağazalar listelenir.
-2. **Mağaza sahibinin adı, e-postası ve telefonu?** Hesap bu e-postayla açılır. Telefon iki aşamalı giriş için gerekebilir.
+2. **Mağaza sahibinin telefonu?** Ad ve e-posta kurulumda sorulur (karar 0212). Telefon iki aşamalı giriş için gerekebilir.
 3. **Hangi alan adı?** Alan adının kimin adına kayıtlı olduğu ve yönetimine erişimimiz olup olmadığı da sorulur. Alan adı bağlamak geri alınamaz sayılır, ayrıca onay alınır.
 4. **Satışa ne zaman açılsın?** Hemen ya da belirli bir tarihte. O tarihe kadar vitrinde bakım modu ("Yakında açılıyoruz") görünür, mağaza sahibi panelde çalışabilir.
 5. **Yasal metinler mağaza sahibinin hukukçusuna kontrol ettirildi mi?**
@@ -160,11 +162,11 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
    - en az bir ödeme yöntemi açık, bilgileri dolu (örneğin havale için banka hesabı);
    - kargo ücreti ve kargoya verme süresi girilmiş;
    - e-posta gönderen adresi doğrulanmış, deneme e-postası ulaşıyor;
-   - sitede sahte ürün ya da deneme siparişi kalmamış;
+   - sitede sahte ürün ya da deneme siparişi kalmamış (örnek işaretli ürün yok: Ürünler'in "Örnek ürünler" süzgeci boş, karar 0212);
    - yurt dışı veri aktarım belgeleri tamam.
 2. Deneme adresinde baştan sona bir sipariş dener: sepete ekleme, ödeme, sipariş e-postası, panelde görünme, iptal ve stoğun geri dönmesi. Bu deneme canlı veritabanında yapılmaz, böylece ilk gerçek sipariş ilk numarayı alır.
 3. Cevapların ve kontrol sonuçlarının özetini gösterir, onay alır.
-4. Mağaza sahibi hesabını açar: tam yetkili mağaza sahibi rolü, ilk girişte şifre belirleme ve iki aşamalı giriş zorunlu.
+4. Mağaza sahibi hesabına bakar (karar 0212): hesap kurulumdaki davetle açılmış ve iki aşamalı giriş kurulmuş olmalı. Davet kabul edilmediyse yenilenir (`pnpm sunucu-sahip-daveti`), bağlantı mağaza sahibine iletilir.
 5. Alan adını siteye bağlar (ayrı onayla), şifreli bağlantı sertifikasını kurar, deneme adresinden yeni adrese yönlendirme ekler.
 6. Satış tarihi gelmediyse siteyi bakım modunda bırakır. Geldiyse satışa açar: bakım modu kapanır, site arama motoruna açılır, site haritası gönderilir.
 7. Canlı adreste sağlık kontrolünü, güvenlik kontrollerini ve ekran ölçümünü çalıştırır.

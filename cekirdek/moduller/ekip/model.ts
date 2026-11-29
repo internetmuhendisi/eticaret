@@ -138,6 +138,8 @@ export const yoneticiDavetleri = pgTable(
     kimlik: kimlik(),
     // Küçük harfe çevrilmiş e-posta (oturum/semalar.ts).
     eposta: text().notNull(),
+    // Mağaza sahibinin kurulumda verilen adı (kart 0350, karar 0212): kabul formunda hazır gelir. Panelin daveti adsızdır.
+    ad: text(),
     anahtar_ozeti: text().notNull(),
     davet_eden: uuid()
       .notNull()

@@ -55,6 +55,7 @@ const cevap = (ek: Record<string, unknown> = {}): Cevaplar =>
     vergi,
     ayarlar: { paraBirimi: "TRY" },
     yoneticiEpostasi: "altyapi@ornek.test",
+    magazaSahibi: { ad: "Ayşe Yılmaz", eposta: "ayse@ornek.test" },
     ...ek,
   });
 
@@ -96,9 +97,24 @@ describe("site klasörü", () => {
       { ad: "Kupa ve Fincan", adresAdi: "kupa-ve-fincan" },
       { ad: "Tabak", adresAdi: "tabak" },
     ]);
-    expect(readFileSync(join(klasor, "KURALLAR.md"), "utf8")).toContain("Başlangıç demosu yoktur");
+    expect(readFileSync(join(klasor, "KURALLAR.md"), "utf8")).toContain("Demo yoktur");
     const sonuc = siteKlasorunuDogrula(klasor);
     expect(sonuc.gecerli ? [] : sonuc.hatalar).toEqual([]);
+  });
+
+  it("karar 0212: demolu gerçek mağazada başlangıç demosu yazılmaz, kategoriler sitenin, KURALLAR.md içe aktarmayı söyler", () => {
+    const { klasor, oku } = yaz(cevap({ demo: { kod: "demo2", ornekUrunler: true } }));
+    expect(oku("ayarlar.json")).toEqual({ paraBirimi: "TRY" });
+    expect(oku("baslangic/katalog.json").kategoriler).toHaveLength(2);
+    expect(readFileSync(join(klasor, "KURALLAR.md"), "utf8")).toContain(
+      "`demo2` demosu Demolar ekranının içe aktarmasıyla örnek ürünleriyle",
+    );
+    // Mağaza sahibinin adı ve e-postası site klasörüne girmez.
+    for (const dosya of ["kimlik.json", "ayarlar.json", "KURALLAR.md"]) {
+      const icerik = readFileSync(join(klasor, dosya), "utf8");
+      expect(icerik).not.toContain("ayse@ornek.test");
+      expect(icerik).not.toContain("Ayşe");
+    }
   });
 
   it("demoyla kurulan demo site: içerik paketten, ayrı sorulan ayarlar ayarlarda, doğrulamadan geçer", () => {
@@ -106,7 +122,8 @@ describe("site klasörü", () => {
       gorunenAd: "Elektronik Deneme",
       tur: "demo",
       kategoriler: undefined,
-      baslangicDemosu: "demo2",
+      magazaSahibi: undefined,
+      demo: { kod: "demo2" },
       eklentiler: ["stoga-gelince-haber-ver"],
       temalar: ["keskin-cizgi", "canli-carsi"],
       baslangicTemasi: "keskin-cizgi",
@@ -151,13 +168,56 @@ describe("cevapların denetimi", () => {
     expect(cevapHatalari(cevap(), ortam())).toEqual([]);
   });
 
-  it("karar 0212: demoyla kategori, olmayan demo", () => {
-    expect(cevapHatalari(cevap({ baslangicDemosu: "demo1" }), ortam())).toEqual([
-      expect.stringContaining("kategoriler: demoyla kurulan sitede"),
+  it("karar 0212: gerçek mağazada demo kategorilerle ve örnek ürün sorusuyla, demo sitede kategorisiz", () => {
+    expect(cevapHatalari(cevap({ demo: { kod: "demo1", ornekUrunler: true } }), ortam())).toEqual(
+      [],
+    );
+    expect(cevapHatalari(cevap({ demo: { kod: "demo1" } }), ortam())).toEqual([
+      "demo.ornekUrunler: örnek ürünlerin gelip gelmeyeceği yazılmalı.",
+    ]);
+    expect(cevapHatalari(cevap({ demo: { kod: "demo9", ornekUrunler: false } }), ortam())).toEqual([
+      'demo: "demo9" diye bir demo paketi yok.',
+    ]);
+    const demoSite = { tur: "demo", magazaSahibi: undefined };
+    expect(cevapHatalari(cevap({ ...demoSite, demo: { kod: "demo1" } }), ortam())).toEqual([
+      expect.stringContaining("kategoriler: demo sitede demonun kategorileri kalır"),
     ]);
     expect(
-      cevapHatalari(cevap({ kategoriler: undefined, baslangicDemosu: "demo9" }), ortam()),
-    ).toEqual(['baslangicDemosu: "demo9" diye bir demo paketi yok.']);
+      cevapHatalari(
+        cevap({ ...demoSite, kategoriler: undefined, demo: { kod: "demo1", ornekUrunler: true } }),
+        ortam(),
+      ),
+    ).toEqual([expect.stringContaining("demo.ornekUrunler: demo sitede sorulmaz")]);
+  });
+
+  it("karar 0212: Demolar ekranı kapalı ya da listede olmayan demo içe aktarılmaz", () => {
+    const demo = { kod: "demo1", ornekUrunler: true };
+    expect(
+      cevapHatalari(cevap({ demo, ayarlar: { paraBirimi: "TRY", demolarEkrani: false } }), ortam()),
+    ).toContainEqual("demo: Demolar ekranı kapalı sitede demo içe aktarılamaz.");
+    expect(
+      cevapHatalari(
+        cevap({ demo, ayarlar: { paraBirimi: "TRY", kullanilabilirDemolar: ["demo2"] } }),
+        ortam(),
+      ),
+    ).toContainEqual('demo: "demo1" kullanilabilirDemolar listesinde olmalı.');
+  });
+
+  it("karar 0212: gerçek mağazada mağaza sahibi zorunlu, demo sitede yok, yönetici e-postasından farklı", () => {
+    expect(cevapHatalari(cevap({ magazaSahibi: undefined }), ortam())).toEqual([
+      expect.stringContaining("magazaSahibi: gerçek mağazada"),
+    ]);
+    expect(cevapHatalari(cevap({ tur: "demo", kategoriler: undefined }), ortam())).toEqual([
+      "magazaSahibi: demo sitede mağaza sahibi yoktur.",
+    ]);
+    expect(
+      cevapHatalari(cevap({ magazaSahibi: { ad: "Ayşe", eposta: "altyapi@ornek.test" } }), ortam()),
+    ).toEqual([expect.stringContaining("magazaSahibi.eposta: altyapı sahibinin")]);
+    // Ad yöneticinin adının kuralıyla: satır sonu taşımaz.
+    expect(
+      cevapSemasi.safeParse({ ...cevap(), magazaSahibi: { ad: "A\nB", eposta: "a@b.test" } })
+        .success,
+    ).toBe(false);
   });
 
   it("eklentinin tarifi yoksa ya da çekirdekte kurulu değilse durur, aynı eklenti iki kez yazılmaz", () => {
@@ -262,7 +322,8 @@ describe("sorular", () => {
         "gorunenAd",
         "tur",
         "asilAdres",
-        "baslangicDemosu",
+        "magazaSahibi",
+        "demo",
         "kategoriler",
         "eklentiler",
         "temalar",
@@ -281,7 +342,7 @@ describe("sorular", () => {
     expect(liste.find((s) => s.kod === "ayarlar.dil")?.soru).not.toBe("dil");
   });
 
-  it("karar 0212: kişisel veri taşıyabilen ve ayrı sorulan ayar listede yok; mağaza sahibinin bilgisi sorulmaz", () => {
+  it("karar 0212: kişisel veri taşıyabilen ve ayrı sorulan ayar listede yok; mağaza sahibinin bilgisi kendi sorusuyla", () => {
     for (const kod of [
       "magazaAyarlari.saticiBilgileri",
       "magazaAyarlari.iletisimEpostasi",
@@ -292,7 +353,8 @@ describe("sorular", () => {
     ]) {
       expect(kodlar).not.toContain(kod);
     }
-    expect(kodlar.filter((k) => /sahib/i.test(k))).toEqual([]);
+    // Mağaza sahibinin adı ve e-postası kendi sorusuyla (karar 0212), mağaza ayarları arasında değil.
+    expect(kodlar.filter((k) => /sahib/i.test(k))).toEqual(["magazaSahibi"]);
   });
 });
 
@@ -363,6 +425,39 @@ describe("sıradaki adım", () => {
         adim: { kod: "kayit-ve-hat" },
       },
     );
+  });
+
+  it("karar 0212: ilk yöneticiden sonra demo içe aktarma ve davet; demosuz mağazada ve demo sitede atlanır", () => {
+    const once = kodlar(
+      kurulusAdimlari.slice(0, kurulusAdimlari.findIndex((a) => a.kod === "ilk-yonetici") + 1),
+    );
+    const demolu = cevap({ demo: { kod: "demo2", ornekUrunler: false } });
+    expect(
+      siradakiAdim(demolu, { ozet: cevapOzeti(demolu), yapilan: once, kayit: "abc" }, []),
+    ).toMatchObject({ tur: "calistir", adim: { kod: "demo-ice-aktarma" } });
+    expect(siradakiAdim(c, { ozet: cevapOzeti(c), yapilan: once, kayit: "abc" }, [])).toMatchObject(
+      { tur: "calistir", adim: { kod: "sahip-daveti" } },
+    );
+    const durum = (a: string) => (plan: ReturnType<typeof adimPlani>) =>
+      plan.find((x) => x.kod === a);
+    expect(durum("demo-ice-aktarma")(adimPlani(c))).toMatchObject({
+      durum: "yok",
+      neden: "demo seçilmedi",
+    });
+    expect(durum("sahip-daveti")(adimPlani(c))).toMatchObject({ durum: "yapilir" });
+    const demoSite = cevap({
+      tur: "demo",
+      magazaSahibi: undefined,
+      kategoriler: undefined,
+      demo: { kod: "demo2" },
+    });
+    for (const kod of ["demo-ice-aktarma", "sahip-daveti"]) {
+      expect(durum(kod)(adimPlani(demoSite))).toMatchObject({ durum: "yok", neden: "demo site" });
+    }
+    // Yedek davetten sonra: ilk yedek demonun içeriğini de taşır.
+    const sira = kodlar(kurulusAdimlari);
+    expect(sira.indexOf("demo-ice-aktarma")).toBeLessThan(sira.indexOf("sahip-daveti"));
+    expect(sira.indexOf("sahip-daveti")).toBeLessThan(sira.indexOf("yedek"));
   });
 
   it("ilk yayın başka siteleri etkilediği için onay ister", () => {
@@ -444,13 +539,39 @@ describe("ön doğrulama ve yarım yazım", () => {
   it("site doğrulamasının hatası numaradan ve çalışma kopyasından önce çıkar", () => {
     // Demonun vergi sınıfı sitede yok.
     const c = cevap({
+      tur: "demo",
+      magazaSahibi: undefined,
       kategoriler: undefined,
-      baslangicDemosu: "demo2",
+      demo: { kod: "demo2" },
       vergi: { siniflar: [{ ad: "%10", oranlar: [{ ulke: "TR", oran: "10" }] }] },
     });
     const hatalar = onDogrulama(c, "1.0.0", {}, demolarKlasoru);
     expect(hatalar.length).toBeGreaterThan(0);
     expect(hatalar.every((h) => h.includes("vergi"))).toBe(true);
+  });
+
+  it("karar 0212: gerçek mağazada içe aktarılacak demo da sitenin kurallarıyla okunur (vergi, tema)", () => {
+    const demo = { kod: "demo2", ornekUrunler: true };
+    expect(onDogrulama(cevap({ demo }), "1.0.0", {}, demolarKlasoru)).toEqual([]);
+    const vergisiz = onDogrulama(
+      cevap({ demo, vergi: { siniflar: [{ ad: "%10", oranlar: [{ ulke: "TR", oran: "10" }] }] } }),
+      "1.0.0",
+      {},
+      demolarKlasoru,
+    );
+    expect(vergisiz.length).toBeGreaterThan(0);
+    expect(vergisiz.every((h) => h.startsWith("demo: ") && h.includes("vergi"))).toBe(true);
+    expect(
+      onDogrulama(cevap({ demo, temaDegistirilebilir: false }), "1.0.0", {}, demolarKlasoru),
+    ).toContainEqual(expect.stringContaining("demo: tema değiştirilemeyen sitede"));
+    expect(
+      onDogrulama(
+        cevap({ demo, ayarlar: { paraBirimi: "TRY", kullanilabilirDemolar: ["demo1"] } }),
+        "1.0.0",
+        {},
+        demolarKlasoru,
+      ),
+    ).toContainEqual('demo: "demo2" sitenin Demolar ekranında sunulmuyor.');
   });
 
   it("yazım yarıda kalırsa klasör oluşmaz", () => {

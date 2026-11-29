@@ -8,9 +8,14 @@
 
 "Yeni site kur" komutunun (kart 0350) kurulumda sorduğu ve sormadığı bilgiler (kullanıcı kararları):
 
-1. **Mağaza sahibinin adı ve e-postası kurulumda sorulmaz.** Teslim komutu sorar ve mağaza sahibi hesabını o zaman açar. Kurulumda yalnız altyapı sahibinin yönetici hesabı açılır (`pnpm sunucu-yonetici-ac`). Kurulan site satışa kapalıdır; mağaza sahibinin teslimden önce panele girmesi gerekmez.
-2. **Uygun sektör demosu olmayan gerçek mağaza boş başlar.** Başlangıç demosu (`baslangicDemosu`) verilmez. Site yalnız mağazanın kendi kategorileri ve vergi sınıflarıyla açılır. Bir demonun görünüşü istenirse mağaza sahibi ya da altyapı sahibi Demolar ekranından örnekli ya da örneksiz içe aktarır (karar 0204). Başlangıç demosundan gelen içerik örnek işareti taşımaz, mağazanın kendisi sayılır (karar 0208). Bu yüzden başlangıç demosu sektörü uyan siteler içindir: demo siteler ve aynı sektördeki mağazalar.
-3. **Demoyla kurulan sitede demonun kategorileri kalır.** Komut kategori sormaz, mağazanın kategorileri kurulumdan sonra panelden eklenir. Demosuz sitede komut kategorileri sitenin başlangıç kataloğuna yazar. Demo ile sitenin kendi kataloğu tek parçada karışmaz (karar 0203).
+1. **Mağaza sahibinin adı ve e-postası kurulumda sorulur, panele davet hazırlanır.** Gerçek mağazada zorunludur, demo sitede sorulmaz. Kurulumda önce altyapı sahibinin yönetici hesabı açılır (`pnpm sunucu-yonetici-ac`), sonra mağaza sahibi rolüyle (tam yetkili) bir ekip daveti hazırlanır. Davetin göndereni bu hesaptır. Mağaza sahibi daveti kabul edince, site satışa kapalıyken de panelde çalışabilir.
+   - **Bağlantı altyapı sahibine dosyayla verilir.** Bağlantı yalnız altyapı sahibinin okuyabildiği bir dosyaya yazılır (`~/.altyapi/davet/`, 0600), mağaza sahibine o iletir. Davetin e-postası da kuyruğa girer, gerçek gönderim bağlanınca (kart 0060) kendiliğinden gider.
+   - **Davet 3 gün geçerlidir, süresi dolunca komutla yenilenir** (karar 0179'un süresi). Yenileme bekleyen daveti geri alıp yenisini hazırlar (`pnpm sunucu-sahip-daveti`). Mağaza sahibi daveti kabul ettiyse yenileme yapılmaz.
+   - **Ad, kabul formunda hazır gelir.** Kişi formda adını değiştirebilir. Ad ve e-posta davetin satırında durur, site klasörüne ve GitHub'a girmez. Satır davetin saklama süresi dolunca silinir (karar 0179).
+   - **Teslimin işi değişir.** Teslim komutu mağaza sahibi hesabını açmaz. Hesap açılmışsa iki aşamalı girişin kurulduğuna bakar, açılmamışsa daveti yeniler.
+2. **Gerçek mağazada başlanacak demo Demolar ekranının içe aktarmasıyla uygulanır.** Kurulumda demo ve örnek ürünlerin gelip gelmeyeceği sorulur. Demo seçilirse yayından ve davetten sonra Demolar ekranının içe aktarması çalışır. Örnek ürünler istenmişse içe aktarma "örnek verili" çalışır, istenmemişse "verisiz" çalışır, yani yalnız menü ve düzen gelir (karar 0208). Gelen ürünler, sayfalar, blog ve kuponlar örnek işaretlidir. Panelde "Örnek ürünler" süzgeciyle bulunur, geçişte ve geri dönüşte kalkar. Mağaza sahibinin düzenlediği örnekler onun olur (karar 0208). Tema verilmezse demonun önerdiği tema gelir. Gerçek mağazada `baslangicDemosu` kullanılmaz. Demo seçilmezse site boş başlar, demo sonra Demolar ekranından da içe aktarılabilir.
+   - Demo sitede başlangıç demosu (`baslangicDemosu`) kalır, örnek işareti yoktur: demonun içeriği sitenin kendisidir (karar 0203).
+3. **Gerçek mağazada kategoriler demoyla birlikte de verilir.** Komut kategorileri sitenin başlangıç kataloğuna yazar. İçe aktarma, paketteki aynı adlı üst düzey kategoriyi mağazanınkine bağlar (karar 0208). Demo sitede kategori sorulmaz, demonun kataloğu tek parçadır (karar 0203).
 
 Teknik kararlar (komutun yapısı) aşağıdadır:
 
@@ -24,23 +29,29 @@ Teknik kararlar (komutun yapısı) aşağıdadır:
 
 ## Neden
 
-- Kişisel bilgiyi teslimden haftalar önce sitede tutmanın getirisi yok; site satışa kapalıyken mağaza sahibi panelde çalışmaz. Teslim zaten bu bilgiyi soruyor.
-- Başlangıç demosunun içeriği mağazanın kendisi sayılır. Başka sektörün ürünleriyle başlayan mağaza onları tek tek silmek zorunda kalırdı. Demolar ekranının içe aktarması örnekleri işaretli getirir, geçişte ve geri dönüşte kaldırır.
-- Demonun ana sayfası ve menüleri demonun kategorilerine bağlıdır. Kategorilerin yer değiştirmesi ya da karışması karar 0203'ün parça kuralını değiştirirdi.
+- Mağaza sahibi ürünlerini, görünüşünü ve mağaza bilgilerini teslimden önce kendisi girebilir. Teslim, panelde iş bitince yalnız satışa açmaya kalır.
+- Gerçek e-posta gönderimi henüz bağlı değil (kart 0060). Bağlantının altyapı sahibinde olması daveti bugün de ulaştırır.
+- Tam yetki veren bağlantının uzun süre açık kalması tehlikelidir. Yenilemek ucuzdur.
+- Başlangıç demosunun içeriği mağazanın kendisi sayılır. Başka sektörün ürünleriyle başlayan mağaza onları tek tek silmek zorunda kalırdı. İçe aktarma örnekleri işaretli getirir, geçişte ve geri dönüşte kaldırır. Teslimin "sahte ürün kalmamış" denetimi de işaretten ölçülür.
+- İçe aktarma mağazanın kategorilerine aynı adla bağlandığı için demo ile mağazanın kategorileri karışmadan birlikte durur. Karar 0203'ün tek parça kuralı yalnız sitenin başlangıç dosyaları içindir.
 
 ## Düşünülen diğer yollar
 
-- **Mağaza sahibi hesabının kurulumda kapalı açılması:** kişisel bilgi teslimden önce sitede durur. Kullanıcı seçmedi.
-- **Kurulumda ekip daveti:** mağaza sahibi hemen panele girebilirdi, ama davet 3 günde düşer ve satışa kapalı sitede iş yoktur. Kullanıcı seçmedi.
-- **En yakın demoyla başlamak:** demo ürünleri mağazanın kendisi sayılırdı. Kullanıcı seçmedi.
-- **Kategorilerin demonunkilerin yerine geçmesi ya da yanına eklenmesi:** biri demonun düzenini ve menülerini boşaltırdı, öteki karar 0203'ü değiştirirdi. Kullanıcı seçmedi.
+- **Mağaza sahibinin adı ve e-postasının teslimde sorulması, hesabın orada açılması** (bu kararın ilk hâli): mağaza sahibi teslimden önce panelde çalışamazdı. Kullanıcı değiştirdi.
+- **Mağaza sahibi hesabının kurulumda doğrudan açılması:** şifre altyapı sahibinde olurdu ve ona iletilmesi gerekirdi. Davet kişinin kendi şifresini koymasını sağlar.
+- **Bağlantının yalnız e-postayla gitmesi:** kart 0060 bitene kadar davet mağaza sahibine ulaşmazdı. Kullanıcı seçmedi.
+- **Kurulum davetinin 14 gün geçerli olması:** daha az yenileme gerekir, ama ele geçirilen bağlantı daha uzun süre işe yarar. Kullanıcı seçmedi.
+- **Gerçek mağazada başlangıç demosu:** demo ürünleri mağazanın kendisi sayılırdı, işaretsiz kalırdı. Kullanıcı değiştirdi.
+- **Kategorilerin demoyla verilmemesi** (bu kararın ilk hâli): başlangıç demosunun tek parça kuralı içindi. İçe aktarmada gerekmez.
 - **Etkileşimli sorular (terminalde tek tek):** komutu Claude çalıştırır ve terminale cevap yazamaz. Dosya, özetin aynı cevaplardan kurulmasını ve yeniden çalıştırmayı da sağlar.
 
 ## Sonuçları
 
 - Kurulan demosuz sitenin ana sayfası temanın başlangıç düzeniyle açılır. Ürün yoktur, ürünler ve görünüş panelden ya da Demolar ekranından gelir.
-- Teslim komutu mağaza sahibi hesabını açmayı da yapmak zorundadır. Bu, `planlar/komutlar.md`'nin teslim tarifinde zaten yazar.
-- Cevap dosyası altyapı sahibinin e-posta adresini taşır (ilk yönetici hesabı). Bilgisayarda kalır, kayda girmez.
+- Kurulumun iki yeni adımı vardır: mağaza sahibinin daveti (`sahip-daveti`) ve demo içe aktarma (`demo-ice-aktarma`). İkisi de sunucudaki yönetici aracıyla, sitenin klasörü bağlanarak çalışır. İçe aktarmanın işini sitenin arka plan kutusu yapar, komut bitmesini bekler.
+- Panelin davet ekranı tam yetkili rolle davet göndermez (karar 0179). Mağaza sahibi daveti yalnız sunucu aracıyla, yani altyapı sahibinin eliyle hazırlanır.
+- Teslim tarifi (`planlar/komutlar.md`) mağaza sahibi hesabını açmaz, davetin kabulüne ve iki aşamalı girişe bakar.
+- Cevap dosyası altyapı sahibinin ve mağaza sahibinin e-posta adresini, mağaza sahibinin adını taşır. Bilgisayarda kalır, kayda girmez. Davet bağlantısının dosyası da bilgisayarda kalır, altyapı sahibi iletince siler.
 - Komutun yarıda kalma yolları birim testinde git'in hâlleriyle (`kayitIslemleri`) ölçülür; git'in kendisiyle baştan sona yalnız sunucudaki denemede.
 - Kaldırmadan sonra veritabanı kutusunun sunucudaki tanımı eski ağ listesini taşır: bir sonraki kurulumda kutu yeniden kurulur (kesinti ertelenir, kart 0355).
 - Kaldırılan sitenin kod adı tekrar kullanılamaz. Bunu çözmek için depodaki yedeklerin süresi dolunca ad elle serbest bırakılır; bu yalnız disiplindir.
