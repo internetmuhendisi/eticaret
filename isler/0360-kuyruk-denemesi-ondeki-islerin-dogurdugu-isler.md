@@ -31,4 +31,4 @@ Kart 0328'in beklemesi yalnız ölçümün başında sırası gelmiş işleri sa
 
 ## Durum
 
-yapılacak
+bitti
