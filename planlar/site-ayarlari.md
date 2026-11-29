@@ -174,6 +174,13 @@ Durum: 2026-10-28 tarihinde kullanıcı onayıyla yazıldı. Aynı gün ilk site
 | Okunan panel bildiriminin saklama süresi | Altyapı sahibi | 30 gün | — | Okunmamış bildirim silinmez. Şemada `panelBildirimiSaklamaGun` (1–365 gün), okunduğu andan sayılır, günlük işle silinir (kart 0280, karar 0185, 0198) |
 | Excel dosyasında en çok satır | Altyapı sahibi | 5.000 | 5.000 | `excelSatirSiniri`, 100–50.000. Excel ile toplu ürün işlemleri eklentisi açıksa; bir içe aktarma dosyasının satır sınırı (kart 0315, karar 0185) |
 
+## Yasal metinler ve çerezler
+
+| Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza | Not |
+|---|---|---|---|---|
+| Çerez bandı | Altyapı sahibi | Ölçüm kimliği varken açık | Ölçüm kimliği varken açık | Seçenekler: ölçüm kimliği varken açık, her zaman açık, kapalı. Ölçüm kodu girilmemiş sitede bant çıkmaz, yalnız zorunlu çerezler kullanılır. Toprak Atölye için önerilen: ölçüm kimliği varken açık (kart 0367, karar 0215) |
+| Mağaza sahibi yasal metinleri değiştirebilir | Altyapı sahibi | Açık | Açık | Kapalıyken mağaza sahibi metni değiştiremez, yalnız mağaza bilgilerini doldurur. Toprak Atölye için önerilen: açık (kart 0367, karar 0215) |
+
 ## Eklentiler
 
 | Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza | Not |

@@ -15,7 +15,7 @@ Bölüm: Açılış (on yedinci bölüm; kullanıcı kararı, 2026-11-28). Önce
 - Hukukçuya sorulacaklar tek listede (`planlar/yasal-sorular.md`) toplanır; aşağıdaki notlar ve 0369, 0371'in soruları oraya girer. Toprak Atölye örnek mağaza olduğu için sorular sorulmaz, liste kullanıcıya verilir.
 
 - Metinlerin nereden geldiği ve mağaza bilgileriyle nasıl dolduğu `planlar/komutlar.md` ile uyumlu kurulur (temel paket: Yasal).
-- Üyelik sözleşmesi temel paketin şablon listesinde geçmiyor; listeye eklenip eklenmeyeceği kullanıcıya sorulur.
+- Üyelik sözleşmesi temel paketin şablon listesinde geçmiyor; listeye eklenip eklenmeyeceği kullanıcıya sorulur. Karar (2026-11-30, karar 0215): kalır ve listeye eklendi; ticari ileti izninin de kendi metni vardır. Taslak `planlar/tasarim-yonu/yasal.html`.
 - Metin değişince `cekirdek/kayitlar/musteri-onaylari.ts` içindeki sürüm artar.
 - Hukukçuya sorulur: KVKK aydınlatmasının zorunlu onay kutusuyla alınması doğru mu, onay kaydında bağlantı adresi gerekir mi, onay satırları ne kadar saklanır.
 - Yer tutucu metinle gerçek mağazanın açılmasını engelleyen bir kontrol kurulur.
