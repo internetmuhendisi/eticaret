@@ -27,7 +27,7 @@
       "baslik": "Masa düzeninizi kablosuz kurun",
       "adresAdi": "kablosuz-masa",
       "ozet": "Klavye, mouse ve tek bir çoklayıcıyla kablosuz ve düzenli bir çalışma masası.",
-      "icerik": "<p>Masadaki kabloların çoğu birkaç adımda azalır.</p><ol><li>Kablosuz klavye ve mouse tek bir USB alıcıyla çalışsın.</li><li>Dizüstü bilgisayarı tek USB-C kabloyla çoklayıcıya bağlayın.</li><li>Telefonu kablosuz şarj standına koyun.</li></ol>",
+      "icerik": "<p>Masadaki kabloların çoğu birkaç adımda azalır.</p><ol><li>Klavye ve mouse'un USB alıcılarını çoklayıcıya takın; bilgisayarda yer kalsın.</li><li>Dizüstü bilgisayarı tek USB-C kabloyla çoklayıcıya bağlayın.</li><li>Telefonu kablosuz şarj standına koyun.</li></ol>",
       "kapak": {
         "gorsel": "blog-2-masa-duzeni.jpg",
         "metin": "Açık zeminde klavye, mouse ve USB-C çoklayıcı"

@@ -8,7 +8,7 @@
 
 İkinci demo paketi `cekirdek/demolar/demo2/`'dir: uydurma VOLTIS markalı bir elektronik mağazası (kart 0349). Kullanıcı kararlarıyla:
 
-- **Katalog:** kullanıcının görsel paketindeki 12 ürün; iki ürünün renk seçeneği (Boom S hoparlör, Orbit saat), birinin ikinci görseli (Aura 700). Dört düz kategori: Ses, Şarj ve Güç, Bilgisayar Aksesuarları, Akıllı Yaşam. Alt kategori kart 0356 ile gelir (başlangıç kataloğu bugün üst kategoriyi tanımıyor).
+- **Katalog:** kullanıcının görsel paketindeki 12 ürün; iki ürünün renk seçeneği (Tempo S hoparlör, Orbit saat), birinin ikinci görseli (Aura 700). Dört düz kategori: Ses, Şarj ve Güç, Bilgisayar Aksesuarları, Akıllı Yaşam. Alt kategori kart 0356 ile gelir (başlangıç kataloğu bugün üst kategoriyi tanımıyor).
 - **Elektroniğe özgü bilgi:** var olan dört özellik türüyle: Bağlantı (liste, filtrede), Garanti süresi (sayı, ay), Suya dayanıklı (evet-hayır), Kutu içeriği (metin). Çekirdeğe sektöre özel alan girmez.
 - **Tema:** önerilen tema Keskin Çizgi.
 - **Ana sayfa:** demo1 kadar dolu, elektroniğe göre; tek marka olduğu için marka logoları yok.
@@ -33,5 +33,5 @@
 - Fırsatlar ve eski fiyat 1 Aralık 2026'dan sonra kurulan mağazada görünmez (demo1 ile aynı sınır); kart 0357.
 - Ürün sayfasının hız ölçümü demo2'de kırmızıdır (ana görsel 5,8 sn): sebep çekirdeğin görsel boyutu seçimidir, gerçek fotoğraflı her mağazayı etkiler; kart 0358. Kart 0349'un "hız ölçümü yeşil" maddesi o kartla sağlanır (kullanıcı kararı).
 - Canlıda Demolar ekranı yalnız sitenin kendi başlangıç paketini görür; demo2 canlı bir sitede kart 0359'a kadar seçilemez.
-- Paket 4,9 MB'tır (38 görsel), çekirdeğin görüntüsüne girmez.
+- Paket 5,0 MB'tır (38 görsel), çekirdeğin görüntüsüne girmez.
 - Gezinti görselleri paketin içeriği değişince yeniden alınır (yalnız disiplin, karar 0209).

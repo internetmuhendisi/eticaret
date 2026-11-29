@@ -69,8 +69,8 @@
   ],
   "urunler": [
     {
-      "ad": "VOLTIS Pulse TWS Kablosuz Kulaklık",
-      "adresAdi": "voltis-pulse-tws",
+      "ad": "VOLTIS Lumo TWS Kablosuz Kulaklık",
+      "adresAdi": "voltis-lumo-tws",
       "kisaAciklama": "Aktif gürültü engellemeli, kılıfıyla 32 saat çalan kulak içi kulaklık.",
       "uzunAciklama": "Kulak içi tasarımı hafiftir, gün boyu takılır. Aktif gürültü engelleme yolda ve ofiste sesi temiz tutar. Kılıfıyla birlikte 32 saate kadar çalar, USB-C ile şarj olur.",
       "durum": "yayinda",
@@ -78,7 +78,7 @@
       "stokKodu": "VLT-SES-001",
       "kategoriler": ["ses"],
       "marka": "voltis",
-      "etiketler": ["kablosuz", "yeni"],
+      "etiketler": ["kablosuz"],
       "galeri": [
         {
           "gorsel": "kablosuz-kulaklik-tws.jpg",
@@ -110,7 +110,7 @@
         "indirimBitisi": "2027-03-31T23:59"
       },
       "stok": 25,
-      "ilgiliUrunler": ["voltis-aura-700", "voltis-boom-s"],
+      "ilgiliUrunler": ["voltis-aura-700", "voltis-tempo-s"],
       "yorumlar": [
         {
           "puan": 5,
@@ -169,7 +169,7 @@
         "satisFiyati": 249990
       },
       "stok": 14,
-      "ilgiliUrunler": ["voltis-pulse-tws"],
+      "ilgiliUrunler": ["voltis-lumo-tws"],
       "yorumlar": [
         {
           "puan": 5,
@@ -181,8 +181,8 @@
       ]
     },
     {
-      "ad": "VOLTIS Boom S Bluetooth Hoparlör",
-      "adresAdi": "voltis-boom-s",
+      "ad": "VOLTIS Tempo S Bluetooth Hoparlör",
+      "adresAdi": "voltis-tempo-s",
       "kisaAciklama": "Suya dayanıklı, askılı taşınabilir hoparlör; 18 saat çalar.",
       "uzunAciklama": "Kumaş kaplı gövdesi ve kayışıyla yanınızda taşınır. Suya dayanıklıdır, bahçede ve plajda kullanılır. Gri ve mavi renkte.",
       "durum": "yayinda",
@@ -261,7 +261,7 @@
       "vergiSinifi": "%20",
       "kategoriler": ["akilli-yasam"],
       "marka": "voltis",
-      "etiketler": ["yeni"],
+      "etiketler": [],
       "galeri": [
         {
           "gorsel": "akilli-saat.jpg",
@@ -424,7 +424,7 @@
         },
         {
           "ozellik": "Garanti süresi",
-          "deger": 12
+          "deger": 24
         },
         {
           "ozellik": "Suya dayanıklı",
@@ -494,13 +494,13 @@
         "satisFiyati": 119990
       },
       "stok": 18,
-      "ilgiliUrunler": ["voltis-orbit", "voltis-pulse-tws", "voltis-65w-gan"]
+      "ilgiliUrunler": ["voltis-orbit", "voltis-lumo-tws", "voltis-65w-gan"]
     },
     {
       "ad": "VOLTIS K75 Mekanik Klavye",
       "adresAdi": "voltis-k75",
       "kisaAciklama": "Yüzde 75 düzenli, sessiz anahtarlı kablosuz mekanik klavye.",
-      "uzunAciklama": "Kompakt düzeni masada yer açar. Sessiz anahtarları ofiste rahatsız etmez. Üç cihaza bağlanır, kabloyla da çalışır.",
+      "uzunAciklama": "Kompakt düzeni masada yer açar. Sessiz anahtarları ofiste rahatsız etmez. USB alıcısıyla kablosuz, kabloyla da çalışır.",
       "durum": "yayinda",
       "vergiSinifi": "%20",
       "stokKodu": "VLT-BLG-001",
@@ -584,7 +584,7 @@
     {
       "ad": "VOLTIS Hub 7'si 1 Arada USB-C Çoklayıcı",
       "adresAdi": "voltis-hub-7",
-      "kisaAciklama": "HDMI, üç USB-A, SD kart ve 100 W şarj girişli USB-C çoklayıcı.",
+      "kisaAciklama": "HDMI, üç USB-A, SD ve microSD kart, 100 W şarj girişli USB-C çoklayıcı.",
       "uzunAciklama": "Dizüstü bilgisayarın tek USB-C girişini yedi bağlantıya çevirir. 4K HDMI ile ekrana bağlanır, şarjı da üstünden geçirir.",
       "durum": "yayinda",
       "vergiSinifi": "%20",
@@ -618,13 +618,14 @@
       "fiyat": {
         "satisFiyati": 89990
       },
-      "stok": 22
+      "stok": 22,
+      "etiketler": ["yeni"]
     },
     {
       "ad": "VOLTIS View 1080p Web Kamerası",
       "adresAdi": "voltis-view-1080p",
       "kisaAciklama": "Çift mikrofonlu, otomatik odaklı 1080p web kamerası.",
-      "uzunAciklama": "Görüntülü görüşmelerde yüzünüz net görünür. Otomatik ışık düzeltmesi loş odada da çalışır. Ekranın üstüne ya da üç ayağa takılır.",
+      "uzunAciklama": "Görüntülü görüşmelerde yüzünüz net görünür. Otomatik ışık düzeltmesi loş odada da çalışır. Ekranın üstüne ya da tripoda takılır.",
       "durum": "yayinda",
       "vergiSinifi": "%20",
       "stokKodu": "VLT-BLG-004",
@@ -657,8 +658,9 @@
       "fiyat": {
         "satisFiyati": 139990
       },
-      "stok": 3,
-      "dusukStokEsigi": 5
+      "stok": 8,
+      "dusukStokEsigi": 10,
+      "etiketler": ["yeni"]
     }
   ]
 }

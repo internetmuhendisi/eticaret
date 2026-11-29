@@ -14,12 +14,19 @@ import { kaynaklarinUrunleri } from "../../../vitrin/urun-kaynagi.ts";
 import { gorselHazirMi } from "../../dosya/servis.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
 import { fiyatGosterimServisi } from "../../fiyat/gosterim.ts";
+import { siteninFiyatServisi } from "../../fiyat/servis.ts";
+import { kayitAdresiniCoz } from "../../gorunurluk/adres.ts";
 import { blogBaslangiciniKur } from "../../icerik/baslangic.ts";
+import { sabitSayfalariOku, vitrinSabitSayfasi } from "../../icerik/sayfa.ts";
 import { sayfaBaslangiciniKur } from "../../icerik/sayfa-kurulumu.ts";
+import { vitrinBlogYazilari } from "../../icerik/vitrin.ts";
 import { kuponBaslangiciniKur } from "../../kampanya/baslangic.ts";
+import { kuponlar } from "../../kampanya/model.ts";
 import { kategorileriOku } from "../../kategori/servis.ts";
 import { menuBaslangiciniKur } from "../../menu/baslangic.ts";
+import { type MenuDali, menuleriOku, vitrinMenusu } from "../../menu/servis.ts";
 import { ozellikServisi } from "../../ozellik/servis.ts";
+import { sepetiHesapla } from "../../sepet/hesap.ts";
 import { siteninStokDurumlari } from "../../stok/durum.ts";
 import { temaServisi } from "../../tema/servis.ts";
 import { katalogBaslangiciniKur } from "../../urun/baslangic.ts";
@@ -84,6 +91,7 @@ const aralikOncesi = new Date(aralik.getTime() - 1);
 // 28 Şubat 23:59 ve 31 Mart 23:59 İstanbul: mouse'un ve öteki iki indirimin bitişi.
 const subatSonu = new Date("2027-02-28T20:59:00Z");
 const martSonu = new Date("2027-03-31T20:59:00Z");
+const birOnce = (an: Date) => new Date(an.getTime() - 1);
 
 let vt: Veritabani;
 let sil: () => Promise<void>;
@@ -175,7 +183,7 @@ describe("katalog", () => {
 
   it("renk seçenekli ürünler: her birleşim kendi görselini gösterir", async () => {
     for (const [adresAdi, renkler] of [
-      ["voltis-boom-s", ["Gri", "Mavi"]],
+      ["voltis-tempo-s", ["Gri", "Mavi"]],
       ["voltis-orbit", ["Siyah", "Gümüş"]],
     ] as const) {
       const galeri = urun(adresAdi).galeri;
@@ -210,26 +218,27 @@ describe("katalog", () => {
     });
   });
 
-  it("düşük stok: Boom S Mavi (sitenin eşiği) ve View 1080p (ürünün eşiği 5)", async () => {
-    expect(await stokDurumu(birimi("voltis-boom-s", "Mavi"))).toMatchObject({
+  it("düşük stok: Tempo S Mavi (sitenin eşiği 5) ve View 1080p (ürünün eşiği 10, stok 8)", async () => {
+    expect(await stokDurumu(birimi("voltis-tempo-s", "Mavi"))).toMatchObject({
       miktar: 2,
       dusukStok: true,
       gosterim: { tur: "son-adet", adet: 2 },
     });
-    expect(urun("voltis-view-1080p").dusukStokEsigi).toBe(5);
+    // 8 adet sitenin eşiğinin (5) üstündedir: düşük stok yalnız ürünün eşiğinden gelir.
     expect(await stokDurumu(birimi("voltis-view-1080p"))).toMatchObject({
-      miktar: 3,
+      miktar: 8,
       dusukStok: true,
     });
-    expect(await stokDurumu(birimi("voltis-boom-s", "Gri"))).toMatchObject({ dusukStok: false });
+    expect(await stokDurumu(birimi("voltis-tempo-s", "Gri"))).toMatchObject({ dusukStok: false });
   });
 
-  it("süresiz indirim (Volt 10000): 899,90 yerine 749,90", async () => {
+  it("süresiz indirim (Volt 10000): satış fiyatı 899,90, ödenen 749,90, bitişi yok", async () => {
     const kimlik = birimi("voltis-volt-10000");
-    const fiyat = (
-      await fiyatGosterimServisi(site).gosterilecekFiyatlar(vt, [kimlik], { an: martSonu })
-    ).get(kimlik);
-    expect(fiyat).toMatchObject({ tutar: 74990, indirimde: true });
+    for (const an of [kasim, martSonu]) {
+      const fiyat = (await siteninFiyatServisi(site).gecerliFiyatlar(vt, [kimlik], an)).get(kimlik);
+      expect(fiyat).toMatchObject({ tutar: 74990, satisFiyati: 89990, indirimde: true });
+      expect(fiyat?.indirimBitisi).toBeUndefined();
+    }
   });
 
   it("tarihli indirimler 1 Aralık 00:00'da başlar; mouse 28 Şubat, öteki ikisi 31 Mart sonunda biter", async () => {
@@ -238,12 +247,16 @@ describe("katalog", () => {
       const kimlik = birimi(adresAdi);
       return (await gosterim.gosterilecekFiyatlar(vt, [kimlik], { an })).get(kimlik)?.tutar;
     };
-    expect(await tutar("voltis-pulse-tws", aralikOncesi)).toBe(129990);
-    expect(await tutar("voltis-pulse-tws", aralik)).toBe(99990);
-    expect(await tutar("voltis-65w-gan", aralik)).toBe(64990);
-    expect(await tutar("voltis-glide", aralik)).toBe(44990);
-    expect(await tutar("voltis-glide", subatSonu)).toBe(54990);
-    expect(await tutar("voltis-pulse-tws", martSonu)).toBe(129990);
+    for (const [adresAdi, satis, indirimli, bitis] of [
+      ["voltis-lumo-tws", 129990, 99990, martSonu],
+      ["voltis-65w-gan", 79990, 64990, martSonu],
+      ["voltis-glide", 54990, 44990, subatSonu],
+    ] as const) {
+      expect(await tutar(adresAdi, aralikOncesi), adresAdi).toBe(satis);
+      expect(await tutar(adresAdi, aralik), adresAdi).toBe(indirimli);
+      expect(await tutar(adresAdi, birOnce(bitis)), adresAdi).toBe(indirimli);
+      expect(await tutar(adresAdi, bitis), adresAdi).toBe(satis);
+    }
   });
 
   it("fırsatlar: katalog 1 Aralık'tan önce kurulduysa üç ürün, en yakın biten önce; sonra kurulduysa boş (kart 0357)", async () => {
@@ -253,7 +266,7 @@ describe("katalog", () => {
       // En yakın biten önce: mouse 28 Şubat'ta, öteki ikisi aynı anda biter.
       expect(sure[0]).toBe(urun("voltis-glide").kimlik);
       expect(sure.toSorted()).toEqual(
-        ["voltis-glide", "voltis-pulse-tws", "voltis-65w-gan"]
+        ["voltis-glide", "voltis-lumo-tws", "voltis-65w-gan"]
           .map((adresAdi) => urun(adresAdi).kimlik)
           .toSorted(),
       );
@@ -263,17 +276,20 @@ describe("katalog", () => {
     expect(await firsatlar(martSonu)).toEqual([]);
   });
 
-  it("ilgili ürünler (Trio): saat, kulaklık ve adaptör, sırasıyla", async () => {
-    expect(
-      await ilgiliUrunleriGetir(vt, urun("voltis-trio").kimlik, {
-        an: aralik,
-        tukenenUrun: "goster",
-      }),
-    ).toEqual(
-      ["voltis-orbit", "voltis-pulse-tws", "voltis-65w-gan"].map(
-        (adresAdi) => urun(adresAdi).kimlik,
-      ),
-    );
+  it("elle seçilmiş ilgili ürünler sırasıyla", async () => {
+    for (const [adresAdi, ilgililer] of [
+      ["voltis-trio", ["voltis-orbit", "voltis-lumo-tws", "voltis-65w-gan"]],
+      ["voltis-lumo-tws", ["voltis-aura-700", "voltis-tempo-s"]],
+      ["voltis-aura-700", ["voltis-lumo-tws"]],
+      ["voltis-65w-gan", ["voltis-volt-10000", "voltis-trio"]],
+      ["voltis-k75", ["voltis-glide"]],
+      ["voltis-glide", ["voltis-k75"]],
+    ] as const) {
+      expect(
+        await ilgiliUrunleriGetir(vt, urun(adresAdi).kimlik, { an: aralik, tukenenUrun: "goster" }),
+        adresAdi,
+      ).toEqual(ilgililer.map((ilgili) => urun(ilgili).kimlik));
+    }
   });
 
   it("ana sayfa yorumları üç ürünün işaretli yorumu (kısa adla)", async () => {
@@ -307,11 +323,13 @@ describe("düzen", () => {
     const yeni = { tur: "yeni", adet: 4 } as const;
     const kartlar =
       (await kaynaklarinUrunleri(vt, site, [yeni], aralik))[urunKaynagiAnahtari(yeni)] ?? [];
+    const yeniler = ["voltis-view-1080p", "voltis-hub-7", "voltis-glide", "voltis-k75"];
     expect(kartlar.map((kart) => kart.kimlik)).toEqual(
-      ["voltis-view-1080p", "voltis-hub-7", "voltis-glide", "voltis-k75"].map(
-        (adresAdi) => urun(adresAdi).kimlik,
-      ),
+      yeniler.map((adresAdi) => urun(adresAdi).kimlik),
     );
+    for (const adresAdi of yeniler) {
+      expect(await stokDurumu(birimi(adresAdi)), adresAdi).toMatchObject({ satilabilir: true });
+    }
   });
 
   it("bölümlerin on üç görseli (üçü kayan afişin telefon görseli) dört boyutuyla kaydedilmiş, vitrin görseli ucu onları verir", async () => {
@@ -337,5 +355,105 @@ describe("düzen", () => {
       expect(await vt.transaction((islem) => gorselHazirMi(islem, gorsel))).toBe("hazir");
       expect(vitrindekiler.has(gorsel)).toBe(true);
     }
+  });
+});
+
+const metinler = (dallar: MenuDali[] | undefined): unknown[] =>
+  (dallar ?? []).map((dal) =>
+    dal.altlar.length === 0 ? dal.metin : [dal.metin, metinler(dal.altlar)],
+  );
+
+describe("menüler", () => {
+  it("üç menü; ana menüde dört kategori, Bilgisayar Aksesuarları altında K75 ve Glide, Garanti sayfası", async () => {
+    expect((await menuleriOku(vt)).map((menu) => [menu.kod, menu.tur])).toEqual([
+      ["alt-bilgi", "elle"],
+      ["ana-menu", "elle"],
+      ["kategori-menusu", "kategori-agaci"],
+    ]);
+    expect(metinler(await vitrinMenusu(vt, "ana-menu", { an: aralik }))).toEqual([
+      "Ses",
+      "Şarj ve Güç",
+      ["Bilgisayar Aksesuarları", ["VOLTIS K75 Mekanik Klavye", "VOLTIS Glide Kablosuz Mouse"]],
+      "Akıllı Yaşam",
+      "Garanti",
+    ]);
+  });
+
+  it("alt bilgi: Alışveriş, Kurumsal ve Sözleşmeler sütunları", async () => {
+    expect(metinler(await vitrinMenusu(vt, "alt-bilgi", { an: aralik }))).toEqual([
+      ["Alışveriş", ["Ses", "Şarj ve Güç", "Bilgisayar Aksesuarları", "Akıllı Yaşam"]],
+      ["Kurumsal", ["Hakkımızda", "Garanti ve servis"]],
+      ["Sözleşmeler", ["Üyelik sözleşmesi", "KVKK aydınlatma metni"]],
+    ]);
+  });
+});
+
+describe("sayfalar", () => {
+  it("Hakkımızda ve Garanti ve servis yayında, SSS taslak; Hakkımızda mağazanın adını taşır", async () => {
+    expect(
+      (await sabitSayfalariOku(vt)).map((sayfa) => [sayfa.adresAdi, sayfa.durum]).toSorted(),
+    ).toEqual([
+      ["garanti-ve-servis", "yayinda"],
+      ["hakkimizda", "yayinda"],
+      ["sss", "taslak"],
+    ]);
+    expect(await kayitAdresiniCoz(vt, "sayfa", "sss")).toEqual({ sonuc: "yok" });
+    const hakkimizda = await kayitAdresiniCoz(vt, "sayfa", "hakkimizda");
+    if (hakkimizda.sonuc !== "kayit") throw new Error("Hakkımızda açılmıyor.");
+    const icerik = (await vitrinSabitSayfasi(vt, hakkimizda.kayit.kimlik))?.icerik ?? "";
+    expect(icerik).toContain("<p>Deneme Dükkanı, gündelik elektroniği");
+    expect(icerik).not.toContain("{magazaAdi}");
+  });
+});
+
+describe("blog", () => {
+  it("üç yazı en yeni önce, kategorisi ve İstanbul saatiyle yayın anı", async () => {
+    const { yazilar } = await vitrinBlogYazilari(vt, { sayfa: 1, boyut: 12 });
+    expect(
+      yazilar.map((yazi) => [yazi.baslik, yazi.kategori?.ad, yazi.yayinZamani.toISOString()]),
+    ).toEqual([
+      ["Powerbank kapasitesi nasıl okunur?", "Rehber", "2026-11-24T07:00:00.000Z"],
+      ["Masa düzeninizi kablosuz kurun", "Masa düzeni", "2026-11-18T07:00:00.000Z"],
+      ["Kulaklık seçerken nelere bakmalı?", "Rehber", "2026-11-12T07:00:00.000Z"],
+    ]);
+    for (const yazi of yazilar) {
+      const dosya = yazi.kapak?.dosya ?? "";
+      expect(await vt.transaction((islem) => gorselHazirMi(islem, dosya))).toBe("hazir");
+    }
+  });
+});
+
+describe("kuponlar", () => {
+  const hesapla = (kalemler: { birim: string; adet: number }[], kod: string) =>
+    sepetiHesapla(vt, site, kalemler, { an: aralik, kupon: { kod } });
+
+  it("üç kupon kurulur", async () => {
+    expect(
+      (await vt.select().from(kuponlar).orderBy(kuponlar.kod)).map((k) => [k.kod, k.tur, k.deger]),
+    ).toEqual([
+      ["HOSGELDIN10", "yuzde", 10],
+      ["KARGOBEDAVA", "ucretsiz-kargo", 0],
+      ["SES200", "tutar", 20_000],
+    ]);
+  });
+
+  it("HOSGELDIN10 500,00 üstünde geçer, altında geçmez", async () => {
+    const saat = [{ birim: birimi("voltis-orbit", "Siyah"), adet: 1 }];
+    expect((await hesapla(saat, "HOSGELDIN10")).kupon).toMatchObject({ durum: "uygulandi" });
+    const mouse = [{ birim: birimi("voltis-glide"), adet: 1 }];
+    expect((await hesapla(mouse, "HOSGELDIN10")).kupon).toMatchObject({ neden: "en-az" });
+  });
+
+  it("SES200 yalnız Ses ürünlerinde, 1.500,00 üstünde ve indirimdeki üründe geçmez", async () => {
+    const aura = [{ birim: birimi("voltis-aura-700"), adet: 1 }];
+    expect((await hesapla(aura, "SES200")).kupon).toMatchObject({
+      durum: "uygulandi",
+      indirim: 20_000,
+    });
+    // İndirimdeki Lumo TWS kapsamın dışında kalır.
+    const lumo = [{ birim: birimi("voltis-lumo-tws"), adet: 2 }];
+    expect((await hesapla(lumo, "SES200")).kupon).toMatchObject({ durum: "gecmedi" });
+    const klavye = [{ birim: birimi("voltis-k75"), adet: 1 }];
+    expect((await hesapla(klavye, "SES200")).kupon).toMatchObject({ neden: "urun-yok" });
   });
 });

@@ -108,18 +108,17 @@
           {
             "gorsel": "afis-kampanya-1-hoparlor.jpg",
             "gorselMetni": "Mavi zeminde mavi Bluetooth hoparlör",
-            "baslik": "Boom S",
+            "baslik": "Tempo S",
             "metin": "Suya dayanıklı, 18 saat çalar.",
             "dugmeYazisi": "İncele",
             "baglanti": {
-              "adres": "/urun/voltis-boom-s"
+              "adres": "/urun/voltis-tempo-s"
             },
             "zemin": "kutu-2"
           },
           {
             "gorsel": "afis-kampanya-2-saat.jpg",
             "gorselMetni": "Grafit zeminde siyah akıllı saat",
-            "rozet": "Yeni",
             "baslik": "Orbit Akıllı Saat",
             "metin": "Nabız, uyku ve adım bileğinizde.",
             "dugmeYazisi": "İncele",
@@ -178,7 +177,7 @@
         "yanBaslik": "Yeni gelenler",
         "yanMetin": "Kataloğa son eklenen ürünler.",
         "yanGorsel": "afis-yan-1-yeni.jpg",
-        "yanGorselMetni": "Mavi zeminde kulak içi kulaklık"
+        "yanGorselMetni": "Mavi zeminde web kamerası"
       }
     },
     {

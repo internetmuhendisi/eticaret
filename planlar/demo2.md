@@ -18,9 +18,9 @@ bitince paketin belgesi `cekirdek/demolar/demo2/KURALLAR.md` olur.
 
 | Ürün | Kategori | Görsel | Gösterdiği |
 |---|---|---|---|
-| VOLTIS Pulse TWS Kablosuz Kulaklık | Ses | kablosuz-kulaklik-tws | fırsat (bitişli indirim), ana sayfa yorumu |
+| VOLTIS Lumo TWS Kablosuz Kulaklık | Ses | kablosuz-kulaklik-tws | fırsat (bitişli indirim), ana sayfa yorumu |
 | VOLTIS Aura 700 Kafa Üstü Kulaklık | Ses | kulaklik-kafa-ustu, -katli | iki görsel, ilgili ürünler |
-| VOLTIS Boom S Bluetooth Hoparlör | Ses | bluetooth-hoparlor (gri), -mavi | renk seçeneği, birleşimin görseli, düşük stok |
+| VOLTIS Tempo S Bluetooth Hoparlör | Ses | bluetooth-hoparlor (gri), -mavi | renk seçeneği, birleşimin görseli, düşük stok |
 | VOLTIS Orbit Akıllı Saat | Akıllı Yaşam | akilli-saat (siyah), -gumus | renk seçeneği, tükenmiş birleşim |
 | VOLTIS 65W GaN Şarj Adaptörü | Şarj ve Güç | sarj-adaptoru-65w | süren indirim |
 | VOLTIS Volt 10000 Powerbank | Şarj ve Güç | powerbank-10000 | yorumlar |
@@ -38,7 +38,7 @@ Kutu içeriği (metin). Elektroniğe özgü bilgi var olan özellik yapısıyla 
 
 - [x] Türetilen görseller (kayan afiş 3, kampanya 3, görselli kampanya 2, geniş afiş, yan afiş, kategori 4, blog 3)
 - [x] Paket: tanım, katalog, menüler, düzen, sayfalar, blog, kuponlar
-- [x] Paketin belgesi (`cekirdek/demolar/demo2/KURALLAR.md`), boyut ölçümü (4,9 MB, görüntüye girmez)
+- [x] Paketin belgesi (`cekirdek/demolar/demo2/KURALLAR.md`), boyut ölçümü (5,0 MB, görüntüye girmez)
 - [x] Demo testleri (`cekirdek/moduller/demo/testler/demo2.test.ts`), bozmalar
 - [x] Gezinti görselleri, vitrin taraması ve taslakla karşılaştırma
 - [ ] Hız ölçümü: ürün sayfası kırmızı, kart 0358 (kullanıcı kararı: 0349 beklemez)
