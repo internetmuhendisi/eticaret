@@ -671,7 +671,12 @@ describe("başlangıç verisi olan her site", () => {
       const satirlar = (siniflar: { kimlik: string }[]) =>
         siniflar.map((sinif) => ({ birimFiyat: 12_345, adet: 2, sinif: sinif.kimlik }));
       const adres = site.baslangic.magazaAdresi;
-      const teslimatAdresi = adres === undefined ? undefined : { ulke: adres.ulke, il: adres.il };
+      // Mağaza adresi panelden girilen site (yeni site kur, karar 0212) başlangıçta adressizdir: teslimat adresi
+      // vergi dosyasının ülkesiyle verilir.
+      const teslimatAdresi =
+        adres === undefined
+          ? { ulke: dosya.siniflar[0]?.oranlar[0]?.ulke ?? "" }
+          : { ulke: adres.ulke, il: adres.il };
       const vtSonucu = await vergiHesapla(
         vt,
         {

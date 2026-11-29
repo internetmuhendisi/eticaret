@@ -219,6 +219,11 @@ export const cevapHatalari = (cevap: Cevaplar, ortam: CevapOrtami): string[] => 
       hatalar.push(`magazaAyarlari: ${ad}: varsayılanıyla aynı, yazılmaz.`);
     }
   }
+  // Vergi sınıfı olan sitenin vergi adı olur (fiyatın yanındaki "... dahil"; çekirdeğin vergi testi her vergili
+  // sitede arar). Kart 0350'nin sunucu denemesi bulduğu eksik.
+  if (cevap.vergi !== undefined && cevap.magazaAyarlari["vergiAdi"] === undefined) {
+    hatalar.push("magazaAyarlari.vergiAdi: vergi sınıfı verilince vergi adı da yazılmalı.");
+  }
   if (cevap.logo !== undefined) {
     if (!(logoUzantilari as readonly string[]).includes(extname(cevap.logo).toLowerCase())) {
       hatalar.push(`logo: uzantısı ${logoUzantilari.join(", ")} olmalı.`);

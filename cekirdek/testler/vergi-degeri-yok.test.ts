@@ -148,7 +148,9 @@ describe("çekirdekte sitenin vergi değeri", () => {
   });
 
   it("kontrol bozuk örnekleri yakalar, başka sözcüğün içindeki adı ve kalan işlemini yakalamaz", () => {
-    const [ad = ""] = adlar;
+    // Örnekler harflerden oluşan bir addan (vergi adı) kurulur: "%20" gibi sınıf adı bitişik yazılışta sözcük
+    // değildir. Sıra sitelerin klasör sırasıdır, yeni bir site öne geçebilir (kart 0350'nin sunucu denemesi).
+    const ad = adlar.find((aday) => /^\p{L}+$/u.test(aday)) ?? "";
     const [oran = 0] = oranlar;
     const yuzde = oranYuzdesi(oran);
     const ornekler = [

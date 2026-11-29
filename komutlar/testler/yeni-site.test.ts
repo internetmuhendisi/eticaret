@@ -54,6 +54,7 @@ const cevap = (ek: Record<string, unknown> = {}): Cevaplar =>
     kategoriler: [{ ad: "Kupa ve Fincan" }, { ad: "Tabak" }],
     vergi,
     ayarlar: { paraBirimi: "TRY" },
+    magazaAyarlari: { vergiAdi: "Deneme Vergisi" },
     yoneticiEpostasi: "altyapi@ornek.test",
     magazaSahibi: { ad: "Ayşe Yılmaz", eposta: "ayse@ornek.test" },
     ...ek,
@@ -254,6 +255,7 @@ describe("cevapların denetimi", () => {
             logo: "x",
             havaleIptalSuresi: -1,
             vergiAcik: true,
+            vergiAdi: "Deneme Vergisi",
           },
         }),
         ortam(),
@@ -267,6 +269,13 @@ describe("cevapların denetimi", () => {
       expect.stringMatching(/^magazaAyarlari: havaleIptalSuresi: /),
       "magazaAyarlari: vergiAcik: varsayılanıyla aynı, yazılmaz.",
     ]);
+  });
+
+  it("vergi sınıfı verilince vergi adı zorunlu; vergisiz sitede istenmez (sunucu denemesinin bulgusu)", () => {
+    expect(cevapHatalari(cevap({ magazaAyarlari: {} }), ortam())).toEqual([
+      "magazaAyarlari.vergiAdi: vergi sınıfı verilince vergi adı da yazılmalı.",
+    ]);
+    expect(cevapHatalari(cevap({ vergi: undefined, magazaAyarlari: {} }), ortam())).toEqual([]);
   });
 
   it("logo, başlangıç teması ve kullanılmış kod adı", () => {
