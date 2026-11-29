@@ -1,0 +1,13 @@
+{
+  "kodAdi": "deneme-kurulum",
+  "gorunenAd": "Deneme Kurulum",
+  "tur": "gercek",
+  "adresler": {
+    "deneme": "https://deneme-kurulum.deneme.eticaretmagazasi.com"
+  },
+  "cekirdekSurumu": "0.82.0",
+  "teslimDurumu": {
+    "magazaSahibiHesabi": "bekliyor",
+    "yurtDisiAktarimBelgeleri": "bekliyor"
+  }
+}
