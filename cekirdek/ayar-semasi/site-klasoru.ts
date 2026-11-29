@@ -2,6 +2,7 @@
 // Doğrulama komutu (komutlar/site-dogrula.mts), testler ve çalışan uygulama aynı yolu kullanır.
 // Komut bu dosyaları Node ile doğrudan çalıştırdığı için ayar-semasi/ ve onun aldığı dosyalar
 // birbirini .ts uzantısıyla alır.
+
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 import { z } from "zod";
@@ -15,6 +16,7 @@ import {
 import { type DosyaTuru, dosyaSinirlari } from "../kayitlar/dosya.ts";
 import { baslangicGorselAdiKalibi } from "../kayitlar/gorsel.ts";
 import type { VideoSitesi } from "../kayitlar/video-siteleri.ts";
+import { demoSiteyeUygunMu } from "../moduller/demo/sunulan.ts";
 import { icerikTuru, uzantininTuru } from "../moduller/dosya/tur.ts";
 import {
   type BlogBaslangici,
@@ -816,11 +818,20 @@ const demoKaynaklari = (
       }
     }
   }
-  // Demolar ekranının listesindeki her kodun paketi olmalı (karar 0211): yayın listedekileri götürür, yanlış yazılmış
-  // kod sessizce düşmesin.
+  // Demolar ekranının listesindeki her kodun paketi olmalı ve siteye uymalı (karar 0211): yayın listedekileri götürür,
+  // yanlış yazılmış ya da sitenin kullanamayacağı kod sessizce düşmesin.
   for (const liste of ayarlar?.kullanilabilirDemolar ?? []) {
     if (!existsSync(join(demoKlasoru(klasor, liste), demoTanimDosyasi))) {
       hatalar.push(`ayarlar.json: kullanilabilirDemolar: "${liste}" diye bir demo paketi yok.`);
+      continue;
+    }
+    const tanim = demoTaniminiOku(demoKlasoru(klasor, liste));
+    if (!tanim.gecerli) {
+      hatalar.push(...tanim.hatalar.map((h) => `demo paketi ${liste}: ${h}`));
+    } else if (ayarlar !== undefined && !demoSiteyeUygunMu(tanim.deger, ayarlar)) {
+      hatalar.push(
+        `ayarlar.json: kullanilabilirDemolar: ${liste} paketinin dili, para birimi ya da saat dilimi siteninkiyle aynı değil.`,
+      );
     }
   }
   const yerler = Object.fromEntries(

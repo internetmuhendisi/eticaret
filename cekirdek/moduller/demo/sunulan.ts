@@ -32,17 +32,52 @@ export const demoSiteyeUygunMu = (
   tanim.paraBirimi === ayarlar.paraBirimi &&
   tanim.saatDilimi === ayarlar.saatDilimi;
 
-// Yayının sunucuya götürdüğü paketler: başlangıç demosu ve ekranın sunduğu paketler. Site doğrulaması listede yazılı
-// her kodun paketini aradığı için ekran kapalıyken de listedekiler gider; ekran kapalı ve liste yoksa yalnız başlangıç
-// demosu gider.
+// Paketin tanımından kuralın okuduğu alanlar; okunamayan tanım null.
+export type DemoTanimOzeti = {
+  kod?: unknown;
+  dil?: unknown;
+  paraBirimi?: unknown;
+  saatDilimi?: unknown;
+} | null;
+
+// Listeye göre sunulan ve tanımı okunup siteye uyan paketler, sıralı. Anahtar paketin klasör adıdır; tanımın kodu
+// klasörün adıyla aynı olmalı.
+const sunulanUygunlar = (
+  ayarlar: DemoAyarlari & Pick<SiteAyarlari, "dil" | "paraBirimi" | "saatDilimi">,
+  tanimlar: Readonly<Record<string, DemoTanimOzeti>>,
+): string[] =>
+  sunulanDemoKodlari(ayarlar, Object.keys(tanimlar).sort()).filter((kod) => {
+    const tanim = tanimlar[kod];
+    return (
+      tanim !== null &&
+      tanim !== undefined &&
+      tanim.kod === kod &&
+      demoSiteyeUygunMu(tanim, ayarlar)
+    );
+  });
+
+// Ekranın sunduğu paketler: ekran açıkken listeye göre sunulan ve siteye uyanlar (servisin sunulanTanimlar'ıyla aynı
+// kural; servis tanımın bütün şemasını da okur).
+export const ekraninSunduklari = (
+  ayarlar: DemoAyarlari & Pick<SiteAyarlari, "dil" | "paraBirimi" | "saatDilimi">,
+  tanimlar: Readonly<Record<string, DemoTanimOzeti>>,
+): string[] => (demolarAcikMi(ayarlar) ? sunulanUygunlar(ayarlar, tanimlar) : []);
+
+// Yayının sunucuya götürdüğü paketler (karar 0211), sıralı: başlangıç demosu ve
+// - liste yazılmışsa listedekiler (ekran kapalıyken de: site doğrulaması listedeki her paketin varlığını ve siteye
+//   uyduğunu denetler);
+// - liste yoksa ekran açıkken siteye uyan bütün paketler, ekran kapalıyken hiçbiri.
+// Başlangıç demosunun uyumunu site doğrulaması denetler, burada süzülmez.
 export const yayinaGidenDemoKodlari = (
-  ayarlar: DemoAyarlari,
-  paketler: readonly string[],
+  ayarlar: DemoAyarlari & Pick<SiteAyarlari, "dil" | "paraBirimi" | "saatDilimi">,
+  tanimlar: Readonly<Record<string, DemoTanimOzeti>>,
 ): string[] => {
+  const paketler = Object.keys(tanimlar).sort();
   const sunulabilir =
-    demolarAcikMi(ayarlar) || ayarlar.kullanilabilirDemolar !== undefined
+    ayarlar.kullanilabilirDemolar !== undefined
       ? sunulanDemoKodlari(ayarlar, paketler)
-      : [];
-  const baslangic = ayarlar.baslangicDemosu;
-  return paketler.filter((kod) => kod === baslangic || sunulabilir.includes(kod));
+      : demolarAcikMi(ayarlar)
+        ? sunulanUygunlar(ayarlar, tanimlar)
+        : [];
+  return paketler.filter((kod) => kod === ayarlar.baslangicDemosu || sunulabilir.includes(kod));
 };

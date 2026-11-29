@@ -13,7 +13,8 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ayarSemasi } from "../cekirdek/ayar-semasi/ayarlar.ts";
-import { yayinaGidenDemoKodlari } from "../cekirdek/moduller/demo/sunulan.ts";
+import { demoTanimDosyasi } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import { type DemoTanimOzeti, yayinaGidenDemoKodlari } from "../cekirdek/moduller/demo/sunulan.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { hatDosyasi, hatSonucunuOku } from "./hat-sonucu.mts";
 import { asilAdresiCoz } from "./on-kapi.mts";
@@ -106,25 +107,48 @@ export const yayinKilitleri = (): string => {
   return kayit;
 };
 
-// Kayıttaki demo paketlerinin kodları (cekirdek/demolar altındaki klasörler), sıralı. Gizli klasör ayrıca süzülmez:
-// kutudaki ekran onu saymaz (demoKodlari).
-const kayittakiDemolar = (kayit: string): string[] => {
-  const sonuc = spawnSync(
+// Kayıttaki demo paketleri (cekirdek/demolar altındaki klasörler) ve tanımları; okunamayan tanım null. Gizli klasör
+// ayrıca süzülmez: kutudaki ekran onu saymaz (demoKodlari).
+const kayittakiDemolar = (kayit: string): Record<string, DemoTanimOzeti> => {
+  const liste = spawnSync(
     "git",
     ["-C", kok, "ls-tree", "-d", "--name-only", "-z", `${kayit}:cekirdek/demolar`],
     { encoding: "utf8" },
   );
-  if (sonuc.status !== 0) return [];
-  return sonuc.stdout
-    .split("\0")
-    .filter((ad) => ad !== "")
-    .sort();
+  if (liste.status !== 0) return {};
+  const tanimlar: Record<string, DemoTanimOzeti> = {};
+  for (const kod of liste.stdout.split("\0").filter((ad) => ad !== "")) {
+    const tanim = spawnSync(
+      "git",
+      ["-C", kok, "show", `${kayit}:cekirdek/demolar/${kod}/${demoTanimDosyasi}`],
+      { encoding: "utf8" },
+    );
+    try {
+      tanimlar[kod] = tanim.status === 0 ? (JSON.parse(tanim.stdout) as DemoTanimOzeti) : null;
+    } catch {
+      tanimlar[kod] = null;
+    }
+  }
+  return tanimlar;
 };
 
-// Sitenin klasöründeki ayarlarla yayına giden paketler (sunulan.ts). Başlangıç demosunun kodu kalıba uymazsa durur.
+// Sitenin klasöründeki ayarlarla yayına giden paketler (sunulan.ts). Ayar dosyası okunamazsa ya da başlangıç demosunun
+// kodu kalıba uymazsa durur; ayarlar şemadan geçmezse yalnız başlangıç demosu gider (hatayı site doğrulaması söyler).
 export const yayinaGidenDemolar = (kayit: string, siteKlasoru: string): string[] => {
   const ayarlarYolu = join(siteKlasoru, "ayarlar.json");
-  const ham: unknown = existsSync(ayarlarYolu) ? JSON.parse(readFileSync(ayarlarYolu, "utf8")) : {};
+  let ham: unknown = {};
+  if (existsSync(ayarlarYolu)) {
+    try {
+      ham = JSON.parse(readFileSync(ayarlarYolu, "utf8"));
+    } catch (hata) {
+      throw new Error(
+        `ayarlar.json okunamadı: ${hata instanceof Error ? hata.message : String(hata)}`,
+      );
+    }
+  }
+  if (typeof ham !== "object" || ham === null || Array.isArray(ham)) {
+    throw new Error("ayarlar.json bir nesne olmalı.");
+  }
   const baslangic = (ham as { baslangicDemosu?: unknown }).baslangicDemosu;
   if (
     baslangic !== undefined &&
@@ -133,9 +157,8 @@ export const yayinaGidenDemolar = (kayit: string, siteKlasoru: string): string[]
     throw new Error(`ayarlar.json: baslangicDemosu geçersiz: ${String(baslangic)}`);
   }
   const ayarlar = ayarSemasi.safeParse(ham);
-  const paketler = kayittakiDemolar(kayit);
   if (!ayarlar.success) return typeof baslangic === "string" ? [baslangic] : [];
-  const kodlar = yayinaGidenDemoKodlari(ayarlar.data, paketler);
+  const kodlar = yayinaGidenDemoKodlari(ayarlar.data, kayittakiDemolar(kayit));
   // Kayıtta olmayan başlangıç demosu da istenir: çıkarma onu "kayıtta paket yok" diye durdurur.
   return typeof baslangic === "string" && !kodlar.includes(baslangic)
     ? [baslangic, ...kodlar]

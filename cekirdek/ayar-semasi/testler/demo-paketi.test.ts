@@ -211,7 +211,7 @@ describe("paketi kullanan site", () => {
     );
   });
 
-  it("Demolar ekranının listesindeki her kodun paketi olmalı (karar 0211)", () => {
+  it("Demolar ekranının listesindeki her kodun paketi olmalı ve siteye uymalı (karar 0211)", () => {
     expect(
       hatalar(
         siteKlasorunuDogrula(
@@ -233,6 +233,18 @@ describe("paketi kullanan site", () => {
         siteKlasorunuDogrula(kur({ ayarlar: { kullanilabilirDemolar: ["deneme-paketi"] } }).site),
       ),
     ).toEqual([]);
+    // Siteye uymayan paket listede olamaz: yayın listedekileri götürür, ekran onu sunmaz.
+    const { site, paketKlasoru } = kur({ ayarlar: { kullanilabilirDemolar: ["baska-para"] } });
+    const baska = join(dirname(paketKlasoru), "baska-para");
+    yaz(join(baska, "paket.json"), { ...tanim, kod: "baska-para", paraBirimi: "XAU" });
+    yaz(join(baska, demoParcalari.gorseller, "o.jpg"), "x");
+    expect(hatalar(siteKlasorunuDogrula(site))).toEqual([
+      "ayarlar.json: kullanilabilirDemolar: baska-para paketinin dili, para birimi ya da saat dilimi siteninkiyle aynı değil.",
+    ]);
+    yaz(join(baska, "paket.json"), { ...tanim, kod: "baska-para", ad: "" });
+    expect(hatalar(siteKlasorunuDogrula(site))).toContainEqual(
+      expect.stringMatching(/^demo paketi baska-para: paket\.json: ad/),
+    );
   });
 
   it("dili, para birimi ya da saat dilimi farklı paket ve sitede olmayan vergi sınıfı durur", () => {

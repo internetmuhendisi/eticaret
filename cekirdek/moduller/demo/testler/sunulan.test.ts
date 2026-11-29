@@ -1,9 +1,14 @@
 // Sunulan ve yayına giden demo paketlerinin kuralı (kart 0359, karar 0204, 0211).
 import { describe, expect, it } from "vitest";
-import { demolarAcikMi, sunulanDemoKodlari, yayinaGidenDemoKodlari } from "../sunulan.ts";
+import {
+  demolarAcikMi,
+  ekraninSunduklari,
+  sunulanDemoKodlari,
+  yayinaGidenDemoKodlari,
+} from "../sunulan.ts";
 
 const paketler = ["a", "b", "c"];
-const ayar = (ek: Partial<Parameters<typeof yayinaGidenDemoKodlari>[0]> = {}) => ({
+const ayar = (ek: Partial<Parameters<typeof sunulanDemoKodlari>[0]> = {}) => ({
   demolarEkrani: true,
   temaDemosu: false,
   kullanilabilirDemolar: undefined,
@@ -28,38 +33,70 @@ describe("Demolar ekranı", () => {
   });
 });
 
-describe("yayına giden paketler", () => {
-  it("ekran açık ve liste yokken bütün paketler gider", () => {
-    expect(yayinaGidenDemoKodlari(ayar({ baslangicDemosu: "b" }), paketler)).toEqual([
+describe("ekranın sunduğu ve yayına giden paketler", () => {
+  const tanim = (kod: string, ek: Record<string, unknown> = {}) => ({
+    kod,
+    dil: "tr",
+    paraBirimi: "TRY",
+    saatDilimi: "Europe/Istanbul",
+    ...ek,
+  });
+  // c siteye uymaz (para birimi), d'nin tanımı okunamaz, e'nin kodu klasörüyle aynı değil.
+  const tanimlar = {
+    b: tanim("b"),
+    a: tanim("a"),
+    c: tanim("c", { paraBirimi: "USD" }),
+    d: null,
+    e: tanim("baska"),
+  };
+  type SiteAyari = Parameters<typeof yayinaGidenDemoKodlari>[0];
+  const site = (ek: Partial<SiteAyari> = {}): SiteAyari => ({
+    ...ayar(),
+    dil: "tr",
+    paraBirimi: "TRY",
+    saatDilimi: "Europe/Istanbul",
+    ...ek,
+  });
+
+  it("ekran açıkken listesiz sitede uyan paketler sıralı sunulur ve gider", () => {
+    expect(ekraninSunduklari(site(), tanimlar)).toEqual(["a", "b"]);
+    expect(yayinaGidenDemoKodlari(site(), tanimlar)).toEqual(["a", "b"]);
+  });
+
+  it("başlangıç demosu uymasa da gider, ekran onu sunmaz", () => {
+    expect(yayinaGidenDemoKodlari(site({ baslangicDemosu: "c" }), tanimlar)).toEqual([
       "a",
       "b",
       "c",
     ]);
+    expect(ekraninSunduklari(site({ baslangicDemosu: "c" }), tanimlar)).toEqual(["a", "b"]);
   });
 
-  it("listedekiler ve başlangıç demosu gider", () => {
+  it("liste yazılmışsa listedekiler ve başlangıç demosu gider, ekran kapalıyken de", () => {
     expect(
       yayinaGidenDemoKodlari(
-        ayar({ baslangicDemosu: "b", kullanilabilirDemolar: ["c"] }),
-        paketler,
+        site({ baslangicDemosu: "b", kullanilabilirDemolar: ["a"] }),
+        tanimlar,
       ),
-    ).toEqual(["b", "c"]);
-    expect(yayinaGidenDemoKodlari(ayar({ kullanilabilirDemolar: [] }), paketler)).toEqual([]);
+    ).toEqual(["a", "b"]);
+    expect(
+      yayinaGidenDemoKodlari(
+        site({ demolarEkrani: false, kullanilabilirDemolar: ["a"] }),
+        tanimlar,
+      ),
+    ).toEqual(["a"]);
+    expect(yayinaGidenDemoKodlari(site({ kullanilabilirDemolar: [] }), tanimlar)).toEqual([]);
+    expect(ekraninSunduklari(site({ kullanilabilirDemolar: ["b"] }), tanimlar)).toEqual(["b"]);
   });
 
-  it("ekran kapalıyken yalnız başlangıç demosu ve yazılı liste gider", () => {
+  it("ekran kapalı ve liste yokken yalnız başlangıç demosu gider, ekran hiçbirini sunmaz", () => {
     expect(
-      yayinaGidenDemoKodlari(ayar({ demolarEkrani: false, baslangicDemosu: "b" }), paketler),
+      yayinaGidenDemoKodlari(site({ demolarEkrani: false, baslangicDemosu: "b" }), tanimlar),
     ).toEqual(["b"]);
     expect(
-      yayinaGidenDemoKodlari(ayar({ temaDemosu: true, baslangicDemosu: "a" }), paketler),
+      yayinaGidenDemoKodlari(site({ temaDemosu: true, baslangicDemosu: "a" }), tanimlar),
     ).toEqual(["a"]);
-    expect(
-      yayinaGidenDemoKodlari(
-        ayar({ demolarEkrani: false, kullanilabilirDemolar: ["c"] }),
-        paketler,
-      ),
-    ).toEqual(["c"]);
-    expect(yayinaGidenDemoKodlari(ayar({ demolarEkrani: false }), paketler)).toEqual([]);
+    expect(yayinaGidenDemoKodlari(site({ demolarEkrani: false }), tanimlar)).toEqual([]);
+    expect(ekraninSunduklari(site({ temaDemosu: true }), tanimlar)).toEqual([]);
   });
 });

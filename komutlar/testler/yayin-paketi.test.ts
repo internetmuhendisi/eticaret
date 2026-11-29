@@ -72,6 +72,19 @@ describe("kayıttan çıkarılan site klasörü ve paketleri", () => {
     expect(yayinaGidenDemolar(kayit, ayarliSite({ demolarEkrani: false }))).toEqual(["demo1"]);
   });
 
+  it("okunamayan ya da nesne olmayan ayar dosyası anlaşılır hatayla durur", () => {
+    for (const [icerik, hata] of [
+      ["{bozuk", "ayarlar.json okunamadı"],
+      ["null", "ayarlar.json bir nesne olmalı."],
+      ["[]", "ayarlar.json bir nesne olmalı."],
+    ]) {
+      const klasor = mkdtempSync(join(tmpdir(), "yayin-paketi-"));
+      geciciler.push(klasor);
+      writeFileSync(join(klasor, "ayarlar.json"), icerik ?? "");
+      expect(() => yayinaGidenDemolar(kayit, klasor)).toThrow(hata);
+    }
+  });
+
   it("şemaya uymayan ayarda yalnız başlangıç demosu, geçersiz başlangıç kodunda durur", () => {
     expect(yayinaGidenDemolar(kayit, ayarliSite({ demolarEkrani: "evet" }))).toEqual(["demo1"]);
     expect(() => yayinaGidenDemolar(kayit, ayarliSite({ baslangicDemosu: "../x" }))).toThrow(

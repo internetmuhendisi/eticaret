@@ -1,20 +1,12 @@
 // Çalışan kutuda Demolar ekranının hangi paketleri sunacağının ölçümü (kart 0359, karar 0211). Yayın denemesi ve yerel
 // ortam denemesi kullanır. Kutunun içinde paketlerin klasörü okunur (kutuda yalnız Node var, çekirdeğin kaynağı yok);
-// sunulanlar burada ekranın servisiyle aynı kurallarla hesaplanır (sunulan.ts): ayar, liste, paketin dili, para birimi
-// ve saat dilimi. Tanımın bütün şeması ve görselleri burada denetlenmez, yalnız kodu: onları site doğrulaması ölçer.
-import type { SiteAyarlari } from "../cekirdek/ayar-semasi/ayarlar.ts";
+// sunulanlar ekranın servisiyle aynı kuralla hesaplanır (sunulan.ts, ekraninSunduklari): ayar, liste, paketin kodu,
+// dili, para birimi ve saat dilimi. Tanımın bütün şeması ve görselleri burada denetlenmez: onları site doğrulaması ölçer.
 import { kutudakiDemoKlasoru } from "../cekirdek/kayitlar/demo-paketi.ts";
-import {
-  demolarAcikMi,
-  demoSiteyeUygunMu,
-  sunulanDemoKodlari,
-} from "../cekirdek/moduller/demo/sunulan.ts";
+import type { DemoTanimOzeti } from "../cekirdek/moduller/demo/sunulan.ts";
 
 // Kutudaki paketler: klasör adından paket.json'un okunan alanlarına; okunamayan tanım null. Klasör yoksa boş nesne.
-export type KutudakiDemolar = Record<
-  string,
-  { kod?: unknown; dil?: unknown; paraBirimi?: unknown; saatDilimi?: unknown } | null
->;
+export type KutudakiDemolar = Record<string, DemoTanimOzeti>;
 
 // Kutunun içinde `node -e` ile çalışan betik; çıktısı tek satır JSON (KutudakiDemolar). Klasör testte değişir.
 export const kutudakiDemolarBetigi = (klasor: string = kutudakiDemoKlasoru): string =>
@@ -32,28 +24,4 @@ export const kutudakiDemolariCoz = (cikti: string): KutudakiDemolar => {
   return deger as KutudakiDemolar;
 };
 
-// Ekranın sunduğu paketler, sıralı.
-export const ekraninSunduklari = (
-  ayarlar: Pick<
-    SiteAyarlari,
-    | "demolarEkrani"
-    | "temaDemosu"
-    | "kullanilabilirDemolar"
-    | "baslangicDemosu"
-    | "dil"
-    | "paraBirimi"
-    | "saatDilimi"
-  >,
-  kutudaki: KutudakiDemolar,
-): string[] => {
-  if (!demolarAcikMi(ayarlar)) return [];
-  return sunulanDemoKodlari(ayarlar, Object.keys(kutudaki).sort()).filter((kod) => {
-    const tanim = kutudaki[kod];
-    return (
-      tanim !== null &&
-      tanim !== undefined &&
-      tanim.kod === kod &&
-      demoSiteyeUygunMu(tanim, ayarlar)
-    );
-  });
-};
+export { ekraninSunduklari } from "../cekirdek/moduller/demo/sunulan.ts";
