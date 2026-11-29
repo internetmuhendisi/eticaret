@@ -19,12 +19,18 @@ export type HatCalismasi = {
   html_url: string;
 };
 
-export type HatSonucu = { yesil: boolean; neden: string };
+// bekleniyor: hat bu kayıt için henüz başlamadı ya da sürüyor; sonuç sonra yeniden sorulur ("yeni site kur" komutu,
+// kart 0350). Kırmızı, iptal ve okunamayan sonuç beklenmez.
+export type HatSonucu = { yesil: boolean; neden: string; bekleniyor?: true };
 
 export const hatSonucunuYorumla = (calismalar: HatCalismasi[], kayit: string): HatSonucu => {
   const buKayit = calismalar.filter((calisma) => calisma.head_sha === kayit);
   if (buKayit.length === 0) {
-    return { yesil: false, neden: `hat ${kayit.slice(0, 7)} kaydı için hiç çalışmamış` };
+    return {
+      yesil: false,
+      bekleniyor: true,
+      neden: `hat ${kayit.slice(0, 7)} kaydı için hiç çalışmamış`,
+    };
   }
   // En son çalışma ve onun en son denemesi geçerlidir; eski yeşil yeni kırmızıyı örtmez.
   const [son] = buKayit.toSorted(
@@ -32,7 +38,11 @@ export const hatSonucunuYorumla = (calismalar: HatCalismasi[], kayit: string): H
   );
   if (!son) return { yesil: false, neden: "hat çalışması okunamadı" };
   if (son.status !== "completed") {
-    return { yesil: false, neden: `hat hâlâ sürüyor (${son.status}): ${son.html_url}` };
+    return {
+      yesil: false,
+      bekleniyor: true,
+      neden: `hat hâlâ sürüyor (${son.status}): ${son.html_url}`,
+    };
   }
   if (son.conclusion !== "success") {
     return {

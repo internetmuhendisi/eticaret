@@ -24,7 +24,6 @@ import {
   siteKlasorunuDogrula,
 } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
-import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import {
   ekraninSunduklari,
   kutudakiDemolarBetigi,
@@ -36,13 +35,11 @@ import {
   denemeSiteNumarasi,
   ikinciDenemeSiteNumarasi,
   type Ortam,
-  silmeBetigi,
   uretmeBetigi,
 } from "./gizli-bilgi.mts";
 import { arkaPlanKutuAdi } from "./kutu-kurali.mts";
 import {
   bakimDegistir,
-  onKapiKlasoru,
   onKapiyiKur,
   siteAgiAdi,
   siteKutusuAdi,
@@ -51,6 +48,7 @@ import {
   yayinOrtami,
 } from "./on-kapi.mts";
 import { onKapiyiOlc } from "./on-kapi-olcumleri.mts";
+import { kaldirmaBetigi } from "./site-kaldirma.mts";
 import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 import {
   sifreyiEsitle,
@@ -65,7 +63,6 @@ import {
   kayitlariOku,
   saglikCoz,
   saglikHatasi,
-  sunucuDosyaKlasoru,
   yayinKlasoru,
   yayinla,
 } from "./yayin.mts";
@@ -198,10 +195,12 @@ const temizle = async (ipv4: string): Promise<void> => {
   } catch (hata) {
     console.error(`temizlik: ön kapı: ${(hata as Error).message}`);
   }
-  for (const kodAdi of denemeler) {
-    const ad = siteVeritabaniAdi(kodAdi);
-    const sonuc = sunucudaTemizle(ipv4, kodAdi, ad);
-    if (sonuc.status !== 0) console.error(`temizlik: ${kodAdi}: ${sonuc.stderr.trim()}`);
+  for (const site of [a, b]) {
+    const sonuc = sshKomutu(ipv4, "bash -s", {
+      sure: 300_000,
+      girdi: kaldirmaBetigi(ortam, site.kodAdi, site.numara),
+    });
+    if (sonuc.status !== 0) console.error(`temizlik: ${site.kodAdi}: ${sonuc.stderr.trim()}`);
   }
   try {
     veritabaniKutusunuKur(ipv4, ortam);
@@ -215,23 +214,6 @@ const temizle = async (ipv4: string): Promise<void> => {
   rmSync(klasorKoku, { recursive: true, force: true });
   console.log(`silindi     deneme siteleri ${denemeler.join(", ")}`);
 };
-
-const sunucudaTemizle = (ipv4: string, kodAdi: string, ad: string) =>
-  sshKomutu(ipv4, "bash -s", {
-    sure: 300_000,
-    girdi: `set +e
-for c in $(docker ps -aq --filter 'name=^${siteAgiAdi(ortam, kodAdi)}-[0-9]+(-arka-plan)?$'); do docker rm -f "$c" >/dev/null; done
-# Görüntüler etiket adıyla ve zorlamadan silinir: bütün yayın etiketleri aynı görüntüyü gösterebilir,
-# kimlikle silmek başka sitelerin etiketlerini de götürürdü.
-for g in $(docker images --format '{{.Repository}}:{{.Tag}}' 'altyapi-yayin' | grep -E '^altyapi-yayin:${ortam}-${kodAdi}-[0-9]+$'); do docker image rm "$g" >/dev/null 2>&1; done
-sudo rm -rf ${yayinKlasoru(ortam, kodAdi)}
-# Deneme sitesinin dosya klasörü (kart 0072): yalnız bu geçici sitenin.
-sudo rm -rf ${sunucuDosyaKlasoru(ortam, kodAdi)}
-sudo rm -f ${onKapiKlasoru}/bakim-acik/${kodAdi}
-printf '%s\\n' 'DROP DATABASE IF EXISTS "${ad}" WITH (FORCE);' 'DROP ROLE IF EXISTS "${ad}";' | docker exec -i ${veritabaniKutusu(ortam)} psql -U postgres -d postgres -q >/dev/null
-${silmeBetigi(ortam, kodAdi).replace("set -eu", "true")}
-`,
-  });
 
 // sunucu-gizli --yenile ile aynı adımlar: değeri yenile, veritabanı şifresini eşitle, kutuyu başlat.
 // Kesinti kutunun yeniden başlatılmasıyla başlar; dönen değer o anın zamanıdır (başarısızsa -1).

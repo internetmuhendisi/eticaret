@@ -59,6 +59,8 @@
     "sunucu-veritabani": "node komutlar/sunucu-veritabani-ac.mts",
     "sunucu-veritabani-denemesi": "node komutlar/sunucu-veritabani-denemesi.mts",
     "yayinla": "node komutlar/yayinla.mts",
+    "yeni-site-kur": "node komutlar/yeni-site-kur.mts",
+    "site-kaldir": "node komutlar/site-kaldir.mts",
     "geri-don": "node komutlar/geri-don.mts",
     "yayin-kaydi": "node komutlar/yayin-kaydi.mts",
     "yayin-denemesi": "node komutlar/yayin-denemesi.mts",

@@ -23,7 +23,11 @@ describe("hat sonucunun yorumu", () => {
   });
 
   it("hiç çalışma yoksa yeşil değildir", () => {
-    expect(hatSonucunuYorumla([], kayit)).toMatchObject({ yesil: false, neden: /hiç çalışmamış/ });
+    expect(hatSonucunuYorumla([], kayit)).toMatchObject({
+      yesil: false,
+      bekleniyor: true,
+      neden: /hiç çalışmamış/,
+    });
   });
 
   it("başka kaydın yeşili bu kaydı yeşil yapmaz", () => {
@@ -32,13 +36,15 @@ describe("hat sonucunun yorumu", () => {
 
   it("süren çalışma yeşil değildir", () => {
     const sonuc = hatSonucunuYorumla([calisma({ status: "in_progress", conclusion: null })], kayit);
-    expect(sonuc).toMatchObject({ yesil: false, neden: /sürüyor/ });
+    expect(sonuc).toMatchObject({ yesil: false, bekleniyor: true, neden: /sürüyor/ });
   });
 
   it.each(["failure", "cancelled", "skipped", "timed_out", "action_required", "neutral"])(
     "%s sonucu yeşil değildir",
     (conclusion) => {
-      expect(hatSonucunuYorumla([calisma({ conclusion })], kayit).yesil).toBe(false);
+      const sonuc = hatSonucunuYorumla([calisma({ conclusion })], kayit);
+      expect(sonuc.yesil).toBe(false);
+      expect(sonuc.bekleniyor).toBeUndefined();
     },
   );
 

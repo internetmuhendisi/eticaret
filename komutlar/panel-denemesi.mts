@@ -1,6 +1,7 @@
-// Yayındaki sitenin panelini gerçek tarayıcıyla dener (kart 0048, karar 0054). Çalıştırma: pnpm panel-denemesi
+// Yayındaki sitenin panelini gerçek tarayıcıyla dener (kart 0048, karar 0054).
+// Çalıştırma: pnpm panel-denemesi [site klasörü]   (verilmezse siteler/ornek-magaza; kart 0350)
 //
-// Örnek Mağaza'nın deneme adresinde geçici bir yönetici açar. Ölçer: girişsiz panel kapalı, yanlış şifre girmiyor,
+// Sitenin deneme adresinde geçici bir yönetici açar. Ölçer: girişsiz panel kapalı, yanlış şifre girmiyor,
 // doğru şifre kurulum ekranına düşürüyor, kurulumla boş panele giriliyor, çıkınca girilemiyor, yeniden girişte
 // yalnız şifre yetmiyor, kodla giriliyor. Sonunda hesabı kapatır, kapattıktan sonra şifre geçmez.
 // Hesabı kapatabilmek için sitede başka bir tam yetkili yönetici olmalı: son sahip kapatılamaz (karar 0040); yoksa
@@ -9,6 +10,7 @@
 
 import { randomBytes } from "node:crypto";
 import { chromium, type Page } from "@playwright/test";
+import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { metinOkuyucu } from "../cekirdek/metinler/metin.ts";
 import { kodAdimi, zamanliKod } from "../cekirdek/moduller/oturum/iki-asama.ts";
 import { panoBasligiMi } from "../cekirdek/yonetim-paneli/pano/tanim.ts";
@@ -18,7 +20,7 @@ import { kayitlariOku, sshKomutu } from "./sunucu.mts";
 import { sahipSayisiniOku, sifreyiOku, yoneticiBetigi } from "./sunucu-yonetici.mts";
 import { yayinGoruntusu } from "./yayin.mts";
 
-const kodAdi = "ornek-magaza";
+const kodAdi = siteKlasorunuOku(process.argv[2] ?? "siteler/ornek-magaza").kimlik.kodAdi;
 const adres = `https://${denemeAdresi(kodAdi)}`;
 const metin = metinOkuyucu("tr");
 const eposta = `panel-deneme-${randomBytes(5).toString("hex")}@ornek.test`;
