@@ -48,4 +48,4 @@ Kullanıcının cevapları: mağaza Toprak Atölye, sahibi Deniz Arslan (panel d
 
 ## Durum
 
-yapılacak
+bitti
