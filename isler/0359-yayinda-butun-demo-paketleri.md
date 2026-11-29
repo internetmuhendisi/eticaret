@@ -20,6 +20,14 @@ Bölüm: Yeni mağaza.
 
 - Kararla seçilen paketler canlıdaki Demolar ekranında görünüyor (yayın denemesiyle ölçüldü); testler yeşil.
 
+## Sonuç
+
+- Kural tek yerde (`cekirdek/moduller/demo/sunulan.ts`, karar 0211): yayın başlangıç demosuyla birlikte listedekileri, liste yoksa ekran açıkken siteye uyan bütün paketleri götürür; ekranın servisi, site doğrulaması ve iki deneme aynı kuralı okur. Örnek Mağaza'ya demo1 ve demo2, Tema Galerisi'ne (tema demosu, ekran kapalı) yalnız demo1 gider.
+- Site doğrulaması listede yazılı ama paketi olmayan, tanımı geçersiz ya da siteye uymayan kodu hata sayar.
+- Yayın denemesinin sitesi deponun düzeninde kurulur, paketleri yayın komutunun işleviyle alır; kutuda ekranın gördüğü paketleri ve sunucudaki boyutu ölçer. Yerel ortam denemesi iki sitenin kutusunda aynı ölçümü yapar.
+- 17 bozma kırmızıya düştü; kayıttaki gizli klasör süzgeci etkisiz çıktı, kaldırıldı. Bütün birim takımında 4997 testten biri (para birimi taraması, testteki "TRY") düştü, düzeldi.
+- **Ölçülmedi (kullanıcı kararı, 2026-11-29):** yayın denemesi ve yerel ortam denemesi çalıştırılmadı. Kayıt 0351 ile birlikte gönderilir; yayın denemesi o gönderimin yeşil hattıyla çalıştırılır. "Bitti sayılır"ın "canlıdaki ekranda görünüyor" maddesi 0351'in yayınıyla ölçülür.
+
 ## Durum
 
 yapılacak
