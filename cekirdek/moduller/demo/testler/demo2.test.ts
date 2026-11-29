@@ -41,7 +41,12 @@ const proje = join(import.meta.dirname, "..", "..", "..", "..");
 const paket = join(proje, "cekirdek", "demolar", "demo2");
 
 // Geçici depo düzeni: <kök>/siteler/demo2-deneme ve <kök>/cekirdek/demolar (gerçek paketlere bağ). Site, paketin
-// tanımına uyan (TRY, %20) en küçük ayarlarla demo2'yi önerilen temasıyla kullanır.
+// tanımından okunan para birimi ve vergi sınıfıyla, en küçük ayarlarla demo2'yi önerilen temasıyla kullanır.
+const tanim = JSON.parse(readFileSync(join(paket, "paket.json"), "utf8")) as {
+  paraBirimi: string;
+  vergiSiniflari: string[];
+  onerilenTema: string;
+};
 const kok = mkdtempSync(join(tmpdir(), "demo2-"));
 const siteKlasoru = join(kok, "siteler", "demo2-deneme");
 mkdirSync(join(siteKlasoru, "baslangic"), { recursive: true });
@@ -58,13 +63,17 @@ yaz("kimlik.json", {
   teslimDurumu: { magazaSahibiHesabi: "tamam", yurtDisiAktarimBelgeleri: "bekliyor" },
 });
 yaz("ayarlar.json", {
-  paraBirimi: "TRY",
+  paraBirimi: tanim.paraBirimi,
   temalar: ["keskin-cizgi"],
   baslangicDemosu: "demo2",
 });
 yaz("baslangic/tema.json", { tema: "keskin-cizgi", ayarlar: { koyuTema: false } });
 yaz("baslangic/vergi.json", {
-  siniflar: [{ ad: "%20", kargo: true, oranlar: [{ ulke: "TR", oran: "20" }] }],
+  siniflar: tanim.vergiSiniflari.map((ad) => ({
+    ad,
+    kargo: true,
+    oranlar: [{ ulke: "TR", oran: "18" }],
+  })),
 });
 yaz("baslangic/ayarlar.json", {
   magazaAdresi: {
@@ -74,7 +83,6 @@ yaz("baslangic/ayarlar.json", {
     adres: "Deneme Sokak No: 1",
     postaKodu: "06420",
   },
-  vergiAdi: "KDV",
   blogAcik: true,
 });
 const site = siteKlasorunuOku(siteKlasoru);
