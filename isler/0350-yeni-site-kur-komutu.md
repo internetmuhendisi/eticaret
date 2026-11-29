@@ -48,4 +48,4 @@ Bölüm: Yeni mağaza. Önce 0343, 0344, 0345 bitmiş olmalı; ikinci bir mağaz
 
 ## Durum
 
-yapılacak
+bitti
