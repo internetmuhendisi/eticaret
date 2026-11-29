@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { yeniSiteNumarasi } from "../gizli-bilgi.mts";
 import {
   type Adim,
   girdiHatalari,
@@ -114,9 +115,12 @@ describe("var olan siteler tariften yeniden üretilir", () => {
     const sonuc = kuruCalistir(temaGalerisi, "deneme", numaralar);
     expect(sonuc.dosyalar["kimlik.json"]).toEqual(dosya("tema-galerisi", "kimlik.json"));
     expect(sonuc.dosyalar["ayarlar.json"]).toEqual(dosya("tema-galerisi", "ayarlar.json"));
-    // Numaralar dosyasında yalnız Örnek Mağaza (1) var.
-    expect(numaralar).toEqual({ "ornek-magaza": 1 });
-    expect(sonuc.numara).toBe(2);
+    // Tema Galerisi'nin numarası yok, sıradaki numarayı alır. Öteki sitelerin numaraları sabit yazılmaz: yeni site
+    // kurulunca dosyaya satır eklenir (kart 0350'nin sunucu denemesi bu testi öyle buldu).
+    expect(numaralar["tema-galerisi"]).toBeUndefined();
+    expect(numaralar["ornek-magaza"]).toBe(1);
+    expect(sonuc.numara).toBe(yeniSiteNumarasi(numaralar));
+    expect(sonuc.numara).toBeGreaterThan(Math.max(...Object.values(numaralar)));
   });
 
   it("iki sitenin zorunlu parçaları klasörde var", () => {
