@@ -1536,6 +1536,26 @@ describe("istek kuralları", () => {
     });
   });
 
+  it("kart 0351: içe aktarma yokken başlangıç demosu kurulu; içe aktarılan demo kurulu; geri dönüşten sonra yine başlangıç demosu", async () => {
+    const { vt, site } = await magazaAc();
+    const baslangicli = { ...site, ayarlar: { ...site.ayarlar, baslangicDemosu: "deneme-b" } };
+    const servis = servisKur(baslangicli);
+    const kurulu = async () => {
+      const durum = await servis.durumOku(vt);
+      if (!durum.acik) throw new Error("açık olmalı");
+      return { kurulu: durum.kurulu, son: durum.son?.kimlik ?? null };
+    };
+    expect(await kurulu()).toEqual({ kurulu: "deneme-b", son: null });
+    const kimlik = await isteVeCalistir(vt, servis, { demo: "deneme-a", ornekVeri: true });
+    expect(await kurulu()).toEqual({ kurulu: "deneme-a", son: kimlik });
+    await servis.geriAl(vt, yonetici, kimlik);
+    // Geri dönüşten sonra son tamamlanan içe aktarma yok: başlangıç demosu yeniden kurulu, geri dönüş sunulmaz.
+    expect(await kurulu()).toEqual({ kurulu: "deneme-b", son: null });
+    // Başlangıç demosu olmayan sitede içe aktarma yokken kurulu demo yoktur.
+    const bos = await servisKur(site).durumOku(vt);
+    expect(bos.acik && bos.kurulu).toBeNull();
+  });
+
   it("ekranın verisi: adresteki içe aktarmanın sonucu ya da hatası, süren işin aşaması, kurulu demo, görsellerin adresleri", async () => {
     const { vt, site } = await magazaAc();
     // Tema adları çalışan sitenin metninden (temaninAdi): site sürecin ortak alanına konur.

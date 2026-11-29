@@ -730,6 +730,12 @@ export const demoServisi = (
       demolar,
       suren: satirlar.find((s) => surenler.includes(s.durum)) ?? null,
       son: satirlar.find((s) => s.durum === durum.tamamlandi) ?? null,
+      // Mağazada kurulu demo (kart 0351): son tamamlanan içe aktarmanın demosu; hiç içe aktarma yoksa sitenin başlangıç
+      // demosu (içeriği mağazanın kendisidir, "Önceki hâline dön" onun için yoktur).
+      kurulu:
+        satirlar.find((s) => s.durum === durum.tamamlandi)?.demo ??
+        site().ayarlar.baslangicDemosu ??
+        null,
       sonHata: satirlar.find((s) => s.durum === durum.basarisiz) ?? null,
     };
   };

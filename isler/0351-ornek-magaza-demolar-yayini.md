@@ -25,6 +25,13 @@ Bölüm: Yeni mağaza. Önce 0345–0349 ve 0359 bitmiş olmalı.
 - Gezintinin her adımı çalışıyor (kartta).
 - Sağlık ve sunucu denetimi yeşil, yayın denemesi ve panel denemesi yeşil.
 
+## Notlar
+
+- Kullanıcı kararları (2026-11-29): Örnek Mağaza'da Demolar ekranı açık, bütün demolar sunulur (ayarın varsayılanı, ayarlar dosyasına bir şey yazılmaz); başlangıç demosuyla kurulan sitede o demo "Bu mağazada kurulu" görünür. Öteki ayarlar: arama motorlarına açıklık kapalı (asıl adres yok), "Yakında açılıyoruz" yazısı açık kalır.
+- Kurulu işaret veritabanına yazılmaz, servisin kuralıdır (`durumOku`'nun `kurulu`'su): son tamamlanan içe aktarmanın demosu, hiç yoksa sitenin başlangıç demosu. Geri dönüş yalnız gerçek içe aktarmada sunulur. Canlı veritabanına ayrı bir işaret yazmak gerekmez; kural bozulunca servis testi kırmızı.
+- 0350'nin kodu (çekirdeği de değiştiriyor: değişiklik 0075, sunucudaki yönetici aracı) 0.82.0'a girmek için önce ana dala alındı (877c8a36); aynı numara başka çekirdeği göstermesin (karar 0205).
+- Canlı içerik demo1 ile aynı (2026-11-29, sunucuda sitenin kendi kullanıcısıyla, yalnız okuyarak): ürün 21, kategori 5, menü 3, sabit sayfa 3, blog yazısı 3, kupon 4; adres adları ve kodlar birebir aynı. Başlangıç içeriği yalnız boş veritabanına kurulduğu için 0.82.0 açılışında hiçbir şey yazılmaz.
+
 ## Durum
 
 yapılacak

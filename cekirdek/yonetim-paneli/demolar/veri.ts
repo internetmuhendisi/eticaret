@@ -24,7 +24,7 @@ export type EkranDemosu = {
   onerilenTema: string;
   temaFarkli: boolean;
   sayilar: Record<DemoIcerikTuru, string>;
-  // Son tamamlanan içe aktarma bu demonun mu ("Bu mağazada kurulu").
+  // Mağazada kurulu demo bu mu ("Bu mağazada kurulu"): son tamamlanan içe aktarma, yoksa başlangıç demosu.
   kurulu: boolean;
   // Panelin görsel ucunun adresleri: kartın önizlemesi ve "Önizlemeye bak"ın üç görseli.
   gorseller: Record<DemoGorseli, string>;
@@ -136,7 +136,7 @@ export const demolarEkraniVerisi = async (
       sayfa: sayi(d.sayilar.sayfa),
       kupon: sayi(d.sayilar.kupon),
     },
-    kurulu: durum.son?.demo === d.kod,
+    kurulu: durum.kurulu === d.kod,
     gorseller: Object.fromEntries(
       demoGorselleri.map((gorsel) => [
         gorsel,
