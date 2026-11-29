@@ -63,13 +63,13 @@ Yayın kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ve sunucuda
 
 ## Yapılacaklar
 
-- [ ] Tarif: `kapasite`, `ilk-yonetici` adımları; denetimden veri ayrımı denemesi çıkar; tablo (`planlar/komutlar.md`).
-- [ ] `komutlar/yeni-site.mts`: cevap şeması, denetimi, soruların listesi, özet, site dosyaları, durum, sıradaki adım, kapasite kuralı (saf işlevler).
-- [ ] `komutlar/yeni-site-kur.mts`: yürütücüler.
-- [ ] `panel-denemesi` site klasörünü alır.
-- [ ] Siteyi sunucudan silen ortak betik; yayın denemesi ve `site-kaldir` kullanır.
-- [ ] `komutlar/site-kaldir.mts`.
-- [ ] Birim testleri ve bozmalar.
-- [ ] Belgeler: tarif tablosu, kontroller tablosu, karar 0212.
+- [x] Tarif: `kapasite`, `ilk-yonetici` adımları; denetimden veri ayrımı denemesi çıkar; tablo (`planlar/komutlar.md`).
+- [x] `komutlar/yeni-site.mts`: cevap şeması, denetimi, soruların listesi, özet, site dosyaları, durum, sıradaki adım, kapasite kuralı (saf işlevler).
+- [x] `komutlar/yeni-site-kur.mts`: yürütücüler.
+- [x] `panel-denemesi` site klasörünü alır.
+- [x] Siteyi sunucudan silen ortak betik; yayın denemesi ve `site-kaldir` kullanır.
+- [x] `komutlar/site-kaldir.mts`.
+- [x] Birim testleri ve bozmalar.
+- [x] Belgeler: tarif tablosu, kontroller tablosu, karar 0212.
 - [ ] Bağımsız kontrol.
 - [ ] Sunucuda baştan sona deneme (0351'den sonra, onayla): geçici demo site komutla, deneme adresinde, sunucu denetimi, hata izleme denemesi, ilk yedek; yarıda kesilip sürdürme; kaldırma; kaldırmadan önce ve sonra sunucu denetimi.

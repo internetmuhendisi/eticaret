@@ -20,6 +20,7 @@ import {
   kapasiteyiCoz,
   kodAdiOnerisi,
   kurulusGirdisi,
+  onayGerekir,
   siradakiAdim,
   siteKlasorunuYaz,
   sorular,
@@ -292,8 +293,15 @@ describe("sıradaki adım", () => {
   });
 
   it("hata izleme başka siteleri etkilediği için, yedek ve ana dal geri alınamadığı için onay ister", () => {
-    const onaylilar = kurulusAdimlari.filter((a) => a.geriAlinamaz || a.etkiler).map((a) => a.kod);
+    const onaylilar = kurulusAdimlari.filter(onayGerekir).map((a) => a.kod);
     expect(onaylilar).toEqual(["kayit-ve-hat", "alan-adi", "yedek", "hata-izleme", "ana-dal"]);
+    const once = kurulusAdimlari.slice(
+      0,
+      kurulusAdimlari.findIndex((a) => a.kod === "hata-izleme"),
+    );
+    expect(
+      siradakiAdim(c, { ozet: cevapOzeti(c), yapilan: kodlar(once) }, ["yedek"]),
+    ).toMatchObject({ tur: "onay-gerekli", adim: { kod: "hata-izleme" } });
   });
 
   it("cevaplar değişince durur, hepsi yapılınca biter, yapılan adım iki kez yazılmaz", () => {
