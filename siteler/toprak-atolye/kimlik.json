@@ -1,0 +1,14 @@
+{
+  "kodAdi": "toprak-atolye",
+  "gorunenAd": "Toprak Atölye",
+  "tur": "gercek",
+  "adresler": {
+    "deneme": "https://toprak-atolye.deneme.eticaretmagazasi.com",
+    "canli": "https://seramik.eticaretmagazasi.com"
+  },
+  "cekirdekSurumu": "0.82.2",
+  "teslimDurumu": {
+    "magazaSahibiHesabi": "bekliyor",
+    "yurtDisiAktarimBelgeleri": "bekliyor"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "kategoriler": [
+    {
+      "ad": "Kupa",
+      "adresAdi": "kupa"
+    },
+    {
+      "ad": "Tabak",
+      "adresAdi": "tabak"
+    },
+    {
+      "ad": "Kâse",
+      "adresAdi": "kase"
+    },
+    {
+      "ad": "Vazo",
+      "adresAdi": "vazo"
+    },
+    {
+      "ad": "Saksı",
+      "adresAdi": "saksi"
+    }
+  ],
+  "markalar": [],
+  "etiketler": [],
+  "urunler": []
+}

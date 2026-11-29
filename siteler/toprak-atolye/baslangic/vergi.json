@@ -1,0 +1,14 @@
+{
+  "siniflar": [
+    {
+      "ad": "%20",
+      "kargo": true,
+      "oranlar": [
+        {
+          "ulke": "TR",
+          "oran": "20"
+        }
+      ]
+    }
+  ]
+}
