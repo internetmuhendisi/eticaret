@@ -41,8 +41,8 @@ Tarifteki adımlar, iki ekle: `kapasite` (kod adından sonra) ve `ilk-yonetici` 
 | dogrulama | `siteKlasorunuDogrula`, siteye değen testler | |
 | kayit-ve-hat | kayıt, ana dala ileri sarma, gönderme, hattın sonucu | gönderme: onay |
 | alan-adi | `pnpm alan-adi`, `--onayli` | onay (asıl adres yoksa adım yok) |
-| yayin | `pnpm yayinla siteler/<kod> deneme` | |
-| ilk-yonetici | `pnpm sunucu-yonetici-ac` (şifre bir kez ekranda) | |
+| yayin | `pnpm yayinla siteler/<kod> deneme` | onay (ilk yayında veritabanı kutusu yeniden kurulur, bütün siteler) |
+| ilk-yonetici | `pnpm sunucu-yonetici-ac --sifre-dosyasi` (şifre `~/.altyapi/ilk-yonetici/`, 0600) | |
 | yedek | `pnpm yedek-kur`; ayar dosyası kaydedilir | onay (silme kilidi) |
 | hata-izleme | `pnpm hata-izleme-denemesi` | onay (veritabanı kutusu durur, bütün siteler) |
 | denetim | `pnpm sunucu-denetle`, `pnpm panel-denemesi siteler/<kod>` | |
@@ -55,7 +55,7 @@ Hat beklenirken komut durur ("hat sürüyor"), sonra aynı cevaplarla yeniden ç
 
 ## Kaldırma
 
-Teslim edilmemiş site (kimlikte teslim adımlarından hiçbiri "tamam" değil). Sırayla: ön kapıdan çıkar, kutular ve görüntüleri, veritabanı ve kullanıcısı (veritabanı kutusu site ağından çıkarılır, yeniden kurulmaz), ağ, yayın, dosya ve gizli bilgi klasörleri, sunucudaki yedek bilgisi, `sunucu/yedek/ayar.json` satırı, site klasörü (kayıtla), asıl adres varsa alan adı kaydı (`pnpm alan-adi --onayli --sil`, onay). Numara satırı kalır (karar 0212). Yayın denemesinin temizliği aynı sunucu betiğini kullanır.
+Yalnız bu komutla kurulmuş (durum dosyası olan) ve teslim edilmemiş site (kimlikte teslim adımlarından hiçbiri "tamam" değil); projenin kendi siteleri kaldırılamaz. Sırayla: ön kapıdan çıkar, kutular ve görüntüleri, veritabanı ve kullanıcısı (veritabanı kutusu site ağından çıkarılır, yeniden kurulmaz), ağ, yayın, dosya ve gizli bilgi klasörleri, sunucudaki yedek bilgisi, `sunucu/yedek/ayar.json` satırı, site klasörü (kayıtla), asıl adres varsa alan adı kaydı (`pnpm alan-adi --onayli --sil`, onay). Numara satırı kalır (karar 0212). Yayın denemesinin temizliği aynı sunucu betiğini kullanır.
 
 ## Sıra (sunucu)
 
@@ -71,5 +71,5 @@ Yayın kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ve sunucuda
 - [x] `komutlar/site-kaldir.mts`.
 - [x] Birim testleri ve bozmalar.
 - [x] Belgeler: tarif tablosu, kontroller tablosu, karar 0212.
-- [ ] Bağımsız kontrol.
+- [x] Bağımsız kontrol (bulguları karar 0212'nin 6–8. maddelerinde: kaldığı yerden sürme, önce doğrulama, ilk yayının onayı, şifre dosyası, kaldırmanın yalnız komutla kurulan sitede olması).
 - [ ] Sunucuda baştan sona deneme (0351'den sonra, onayla): geçici demo site komutla, deneme adresinde, sunucu denetimi, hata izleme denemesi, ilk yedek; yarıda kesilip sürdürme; kaldırma; kaldırmadan önce ve sonra sunucu denetimi.
