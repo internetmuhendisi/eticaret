@@ -131,6 +131,13 @@ const bugun = (cevap: Cevaplar): string =>
       : "Europe/Istanbul",
   );
 
+// Komutun yazdığı JSON dosyaları projenin biçimleyicisinden geçer (kart 0350'nin sunucu denemesi: JSON.stringify'ın
+// çok satırlı kısa dizileri kayıt öncesi kontrolde duruyordu).
+const bicimlenecekler = (b: Baglam): string[] => [siteYolu(b), "sunucu/site-kullanicilari.json"];
+const siteyiBicimle = (b: Baglam): void => {
+  calistir("pnpm", ["exec", "biome", "format", "--write", ...bicimlenecekler(b)], b.kopya);
+};
+
 // Kayıt, ana dala alma ve gönderme; her alt adım git'in hâli ölçülerek yapılır ya da atlanır (kayitIslemleri).
 const kaydetVeGonder = (b: Baglam): string => {
   const var_ = dalVar(b.dal);
@@ -155,6 +162,8 @@ const kaydetVeGonder = (b: Baglam): string => {
   for (const islem of islemler) {
     console.log(`git         ${islem}`);
     if (islem === "kaydet") {
+      // Kayıt öncesi kontrol biçimi denetler: dosyalar önce projenin biçimleyicisinden geçer.
+      siteyiBicimle(b);
       git(["add", siteYolu(b), "sunucu/site-kullanicilari.json"], b.kopya);
       git(["commit", "-m", `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`], b.kopya);
     } else if (islem === "yeniden-temele-al") {
@@ -211,12 +220,19 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     if (!existsSync(klasor)) {
       siteKlasorunuYaz(klasor, b.cevap, cekirdekSurumu, numaralar, bugun(b.cevap));
     }
+    siteyiBicimle(b);
     return bitti;
   },
   dogrulama: (b) => {
     const sonuc = siteKlasorunuDogrula(join(b.kopya, siteYolu(b)));
     if (!sonuc.gecerli) throw new Error(`Site klasörü geçersiz:\n  ${sonuc.hatalar.join("\n  ")}`);
     calistir("pnpm", ["install", "--frozen-lockfile", "--offline"], b.kopya);
+    // Kayıt öncesi kontrolün biçim ve denetimi: hata gönderme onayından önce çıkar.
+    calistir(
+      "pnpm",
+      ["exec", "biome", "check", "--error-on-warnings", ...bicimlenecekler(b)],
+      b.kopya,
+    );
     calistir("pnpm", ["exec", "vitest", "run", ...siteTestleri], b.kopya);
     return bitti;
   },
