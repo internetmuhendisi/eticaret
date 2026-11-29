@@ -12,11 +12,12 @@
 // İçe aktarma bütün vitrini değiştirir (düzen, menüler, ürünler): dosya öteki tarayıcı testlerinden sonra kendi
 // aşamasında çalışır (playwright.config.ts, "demo-ice-aktarma") ve düzen kilidini alır. Sonunda testin içe aktarması
 // tamamlanmış kaldıysa servisle geri alınır.
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { and, eq } from "drizzle-orm";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { demoKlasoru } from "../../ayar-semasi/site-klasoru";
 import { doldur } from "../../metinler/doldur";
 import { metin } from "../../metinler/site-metni";
 import { demoIceAktarmalari } from "../../moduller/demo/model";
@@ -24,6 +25,7 @@ import { demoServisi } from "../../moduller/demo/servis";
 import { duzenServisi } from "../../moduller/duzen/servis";
 import { yoneticiler } from "../../moduller/ekip/model";
 import { magazaninAdi } from "../../moduller/magaza-ayarlari/servis";
+import { temaServisi } from "../../moduller/tema/servis";
 import { panelBildirimleri } from "../../moduller/yonetici-bildirimi/model";
 import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import { kayitAdresleri } from "../../vitrin/adresler";
@@ -38,7 +40,8 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 
 const vt = baglan(veritabaniAdresi());
 const servis = () => demoServisi(calisanSite, () => resolve(process.env["SITE_KLASORU"] ?? "."));
-const demoKodu = calisanSite().ayarlar.baslangicDemosu ?? "demo1";
+// Başlangıç demosu "Bu mağazada kurulu" görünür, içe aktarılmaz (kart 0351): test sunulan öteki demoyu içe aktarır.
+const baslangicDemosu = calisanSite().ayarlar.baslangicDemosu;
 
 const genislikler = [
   { ad: "telefon", width: 375, height: 800 },
@@ -117,10 +120,35 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   ).toBeVisible();
   const durum = await servis().durumOku(vt);
   if (!durum.acik) throw new Error("Demolar ekranı açık olmalı.");
-  const paket = durum.demolar.find((d) => d.kod === demoKodu);
-  if (paket === undefined) throw new Error(`${demoKodu} sunulmalı.`);
+  const paket = durum.demolar.find((d) => d.kod !== baslangicDemosu);
+  if (paket === undefined) throw new Error("Başlangıç demosundan başka bir demo sunulmalı.");
   const kart = page.getByRole("region", { name: paket.ad });
   await expect(kart).toBeVisible();
+  // Başlangıç demosunun kartında "Bu mağazada kurulu", "İçe aktar" yok (kart 0351).
+  const baslangic = durum.demolar.find((d) => d.kod === baslangicDemosu);
+  if (baslangic !== undefined) {
+    const baslangicKarti = page.getByRole("region", { name: baslangic.ad });
+    await expect(baslangicKarti.getByText(metin("yonetim.demolar.kurulu"))).toBeVisible();
+    await expect(
+      baslangicKarti.getByRole("button", {
+        name: doldur(metin("yonetim.demolar.iceAktarEtiketi"), { ad: baslangic.ad }),
+      }),
+    ).toHaveCount(0);
+  }
+  // Örnek ürünün görüneceği sayfa: paketin ilk kategorisi (mağazada aynı adlı kategori yok).
+  const paketKategorisi = (
+    JSON.parse(
+      readFileSync(
+        join(
+          demoKlasoru(resolve(process.env["SITE_KLASORU"] ?? "."), paket.kod),
+          "baslangic",
+          "katalog.json",
+        ),
+        "utf8",
+      ),
+    ) as { kategoriler: { adresAdi: string }[] }
+  ).kategoriler[0]?.adresAdi;
+  if (paketKategorisi === undefined) throw new Error("Paketin kategorisi yok.");
   await ikiRenkUcGenislik(page, "Demolar");
 
   // Önizleme: üç görsel yüklenir; Escape kapatır, odak düğmeye döner.
@@ -157,6 +185,8 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   // İçe aktarmadan önce: düzen ve vitrinin logosu.
   const duzenOku = async () => (await duzenServisi(calisanSite).duzenOku(vt)).duzen;
   const duzenOnce = await duzenOku();
+  const temaOku = async () => (await temaServisi(() => calisanSite()).temaDurumu(vt)).tema;
+  const temaOnce = await temaOku();
   const vitrin = await page.context().newPage();
   const logo = () => vitrin.getByRole("banner").getByRole("img").first();
   await vitrin.goto(kayitAdresleri.kategori("giyim"));
@@ -220,13 +250,18 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   // ürün; mağazanın adı ve logosu değişmedi. demo1'in "Giyim" kategorisi mağazanın aynı adlı kategorisine bağlanır
   // (karar 0208): örnek ürünler orada.
   expect(await duzenOku()).not.toEqual(duzenOnce);
+  // Pencerede önerilen tema seçili gelir: tema demonunki olur.
+  expect(await temaOku()).toBe(paket.onerilenTema);
   const ad = await magazaninAdi(vt);
   const ek = metin("yonetim.demolar.urunAdiEki").trim();
   await vitrin.reload();
   await sayfaHazir(vitrin);
-  await expect(vitrin.getByText(ek).first()).toBeVisible();
   await expect(vitrin).toHaveTitle(new RegExp(ad));
   expect(await logo().getAttribute("src")).toBe(logoOnce);
+  const demoSayfasi = await page.context().newPage();
+  await demoSayfasi.goto(kayitAdresleri.kategori(paketKategorisi));
+  await sayfaHazir(demoSayfasi);
+  await expect(demoSayfasi.getByText(ek).first()).toBeVisible();
 
   // Önceki hâline dön: önce Vazgeç, sonra onay.
   const son = page.getByRole("region", { name: metin("yonetim.demolar.son.baslik") });
@@ -260,9 +295,11 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   // Odak geri alınan demonun kartının başlığında; düzen içe aktarmadan önceki hâlinde.
   await expect(page.getByRole("heading", { level: 3, name: paket.ad })).toBeFocused();
   expect(await duzenOku()).toEqual(duzenOnce);
-  await vitrin.reload();
-  await sayfaHazir(vitrin);
-  await expect(vitrin.getByText(ek)).toHaveCount(0);
+  expect(await temaOku()).toBe(temaOnce);
+  await demoSayfasi.reload();
+  await sayfaHazir(demoSayfasi);
+  await expect(demoSayfasi.getByText(ek)).toHaveCount(0);
+  await demoSayfasi.close();
   await vitrin.close();
 
   expect(hatalar).toEqual([]);
