@@ -33,4 +33,4 @@ Kart 0360'ın testi ("önündeki işlerin çalışırken koyduğu işler de bekl
 
 ## Durum
 
-çalışılıyor
+bitti
