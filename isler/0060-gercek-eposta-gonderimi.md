@@ -6,7 +6,7 @@ Kart 0032 e-postayı yerel posta kutusuyla kurdu; kullanıcının kararıyla hiz
 
 İlk gerçek mağazadan önce yapılmalı. Kart 0032'de karşılaştırma ve önerilen hizmet (Amazon SES Frankfurt, seçenek Lettermint) kullanıcıya söylendi, seçim yapılmadı; fiyatlar o tarihe aittir, yeniden bakılır.
 
-Bölüm: Açılış (kullanıcı kararı, 2026-11-28). Seramik mağazasının satışa açılışından önce.
+Bölüm: Açılış (on yedinci bölüm; kullanıcı kararı, 2026-11-28). Toprak Atölye'nin satışa açılışından (0375) önce. Hizmette hesabı kullanıcı açar (2026-11-30); Claude neyi nerede açacağını, alan adı kayıtlarını ve anahtarın nereye konacağını (bilgisayarda `.env`, sunucuda sitenin gizli bilgi klasörü) söyler.
 
 ## Olmazsa olmazlar
 

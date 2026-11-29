@@ -4,9 +4,15 @@
 
 Kart 0033 kayıt kutularını taslak olduğunu söyleyen yer tutucu sayfalara bağladı (karar 0051). İlk gerçek mağazadan önce gerçek metinler gelmeli.
 
-Bölüm: Açılış (kullanıcı kararı, 2026-11-28). Seramik mağazasının satışa açılışından önce.
+Bölüm: Açılış (on yedinci bölüm; kullanıcı kararı, 2026-11-28). Önce 0367 (taslak ve kararlar) bitmiş olmalı; 0368 ve 0369 bundan sonra gelir.
 
 ## Olmazsa olmazlar
+
+- Kapsam (kullanıcı kararı, 2026-11-30): mesafeli satış sözleşmesi, ön bilgilendirme formu, KVKK aydınlatma metni, çerez politikası, iade koşulları; üyelik sözleşmesi aşağıdaki soruya göre.
+- Metinler ülke şablonundan gelir: şablon ülkenin veri dosyasının yanında durur (bugün yalnız Türkiye), kod ülkeye bağlı yazılmaz. Şablon mağaza bilgilerinden, satıcı bilgilerinden ve site ayarlarından (kargoya verme süresi, iade süresi ve iade kargosu, video siteleri, saklama süreleri) dolar; dolduramadığı boşluk yer tutucu sayılır.
+- Şablon metni Claude yazar ve her metnin başında, panelde ve bu kartın sonucunda "hukukçu onayından geçmemiş şablondur, mağaza sahibi kendi hukukçusuna onaylatır" yazar.
+- Vitrinde her metnin kendi sayfası (0367'nin taslağı), alt kısımda bağlantıları; yer tutucu sayfalar kalkar.
+- Hukukçuya sorulacaklar tek listede (`planlar/yasal-sorular.md`) toplanır; aşağıdaki notlar ve 0369, 0371'in soruları oraya girer. Toprak Atölye örnek mağaza olduğu için sorular sorulmaz, liste kullanıcıya verilir.
 
 - Metinlerin nereden geldiği ve mağaza bilgileriyle nasıl dolduğu `planlar/komutlar.md` ile uyumlu kurulur (temel paket: Yasal).
 - Üyelik sözleşmesi temel paketin şablon listesinde geçmiyor; listeye eklenip eklenmeyeceği kullanıcıya sorulur.
@@ -21,12 +27,15 @@ Bölüm: Açılış (kullanıcı kararı, 2026-11-28). Seramik mağazasının sa
 
 ## Sınırlar
 
-- Hukuki metni Claude yazmaz; şablon hukukçu kontrolünden geçer.
+- Şablonu Claude yazar ama hukuki doğruluğunu iddia etmez; metin hukukçu onayına kadar şablondur (kullanıcı kararı, 2026-11-30; eski hâli "Claude yazmaz").
+- Panelde düzenleme ve sürümler 0368'de, ödeme pencerelerine bağlanma 0369'da.
 
 ## Bitti sayılır
 
+- Beş metnin şablonu Toprak Atölye'nin bilgileriyle dolu, vitrinde kendi sayfasında; şablon olduğu yazılı.
 - Kayıt kutuları gerçek metne bağlı, verilen onay doğru metin sürümüyle kaydediliyor.
 - Yer tutucu metinli gerçek mağaza kontrolde kırmızı oluyor.
+- Hukukçu soruları listesi yazıldı.
 
 ## Durum
 

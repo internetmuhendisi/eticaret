@@ -1,0 +1,32 @@
+# 0368 · Panelde yasal metinler ekranı ve metin sürümleri
+
+## Amaç
+
+Yasal metinler ülke şablonundan gelir (kart 0063) ve mağaza sahibi onları panelden değiştirebilmelidir. Bir metin değişince eski onayların hangi metne verildiği kayıtta durmalıdır: bugün onay satırında yalnız sürüm adı var (`taslak-1`, `cekirdek/kayitlar/musteri-onaylari.ts`), metnin kendisi kodda.
+
+Bölüm: Açılış (on yedinci bölüm). Önce 0367 (taslak ve kararlar) ve 0063 (şablonlar) bitmiş olmalı.
+
+## Olmazsa olmazlar
+
+- Her metnin her yayınlanmış sürümü veritabanında değişmez olarak saklanır (güncellenemez, silinemez, boşaltılamaz; tema sürümleri gibi, karar 0091). Onay satırı sürümün kimliğini taşır; eski onaydan o günkü metin aynen okunur.
+- Siparişin onayları (ön bilgilendirme, mesafeli satış) siparişin bilgileriyle dolmuş metnin o anki hâlini gösterebilir: neyin saklandığı (dolmuş metin mi, sürüm ve siparişin verisi mi) seçilir ve karar kaydına yazılır.
+- Panelde Yasal metinler ekranı taslağa göre: liste, düzenleme, mağaza bilgisinden dolan alanların önizlemesi, yayınlama (yeni sürüm), şablona dönüş, sürüm geçmişi ve eski sürümün okunması, "hukukçunuza onaylatın" uyarısı. Görülen sürüm eskiyse kayıt çakışır, hiçbir şey yazılmaz.
+- İzin ve rol: kim görür, kim değiştirir (kayıtta yeni izin, rol erişim testinde beklenti).
+- Değişiklik kaydı: yayınlanan sürüm metinsiz girer.
+- Metin değişince var olan üyelerin yeniden onayı 0367'nin kararına göre.
+- Gerçek veritabanıyla servis, uç ve tarayıcı testleri; iki renkte ve üç genişlikte tarama; ekranın görüntüsü taslakla yan yana, farklar düzeltilir.
+
+## Sınırlar
+
+- Şablon metinlerin içeriği 0063'te, vitrine ve ödemeye bağlanması 0369'da.
+- Hukukçu onayının kendisi bu kartın işi değildir.
+
+## Bitti sayılır
+
+- Mağaza sahibi Toprak Atölye'nin bir metnini panelden değiştirip yayınladı, vitrinde yeni metin görünüyor, eski onay eski metni gösteriyor (testte ve deneme sitesinde).
+- Sürümlerin değişmezliği ve görülen sürüm denetimi testte, bozulunca kırmızı.
+- Karar kaydı yazıldı, taslakla karşılaştırma yapıldı.
+
+## Durum
+
+yapılacak

@@ -43,6 +43,7 @@ Kullanıcının cevapları: mağaza Toprak Atölye, sahibi Deniz Arslan (panel d
 - **Örnek Mağaza:** kurulum boyunca değişiklik kaydına satır düşmedi, yalnız zamanlı işler çalıştı, vitrini 200; sunucu denetiminde yayını yeşil.
 - **Veri ayrımı:** `pnpm sunucu-gizli-denemesi` yeşil (Örnek Mağaza ile geçici site; Toprak Atölye'nin kendi dosyaları denenmez). `pnpm sunucu-veritabani-denemesi` ölçüm yapmadan kırmızı: çekirdek 0.82.2, Örnek Mağaza 0.82.0, deneme görüntüyü Örnek Mağaza'nın sürümüyle etiketliyor (kart 0366). Hiçbir siteye dokunulmadı.
 - **Açık kalanlar:** sepet gezintisi (adres girilince), veritabanı ayrımı denemesi (kart 0366), komutun ana dal adımı.
+- **Adres ve sepet (2026-11-30):** kullanıcı kararıyla mağaza adresi mağaza sahibi gibi panelden, geçici tam yetkili yöneticiyle uydurma bir adresle girildi (Kütahya / Merkez, "Çini Sokak No: 7 (uydurma adres)", 43100; `sunucu/olusan/adres-0365.mts`, kayda girmez): kapı 200, veritabanında yalnız `magazaAdresi` değişti, adres vitrinin alt kısmında görünüyor. Gezinti yeniden çalıştı, bütün adımlar yeşil: sepet telefon ve bilgisayarda ürünle ve "Ödemeye geç"le açılıyor (kargo "Ücretsiz": kargo ücreti girilmemiş), ödeme adımı "ödeme yöntemi yok" diyor, Örnek Mağaza değişmedi. Komutun ana dal adımı 54723c72 ile yapıldı. Açık kalan: veritabanı ayrımı denemesi (kart 0366).
 
 ## Durum
 

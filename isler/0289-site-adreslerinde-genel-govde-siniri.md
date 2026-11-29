@@ -4,6 +4,8 @@
 
 Kart 0094'te bulundu. Sunucudaki ön kapı yalnız hata izleme adresinin (1 MB) ve dosya yükleme adreslerinin (10 MB ve pay, karar 0165) gövdesini sınırlıyor. Site adreslerindeki öteki istekler (JSON uçları, panel ve vitrin) sınırsız gövdeyle kutuya ulaşıyor. Kapı da JSON gövdeyi sınırsız okuyor (`istek.text()`, `cekirdek/kapi/uc.ts`). Büyük bir gövde, istek sınırı dolmadan kutunun belleğini doldurabilir.
 
+Bölüm: Açılış (on yedinci bölüm). Satışa açılan ilk mağazadan önce kapanır.
+
 ## Olmazsa olmazlar
 
 - Önce ölçülür: panelin ve vitrinin gönderdiği en büyük gerçek gövde (ürün açıklaması, vitrin bölümü, elle sipariş) ölçülür.
