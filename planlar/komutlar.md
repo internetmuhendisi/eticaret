@@ -259,6 +259,22 @@ Güncellenen: Örnek Mağaza, çekirdek `0.1.0` → `0.2.0` (ana sayfada "Yakın
 - **Hata izleme:** "Yayından sonra bu siteye ait yeni hata var mı" sorusunu cevaplayan bir komut gerekir (14. adım). Bugsink'in okuma ucu bunu verebilir.
 - **Henüz yapılamayanlar:** 6 (kişisel bilgisi silinmiş kopya), 10 (yedek), 13 (sahip paneli), ekran ölçümü ve 14'ün komutu.
 
+## Komutla
+
+### Yeni site kurmak: `pnpm yeni-site-kur` (kart 0350, 2026-11-29)
+
+Komut soruları bir cevap dosyasından okur (`sunucu/olusan/yeni-site/<kod>.cevaplar.json`, kayda girmez), özeti gösterir ve tarifin adımlarını sırayla yürütür. Durumu cevap dosyasının yanındaki `<kod>.durum.json`'dadır: aynı komut yeniden çalışınca yapılmış adımı atlar, kaldığı yerden sürer. Geri alınamaz adımda durur ve `--onay=<adım>` ile sürer. `--kuru` sunucuya ve git'e dokunmadan site klasörünü kurup doğrular. Teslim edilmemiş site `pnpm site-kaldir <kod> --onayli` ile kaldırılır.
+
+İlk çalıştırma: geçici gerçek mağaza `deneme-kurulum` (demo2, örnek ürünlerle), deneme adresinde. Adımlar: kod adı, kapasite, numara, site klasörü, doğrulama, kayıt ve hat, yayın, ilk yönetici, demo içe aktarma, sahip daveti, yedek, hata izleme, denetim, yedek provası, ana dal; sonra kaldırma. Sunucu denetimi kaldırmadan önce ve sonra yeşil.
+
+Öğrenilenler:
+
+- **Çekirdek sürümü:** Komut çalışırken çekirdek değişirse ilk yayın karar 0205'in kuralıyla durur (aynı sürüm numarası başka çekirdekte yayında); kurulum o noktada kaldı, sürüm artırılınca aynı komutla sürdü (yarıda kalıp sürme bu çalışmada ölçüldü).
+- **Hata izleme:** Veritabanı kesintisinde olaylar kayboluyordu (kart 0361, karar 0213); düzeltilen çekirdekle yeniden yayınlanıp adım sürdü.
+- **Kuyruk denemesi:** Hattın yerel ortam denemesi öndeki işlerin doğurduğu işleri beklemiyordu (kart 0360, 0362).
+- **Yedek provası:** Prova, yedeği o anki canlıyla karşılaştırır; arka plan süreci yedekten hemen sonra zamanlı iş yazınca fark çıkar (ölçüldü: yedek 17:09:58, iş 17:10:08). Yedek doğrudur; prova yeniden çalışınca yeşil geçti. Kalıcı düzeltmesi kart 0363.
+- **Yedek ayarı:** Yedek adımı `sunucu/yedek/ayar.json`'u değiştirir; yayın kilidi kirli ana klasörde durduğu için bu dosya yayından önce kaydedilmelidir (ana dal adımı da kaydeder).
+
 ## Henüz açık olanlar
 
 - Klasör adları karar 0015 ile, gizli bilgilerin sunucuda saklanması karar 0031 ile, deneme adresinin biçimi (`<kod-adi>.deneme.eticaretmagazasi.com`) karar 0032 ile kapandı.
