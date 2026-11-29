@@ -420,6 +420,9 @@ export const kurulusAdimlari: readonly Adim[] = [
     komut: "pnpm yayinla siteler/<kod adı> deneme",
     yer: "sunucu",
     geriAlinamaz: false,
+    // Bağımsız kontrolün bulgusu (kart 0350): site listesi değişince veritabanı kutusu yeni ağla yeniden kurulur.
+    etkiler:
+      "ilk yayında ortamın veritabanı kutusu yeni sitenin ağıyla yeniden kurulur: aynı ortamdaki bütün siteler birkaç saniye veritabanısız kalır (kart 0355)",
     oncekiler: ["alan-adi"],
     denetim: "yayın komutunun kilitleri, içeriden ve dışarıdan sağlık",
     geriAlis:
@@ -485,7 +488,7 @@ export const kurulusAdimlari: readonly Adim[] = [
   },
   {
     kod: "ana-dal",
-    ad: "Kalan kayıtlar (yedek ayarı) ve tarihçe girişi ana dala alınır, gönderilir, çalışma kopyası kaldırılır",
+    ad: "Kalan kayıtlar (yedek ayarı) ve tarihçe girişi ana dala alınır ve gönderilir",
     komut: "pnpm yeni-site-kur (kartlı işte /is-bitti <kart numarası>)",
     yer: "github",
     // Gönderme geri alınmaz.

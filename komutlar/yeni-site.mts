@@ -3,7 +3,17 @@
 // dokunmaz; komutun kendisi komutlar/yeni-site-kur.mts'tedir. Adımlar tariftedir (kurulus-tarifi.mts).
 
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 import { z } from "zod";
 import {
@@ -12,6 +22,7 @@ import {
   magazaAyarSemasi,
   onekTuret,
 } from "../cekirdek/ayar-semasi/ayarlar.ts";
+import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { siteTurleri } from "../cekirdek/kayitlar/site.ts";
 import { adresAdiKalibi, adresAdiUret } from "../cekirdek/metinler/adres-adi.ts";
 import { metinOkuyucu } from "../cekirdek/metinler/metin.ts";
@@ -19,6 +30,7 @@ import { epostaSemasi } from "../cekirdek/moduller/oturum/semalar.ts";
 import {
   type Adim,
   type AdimKodu,
+  girdiHatalari,
   type KurulusGirdisi,
   kodAdiKullanimHatalari,
   kuruCalistir,
@@ -84,6 +96,7 @@ export type CevapOrtami = {
   eklentiTarifleri: readonly string[];
   // Logo dosyası var mı (komut diskte bakar).
   logoVar: (yol: string) => boolean;
+  cekirdekSurumu: string;
 };
 
 const semaAlani = (sema: z.ZodObject, ad: string): z.ZodType | undefined =>
@@ -99,6 +112,9 @@ const varsayilani = (alan: z.ZodType | undefined): { var: boolean; deger?: unkno
 export const cevapHatalari = (cevap: Cevaplar, ortam: CevapOrtami): string[] => {
   const hatalar: string[] = [];
   const kodAdi = kodAdiOnerisi(cevap);
+  // Tarifin girdi denetimi (kimlik ve ayar şeması, asıl adres, varsayılan değer) baştan: numara ve çalışma kopyası
+  // açılmadan önce.
+  hatalar.push(...girdiHatalari(kurulusGirdisi(cevap, ortam.cekirdekSurumu)));
   hatalar.push(...kodAdiKullanimHatalari(kodAdi, ortam.proje).map((h) => `kodAdi: ${h}`));
   if (cevap.baslangicDemosu !== undefined && !ortam.demolar.includes(cevap.baslangicDemosu)) {
     hatalar.push(`baslangicDemosu: "${cevap.baslangicDemosu}" diye bir demo paketi yok.`);
@@ -254,8 +270,11 @@ export const siteKlasorunuYaz = (
   if (existsSync(klasor)) throw new Error(`${klasor} zaten var.`);
   const kuru = kuruCalistir(kurulusGirdisi(cevap, cekirdekSurumu), "deneme", numaralar);
   const ek = siteEkDosyalari(cevap, tarih);
+  // Önce yanındaki geçici klasöre yazılır, bitince adı verilir: yarıda kalan yazım klasörü yarım bırakmaz.
+  const gecici = `${klasor}.yaziliyor`;
+  rmSync(gecici, { recursive: true, force: true });
   for (const [yol, icerik] of Object.entries({ ...kuru.dosyalar, ...ek.dosyalar })) {
-    const hedef = join(klasor, yol);
+    const hedef = join(gecici, yol);
     mkdirSync(dirname(hedef), { recursive: true });
     writeFileSync(
       hedef,
@@ -263,11 +282,35 @@ export const siteKlasorunuYaz = (
     );
   }
   if (ek.logo !== undefined) {
-    const hedef = join(klasor, ek.logo.hedef);
+    const hedef = join(gecici, ek.logo.hedef);
     mkdirSync(dirname(hedef), { recursive: true });
     copyFileSync(ek.logo.kaynak, hedef);
   }
+  renameSync(gecici, klasor);
   return kuru.numara;
+};
+
+// Kurulum başlamadan sitenin klasörünü geçici bir yerde (deponun düzeninde, paketler projedeki klasöre bağlı) kurar ve
+// site doğrulamasından geçirir: hata numara ve çalışma kopyası açılmadan çıkar. Geçici klasör silinir.
+export const onDogrulama = (
+  cevap: Cevaplar,
+  cekirdekSurumu: string,
+  numaralar: Record<string, number>,
+  demolarKlasoru: string,
+): string[] => {
+  const kok = mkdtempSync(join(tmpdir(), "yeni-site-on-"));
+  try {
+    mkdirSync(join(kok, "cekirdek"));
+    symlinkSync(demolarKlasoru, join(kok, "cekirdek", "demolar"));
+    const klasor = join(kok, "siteler", kodAdiOnerisi(cevap));
+    siteKlasorunuYaz(klasor, cevap, cekirdekSurumu, numaralar, "0000-00-00");
+    const sonuc = siteKlasorunuDogrula(klasor);
+    return sonuc.gecerli ? [] : sonuc.hatalar;
+  } catch (hata) {
+    return [(hata as Error).message];
+  } finally {
+    rmSync(kok, { recursive: true, force: true });
+  }
 };
 
 // --- Sorular ---
@@ -383,7 +426,8 @@ export const onayGerekir = (adim: Adim): boolean => adim.geriAlinamaz || adim.et
 
 export type Siradaki =
   | { tur: "bitti" }
-  | { tur: "ozet-tutmuyor" }
+  // Cevaplar değişti. Henüz gönderilmediyse çalışma kopyası ve durum silinip baştan kurulabilir (--bastan).
+  | { tur: "ozet-tutmuyor"; gonderildi: boolean }
   | { tur: "onay-gerekli"; adim: Adim }
   | { tur: "calistir"; adim: Adim };
 
@@ -394,11 +438,17 @@ export const siradakiAdim = (
   onaylar: readonly string[],
   adimlar: readonly Adim[] = kurulusAdimlari,
 ): Siradaki => {
-  if (durum !== undefined && durum.ozet !== cevapOzeti(cevap)) return { tur: "ozet-tutmuyor" };
+  if (durum !== undefined && durum.ozet !== cevapOzeti(cevap)) {
+    return { tur: "ozet-tutmuyor", gonderildi: durum.kayit !== undefined };
+  }
   const yapilan = new Set(durum?.yapilan ?? []);
   const adim = adimlar.find((a) => adimGerekli(a, cevap) && !yapilan.has(a.kod));
   if (adim === undefined) return { tur: "bitti" };
-  if (onayGerekir(adim) && !onaylar.includes(adim.kod)) return { tur: "onay-gerekli", adim };
+  // Gönderilmiş kaydın hattını beklemek yeni onay istemez: geri alınamaz iş (gönderme) yapıldı.
+  const gonderilmis = adim.kod === "kayit-ve-hat" && durum?.kayit !== undefined;
+  if (onayGerekir(adim) && !gonderilmis && !onaylar.includes(adim.kod)) {
+    return { tur: "onay-gerekli", adim };
+  }
   return { tur: "calistir", adim };
 };
 
@@ -468,4 +518,48 @@ export const kapasiteHatalari = (olcum: Kapasite | undefined): string[] => {
       ? [`diskte ${mb(olcum.diskBos)} boş, en az ${mb(kapasiteSinirlari.diskBos)} gerekir`]
       : []),
   ];
+};
+
+// --- Kayıt ve gönderme (kayit-ve-hat) ---
+
+// Git'in o anki hâli: komut ölçer, karar buradadır. Her alt adım yapılmışsa atlanır: yarıda kalan adım yeniden
+// çalıştırılınca kaldığı yerden sürer (bağımsız kontrolün bulgusu, kart 0350).
+export type KayitGozlemi = {
+  anaDalAdi: string;
+  anaTemiz: boolean;
+  kopyaVar: boolean;
+  kopyadaDegisiklik: boolean;
+  dalVar: boolean;
+  // Dalın ucu ana daldan ileride mi (ana dal dalın atası mı); ana dal ilerlediyse dal yeniden temele alınır.
+  anaDalDalinAtasi: boolean;
+  // Ana dal dalın ucunu içeriyor mu (ana dala alınmış).
+  anaDalDaliIceriyor: boolean;
+  // origin'deki ana dal ana daldaki ucu içeriyor mu (gönderilmiş).
+  uzakAnaDaliIceriyor: boolean;
+};
+
+export type KayitIslemi =
+  | "kaydet"
+  | "yeniden-temele-al"
+  | "ana-dala-al"
+  | "gonder"
+  | "kopyayi-kaldir"
+  | "dali-sil";
+
+export const kayitIslemleri = (g: KayitGozlemi): KayitIslemi[] | { hata: string } => {
+  if (g.anaDalAdi !== "main") return { hata: `Ana klasör main dalında değil (${g.anaDalAdi}).` };
+  const islemler: KayitIslemi[] = [];
+  if (!g.anaDalDaliIceriyor) {
+    if (!g.dalVar) return { hata: "Sitenin dalı yok ve ana dalda değil: site klasörü kaybolmuş." };
+    if (!g.anaTemiz)
+      return { hata: "Ana klasörde kaydedilmemiş değişiklik var: ana dala alınmadı." };
+    if (!g.kopyaVar) return { hata: "Sitenin dalı ana dala alınmadı ve çalışma kopyası yok." };
+    if (g.kopyadaDegisiklik) islemler.push("kaydet");
+    if (!g.anaDalDalinAtasi) islemler.push("yeniden-temele-al");
+    islemler.push("ana-dala-al");
+  }
+  if (!g.uzakAnaDaliIceriyor || !g.anaDalDaliIceriyor) islemler.push("gonder");
+  if (g.kopyaVar) islemler.push("kopyayi-kaldir");
+  if (g.dalVar) islemler.push("dali-sil");
+  return islemler;
 };

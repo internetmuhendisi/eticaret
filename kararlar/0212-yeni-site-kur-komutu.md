@@ -16,9 +16,11 @@ Teknik kararlar (komutun yapısı) aşağıdadır:
 
 4. **Mağaza bilgileri sorulmaz.** Unvan, adres, vergi bilgileri, iletişim ve satıcı bilgileri mağaza sahibinin ayarlarıdır. Kişisel bilgi taşıyabilirler (şahıs işletmesinde kimlik numarası). Bu yüzden site klasörüne yazılmazlar, panelin Mağaza bilgileri ekranından girilir (kart 0278).
 5. **Sorular dosyayla.** Komut soruları `--sorular` ile varsayılanları ve önerileriyle yazar. Cevaplar kayda girmeyen bir dosyadadır (`sunucu/olusan/yeni-site/<kod>.cevaplar.json`). Komut her çalışmada cevapların özetini gösterir. Komutu Claude çalıştırır; soruları kullanıcıya Claude sorar.
-6. **Geri alınamaz adımda durur.** Gönderme, alan adı ve ilk yedek geri alınamaz. Komut bu adımlara gelince durur ve adımı söyler; adımın onayıyla (`--onay=<adım>`) yeniden çalıştırılınca devam eder. Onay o çalışma içindir, kaydedilmez.
-7. **Kaldığı yerden sürer.** Yapılan adımlar durum dosyasına (`sunucu/olusan/yeni-site/<kod>.durum.json`) cevapların özetiyle yazılır. Özet tutmazsa komut durur. Yapılmış adım ikinci kez yapılmaz.
-8. **Kaldırma.** `pnpm site-kaldir` hiç teslim edilmemiş bir siteyi kaldırır. Kod adının numara satırı kalır: depodaki yedekler silme kilidi dolana kadar o adı taşır, ad başka siteye verilmez.
+6. **Geri alınamaz ve başka siteleri etkileyen adımda durur.** Gönderme (kayıt ve ana dal adımı), alan adı ve ilk yedek geri alınamaz. İlk yayın (veritabanı kutusu yeni ağla yeniden kurulur, kart 0355) ve hata izleme denemesi (veritabanı kutusu durur) ortamdaki bütün siteleri birkaç saniye keser. Komut bu adımlara gelince durur ve adımı söyler; adımın onayıyla (`--onay=<adım>`) yeniden çalıştırılınca devam eder. Onay o çalışma içindir, kaydedilmez. Gönderilmiş kaydın hattını beklemek yeniden onay istemez.
+7. **Kaldığı yerden sürer.** Yapılan adımlar durum dosyasına (`sunucu/olusan/yeni-site/<kod>.durum.json`) cevapların özetiyle yazılır. Yapılmış adım ikinci kez yapılmaz. Kayıt ve gönderme adımının her alt adımı (kayıt, ana dal ilerlediyse yeniden temele alma, ana dala alma, gönderme, çalışma kopyasını ve dalı kaldırma) git'in hâli ölçülerek yapılır ya da atlanır. Hat kırmızıysa düzeltme ana dala alınıp gönderilir; komut ana dalın yeşil kaydıyla sürer, yayın ana daldan yapılır. Özet tutmazsa komut durur; site henüz gönderilmediyse `--bastan` çalışma kopyasını, dalı ve durumu silip baştan kurar.
+7a. **Önce doğrulama.** Komut kurulum başlamadan cevapları tarifin girdi denetiminden geçirir ve site klasörünü geçici bir yerde kurup site doğrulamasından geçirir: hata numara ve çalışma kopyası açılmadan çıkar. Komut yalnız ana klasörün main dalında çalışır.
+7b. **İlk yöneticinin şifresi dosyaya.** Şifre ekrana değil, yalnız altyapı sahibinin okuyabildiği bir dosyaya (`~/.altyapi/ilk-yonetici/`, 0600) yazılır: komutu Claude çalıştırdığında şifre onun çıktısına ve oturum kayıtlarına düşmez. Altyapı sahibi şifreyi şifre yöneticisine koyup dosyayı siler.
+8. **Kaldırma.** `pnpm site-kaldir` yalnız bu komutla kurulmuş (durum dosyası olan) ve hiç teslim edilmemiş bir siteyi kaldırır; projenin kendi siteleri (Örnek Mağaza, Tema Galerisi) bu komutla kaldırılamaz. Kaldırılacaklar tarifin sunucu kayıtlarıdır; veritabanı kutusu yeniden kurulmaz, yalnız sitenin ağından çıkarılır. Kod adının numara satırı kalır: depodaki yedekler silme kilidi dolana kadar o adı taşır, ad başka siteye verilmez. Hata izleme projesi ve bilgisayardaki açma anahtarı kalır.
 
 ## Neden
 
@@ -39,4 +41,6 @@ Teknik kararlar (komutun yapısı) aşağıdadır:
 - Kurulan demosuz sitenin ana sayfası temanın başlangıç düzeniyle açılır. Ürün yoktur, ürünler ve görünüş panelden ya da Demolar ekranından gelir.
 - Teslim komutu mağaza sahibi hesabını açmayı da yapmak zorundadır. Bu, `planlar/komutlar.md`'nin teslim tarifinde zaten yazar.
 - Cevap dosyası altyapı sahibinin e-posta adresini taşır (ilk yönetici hesabı). Bilgisayarda kalır, kayda girmez.
+- Komutun yarıda kalma yolları birim testinde git'in hâlleriyle (`kayitIslemleri`) ölçülür; git'in kendisiyle baştan sona yalnız sunucudaki denemede.
+- Kaldırmadan sonra veritabanı kutusunun sunucudaki tanımı eski ağ listesini taşır: bir sonraki kurulumda kutu yeniden kurulur (kesinti ertelenir, kart 0355).
 - Kaldırılan sitenin kod adı tekrar kullanılamaz. Bunu çözmek için depodaki yedeklerin süresi dolunca ad elle serbest bırakılır; bu yalnız disiplindir.

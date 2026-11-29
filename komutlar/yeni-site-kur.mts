@@ -1,19 +1,24 @@
 // "Yeni site kur" komutu (kart 0350, karar 0212). Tarifin adımlarını (kurulus-tarifi.mts) sırayla yürütür; her adım
 // var olan komutu çağırır, adımlarını yeniden yazmaz. Kuralları komutlar/yeni-site.mts'tedir.
 //
-//   pnpm yeni-site-kur --sorular                         soruları varsayılan ve notlarıyla yazar
-//   pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>]   özeti yazar, sıradaki adımları yürütür
+//   pnpm yeni-site-kur --sorular                                   soruları varsayılan ve notlarıyla yazar
+//   pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>]... [--bastan]  özeti yazar, sıradaki adımları yürütür
 //
-// Cevap dosyası kayda girmez (sunucu/olusan/yeni-site/<kod>.cevaplar.json önerilir). Geri alınamaz ya da başka
-// siteleri etkileyen adımın önünde durur; o adımın onayıyla yeniden çalıştırılınca sürer. Yapılan adımlar
+// Komut ana klasörün main dalında çalışır. Cevap dosyası kayda girmez (sunucu/olusan/yeni-site/<kod>.cevaplar.json
+// önerilir). Kurulum başlamadan site klasörü geçici bir yerde kurulup doğrulanır. Geri alınamaz ya da başka siteleri
+// etkileyen adımın önünde durur; o adımın onayıyla yeniden çalıştırılınca sürer. Yapılan adımlar
 // sunucu/olusan/yeni-site/<kod>.durum.json'dadır: aynı cevaplarla yeniden çalıştırılınca kaldığı yerden sürer.
-// Hat beklenirken durur; sonra aynı cevaplarla yeniden çalıştırılır.
+// Cevaplar gönderimden önce değiştiyse --bastan çalışma kopyasını ve durumu silip baştan kurar. Hat beklenirken
+// durur; sonra aynı cevaplarla yeniden çalıştırılır. Hat kırmızıysa düzeltme ana dala alınıp gönderilir, komut
+// ana dalın yeşil kaydıyla sürer.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { eklentiKodlari } from "../cekirdek/kayitlar/eklentiler.ts";
+import { takvimGunu } from "../cekirdek/metinler/bicimleyici.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteNumaralariHatalari, yeniSiteNumarasi } from "./gizli-bilgi.mts";
 import { hatSonucunuOku } from "./hat-sonucu.mts";
@@ -31,8 +36,10 @@ import {
   kapasiteBetigi,
   kapasiteHatalari,
   kapasiteyiCoz,
+  kayitIslemleri,
   kodAdiOnerisi,
   kurulusGirdisi,
+  onDogrulama,
   ozetMetni,
   siradakiAdim,
   siteKlasorunuYaz,
@@ -50,11 +57,16 @@ export const siteTestleri = [
   "komutlar/testler/gizli-bilgi.test.ts",
 ] as const;
 
+// İlk yöneticinin şifresi ekrana değil buraya yazılır (yalnız bu kullanıcı okur): komutu Claude çalıştırdığında
+// şifre onun çıktısına düşmesin diye (bağımsız kontrolün bulgusu).
+export const sifreKlasoru = join(homedir(), ".altyapi", "ilk-yonetici");
+
 type Baglam = {
   cevap: Cevaplar;
   kodAdi: string;
-  // Site klasörünün yazıldığı çalışma kopyası.
+  // Site klasörünün yazıldığı çalışma kopyası ve dalı.
   kopya: string;
+  dal: string;
   durum: Durum;
   durumuYaz: () => void;
 };
@@ -74,13 +86,67 @@ const git = (argumanlar: string[], cwd = kok): string => {
   if (sonuc.status !== 0) throw new Error(`git ${argumanlar.join(" ")}: ${sonuc.stderr.trim()}`);
   return sonuc.stdout.trim();
 };
+const gitGecti = (argumanlar: string[], cwd = kok): boolean =>
+  spawnSync("git", argumanlar, { cwd, encoding: "utf8" }).status === 0;
 const sunucu = () => {
   const [kayit] = kayitlariOku();
   if (!kayit) throw new Error("sunucu/sunucular.json'da sunucu yok.");
   return kayit;
 };
 const siteYolu = (b: Baglam) => `siteler/${b.kodAdi}`;
-const dal = (b: Baglam) => `site-${b.kodAdi}`;
+const anaTemiz = () => git(["status", "--porcelain"]) === "";
+const dalVar = (dal: string) => gitGecti(["rev-parse", "--verify", "--quiet", `refs/heads/${dal}`]);
+const iceriyor = (ata: string, uc: string) => gitGecti(["merge-base", "--is-ancestor", ata, uc]);
+
+// Sitenin saat dilimindeki bugün (tarihçe ve KURALLAR.md).
+const bugun = (cevap: Cevaplar): string =>
+  takvimGunu(
+    new Date(),
+    typeof cevap.ayarlar["saatDilimi"] === "string"
+      ? cevap.ayarlar["saatDilimi"]
+      : "Europe/Istanbul",
+  );
+
+// Kayıt, ana dala alma ve gönderme; her alt adım git'in hâli ölçülerek yapılır ya da atlanır (kayitIslemleri).
+const kaydetVeGonder = (b: Baglam): string => {
+  const var_ = dalVar(b.dal);
+  // Dal ana dala alınmadıysa işler kopyada yapılır (yeniden temele alma ana klasörün dalını değiştirmesin): kopya
+  // kaldırılmışsa dalıyla yeniden açılır.
+  if (var_ && !existsSync(b.kopya) && !iceriyor(b.dal, "HEAD")) {
+    git(["worktree", "add", b.kopya, b.dal]);
+  }
+  const kopyaVar = existsSync(b.kopya);
+  const islemler = kayitIslemleri({
+    anaDalAdi: git(["rev-parse", "--abbrev-ref", "HEAD"]),
+    anaTemiz: anaTemiz(),
+    kopyaVar,
+    kopyadaDegisiklik: kopyaVar && git(["status", "--porcelain"], b.kopya) !== "",
+    dalVar: var_,
+    anaDalDalinAtasi: var_ && iceriyor("HEAD", b.dal),
+    anaDalDaliIceriyor: var_ ? iceriyor(b.dal, "HEAD") : true,
+    uzakAnaDaliIceriyor:
+      gitGecti(["fetch", "--quiet", "origin", "main"]) && iceriyor("HEAD", "origin/main"),
+  });
+  if ("hata" in islemler) throw new Error(islemler.hata);
+  for (const islem of islemler) {
+    console.log(`git         ${islem}`);
+    if (islem === "kaydet") {
+      git(["add", siteYolu(b), "sunucu/site-kullanicilari.json"], b.kopya);
+      git(["commit", "-m", `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`], b.kopya);
+    } else if (islem === "yeniden-temele-al") {
+      git(["rebase", "main"], b.kopya);
+    } else if (islem === "ana-dala-al") {
+      git(["merge", "--ff-only", b.dal]);
+    } else if (islem === "gonder") {
+      git(["push", "origin", "main"]);
+    } else if (islem === "kopyayi-kaldir") {
+      git(["worktree", "remove", b.kopya]);
+    } else {
+      git(["branch", "-d", b.dal]);
+    }
+  }
+  return git(["rev-parse", "HEAD"]);
+};
 
 // Her tarif adımının yürütücüsü. Tarifte olup burada olmayan adım birim testinde kırmızıdır.
 export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc> = {
@@ -95,10 +161,13 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
   // Çalışma kopyası açılır, numara onun numaralar dosyasına yazılır (site klasörüyle aynı kayıtta).
   numara: (b) => {
     if (!existsSync(b.kopya)) {
-      if (git(["status", "--porcelain"]) !== "") {
+      if (!anaTemiz())
         throw new Error("Ana klasörde kaydedilmemiş değişiklik var: önce kaydedilmeli.");
-      }
-      git(["worktree", "add", b.kopya, "-b", dal(b)]);
+      git(
+        dalVar(b.dal)
+          ? ["worktree", "add", b.kopya, b.dal]
+          : ["worktree", "add", b.kopya, "-b", b.dal],
+      );
     }
     const dosya = join(b.kopya, "sunucu", "site-kullanicilari.json");
     const numaralar = JSON.parse(readFileSync(dosya, "utf8")) as Record<string, number>;
@@ -116,7 +185,7 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     ) as Record<string, number>;
     const klasor = join(b.kopya, siteYolu(b));
     if (!existsSync(klasor)) {
-      siteKlasorunuYaz(klasor, b.cevap, cekirdekSurumu, numaralar, bugun());
+      siteKlasorunuYaz(klasor, b.cevap, cekirdekSurumu, numaralar, bugun(b.cevap));
     }
     return bitti;
   },
@@ -127,42 +196,53 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     calistir("pnpm", ["exec", "vitest", "run", ...siteTestleri], b.kopya);
     return bitti;
   },
-  // Kaydedilir, ana dala ileri sarılır, gönderilir; hat yeşil olana kadar adım bitmez.
+  // Gönderilen kaydın hattı yeşil olana kadar adım bitmez. Hat kırmızıysa düzeltme ana dala alınıp gönderilir:
+  // ana dal kaydı içeriyorsa komut onun hattıyla sürer (yayın HEAD'den yapılır).
   "kayit-ve-hat": (b) => {
     if (b.durum.kayit === undefined) {
-      git(["add", siteYolu(b), "sunucu/site-kullanicilari.json"], b.kopya);
-      git(["commit", "-m", `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`], b.kopya);
-      if (git(["status", "--porcelain"]) !== "") {
-        throw new Error("Ana klasörde kaydedilmemiş değişiklik var: ana dala alınmadı.");
-      }
-      git(["merge", "--ff-only", dal(b)]);
-      git(["push", "origin", "HEAD"]);
-      b.durum = { ...b.durum, kayit: git(["rev-parse", "HEAD"]) };
+      b.durum = { ...b.durum, kayit: kaydetVeGonder(b) };
       b.durumuYaz();
-      git(["worktree", "remove", b.kopya]);
-      git(["branch", "-d", dal(b)]);
     }
-    const hat = hatSonucunuOku(b.durum.kayit);
+    const kayit = b.durum.kayit ?? "";
+    const hat = hatSonucunuOku(kayit);
     if (hat.yesil) return bitti;
     if (hat.bekleniyor) return { tur: "bekle", neden: hat.neden };
-    throw new Error(hat.neden);
+    const bas = git(["rev-parse", "HEAD"]);
+    if (bas !== kayit && iceriyor(kayit, bas)) {
+      const yeni = hatSonucunuOku(bas);
+      if (yeni.yesil) {
+        b.durum = { ...b.durum, kayit: bas };
+        b.durumuYaz();
+        return bitti;
+      }
+      if (yeni.bekleniyor) return { tur: "bekle", neden: yeni.neden };
+    }
+    throw new Error(
+      `${hat.neden}\nDüzeltme ana dala alınıp gönderildikten sonra komut ana dalın hattıyla sürer.`,
+    );
   },
   "alan-adi": () => {
     calistir("pnpm", ["alan-adi", "--onayli"]);
     return bitti;
   },
+  // Yayın HEAD'den yapılır (yayın komutu hattı ve kaydedilmemiş değişikliği kendisi denetler); HEAD sitenin
+  // kaydını içermeli.
   yayin: (b) => {
-    if (git(["rev-parse", "HEAD"]) !== b.durum.kayit) {
-      throw new Error(
-        `Ana dal ${b.durum.kayit?.slice(0, 12)} kaydında değil: yayın o kayıtla yapılır.`,
-      );
+    if (b.durum.kayit === undefined || !iceriyor(b.durum.kayit, "HEAD")) {
+      throw new Error(`Ana dal sitenin kaydını (${b.durum.kayit?.slice(0, 12)}) içermiyor.`);
     }
     calistir("pnpm", ["yayinla", siteYolu(b), yayinOrtami]);
     return bitti;
   },
-  // Şifre bir kez ekranda görünür (komutun kendi çıktısı); durum dosyasına yazılmaz.
   "ilk-yonetici": (b) => {
-    calistir("pnpm", ["sunucu-yonetici-ac", siteYolu(b), yayinOrtami, b.cevap.yoneticiEpostasi]);
+    const dosya = join(sifreKlasoru, `${b.kodAdi}-${Date.now()}.txt`);
+    calistir("pnpm", [
+      "sunucu-yonetici-ac",
+      siteYolu(b),
+      yayinOrtami,
+      b.cevap.yoneticiEpostasi,
+      `--sifre-dosyasi=${dosya}`,
+    ]);
     return bitti;
   },
   yedek: () => {
@@ -182,29 +262,38 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     calistir("pnpm", ["yedek-prova", siteYolu(b), yayinOrtami, "--yeni"]);
     return bitti;
   },
-  // Kalan kayıtlar (yedek kurulumunun ayar dosyası) ve tarihçe girişi kaydedilip gönderilir.
+  // Kalan kayıtlar (yedek kurulumunun ayar dosyası) ve tarihçe girişi kaydedilip gönderilir. Başka bir hazırlanmış
+  // değişiklik varsa durur: site kaydına karışmasın.
   "ana-dal": (b) => {
-    const tarih = bugun();
-    const dosya = join(kok, "tarihce", `${tarih.slice(0, 7)}.md`);
-    const giris = `## ${tarih} — Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})\n\n\`pnpm yeni-site-kur\` ile https://${denemeAdresi(b.kodAdi)} adresinde kuruldu (${b.cevap.tur === "demo" ? "demo" : "gerçek mağaza, satışa kapalı"}).\n\n`;
-    const eski = existsSync(dosya) ? readFileSync(dosya, "utf8") : `# ${tarih.slice(0, 7)}\n\n`;
-    if (!eski.includes(`Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`)) {
-      const baslik = `# ${tarih.slice(0, 7)}\n\n`;
-      writeFileSync(
-        dosya,
-        eski.startsWith(baslik) ? baslik + giris + eski.slice(baslik.length) : giris + eski,
+    if (git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main") {
+      throw new Error("Ana klasör main dalında değil.");
+    }
+    if (git(["diff", "--cached", "--name-only"]) !== "") {
+      throw new Error(
+        "Ana klasörde hazırlanmış (staged) değişiklik var: site kaydına karışmasın diye durdu.",
       );
     }
-    git(["add", "tarihce", "sunucu/yedek/ayar.json"]);
-    if (git(["diff", "--cached", "--name-only"]) !== "") {
-      git(["commit", "-m", `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi}) kuruldu`]);
+    const tarih = bugun(b.cevap);
+    const ay = tarih.slice(0, 7);
+    const dosya = join(kok, "tarihce", `${ay}.md`);
+    const baslik = `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`;
+    const giris = `## ${tarih} — ${baslik}\n\n\`pnpm yeni-site-kur\` ile https://${denemeAdresi(b.kodAdi)} adresinde kuruldu (${b.cevap.tur === "demo" ? "demo" : "gerçek mağaza, satışa kapalı"}).\n\n`;
+    const ust = `# ${ay}\n\n`;
+    const eski = existsSync(dosya) ? readFileSync(dosya, "utf8") : ust;
+    if (!eski.includes(`— ${baslik}`)) {
+      writeFileSync(
+        dosya,
+        eski.startsWith(ust) ? ust + giris + eski.slice(ust.length) : giris + eski,
+      );
     }
-    git(["push", "origin", "HEAD"]);
+    git(["add", join("tarihce", `${ay}.md`), "sunucu/yedek/ayar.json"]);
+    if (git(["diff", "--cached", "--name-only"]) !== "") {
+      git(["commit", "-m", `${baslik} kuruldu`]);
+    }
+    git(["push", "origin", "main"]);
     return bitti;
   },
 };
-
-const bugun = (): string => new Date().toISOString().slice(0, 10);
 
 const durumDosyasi = (kodAdi: string) => join(durumKlasoru, `${kodAdi}.durum.json`);
 
@@ -223,8 +312,9 @@ const cevaplariOku = (dosya: string): Cevaplar => {
   return sonuc.data;
 };
 
+const demolarKlasoru = join(kok, "cekirdek", "demolar");
 const demolar = () =>
-  readdirSync(join(kok, "cekirdek", "demolar"), { withFileTypes: true })
+  readdirSync(demolarKlasoru, { withFileTypes: true })
     .filter((g) => g.isDirectory() && !g.name.startsWith("."))
     .map((g) => g.name)
     .sort();
@@ -245,7 +335,11 @@ const calis = async (argumanlar: string[]): Promise<void> => {
     return;
   }
   const dosya = argumanlar.find((a) => !a.startsWith("--"));
-  if (!dosya) throw new Error("Kullanım: pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>]");
+  if (!dosya)
+    throw new Error("Kullanım: pnpm yeni-site-kur <cevap dosyası> [--onay=<adım>] [--bastan]");
+  if (git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main") {
+    throw new Error("Komut ana klasörün main dalında çalışır.");
+  }
   const onaylar = argumanlar.filter((a) => a.startsWith("--onay=")).map((a) => a.slice(7));
   for (const onay of onaylar) {
     if (!kurulusAdimlari.some((a) => a.kod === onay))
@@ -253,7 +347,31 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   }
   const cevap = cevaplariOku(dosya);
   const kodAdi = kodAdiOnerisi(cevap);
-  const onceki = durumuOku(kodAdi);
+  const b: Baglam = {
+    cevap,
+    kodAdi,
+    kopya: join(kok, ".claude", "worktrees", `site-${kodAdi}`),
+    dal: `site-${kodAdi}`,
+    durum: { ozet: cevapOzeti(cevap), yapilan: [] },
+    durumuYaz: () => {
+      mkdirSync(durumKlasoru, { recursive: true });
+      writeFileSync(durumDosyasi(kodAdi), `${JSON.stringify(b.durum, null, 2)}\n`);
+    },
+  };
+  let onceki = durumuOku(kodAdi);
+  // Cevaplar gönderimden önce değiştiyse istenirse baştan: komutun kendi çalışma kopyası, dalı ve durumu silinir.
+  if (argumanlar.includes("--bastan")) {
+    if (onceki?.kayit !== undefined) {
+      throw new Error("Site gönderildi: baştan kurulmaz. Kaldırmak için pnpm site-kaldir.");
+    }
+    if (existsSync(b.kopya)) git(["worktree", "remove", "--force", b.kopya]);
+    if (dalVar(b.dal)) git(["branch", "-D", b.dal]);
+    rmSync(durumDosyasi(kodAdi), { force: true });
+    onceki = undefined;
+    console.log(`baştan      ${kodAdi}: çalışma kopyası, dal ve durum silindi`);
+  }
+  if (onceki !== undefined) b.durum = onceki;
+  const numaralar = projedekiKodAdlari().numaralar;
   const hatalar = cevapHatalari(cevap, {
     // Kod adı kendi adımı yapılana kadar denetlenir: sonra klasör ve numara bu sitenindir.
     proje: onceki?.yapilan.includes("kod-adi")
@@ -263,28 +381,24 @@ const calis = async (argumanlar: string[]): Promise<void> => {
     eklentiKodlari,
     eklentiTarifleri: eklentiTarifleri(),
     logoVar: existsSync,
+    cekirdekSurumu,
   });
+  // Site klasörü yazılmadan önce bütün doğrulama geçici bir yerde: hata numara ve çalışma kopyasından önce çıkar.
+  if (hatalar.length === 0 && !onceki?.yapilan.includes("site-klasoru")) {
+    hatalar.push(...onDogrulama(cevap, cekirdekSurumu, numaralar, demolarKlasoru));
+  }
   if (hatalar.length > 0) throw new Error(`Cevaplar geçersiz:\n  ${hatalar.join("\n  ")}`);
   const girdi = kurulusGirdisi(cevap, cekirdekSurumu);
-  const numaralar = projedekiKodAdlari().numaralar;
   for (const satir of ozetMetni(cevap, girdi, numaralar[kodAdi] ?? yeniSiteNumarasi(numaralar))) {
     console.log(satir);
   }
-  const b: Baglam = {
-    cevap,
-    kodAdi,
-    kopya: join(kok, ".claude", "worktrees", `site-${kodAdi}`),
-    durum: onceki ?? { ozet: cevapOzeti(cevap), yapilan: [] },
-    durumuYaz: () => {
-      mkdirSync(durumKlasoru, { recursive: true });
-      writeFileSync(durumDosyasi(kodAdi), `${JSON.stringify(b.durum, null, 2)}\n`);
-    },
-  };
   for (;;) {
     const siradaki = siradakiAdim(cevap, b.durum, onaylar);
     if (siradaki.tur === "ozet-tutmuyor") {
       throw new Error(
-        `Cevaplar ${durumDosyasi(kodAdi)} yazıldığından beri değişti: aynı cevaplarla sürülür.`,
+        siradaki.gonderildi
+          ? `Cevaplar ${durumDosyasi(kodAdi)} yazıldığından beri değişti ve site gönderildi: aynı cevaplarla sürülür.`
+          : `Cevaplar değişti, site henüz gönderilmedi: baştan kurmak için --bastan ile çalıştırın.`,
       );
     }
     if (siradaki.tur === "bitti") {
@@ -294,9 +408,8 @@ const calis = async (argumanlar: string[]): Promise<void> => {
     const { adim } = siradaki;
     if (siradaki.tur === "onay-gerekli") {
       console.log(`DURDU       ${adim.kod}: ${adim.ad}`);
-      console.log(
-        `            ${adim.geriAlinamaz ? `geri alınamaz: ${adim.geriAlis}` : adim.etkiler}`,
-      );
+      if (adim.geriAlinamaz) console.log(`            geri alınamaz: ${adim.geriAlis}`);
+      if (adim.etkiler) console.log(`            başka siteleri etkiler: ${adim.etkiler}`);
       console.log(`            onaydan sonra: pnpm yeni-site-kur ${dosya} --onay=${adim.kod}`);
       return;
     }
@@ -318,9 +431,7 @@ if (import.meta.main) {
     await calis(process.argv.slice(2));
   } catch (hata) {
     console.error((hata as Error).message);
-    console.error(
-      "Yapılan adımlar durum dosyasında; düzeltmeden sonra aynı cevaplarla yeniden çalıştırılır.",
-    );
+    console.error("Yapılan adımlar durum dosyasında; düzeltmeden sonra yeniden çalıştırılır.");
     process.exitCode = 1;
   }
 }

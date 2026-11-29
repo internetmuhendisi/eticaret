@@ -5,7 +5,8 @@
 //
 // Sırayla: ön kapı sitesiz kurulur, sunucudaki kayıtlar kaldırılır (site-kaldirma.mts), kayıtların gittiği ölçülür,
 // sunucu/yedek/ayar.json'dan sitenin satırı silinir, siteler/<kod adı> silinir. Kayıt ve gönderme yapılmaz: değişen
-// dosyalar kaydedilmek üzere söylenir. Kod adının numara satırı kalır (karar 0212). Asıl adresi olan sitede alan adı
+// dosyalar kaydedilmek üzere söylenir. Kod adının numara satırı kalır (karar 0212). Yalnız komutla kurulmuş site
+// (sunucu/olusan/yeni-site/<kod>.durum.json) kaldırılır; projenin kendi siteleri kaldırılamaz. Asıl adresi olan sitede alan adı
 // kaydı ayrıca kaldırılır: pnpm alan-adi --onayli --sil (geri alınamaz, kendi onayıyla).
 
 import { existsSync, rmSync } from "node:fs";
@@ -32,7 +33,8 @@ try {
   const ortam = yayinOrtami;
   const klasor = join(kok, "siteler", kodAdi);
   const kimlik = existsSync(klasor) ? siteKlasorunuOku(klasor).kimlik : undefined;
-  const engeller = kaldirmaHatalari(kimlik);
+  const durumDosyasi = join(kok, "sunucu", "olusan", "yeni-site", `${kodAdi}.durum.json`);
+  const engeller = kaldirmaHatalari(kodAdi, kimlik, existsSync(durumDosyasi));
   if (engeller.length > 0) throw new Error(engeller.join("\n"));
   const numara = siteNumaralariniOku()[kodAdi];
   if (numara === undefined) throw new Error(`${kodAdi} site numaraları dosyasında yok.`);
@@ -95,8 +97,12 @@ try {
     rmSync(klasor, { recursive: true });
     console.log(`klasör      siteler/${kodAdi} silindi`);
   }
+  rmSync(durumDosyasi, { force: true });
   console.log(
     "Kaydedilecekler: siteler/ ve sunucu/yedek/ayar.json. Numara satırı kalır (karar 0212).",
+  );
+  console.log(
+    "Kalanlar: hata izleme projesi, bilgisayardaki açma anahtarı, depodaki yedekler (silme kilidi dolana kadar). Veritabanı kutusunun tanımı eski ağ listesini taşır; bir sonraki kurulumda kutu yeniden kurulur.",
   );
   if (kimlik?.adresler.canli) {
     console.log("Alan adı kaydı: kayıttan sonra pnpm alan-adi --onayli --sil (geri alınamaz).");

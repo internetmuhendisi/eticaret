@@ -68,10 +68,17 @@ describe("kaldırma kuralı", () => {
     teslimDurumu: { magazaSahibiHesabi, yurtDisiAktarimBelgeleri: "bekliyor" as const },
   });
 
-  it("teslim edilmemiş, demo ve klasörü olmayan site kaldırılır; teslim adımı tamam olan kaldırılmaz", () => {
-    expect(kaldirmaHatalari(kimlik("bekliyor"))).toEqual([]);
-    expect(kaldirmaHatalari(kimlik("gerekmez"))).toEqual([]);
-    expect(kaldirmaHatalari(undefined)).toEqual([]);
-    expect(kaldirmaHatalari(kimlik("tamam"))).toEqual([expect.stringContaining("teslim edilmiş")]);
+  it("komutla kurulmuş teslim edilmemiş site kaldırılır; teslim edilmiş ve komutla kurulmamış site kaldırılmaz", () => {
+    expect(kaldirmaHatalari("cini-atolyesi", kimlik("bekliyor"), true)).toEqual([]);
+    expect(kaldirmaHatalari("cini-atolyesi", kimlik("gerekmez"), true)).toEqual([]);
+    expect(kaldirmaHatalari("cini-atolyesi", undefined, true)).toEqual([]);
+    expect(kaldirmaHatalari("cini-atolyesi", kimlik("tamam"), true)).toEqual([
+      expect.stringContaining("teslim edilmiş"),
+    ]);
+    // Örnek Mağaza gibi projenin kendi sitesi: demo, teslim adımları "gerekmez", ama komutla kurulmadı.
+    expect(kaldirmaHatalari("ornek-magaza", kimlik("gerekmez"), false)).toEqual([
+      expect.stringContaining('"yeni site kur" komutuyla kurulmadı'),
+    ]);
+    expect(kaldirmaHatalari("ornek-magaza", undefined, false)).toHaveLength(1);
   });
 });

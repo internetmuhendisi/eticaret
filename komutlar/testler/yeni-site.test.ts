@@ -1,6 +1,14 @@
 // "Yeni site kur" komutunun kuralları (kart 0350, karar 0212): cevapların denetimi, site klasörünün yazımı (gerçek
 // site doğrulamasıyla), sorular, sıradaki adım, kapasite.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -15,12 +23,15 @@ import {
   cevapHatalari,
   cevapOzeti,
   cevapSemasi,
+  type KayitGozlemi,
   kapasiteHatalari,
   kapasiteSinirlari,
   kapasiteyiCoz,
+  kayitIslemleri,
   kodAdiOnerisi,
   kurulusGirdisi,
   onayGerekir,
+  onDogrulama,
   siradakiAdim,
   siteKlasorunuYaz,
   sorular,
@@ -52,6 +63,7 @@ const ortam = (ek: Partial<CevapOrtami> = {}): CevapOrtami => ({
   eklentiKodlari,
   eklentiTarifleri: [...eklentiKodlari, "sepette-kalan-hatirlatma"],
   logoVar: () => true,
+  cekirdekSurumu: "1.0.0",
   ...ek,
 });
 
@@ -148,15 +160,19 @@ describe("cevapların denetimi", () => {
   });
 
   it("eklentinin tarifi yoksa ya da çekirdekte kurulu değilse durur, aynı eklenti iki kez yazılmaz", () => {
-    expect(cevapHatalari(cevap({ eklentiler: ["uydurma"] }), ortam())).toEqual([
+    // Şemanın kendi hatası da yanında gelir (tarifin girdi denetimi); komutun yol gösteren hatası aranır.
+    expect(cevapHatalari(cevap({ eklentiler: ["uydurma"] }), ortam())).toContainEqual(
       'eklentiler: "uydurma" eklentisinin tarifi yok (eklentiler/uydurma.md).',
-    ]);
-    expect(cevapHatalari(cevap({ eklentiler: ["sepette-kalan-hatirlatma"] }), ortam())).toEqual([
-      'eklentiler: "sepette-kalan-hatirlatma" çekirdekte kurulu değil; önce /eklenti-ekle sepette-kalan-hatirlatma.',
-    ]);
-    expect(cevapHatalari(cevap({ eklentiler: ["kartla-odeme", "kartla-odeme"] }), ortam())).toEqual(
-      ["eklentiler: aynı eklenti iki kez yazılmış."],
     );
+    expect(
+      cevapHatalari(cevap({ eklentiler: ["sepette-kalan-hatirlatma"] }), ortam()),
+    ).toContainEqual(
+      'eklentiler: "sepette-kalan-hatirlatma" çekirdekte kurulu değil; önce /eklenti-ekle sepette-kalan-hatirlatma.',
+    );
+    expect(
+      cevapHatalari(cevap({ eklentiler: ["kartla-odeme", "kartla-odeme"] }), ortam()),
+    ).toContainEqual("eklentiler: aynı eklenti iki kez yazılmış.");
+    expect(cevapHatalari(cevap({ eklentiler: ["kartla-odeme"] }), ortam())).toEqual([]);
   });
 
   it("ayrı sorulan ayar ayarlar içinde verilmez", () => {
@@ -203,6 +219,18 @@ describe("cevapların denetimi", () => {
     expect(cevapHatalari(cevap({ kodAdi: "ornek-magaza" }), ortam())).toEqual([
       "kodAdi: siteler/ornek-magaza klasörü var",
       "kodAdi: ornek-magaza site numaraları dosyasında var (numara 1)",
+    ]);
+  });
+
+  it("tarifin girdi denetimi baştan: asıl adres, ayar şeması ve varsayılan değer", () => {
+    expect(
+      cevapHatalari(cevap({ asilAdres: "http://cini.eticaretmagazasi.com" }), ortam()),
+    ).toEqual([expect.stringMatching(/^asıl adres: /)]);
+    expect(cevapHatalari(cevap({ ayarlar: { paraBirimi: "TRY", dil: 5 } }), ortam())).toEqual([
+      expect.stringMatching(/^ayarlar: dil: /),
+    ]);
+    expect(cevapHatalari(cevap({ ayarlar: { paraBirimi: "TRY", dil: "tr" } }), ortam())).toEqual([
+      "ayarlar: dil: varsayılanıyla aynı, yazılmaz",
     ]);
   });
 
@@ -285,31 +313,74 @@ describe("sıradaki adım", () => {
 
   it("asıl adresi olmayan sitede alan adı adımı atlanır, olan sitede onay ister", () => {
     const yapilan = { ozet: cevapOzeti(c), yapilan: kodlar(kurulusAdimlari.slice(0, 6)) };
-    expect(siradakiAdim(c, yapilan, [])).toMatchObject({ tur: "calistir", adim: { kod: "yayin" } });
+    expect(siradakiAdim(c, yapilan, ["yayin"])).toMatchObject({
+      tur: "calistir",
+      adim: { kod: "yayin" },
+    });
     const asil = cevap({ asilAdres: "https://cini.eticaretmagazasi.com" });
     expect(
       siradakiAdim(asil, { ozet: cevapOzeti(asil), yapilan: yapilan.yapilan }, []),
     ).toMatchObject({ tur: "onay-gerekli", adim: { kod: "alan-adi" } });
   });
 
-  it("hata izleme başka siteleri etkilediği için, yedek ve ana dal geri alınamadığı için onay ister", () => {
+  it("yayın ve hata izleme başka siteleri etkilediği için, gönderme, alan adı, yedek ve ana dal geri alınamadığı için onay ister", () => {
     const onaylilar = kurulusAdimlari.filter(onayGerekir).map((a) => a.kod);
-    expect(onaylilar).toEqual(["kayit-ve-hat", "alan-adi", "yedek", "hata-izleme", "ana-dal"]);
+    expect(onaylilar).toEqual([
+      "kayit-ve-hat",
+      "alan-adi",
+      "yayin",
+      "yedek",
+      "hata-izleme",
+      "ana-dal",
+    ]);
     const once = kurulusAdimlari.slice(
       0,
       kurulusAdimlari.findIndex((a) => a.kod === "hata-izleme"),
     );
     expect(
-      siradakiAdim(c, { ozet: cevapOzeti(c), yapilan: kodlar(once) }, ["yedek"]),
+      siradakiAdim(c, { ozet: cevapOzeti(c), yapilan: kodlar(once) }, ["yayin", "yedek"]),
     ).toMatchObject({ tur: "onay-gerekli", adim: { kod: "hata-izleme" } });
+  });
+
+  it("gönderilmiş kaydın hattını beklemek yeniden onay istemez", () => {
+    const once = kodlar(
+      kurulusAdimlari.slice(
+        0,
+        kurulusAdimlari.findIndex((a) => a.kod === "kayit-ve-hat"),
+      ),
+    );
+    expect(siradakiAdim(c, { ozet: cevapOzeti(c), yapilan: once, kayit: "abc" }, [])).toMatchObject(
+      {
+        tur: "calistir",
+        adim: { kod: "kayit-ve-hat" },
+      },
+    );
+  });
+
+  it("ilk yayın başka siteleri etkilediği için onay ister", () => {
+    const once = kodlar(
+      kurulusAdimlari.slice(
+        0,
+        kurulusAdimlari.findIndex((a) => a.kod === "yayin"),
+      ),
+    );
+    expect(siradakiAdim(c, { ozet: cevapOzeti(c), yapilan: once }, [])).toMatchObject({
+      tur: "onay-gerekli",
+      adim: { kod: "yayin" },
+    });
   });
 
   it("cevaplar değişince durur, hepsi yapılınca biter, yapılan adım iki kez yazılmaz", () => {
     expect(
       siradakiAdim(cevap({ gorunenAd: "Başka" }), { ozet: cevapOzeti(c), yapilan: [] }, []),
-    ).toEqual({
-      tur: "ozet-tutmuyor",
-    });
+    ).toEqual({ tur: "ozet-tutmuyor", gonderildi: false });
+    expect(
+      siradakiAdim(
+        cevap({ gorunenAd: "Başka" }),
+        { ozet: cevapOzeti(c), yapilan: [], kayit: "abc" },
+        [],
+      ),
+    ).toEqual({ tur: "ozet-tutmuyor", gonderildi: true });
     const hepsi = { ozet: cevapOzeti(c), yapilan: kodlar(kurulusAdimlari) };
     expect(siradakiAdim(c, hepsi, [])).toEqual({ tur: "bitti" });
     expect(adimiYapildiYaz(hepsi, "yayin").yapilan).toEqual(hepsi.yapilan);
@@ -352,5 +423,111 @@ describe("kapasite", () => {
     expect(kapasiteHatalari({ ...yeter, diskBos: 5 * gb - 1 })).toEqual([
       expect.stringContaining("diskte"),
     ]);
+  });
+});
+
+describe("ön doğrulama ve yarım yazım", () => {
+  const demolarKlasoru = join(kok, "cekirdek", "demolar");
+
+  it("geçerli cevap geçici klasörde doğrulanır, geçici klasör kalmaz", () => {
+    expect(onDogrulama(cevap(), "1.0.0", { "ornek-magaza": 1 }, demolarKlasoru)).toEqual([]);
+  });
+
+  it("site doğrulamasının hatası numaradan ve çalışma kopyasından önce çıkar", () => {
+    // Demonun vergi sınıfı sitede yok.
+    const c = cevap({
+      kategoriler: undefined,
+      baslangicDemosu: "demo2",
+      vergi: { siniflar: [{ ad: "%10", oranlar: [{ ulke: "TR", oran: "10" }] }] },
+    });
+    const hatalar = onDogrulama(c, "1.0.0", {}, demolarKlasoru);
+    expect(hatalar.length).toBeGreaterThan(0);
+    expect(hatalar.every((h) => h.includes("vergi"))).toBe(true);
+  });
+
+  it("yazım yarıda kalırsa klasör oluşmaz", () => {
+    const gecici = mkdtempSync(join(tmpdir(), "yeni-site-yarim-"));
+    geciciler.push(gecici);
+    const klasor = join(gecici, "siteler", "cini-atolyesi");
+    expect(() =>
+      siteKlasorunuYaz(klasor, cevap({ logo: join(gecici, "olmayan.png") }), "1.0.0", {}, "x"),
+    ).toThrow();
+    expect(existsSync(klasor)).toBe(false);
+  });
+});
+
+describe("kayıt ve gönderme", () => {
+  const temiz: KayitGozlemi = {
+    anaDalAdi: "main",
+    anaTemiz: true,
+    kopyaVar: true,
+    kopyadaDegisiklik: true,
+    dalVar: true,
+    anaDalDalinAtasi: true,
+    anaDalDaliIceriyor: false,
+    uzakAnaDaliIceriyor: false,
+  };
+
+  it("ilk çalışma: kaydet, ana dala al, gönder, kopyayı ve dalı kaldır", () => {
+    expect(kayitIslemleri(temiz)).toEqual([
+      "kaydet",
+      "ana-dala-al",
+      "gonder",
+      "kopyayi-kaldir",
+      "dali-sil",
+    ]);
+  });
+
+  it("yarıda kalan her noktadan kaldığı yerden sürer", () => {
+    // Kaydedildi, ana dala alınmadı.
+    expect(kayitIslemleri({ ...temiz, kopyadaDegisiklik: false })).toEqual([
+      "ana-dala-al",
+      "gonder",
+      "kopyayi-kaldir",
+      "dali-sil",
+    ]);
+    // Ana dal arada ilerledi: yeniden temele alınır.
+    expect(kayitIslemleri({ ...temiz, kopyadaDegisiklik: false, anaDalDalinAtasi: false })).toEqual(
+      ["yeniden-temele-al", "ana-dala-al", "gonder", "kopyayi-kaldir", "dali-sil"],
+    );
+    // Ana dala alındı, gönderilmedi.
+    expect(
+      kayitIslemleri({ ...temiz, kopyadaDegisiklik: false, anaDalDaliIceriyor: true }),
+    ).toEqual(["gonder", "kopyayi-kaldir", "dali-sil"]);
+    // Gönderildi, kopya kaldırılmadı.
+    expect(
+      kayitIslemleri({
+        ...temiz,
+        kopyadaDegisiklik: false,
+        anaDalDaliIceriyor: true,
+        uzakAnaDaliIceriyor: true,
+      }),
+    ).toEqual(["kopyayi-kaldir", "dali-sil"]);
+    // Hepsi yapıldı.
+    expect(
+      kayitIslemleri({
+        ...temiz,
+        kopyaVar: false,
+        kopyadaDegisiklik: false,
+        dalVar: false,
+        anaDalDaliIceriyor: true,
+        uzakAnaDaliIceriyor: true,
+      }),
+    ).toEqual([]);
+  });
+
+  it("main dışında, kirli ana klasörde, dalı ya da kopyası kaybolmuş sitede durur", () => {
+    expect(kayitIslemleri({ ...temiz, anaDalAdi: "0350" })).toEqual({
+      hata: expect.stringContaining("main dalında değil"),
+    });
+    expect(kayitIslemleri({ ...temiz, anaTemiz: false })).toEqual({
+      hata: expect.stringContaining("kaydedilmemiş"),
+    });
+    expect(kayitIslemleri({ ...temiz, dalVar: false })).toEqual({
+      hata: expect.stringContaining("kaybolmuş"),
+    });
+    expect(kayitIslemleri({ ...temiz, kopyaVar: false })).toEqual({
+      hata: expect.stringContaining("çalışma kopyası yok"),
+    });
   });
 });
