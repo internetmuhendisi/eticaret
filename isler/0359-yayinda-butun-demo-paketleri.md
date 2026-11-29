@@ -30,4 +30,4 @@ Bölüm: Yeni mağaza.
 
 ## Durum
 
-yapılacak
+bitti
