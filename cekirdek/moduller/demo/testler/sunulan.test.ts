@@ -37,7 +37,7 @@ describe("ekranın sunduğu ve yayına giden paketler", () => {
   const tanim = (kod: string, ek: Record<string, unknown> = {}) => ({
     kod,
     dil: "tr",
-    paraBirimi: "TRY",
+    paraBirimi: "XTS",
     saatDilimi: "Europe/Istanbul",
     ...ek,
   });
@@ -45,7 +45,7 @@ describe("ekranın sunduğu ve yayına giden paketler", () => {
   const tanimlar = {
     b: tanim("b"),
     a: tanim("a"),
-    c: tanim("c", { paraBirimi: "USD" }),
+    c: tanim("c", { paraBirimi: "XAU" }),
     d: null,
     e: tanim("baska"),
   };
@@ -53,7 +53,7 @@ describe("ekranın sunduğu ve yayına giden paketler", () => {
   const site = (ek: Partial<SiteAyari> = {}): SiteAyari => ({
     ...ayar(),
     dil: "tr",
-    paraBirimi: "TRY",
+    paraBirimi: "XTS",
     saatDilimi: "Europe/Istanbul",
     ...ek,
   });
