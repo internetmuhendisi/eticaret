@@ -49,4 +49,4 @@ Kart 0350'nin sunucu denemesinde iki kez ölçüldü. 2026-11-29'da deneme-kurul
 
 ## Durum
 
-çalışılıyor
+bitti
