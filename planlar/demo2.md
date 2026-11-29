@@ -43,4 +43,4 @@ Kutu içeriği (metin). Elektroniğe özgü bilgi var olan özellik yapısıyla 
 - [x] Gezinti görselleri, vitrin taraması ve taslakla karşılaştırma
 - [ ] Hız ölçümü: ürün sayfası kırmızı, kart 0358 (kullanıcı kararı: 0349 beklemez)
 - [x] Karar 0210, kontrol tablosu
-- [ ] Bağımsız kontrol, bütün birim takımı, ana dala alma
+- [x] Bağımsız kontrol (bulgular düzeldi), bütün birim takımı (332 dosya yeşil, --maxWorkers=4), ana dala alma
