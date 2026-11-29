@@ -26,6 +26,13 @@ Bölüm: Yeni mağaza. Önce 0345 bitmiş olmalı ve kullanıcı görsel paketin
 - `demo2` doğrulamadan ve demo testlerinden geçiyor.
 - Vitrin karşılaştırması yapıldı, farklar kartta; hız ölçümü yeşil.
 
+## Notlar
+
+- Görsel paketi (2026-11-29, kullanıcının yapay zekâyla ürettiği, kullanım hakkı kendisinde): 15 JPEG, hepsi 1856 × 2304, sRGB, gömülü bilgisiz, toplam 3,1 MB; 12 ürünün görseli, iki renk seçeneği (saat gümüş, hoparlör mavi) ve kafa üstü kulaklığın katlı hâli. Hepsi ürün galerisinde kullanıldı; uygun olmayan dosya yoktu. Paketin üretim notu (`NOT.md`) projeye alınmadı.
+- Taslakla karşılaştırma (Keskin Çizgi, `planlar/tasarim-yonu/secenekler.html` C yönü; 1280 ve 390 px, açık ve koyu): demonun içeriğinden gelen tek fark "Yeni gelenler"in ilk kartının tükenmiş ürün olmasıydı, katalog sırasıyla düzeldi. Kalan farklar demoya değil çekirdeğe ya da tarihe bağlıdır: fırsatlar bölümü boş (indirim 1 Aralık'ta başlar, eski fiyat kuralı, kart 0357), bülten çizilmez (işlevi eklentide, demo1'de de aynı), alt kısımda sosyal hesap ve ödeme işaretleri yok (mağazanın ayarı, pakette değil).
+- Hız ölçümü (demo2, geçici temiz veritabanı): 17 sayfanın 16'sı yeşil; ürün sayfası ana içerik 5764 ms (sınır 2500). Sebep ve ölçümler kart 0358'de; kullanıcı kararıyla (2026-11-29) 0349 o kartı beklemez, "hız ölçümü yeşil" maddesi 0358 ile sağlanır.
+- Bulunan işler: 0356 (paketlerde alt kategori), 0357 (kurulum anına göre tarihler), 0358 (ürün sayfasında görsel boyutu), 0359 (canlıda Demolar ekranının paketleri).
+
 ## Durum
 
 yapılacak

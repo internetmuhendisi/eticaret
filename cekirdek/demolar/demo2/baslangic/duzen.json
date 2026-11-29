@@ -43,6 +43,7 @@
           {
             "gorsel": "afis-slider-1-ses.jpg",
             "gorselMetni": "Grafit zeminde gri kafa üstü kulaklık",
+            "darEkranGorseli": "afis-slider-1-ses-telefon.jpg",
             "ustYazi": "Ses",
             "baslik": "Sessizliği siz seçin",
             "metin": "Gürültü engellemeli kulaklıklar ve taşınabilir hoparlörler.",
@@ -54,6 +55,7 @@
           {
             "gorsel": "afis-slider-2-sarj.jpg",
             "gorselMetni": "Mavi zeminde kablosuz şarj standı ve powerbank",
+            "darEkranGorseli": "afis-slider-2-sarj-telefon.jpg",
             "ustYazi": "Şarj ve Güç",
             "baslik": "Bir stant, üç cihaz",
             "metin": "Telefon, saat ve kulaklık aynı anda şarj olsun.",
@@ -65,6 +67,7 @@
           {
             "gorsel": "afis-slider-3-masa.jpg",
             "gorselMetni": "Açık zeminde mekanik klavye ve kablosuz mouse",
+            "darEkranGorseli": "afis-slider-3-masa-telefon.jpg",
             "ustYazi": "Bilgisayar Aksesuarları",
             "baslik": "Masanız kablosuz olsun",
             "metin": "Sessiz klavye, rahat mouse, tek kabloyla çoklayıcı.",

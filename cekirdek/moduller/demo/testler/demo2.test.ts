@@ -314,7 +314,7 @@ describe("düzen", () => {
     );
   });
 
-  it("bölümlerin on görseli dört boyutuyla kaydedilmiş, vitrin görseli ucu onları verir", async () => {
+  it("bölümlerin on üç görseli (üçü kayan afişin telefon görseli) dört boyutuyla kaydedilmiş, vitrin görseli ucu onları verir", async () => {
     const bolumler = (await duzen.duzenOku(vt)).duzen["ana-sayfa"];
     const deger = (sira: number, alan: string): unknown =>
       Object.entries(bolumler[sira]?.degerler ?? {}).find(([ad]) => ad === alan)?.[1];
@@ -322,13 +322,16 @@ describe("düzen", () => {
       ((deger(sira, alan) ?? []) as { gorsel?: string }[]).map((oge) => oge.gorsel);
     const gorseller = [
       ...listedekiler(0, "slaytlar"),
+      ...((deger(0, "slaytlar") ?? []) as { darEkranGorseli?: string }[]).map(
+        (oge) => oge.darEkranGorseli,
+      ),
       ...listedekiler(2, "afisler"),
       deger(4, "yanGorsel"),
       ...listedekiler(7, "afisler"),
       deger(9, "gorsel"),
     ] as string[];
-    expect(gorseller).toHaveLength(10);
-    expect(new Set(gorseller).size).toBe(10);
+    expect(gorseller).toHaveLength(13);
+    expect(new Set(gorseller).size).toBe(13);
     const vitrindekiler = await duzen.vitrindekiGorseller(vt);
     for (const gorsel of gorseller) {
       expect(await vt.transaction((islem) => gorselHazirMi(islem, gorsel))).toBe("hazir");
