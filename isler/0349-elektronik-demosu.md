@@ -35,4 +35,4 @@ Bölüm: Yeni mağaza. Önce 0345 bitmiş olmalı ve kullanıcı görsel paketin
 
 ## Durum
 
-yapılacak
+bitti
