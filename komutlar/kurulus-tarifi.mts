@@ -309,12 +309,14 @@ export const kayitHatalari = (kayitlar: SunucuKaydi[], cikti: string): string[] 
 
 export type AdimKodu =
   | "kod-adi"
+  | "kapasite"
   | "numara"
   | "site-klasoru"
   | "dogrulama"
   | "kayit-ve-hat"
   | "alan-adi"
   | "yayin"
+  | "ilk-yonetici"
   | "yedek"
   | "hata-izleme"
   | "denetim"
@@ -330,6 +332,8 @@ export type Adim = {
   yer: "bilgisayar" | "sunucu" | "github";
   // Geri alınamaz adımdan hemen önce ayrıca onay alınır (planlar/komutlar.md, ortak kurallar).
   geriAlinamaz: boolean;
+  // Başka siteleri etkileyen adım (ör. ortamın veritabanı kutusunu durdurur): o da onay ister (karar 0212).
+  etkiler?: string;
   oncekiler: AdimKodu[];
   denetim: string;
   geriAlis: string;
@@ -347,12 +351,23 @@ export const kurulusAdimlari: readonly Adim[] = [
     geriAlis: "yok, hiçbir şey yazmaz",
   },
   {
-    kod: "numara",
-    ad: "Site numarası sunucu/site-kullanicilari.json'a yazılır",
-    elle: "bugün yayın komutu ilk yayında yazar ve kayıt dışı değişiklik bırakır (siteNumarasiAl)",
-    yer: "bilgisayar",
+    kod: "kapasite",
+    ad: "Sunucuda yeni sitenin iki kutusuna yer var",
+    komut: "kapasiteHatalari (pnpm yeni-site-kur)",
+    yer: "sunucu",
     geriAlinamaz: false,
     oncekiler: ["kod-adi"],
+    denetim:
+      "kullanılabilir bellek iki kutunun sınırının yarısından çok, disk %80'in altında ve en az 5 GB boş (sunucu başka projelerle paylaşılıyor)",
+    geriAlis: "yok, hiçbir şey yazmaz",
+  },
+  {
+    kod: "numara",
+    ad: "Site numarası sunucu/site-kullanicilari.json'a yazılır",
+    komut: "pnpm yeni-site-kur (site klasörüyle aynı kayıtta)",
+    yer: "bilgisayar",
+    geriAlinamaz: false,
+    oncekiler: ["kapasite"],
     denetim: "siteNumaralariHatalari: geçerli ad, tekil numara",
     geriAlis: "kayıttan önce satır silinir; yayından sonra numara değişmez (kutu kullanıcısı)",
   },
@@ -379,8 +394,8 @@ export const kurulusAdimlari: readonly Adim[] = [
   },
   {
     kod: "kayit-ve-hat",
-    ad: "Kaydedilir, GitHub'a gönderilir, kontrol hattı yeşil beklenir",
-    komut: "git push; pnpm hat-sonucu",
+    ad: "Kaydedilir, ana dala alınır, GitHub'a gönderilir, kontrol hattı yeşil beklenir",
+    komut: "pnpm yeni-site-kur (git push; pnpm hat-sonucu)",
     yer: "github",
     geriAlinamaz: true,
     oncekiler: ["dogrulama"],
@@ -408,7 +423,18 @@ export const kurulusAdimlari: readonly Adim[] = [
     oncekiler: ["alan-adi"],
     denetim: "yayın komutunun kilitleri, içeriden ve dışarıdan sağlık",
     geriAlis:
-      "yeni kutu ve yayın silinir; gizli bilgi, veritabanı, ağ ve dosya klasörü kalır (siteyi kaldırma kart 0350)",
+      "yeni kutu ve yayın silinir; gizli bilgi, veritabanı, ağ ve dosya klasörü kalır; teslim edilmemiş site bütünüyle pnpm site-kaldir ile kaldırılır",
+  },
+  {
+    kod: "ilk-yonetici",
+    ad: "Altyapı sahibinin tam yetkili yönetici hesabı açılır",
+    komut: "pnpm sunucu-yonetici-ac siteler/<kod adı> deneme <e-posta>",
+    elle: "şifre bir kez ekranda görünür, şifre yöneticisine konur; mağaza sahibi hesabı teslimde açılır (karar 0212)",
+    yer: "sunucu",
+    geriAlinamaz: false,
+    oncekiler: ["yayin"],
+    denetim: "panel denemesi bu hesabın yanında geçici bir yönetici açıp kapatır",
+    geriAlis: "pnpm sunucu-yonetici-kapat",
   },
   {
     kod: "yedek",
@@ -418,7 +444,7 @@ export const kurulusAdimlari: readonly Adim[] = [
     yer: "sunucu",
     // İlk yedek depoya silme kilidiyle yazılır, saklama süresi dolmadan silinemez.
     geriAlinamaz: true,
-    oncekiler: ["yayin"],
+    oncekiler: ["ilk-yonetici"],
     denetim: "sunucu denetimi: son gece yedeği ve son dosya yedeği, anahtarın ayarla aynılığı",
     geriAlis:
       "ayardan satır silinir; depodaki yedek ve dosya kopyaları süresi dolmadan silinemez (silme kilidi)",
@@ -427,18 +453,19 @@ export const kurulusAdimlari: readonly Adim[] = [
     kod: "hata-izleme",
     ad: "Hata izlemenin çalıştığı denenir",
     komut: "pnpm hata-izleme-denemesi siteler/<kod adı>",
-    elle: "ortamın veritabanı kutusunu kısa süre durdurur: aynı ortamdaki bütün siteler o arada veritabanısız kalır",
     yer: "sunucu",
     geriAlinamaz: false,
+    etkiler:
+      "ortamın veritabanı kutusunu kısa süre durdurur: aynı ortamdaki bütün siteler o arada veritabanısız kalır",
     oncekiler: ["yayin"],
     denetim: "olay etiketli ve maskeli",
     geriAlis: "yok",
   },
   {
     kod: "denetim",
-    ad: "Sunucu denetimi, veri ayrımı ve panel denemesi",
-    komut: "pnpm sunucu-denetle; pnpm sunucu-veritabani-denemesi; pnpm panel-denemesi",
-    elle: "panel denemesi hesabı kapatmak için sitede başka bir tam yetkili yönetici ister (yeni sitede yok); veritabanı denemesi kimlikteki sürümü uygular, sürüm farkında çalıştırılmaz (kart 0058)",
+    ad: "Sunucu denetimi ve panel denemesi",
+    komut: "pnpm sunucu-denetle; pnpm panel-denemesi siteler/<kod adı>",
+    elle: "veri ayrımı denemesi (pnpm sunucu-veritabani-denemesi) ortamın denemesidir, site başına değil; veritabanı kutusunu yeniden kurup siteleri kestiği için kuruluşta çalıştırılmaz (kart 0355); sitenin veri ayrımını sunucu denetimi ölçer",
     yer: "sunucu",
     geriAlinamaz: false,
     oncekiler: ["yedek", "hata-izleme"],
@@ -458,10 +485,11 @@ export const kurulusAdimlari: readonly Adim[] = [
   },
   {
     kod: "ana-dal",
-    ad: "Site klasörü ana dala alınır, çalışma kopyası kaldırılır, tarihçeye yazılır",
-    komut: "/is-bitti <kart numarası>",
+    ad: "Kalan kayıtlar (yedek ayarı) ve tarihçe girişi ana dala alınır, gönderilir, çalışma kopyası kaldırılır",
+    komut: "pnpm yeni-site-kur (kartlı işte /is-bitti <kart numarası>)",
     yer: "github",
-    geriAlinamaz: false,
+    // Gönderme geri alınmaz.
+    geriAlinamaz: true,
     oncekiler: ["yedek-prova"],
     denetim: "ana dalda site klasörü ve numara",
     geriAlis: "yok",
