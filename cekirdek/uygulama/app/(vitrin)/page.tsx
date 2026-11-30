@@ -6,15 +6,20 @@
 //
 // Düzen ve bölümlerin bağlamı burada bir kez okunur. Okunamazsa (veritabanı kapalı) sayfa sade hâliyle açılır,
 // hata kaydedilir: ana sayfa düzen yüzünden düşmez.
+import type { Metadata } from "next";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
 import { hatayiKaydet } from "../../../izleme/hata-katmani";
 import { duzenServisi } from "../../../moduller/duzen/servis";
 import { magazaninAdi } from "../../../moduller/magaza-ayarlari/servis";
 import { siteninVeritabani } from "../../../veritabani/baglanti";
+import { vitrinAdresleri } from "../../../vitrin/adresler";
 import { AnaSayfa, type AnaSayfaDuzeni } from "../../../vitrin/ana-sayfa";
 import { vitrinBaglaminiOku } from "../../../vitrin/baglam-oku";
 import { bolumGorunumleri } from "../../../vitrin/bolum-kutuphanesi/gorunumler";
 import { bolumKutuphanesi } from "../../../vitrin/bolum-kutuphanesi/kutuphane";
+
+// Kanonik adres (kart 0372): kök, vitrin çerçevesinin metadataBase'idir.
+export const metadata: Metadata = { alternates: { canonical: vitrinAdresleri.anasayfa } };
 
 const duzeniOku = async (): Promise<AnaSayfaDuzeni | undefined> => {
   try {

@@ -10,9 +10,11 @@
 import type { Metadata } from "next";
 import { cache } from "react";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
+import { siteAdresi } from "../../ayar-semasi/site-adresi.ts";
 import type { AdresliKayitTuru } from "../../kayitlar/adres.ts";
 import { doldur } from "../../metinler/doldur.ts";
 import { metin } from "../../metinler/site-metni.ts";
+import { kayitAdresleri } from "../../vitrin/adresler.ts";
 import { magazaninAdi } from "../magaza-ayarlari/servis.ts";
 import type { AdresliKayit } from "./adres.ts";
 import { sekmeBasligi } from "./sekme-basligi.ts";
@@ -37,7 +39,10 @@ export const aciklamaKisalt = (metni: string): string => {
 // Vitrin çerçevesinin (app/(vitrin)/layout.tsx) varsayılan başlığı ve açıklaması.
 export const vitrinSayfaKalibi = async (): Promise<Metadata> => {
   const magaza = await istekteMagazaAdi();
+  // Kanonik adresler mutlak yazılır (kart 0372, karar 0222): sayfa göreli adres verir, kök sitenin adresidir.
+  const kok = siteAdresi(calisanSite().kimlik);
   return {
+    ...(kok === undefined ? {} : { metadataBase: new URL(kok) }),
     title: magaza,
     description: doldur(metin("vitrin.sayfaBilgisi.aciklama.varsayilan"), { magaza }),
     // Tema demosu arama motorlarına kapalıdır (kart 0116): sayfanın kendi değeri de kapalı yöndedir, açan sayfa yoktur.
@@ -59,10 +64,12 @@ export const bulunamadiSayfaBilgisi = async (): Promise<Metadata> => ({
 // Kategori, marka, etiket ve ürün sayfasının başlığı ve açıklaması.
 export const kayitSayfaBilgisi = async (
   tur: AdresliKayitTuru,
-  kayit: Pick<AdresliKayit, "ad" | "aciklama">,
+  kayit: Pick<AdresliKayit, "ad" | "aciklama" | "adresAdi">,
 ): Promise<Metadata> => {
   const kendi = kayit.aciklama?.trim();
   return {
+    // Kanonik adres kaydın bugünkü adresidir (kart 0372); listeli sayfa sayfa numarasını ekler.
+    alternates: { canonical: kayitAdresleri[tur](kayit.adresAdi) },
     title: await sayfaBasligi(kayit.ad),
     description: aciklamaKisalt(
       kendi === undefined || kendi === ""

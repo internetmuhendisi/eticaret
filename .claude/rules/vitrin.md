@@ -216,6 +216,12 @@ paths:
 - Bant ve "Çerez tercihleri" çerçevededir (`CerezBandi`, `CerezTercihleriDugmesi`, `cekirdek/vitrin/cerez-bandi.tsx`); seçim zorunlu çerezde politikanın sürüm sırasıyla durur, yalnız `cerez-tercihi.ts` okur ve yazar. Sunucu bandı seçime göre ilk karede çizer. Bant sabit konumlu karttır, sayfanın sonundaki görünmez kopyası yer açar; telefonda "Çerez politikası" kendi satırındadır (yazı tipi yüklenince satır içinde atlayıp kayma sayılıyordu). Bandın parçası tembel yüklenir, ayarlar penceresi (`cerez-ayarlari-penceresi.tsx`) ve aracı yükleyen kod ayrıca yalnız gerekince iner; hız ölçümü bandın parçasını sayfanın kodundan ayrı, kendi sınırıyla ölçer (`cerezBandiKodu`).
 - Sitenin zorunlu çerezleri ve tarayıcı depo anahtarları `cekirdek/kayitlar/zorunlu-cerezler.ts` kaydındadır; çerez politikasının maddeleri onunla aynıdır. Yeni çerez ya da depo anahtarı kayda eklenir, yeni çerez yazan dosya `cekirdek/testler/cerez-politikasi.test.ts`'e (test kırmızı olur).
 
+## Arama motorları (karar 0222)
+
+- Sitenin arama motorlarına açıklığı yalnız `aramaMotorunaAcikMi` ile, robots.txt yalnız `robotsMetni` ile bulunur (`cekirdek/moduller/gorunurluk/arama-motoru.ts`): ayar (`aramaMotorlarinaAcik`) açık ve site tema demosu değilse açık. Ön kapının kapalı metni `kapaliRobotsMetni` ile aynıdır (testte). Arama motoruna kapatılacak yeni vitrin adresi `taranmayanYollar`'a yazılır.
+- robots.txt ve site haritasını kapının iki ucu verir (`cekirdek/kapi/herkese-acik/arama-motoru.ts`); bilinen adresler Next.js'in yönlendirmesiyle gelir (`next.config.ts`, dosyalardan önce). Site haritası `/sitemap.xml` dizini ve `/site-haritasi/<tür>-<sıra>.xml` parçalarıdır (`cekirdek/moduller/gorunurluk/site-haritasi.ts`, kayıt `cekirdek/kayitlar/arama-motoru.ts`). Her tür kendi vitrin koşulunu kullanır, harita koşul yazmaz. Ürünün dizine girmesi yalnız `aramaMotoruUrunKosulu`'dur (`cekirdek/moduller/urun/vitrin.ts`): ürün sayfasının `noindex`'i ve site haritası onu kullanır. Yeni bir dizine giren sayfa türü haritaya tür olarak eklenir.
+- Kanonik adresler mutlaktır: vitrin çerçevesi `metadataBase`'i sitenin adresinden verir. Kayıt sayfası kanoniğini `kayitSayfaBilgisi`'nden alır, filtresiz liste sayfa numarasını ekler.
+
 ## Tema demosu (karar 0127)
 
 - Vitrin temayı yalnız `vitrinTemasi` ile okur (`cekirdek/vitrin/tema-secimi.ts`): tema demosunda (site ayarı `temaDemosu`) ziyaretçinin seçtiği tema, öteki sitelerde kayıtlı tema. Panel kayıtlı temayı okur (`siteninGecerliTemasi`).

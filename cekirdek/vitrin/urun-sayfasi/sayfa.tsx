@@ -46,7 +46,7 @@ import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
 import type { FiyatAraligi } from "../../moduller/fiyat/gosterim";
 import { stokGosterimMetinleri } from "../../moduller/stok/semalar";
 import { urunler } from "../../moduller/urun/model";
-import { vitrinKosulu } from "../../moduller/urun/vitrin";
+import { aramaMotoruUrunKosulu } from "../../moduller/urun/vitrin";
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import { kayitAdresleri, vitrinAdresleri } from "../adresler";
 import { seritSiniflari } from "../bolumler/ortak/urun-izgarasi";
@@ -79,11 +79,8 @@ export const urunSayfasininBilgisi = async (
   const bilgi = await kayitSayfasininBilgisi("urun", parametreler, sorgu);
   const { adresAdi } = await parametreler;
   const [urun] = await siteninVeritabani()
-    // Listede görünür mü: vitrinin tek koşuluyla (tükenmişlik listeden çıkarmaz, sayfa yine dizinlenir).
-    .select({
-      listede: sql<boolean>`${vitrinKosulu("liste", { tukenenUrun: "goster" })}`,
-      ornek: sql<boolean>`${urunler.ice_aktarma_kimligi} is not null`,
-    })
+    // Arama motoru dizine alır mı: site haritasıyla tek koşul (kart 0372).
+    .select({ dizinde: sql<boolean>`${aramaMotoruUrunKosulu()}` })
     .from(urunler)
     .where(and(eq(urunler.adres_adi, adresAdi), isNull(urunler.silinme_zamani)))
     .limit(1);
@@ -91,11 +88,10 @@ export const urunSayfasininBilgisi = async (
   if (urun === undefined) return bilgi;
   return {
     ...bilgi,
-    alternates: { canonical: kayitAdresleri.urun(adresAdi) },
     // Listede görünmeyen ama sayfası açılan ürün (gizli, karar 0062) yalnız bağlantıyla açılır: arama motoru
     // dizine almaz (bağımsız kontrolün bulgusu).
     // Demodan aktarılmış örnek ürün de dizine girmez (karar 0204): gerçek ürünler gelince kaybolan sayfa bırakmasın.
-    ...(urun.listede && !urun.ornek ? {} : { robots: { index: false, follow: false } }),
+    ...(urun.dizinde ? {} : { robots: { index: false, follow: false } }),
   };
 };
 

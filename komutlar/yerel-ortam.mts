@@ -588,7 +588,7 @@ export const olculmediSatiri = (site: ProjeSitesi, surum: string): string =>
 
 // epostaGonderir: site gönderen adresi alır ve e-posta gönderir (yerel ortam denemesinde Örnek Mağaza'nın yerine
 // açılan site, kart 0132); verilmezse göndermez (gönderen adresi olmayan sitenin ölçümü).
-export const denemeSitesiAc = ({ epostaGonderir = false } = {}): string => {
+export const denemeSitesiAc = ({ epostaGonderir = false, aramaAcik = false } = {}): string => {
   const kodAdi = `deneme-${randomBytes(3).toString("hex")}`;
   const klasor = join(denemeSiteleri, kodAdi);
   mkdirSync(klasor, { recursive: true });
@@ -603,9 +603,10 @@ export const denemeSitesiAc = ({ epostaGonderir = false } = {}): string => {
   writeFileSync(join(klasor, "kimlik.json"), `${JSON.stringify(kimlik, null, 2)}\n`);
   writeFileSync(
     join(klasor, "ayarlar.json"),
-    denemeSitesiAyarDosyasi(
-      epostaGonderir ? { epostaGonderenAdresi: `${kodAdi}@posta.ornek.test` } : {},
-    ),
+    denemeSitesiAyarDosyasi({
+      ...(epostaGonderir ? { epostaGonderenAdresi: `${kodAdi}@posta.ornek.test` } : {}),
+      aramaAcik,
+    }),
   );
   mkdirSync(join(klasor, "baslangic"));
   writeFileSync(

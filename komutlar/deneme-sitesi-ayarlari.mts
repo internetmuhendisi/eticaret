@@ -4,9 +4,20 @@
 export const denemeSitesiAyarlari = { paraBirimi: "TRY" } as const;
 
 // Gönderen adresi verilirse deneme sitesi e-posta da gönderir (kart 0132: Örnek Mağaza'nın yerine açılan deneme sitesi).
+// aramaAcik: asıl adres arama motorlarına açık (kart 0372: yerel ortam denemesi açık ve kapalı ayarı iki sitede ölçer).
 export const denemeSitesiAyarDosyasi = ({
   epostaGonderenAdresi,
+  aramaAcik = false,
 }: {
   epostaGonderenAdresi?: string;
+  aramaAcik?: boolean;
 } = {}): string =>
-  `${JSON.stringify({ ...denemeSitesiAyarlari, ...(epostaGonderenAdresi ? { epostaGonderenAdresi } : {}) }, null, 2)}\n`;
+  `${JSON.stringify(
+    {
+      ...denemeSitesiAyarlari,
+      ...(epostaGonderenAdresi ? { epostaGonderenAdresi } : {}),
+      ...(aramaAcik ? { aramaMotorlarinaAcik: true } : {}),
+    },
+    null,
+    2,
+  )}\n`;

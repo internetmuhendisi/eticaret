@@ -9,6 +9,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import type { GorselBoyutu } from "../../kayitlar/gorsel.ts";
+import { vitrinGorseliYolu } from "../../kayitlar/gorsel-yollari.ts";
 import type { Veritabani } from "../../veritabani/baglanti.ts";
 import { kimligiDuzelt, kimlikMi } from "../../veritabani/kimlik.ts";
 import type { BolumKutuphanesi } from "../../vitrin/bolum-kutuphanesi/duzen.ts";
@@ -21,7 +22,7 @@ import { siteninServisi } from "../magaza-ayarlari/servis.ts";
 import { markalar } from "../marka/model.ts";
 import { duzenServisi } from "./servis.ts";
 
-export const vitrinGorseliYolu = "/kapi/herkese-acik/vitrin-gorseli";
+export { vitrinGorseliYolu };
 
 // Görselin vitrindeki adresi.
 export const vitrinGorseliAdresi = (dosya: string, boyut: GorselBoyutu): string =>

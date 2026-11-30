@@ -11,6 +11,7 @@
 // İçerik süreç başına bellekte tutulur: ilk logo yalnız yayınla değişir, yüklenen logonun içeriği
 // kimliği ve özeti aynı kaldıkça değişmez. Logonun hâlâ geçerli olduğu her istekte veritabanından
 // sorulur.
+
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
@@ -19,6 +20,7 @@ import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { dosyaTurleri } from "../../kayitlar/dosya.ts";
+import { logoUcuYolu } from "../../kayitlar/gorsel-yollari.ts";
 import { siteninVeritabani, type Veritabani } from "../../veritabani/baglanti.ts";
 import {
   dosyaKaydet,
@@ -105,7 +107,7 @@ export const magazaLogosu = async (
 // Logonun herkese açık adresi (e-posta gibi sitenin dışında görünen yerler için). Sitenin adresi
 // istekten değil kimlikten ya da kutunun ortamından gelir (siteAdresi). Adres logonun özetini taşır:
 // logo değişince e-posta istemcisinin önbelleği eskisini göstermez. Adres ya da logo yoksa undefined.
-export const logoUcuYolu = "/kapi/herkese-acik/logo";
+export { logoUcuYolu };
 // Sitenin kendi sayfalarındaki (vitrin, panel) göreli adresi; özet aynı işi görür.
 export const logonunYolu = (logo: Logo): string => `${logoUcuYolu}?s=${logo.etiket.slice(0, 16)}`;
 // Panelin önizlemesi (kart 0094): logonun kaynağı ve sitenin kendi sayfalarındaki adresi; logo yoksa ikisi de null.

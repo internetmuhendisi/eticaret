@@ -19,6 +19,7 @@ import { Resolver } from "node:dns/promises";
 import { request as httpIstegi, type IncomingHttpHeaders } from "node:http";
 import { request as httpsIstegi } from "node:https";
 import type { TLSSocket } from "node:tls";
+import { siteHaritasiAdresi } from "../cekirdek/kayitlar/arama-motoru.ts";
 import {
   type AsilAdres,
   asilAdresAdlari,
@@ -333,6 +334,31 @@ export const asilAdresiOlc = async (
         !(robots instanceof Error) && robots.durum === 200 && robotlaraKapali(robots.govde),
         `${onek}: ${tur} ile ${asil.ad} robots.txt bütün siteyi kapatıyor (ayar kapalı)`,
         robots instanceof Error ? robots.message : String(robots.durum),
+      );
+    } else {
+      // Ayar açıkken (kart 0372): robots.txt uygulamanındır, siteyi kapatmaz ve site haritasını asıl adresle gösterir;
+      // site haritası açılır.
+      const robots = await dene(() => iste(true, ip, asil.ad, "/robots.txt"));
+      const haritaSatiri = `sitemap: https://${asil.ad}${siteHaritasiAdresi}`;
+      olcum(
+        !(robots instanceof Error) &&
+          robots.durum === 200 &&
+          !robotlaraKapali(robots.govde) &&
+          robots.govde
+            .toLowerCase()
+            .split("\n")
+            .map((s) => s.trim())
+            .includes(haritaSatiri),
+        `${onek}: ${tur} ile ${asil.ad} robots.txt site haritasını gösteriyor (ayar açık)`,
+        robots instanceof Error ? robots.message : String(robots.durum),
+      );
+      const harita = await dene(() => iste(true, ip, asil.ad, siteHaritasiAdresi));
+      olcum(
+        !(harita instanceof Error) &&
+          harita.durum === 200 &&
+          harita.govde.includes("<sitemapindex"),
+        `${onek}: ${tur} ile ${asil.ad} site haritası açılıyor (ayar açık)`,
+        harita instanceof Error ? harita.message : String(harita.durum),
       );
     }
     const yol = "/denetim?yonlendirme=1";

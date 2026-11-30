@@ -11,7 +11,9 @@
 //   - şifre sıfırlama e-postası ulaşır, bağlantısı sitenin adresindedir ve yeni şifreyi kurar (kart 0034);
 //   - görüntüdeki parça yalnız kendi sitesine yönetici açar, şifre girişte geçer (kart 0048);
 //   - bileşen kataloğu deneme ortamında açılır, canlı ve ortamı bilinmeyen kutuda açılmaz (kart 0104);
-//   - Demolar ekranı depodaki uygun bütün paketleri görür (kart 0359).
+//   - Demolar ekranı depodaki uygun bütün paketleri görür (kart 0359);
+//   - ayarı kapalı site robots.txt'de bütün siteyi kapatır ve site haritası vermez, açık site site haritasını
+//     sitenin adresiyle gösterir ve verir (kart 0372).
 // Sonunda ortamı kapatır ve deneme sitelerini siler. Bir ölçüm kalırsa kırmızı biter.
 // Çalıştırma: pnpm yerel-ortam-testi [--acik-birak]
 //   --acik-birak: ortamı ve deneme sitelerini açık bırakır; kapatmak: pnpm yerel-ortam-kapat
@@ -22,6 +24,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { katalogAdresi } from "../cekirdek/katalog/kayit.ts";
+import { siteHaritasiAdresi, siteHaritasiParcaAdresi } from "../cekirdek/kayitlar/arama-motoru.ts";
 import {
   arkaPlanDosyalari,
   kuyrukBasladiIlkSurum,
@@ -36,6 +39,7 @@ import {
 import { istekSinirlari } from "../cekirdek/kayitlar/kapi.ts";
 import { siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
 import { metinOkuyucu } from "../cekirdek/metinler/metin.ts";
+import { kapaliRobotsMetni, robotsMetni } from "../cekirdek/moduller/gorunurluk/arama-motoru.ts";
 import { kodAdimi, zamanliKod } from "../cekirdek/moduller/oturum/iki-asama.ts";
 import { soruyuCoz } from "../cekirdek/moduller/robot-korumasi/testler/soru-coz.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
@@ -390,6 +394,36 @@ const demolariOlc = (site: OrtamSitesi): void => {
   );
 };
 
+// Arama motorları (kart 0372, karar 0222): gerçek kutuda uygulamanın robots.txt'si ve site haritası. Yerel Caddy
+// robots.txt'ye dokunmaz; kuralı uygulama verir. Ayar kapalıyken bütün site kapalı, site haritası 404; açıkken
+// robots.txt sitenin adresiyle site haritasını gösterir, dizin ana sayfanın parçasını, parça ana sayfayı listeler.
+const aramaMotoruOlc = async (site: OrtamSitesi, acik: boolean): Promise<void> => {
+  const kod = site.kimlik.kodAdi;
+  const kokAdres = siteAdresi(kod);
+  const robots = await iste(kod, "/robots.txt");
+  const harita = await iste(kod, siteHaritasiAdresi);
+  if (!acik) {
+    olc(
+      `${kod}: ayar kapalı, robots.txt bütün siteyi kapatıyor ve site haritası yok`,
+      robots.durum === 200 && robots.govde === kapaliRobotsMetni && harita.durum === 404,
+      `robots ${robots.durum}, site haritası ${harita.durum}`,
+    );
+    return;
+  }
+  const parca = `${kokAdres}${siteHaritasiParcaAdresi("sayfalar", 1)}`;
+  const sayfalar = await iste(kod, siteHaritasiParcaAdresi("sayfalar", 1));
+  olc(
+    `${kod}: ayar açık, robots.txt site haritasını gösteriyor, site haritası sayfaları sitenin adresiyle veriyor`,
+    robots.durum === 200 &&
+      robots.govde === robotsMetni(true, kokAdres) &&
+      harita.durum === 200 &&
+      harita.govde.includes(`<loc>${parca}</loc>`) &&
+      sayfalar.durum === 200 &&
+      sayfalar.govde.includes(`<loc>${kokAdres}/</loc>`),
+    `robots ${robots.durum}, dizin ${harita.durum}, parça ${sayfalar.durum}`,
+  );
+};
+
 const logoOlc = async (kodAdi: string): Promise<void> => {
   const kutu = kutuAdi(kodAdi);
   for (const ad of [kutu, arkaPlanKutuAdi(kutu)]) {
@@ -739,7 +773,8 @@ const calistir = async (): Promise<void> => {
       ...Array.from({ length: secim.ekDenemeSitesi }, () =>
         denemeSitesiAc({ epostaGonderir: true }),
       ),
-      denemeSitesiAc(),
+      // Arama motorlarına açık (kart 0372): Örnek Mağaza ve yerine açılan site kapalıdır.
+      denemeSitesiAc({ aramaAcik: true }),
     ];
     siteler = await ortamiAc(klasorler);
     const [ornek, denemeSitesi] = siteler as [OrtamSitesi, OrtamSitesi];
@@ -752,6 +787,8 @@ const calistir = async (): Promise<void> => {
     await logoOlc(denemeSitesi.kimlik.kodAdi);
     demolariOlc(ornek);
     demolariOlc(denemeSitesi);
+    await aramaMotoruOlc(ornek, false);
+    await aramaMotoruOlc(denemeSitesi, true);
 
     const tanimsiz = await iste("tanimsiz-site", "/");
     olc("tanınmayan adres hiçbir siteye gitmiyor", tanimsiz.durum === 404, `${tanimsiz.durum}`);

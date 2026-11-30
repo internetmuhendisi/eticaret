@@ -1,0 +1,28 @@
+# 0379 · Ürün sayfasının yapılandırılmış verisi
+
+## Amaç
+
+Temel paket "ürünün arama sonuçlarındaki bilgileri"ni ister. Arama motoru fiyatı, stok durumunu, puanı ve görseli sonuçta ancak sayfadaki yapılandırılmış veriden (`application/ld+json`, schema.org `Product`) gösterir. Kart 0372'de ölçüldü (2026-11-30): vitrinin hiçbir sayfasında yapılandırılmış veri yok.
+
+Bölüm: Açılış (on yedinci bölüm) ya da sonrası; kullanıcı yerini seçer.
+
+## Olmazsa olmazlar
+
+- Ürün sayfasında `Product`: ad, açıklama, görseller (asıl adresle), marka, stok kodu ya da barkod, `Offer` ya da varyantlı üründe fiyat aralığı (`AggregateOffer`), para birimi, stok durumu, puan (`AggregateRating`, yalnız yayındaki yorumlar varsa).
+- Fiyat, stok ve puan çekirdeğin tek işlevlerinden: `gosterilecekFiyatlar`, `stokDurumlari`, `puanOzetleri`. Sayfada yeniden hesaplanmaz.
+- Sayfa yolu için `BreadcrumbList`, sitenin kendisi için `Organization` (mağaza adı, logo, iletişim).
+- Kişisel veri ve iç bilgi girmez; değerler kaçırılır (betik içinde `</script>` kapanamaz).
+- Testler gerçek veritabanıyla: indirimli, tükenmiş, fiyatsız ve varyantlı ürün; yorumsuz ürün puan taşımaz.
+
+## Sınırlar
+
+- Paylaşım önizlemesi (Open Graph) ayrı iştir.
+
+## Bitti sayılır
+
+- Google'ın zengin sonuç denetiminden geçecek biçim testte (alanlar ve türleri).
+- Kurallar testte, bozuk örnekler kırmızı.
+
+## Durum
+
+yapılacak

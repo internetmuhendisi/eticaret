@@ -62,7 +62,7 @@ export const kayitSayfasininBilgisi = async (
   if (sonuc.sonuc === "yok") return bulunamadiSayfaBilgisi();
   const kayit = await sayfaninKaydi(tur, parametreler, sorgu);
   const aciklama = kayit.aciklama ?? (await yedekAciklama?.(kayit)) ?? null;
-  return kayitSayfaBilgisi(tur, { ad: kayit.ad, aciklama });
+  return kayitSayfaBilgisi(tur, { ad: kayit.ad, aciklama, adresAdi: kayit.adresAdi });
 };
 
 export function KayitSayfasi({

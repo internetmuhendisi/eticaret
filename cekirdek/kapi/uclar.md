@@ -105,6 +105,25 @@ Mağazanın logosunu verir: mağaza sahibinin yüklediği logo, yoksa sitenin il
 - Aynı `ETag` ile gelen istek (`If-None-Match`) gövdesiz 304 alır. `HEAD` isteği aynı başlıkları gövdesiz alır.
 - Logo yoksa (404): `{ "basarili": false, "hata": { "kod": "bulunamadi" } }`. Ekran mağaza adını yazı olarak gösterir.
 
+### GET /kapi/herkese-acik/robots
+
+Sitenin robots.txt'si (kart 0372, karar 0222). Arama motorları `/robots.txt` adresini ister, Next.js'in yönlendirmesi bu uca getirir (`cekirdek/uygulama/next.config.ts`). Yanıt zarf değil, metnin kendisidir.
+
+- İzin: `herkese-acik`. Sınır: `genel`.
+- Girdi: yok. Parametre `dogrulama`.
+- Servis: `cekirdek/moduller/gorunurluk/arama-motoru.ts`.
+- Başarılı (200): `text/plain; charset=utf-8`. Asıl adres arama motorlarına açıksa (`aramaMotorlarinaAcik`, tema demosu değil) site haritasını ve kapatılan yolları yazar; değilse bütün siteyi kapatır. Başlıklar logo ucuyla aynıdır (`Cache-Control: public, max-age=300`, `ETag`, 304).
+
+### GET /kapi/herkese-acik/site-haritasi
+
+Site haritası (kart 0372, karar 0222). `/sitemap.xml` dizini, `/site-haritasi/<tür>-<sıra>.xml` parçayı Next.js'in yönlendirmesiyle bu uca getirir. Yanıt zarf değil, XML'in kendisidir; hata zarfla döner.
+
+- İzin: `herkese-acik`. Sınır: `genel`.
+- Girdi: isteğe bağlı `parca` (en çok 40 harf, `<tür>-<sıra>.xml`). Verilmezse ve istek `/site-haritasi/<parça>` yoluyla geldiyse (Next.js'in yönlendirmesi sorgu eklemez) parça yoldan okunur; ikisi de yoksa dizin. Başka parametre `dogrulama`.
+- Servis: `cekirdek/moduller/gorunurluk/site-haritasi.ts`.
+- Başarılı (200): `application/xml; charset=utf-8`. Başlıklar logo ucuyla aynıdır.
+- Asıl adres arama motorlarına kapalıysa, parçanın adı tanınmıyorsa ya da parça dizinde yoksa (404): `bulunamadi`.
+
 ### GET /kapi/herkese-acik/urun-gorseli
 
 Ürün görselinin bir boyutunu verir. Ürün kartı ve vitrin görseli bu adresten alır (kart 0109, karar 0085). Yanıt zarf değil, dosyanın kendisidir; hata yine zarfla döner.

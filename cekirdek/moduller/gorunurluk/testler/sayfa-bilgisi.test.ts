@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { metinOkuyucu } from "../../../metinler/metin.ts";
+import { kayitAdresleri } from "../../../vitrin/adresler.ts";
 import { sorguMetni } from "../../../vitrin/kayit-sayfasi.tsx";
 import {
   aciklamaKisalt,
@@ -43,7 +44,11 @@ describe("sayfa bilgisi", () => {
 
   it("mağaza ya da kayıt adındaki işaretler başlığı bozmaz", async () => {
     ayar.magazaAdi = "A%sB $& {baslik}";
-    const { title } = await kayitSayfaBilgisi("urun", { ad: "Kazak $' %s", aciklama: null });
+    const { title } = await kayitSayfaBilgisi("urun", {
+      ad: "Kazak $' %s",
+      aciklama: null,
+      adresAdi: "kazak",
+    });
     expect(title).toEqual({
       absolute: metin("vitrin.sayfaBilgisi.kalip")
         .split("{baslik}")
@@ -56,13 +61,23 @@ describe("sayfa bilgisi", () => {
 
   it("kaydın açıklaması varsa o, yoksa ya da boşsa türün kalıbı kullanılır", async () => {
     expect(
-      await kayitSayfaBilgisi("urun", { ad: "Kazak", aciklama: "  Yumuşak yün kazak.  " }),
+      await kayitSayfaBilgisi("urun", {
+        ad: "Kazak",
+        aciklama: "  Yumuşak yün kazak.  ",
+        adresAdi: "kazak",
+      }),
     ).toEqual({
+      // Kanonik adres kaydın bugünkü adresidir (kart 0372).
+      alternates: { canonical: "/urun/kazak" },
       title: await sayfaBasligi("Kazak"),
       description: "Yumuşak yün kazak.",
     });
     for (const aciklama of [null, "", "   "]) {
-      const bilgi = await kayitSayfaBilgisi("kategori", { ad: "Giyim", aciklama });
+      const bilgi = await kayitSayfaBilgisi("kategori", {
+        ad: "Giyim",
+        aciklama,
+        adresAdi: "giyim",
+      });
       expect(bilgi.title).toEqual(await sayfaBasligi("Giyim"));
       expect(bilgi.description).toBe(
         metin("vitrin.sayfaBilgisi.aciklama.kategori")
@@ -74,7 +89,12 @@ describe("sayfa bilgisi", () => {
 
   it("her türün kendi kalıbı vardır ve adla mağazayı içerir", async () => {
     for (const tur of ["kategori", "marka", "etiket", "urun"] as const) {
-      const bilgi = await kayitSayfaBilgisi(tur, { ad: "Örnek Ad", aciklama: null });
+      const bilgi = await kayitSayfaBilgisi(tur, {
+        ad: "Örnek Ad",
+        aciklama: null,
+        adresAdi: "ornek-ad",
+      });
+      expect(bilgi.alternates?.canonical).toBe(kayitAdresleri[tur]("ornek-ad"));
       expect(bilgi.description).toContain("Örnek Ad");
       expect(bilgi.description).toContain("Deneme Dükkânı");
       expect(bilgi.description).not.toMatch(/\{[a-z]+\}/i);

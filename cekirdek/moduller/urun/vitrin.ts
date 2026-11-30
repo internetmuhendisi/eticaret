@@ -59,3 +59,15 @@ export const vitrinKosulu = (yer: VitrinYeri, secenekler: VitrinSecenekleri): SQ
   if (kosul === undefined) throw new Error("Vitrin koşulu kurulamadı.");
   return kosul;
 };
+
+// Arama motorunun dizine aldığı ürün (kart 0372, karar 0222): listede görünen ve demodan aktarılmış örnek olmayan ürün.
+// Tükenmişlik dizinden çıkarmaz (sayfa açılır). Ürün sayfası öteki ürünlere noindex yazar, site haritası yalnız
+// bunları listeler: ikisi bu koşulu kullanır.
+export const aramaMotoruUrunKosulu = (an?: Date): SQL => {
+  const kosul = and(
+    vitrinKosulu("liste", { tukenenUrun: "goster", ...(an === undefined ? {} : { an }) }),
+    isNull(urunler.ice_aktarma_kimligi),
+  );
+  if (kosul === undefined) throw new Error("Arama motoru koşulu kurulamadı.");
+  return kosul;
+};

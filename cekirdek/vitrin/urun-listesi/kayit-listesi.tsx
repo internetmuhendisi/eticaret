@@ -16,7 +16,7 @@ import {
   type SorguParametreleri,
   sayfaninKaydi,
 } from "../kayit-sayfasi";
-import { adrestenDurum, filtreliMi } from "./adres";
+import { adrestenDurum, filtreliMi, listeParametreleri } from "./adres";
 import { UrunListesiGorunumu, urunListesiVerisi, urunSayisiYazisi } from "./sayfa";
 
 export type ListeliKayitTuru = "kategori" | "marka" | "etiket";
@@ -38,8 +38,15 @@ export const kayitListesiBilgisi = async (
   sorgu: SorguParametreleri,
 ): Promise<Metadata> => {
   const bilgi = await kayitSayfasininBilgisi(tur, parametreler, sorgu);
-  return filtreliMi(adrestenDurum(await sorgu))
-    ? { ...bilgi, robots: { index: false, follow: true } }
+  const durum = adrestenDurum(await sorgu);
+  if (filtreliMi(durum)) return { ...bilgi, robots: { index: false, follow: true } };
+  // Filtresiz liste kendi sayfa numarasıyla kanoniktir (kart 0372).
+  const kanonik = bilgi.alternates?.canonical;
+  return typeof kanonik === "string" && durum.sayfa > 1
+    ? {
+        ...bilgi,
+        alternates: { canonical: `${kanonik}?${listeParametreleri.sayfa}=${durum.sayfa}` },
+      }
     : bilgi;
 };
 

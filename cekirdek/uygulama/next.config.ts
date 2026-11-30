@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import {
+  siteHaritasiAdresi,
+  siteHaritasiAdresleri,
+  siteHaritasiParcaYolu,
+} from "../kayitlar/arama-motoru";
 import { govdeSinirlari } from "../kayitlar/kapi";
 
 const calismaAlaniKoku = join(import.meta.dirname, "../..");
@@ -24,6 +29,18 @@ const ayar: NextConfig = {
   // alır, fazlasını keser (varsayılanı 10 MB). Bu sayfalara gerçek gövde gitmez; sınır kapınınkiyle aynıdır (kart 0289,
   // karar 0221). Kapı ara katmanın dışındadır, dosya yüklemesi etkilenmez.
   experimental: { proxyClientMaxBodySize: govdeSinirlari.enCokBayt },
+  // Arama motorlarının bildiği adresler kapının uçlarına gider (kart 0372, karar 0222): uç kapının dışında yazılmaz.
+  // Dosyalardan önce: vitrinin her adresi yakalayan sayfası ([...adres]) onları almasın.
+  rewrites: async () => ({
+    beforeFiles: [
+      { source: siteHaritasiAdresleri.robots, destination: siteHaritasiAdresleri.robotsUcu },
+      { source: siteHaritasiAdresi, destination: siteHaritasiAdresleri.haritaUcu },
+      // Parçanın adı yolda kalır: uç onu isteğin özgün adresinden okur.
+      { source: `${siteHaritasiParcaYolu}/:parca`, destination: siteHaritasiAdresleri.haritaUcu },
+    ],
+    afterFiles: [],
+    fallback: [],
+  }),
 };
 
 export default ayar;
