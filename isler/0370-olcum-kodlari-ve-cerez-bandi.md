@@ -17,6 +17,8 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0367 bitmiş olmalı (bandın da
 - Toprak Atölye için: kullanıcı ölçüm aracında hesap açarsa kimliği panelden girilir (gizli bilgi değildir); açmazsa bant ölçüm grubu olmadan çalışır.
 - Taslakla karşılaştırma.
 
+- Kart 0063'ten not: çerez politikasının şablonu bugünkü davranışı yazar (yalnız zorunlu çerezler, bant yok). Ölçüm ve pazarlama çerezleri ve bant gelince şablon yeni sürümle güncellenir (`cekirdek/bolgeler/yasal/tr.json`, sürüm koruması `sablon.test.ts`); ölçüm kodu girilmemiş sitede metin yine bugünkü gibi kalmalı (koşullu parça).
+
 ## Sınırlar
 
 - Pazarlama izni (e-posta) 0371'in işidir; çerez onayı ayrı bir izindir.

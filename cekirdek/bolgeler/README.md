@@ -14,6 +14,9 @@ Mağaza adresi, vergi bölgesi ve teslimat adresi bölgelerini buradan okur (kar
 | `adres.ts` | Posta adresinin ve telefonun ortak şeması (kart 0071, karar 0057). Hata iletileri koddur. |
 | `iban.ts` | Banka hesabı numarasının (IBAN) doğrulaması (kart 0214, karar 0141): ISO 13616'nın genel biçimi ve 97'ye göre kontrol hanesi; ülkenin dosyasında `ibanUzunlugu` varsa uzunluk da. Boşluklu yazılış boşluksuz saklanır. Gösterimi (dörder gruplar) `iban-yazisi.ts`'tedir: tarayıcıda kullanılır, ülke verisini çekmez. |
 | `satici.ts` | Satıcı bilgilerinin şeması (kart 0091, karar 0138). Numaraların biçimini ve kontrol hanesini ülkenin dosyasındaki `saticiKimligi` seçer; kontrol hanesi hesapları adlarıyla buradadır (adları `cekirdek/kayitlar/satici.ts`). Kuralı olmayan ülkede numara yalnız genel biçimle denetlenir. |
+| `yasal/<ülke>.json` | Yasal metinlerin şablonları (kart 0063, karar 0216): her metnin HTML'i ve sürümleri (sürüm, tarih, içeriğin SHA-256 özeti). **Hukukçu onayından geçmemiş şablondur; mağaza sahibi kendi hukukçusuna onaylatır.** Metne dolan bilgiler `{bilgi}`, boşsa görünmeyen parça `{?bilgi}...{/}`; bilgi listesi `cekirdek/kayitlar/yasal-metinler.ts`, doldurma `cekirdek/moduller/yasal-metinler/servis.ts`. |
+
+**Şablonu değiştirmek:** metnin `html`'i değişince `surumler` listesine yeni sürüm eklenir (bir sonraki numara, günün tarihi, yeni içeriğin özeti: `node -e` ile `createHash("sha256")`). Eklenmezse `cekirdek/moduller/yasal-metinler/testler/sablon.test.ts` kırmızıdır: onay kaydı sürümü yazar, sürümsüz değişen metin eski onayı yeni metne verilmiş gösterirdi. Yayınlanmış sürüm silinmez.
 
 İl ve ilçe listesi olan yeni bir ülke `<ülke kodu>.json` dosyasıyla gelir ve `bolgeler.ts` içindeki `bolgeliUlkeler` listesine eklenir.
 

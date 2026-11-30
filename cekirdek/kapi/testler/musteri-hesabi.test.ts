@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { istekSinirlari } from "../../kayitlar/kapi.ts";
 import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
@@ -16,6 +17,7 @@ import { musteriKaydet } from "../../moduller/musteri/servis.ts";
 import { hesapAc } from "../../moduller/oturum/servis.ts";
 import { robotSorusuUret } from "../../moduller/robot-korumasi/servis.ts";
 import { soruyuCoz } from "../../moduller/robot-korumasi/testler/soru-coz.ts";
+import { onayMetniSurumu } from "../../moduller/yasal-metinler/servis.ts";
 import { baglantiyiKapat, type Veritabani } from "../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../veritabani/testler/deneme-sitesi.ts";
 import { musteriCikisUcu } from "../herkese-acik/musteri-cikis.ts";
@@ -50,7 +52,6 @@ const gecerliGirdi = async (eposta = yeniEposta()) => ({
   eposta,
   sifre,
   uyelikOnayi: true,
-  kvkkOnayi: true,
   pazarlamaIzni: false,
   robotCevabi: await robotCevabi(),
 });
@@ -139,14 +140,16 @@ describe("kayıt", () => {
 
     const girdi = await gecerliGirdi();
     expect((await kayit(girdi)).status).toBe(200);
+    // Üyelik ve KVKK satırları metnin şablonunun sürümünü yazar (kart 0063); KVKK bilgilendirmedir, her zaman verildi.
+    expect(onayMetniSurumu(calisanSite(), "uyelik-sozlesmesi")).toMatch(/^tr-\d+$/);
     expect(await onaylar(girdi.eposta)).toEqual({
       "uyelik-sozlesmesi": {
         verildi: true,
-        metin_surumu: musteriOnayTurleri["uyelik-sozlesmesi"].metinSurumu,
+        metin_surumu: onayMetniSurumu(calisanSite(), "uyelik-sozlesmesi"),
       },
       "kvkk-aydinlatma": {
         verildi: true,
-        metin_surumu: musteriOnayTurleri["kvkk-aydinlatma"].metinSurumu,
+        metin_surumu: onayMetniSurumu(calisanSite(), "kvkk-aydinlatma"),
       },
       pazarlama: { verildi: false, metin_surumu: musteriOnayTurleri.pazarlama.metinSurumu },
     });
@@ -160,9 +163,8 @@ describe("kayıt", () => {
 
   it.each([
     ["uyelikOnayi", false],
-    ["kvkkOnayi", false],
     ["uyelikOnayi", "true"],
-    ["kvkkOnayi", 1],
+    ["uyelikOnayi", 1],
   ])("zorunlu onay olmadan kayıt açılmaz: %s = %s", async (alan, deger) => {
     const girdi = { ...(await gecerliGirdi()), [alan]: deger };
     const yanit = await kayit(girdi);
@@ -309,7 +311,7 @@ describe("işlem bütünlüğü", () => {
     await expect(
       musteriKaydet(
         vt,
-        { eposta, sifre, uyelikOnayi: true, kvkkOnayi: true, pazarlamaIzni: true },
+        { eposta, sifre, uyelikOnayi: true, pazarlamaIzni: true },
         // Geçersiz süre: oturum satırı yazılamaz, öncekiler çoktan yazılmıştır.
         Number.NaN,
       ),

@@ -213,7 +213,7 @@ describe("herkese açık ödeme ucu", () => {
     const birim = await birimAc();
     const yanit = await misafir(
       await misafirGovdesi(birim, {
-        hesap: { ac: true, sifre, uyelikOnayi: true, kvkkOnayi: true },
+        hesap: { ac: true, sifre, uyelikOnayi: true },
       }),
     );
     expect(yanit.status).toBe(200);

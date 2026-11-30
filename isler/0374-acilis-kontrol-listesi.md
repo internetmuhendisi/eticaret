@@ -10,7 +10,9 @@ Bölüm: Açılış (on yedinci bölüm). 0060, 0063, 0368, 0372 ve 0373'ün öl
 
 - `pnpm acilis-kontrolu <site>`: sunucuya bağlanır, hiçbir şey değiştirmez, her maddeyi yeşil ya da kırmızı ve nedeniyle yazar:
   - mağaza bilgileri ve satıcı bilgilerinin zorunlu alanları dolu (0063'ün hukukçu sorusundaki liste);
-  - yasal metinler yer tutucu değil, her biri yayınlanmış bir sürümde;
+  - yasal metinler yer tutucu değil, her biri yayınlanmış bir sürümde; kart 0063'ten not: zorunlu bilgi ve şablon denetimi `yasalMetinDurumu`'dur (`cekirdek/moduller/yasal-metinler/servis.ts`, karar 0216), kontrol onu sitenin kutusunda çağırır, kuralı yeniden yazmaz;
+  - iade talebi süresi en az 14 gün (kart 0063: yasal metin cayma süresini sabit 14 gün yazar, daha kısa ayar iki metni çelişkili yapar; hukukçu sorusu 3);
+  - alt kısımda ticari ileti izni dışındaki altı yasal metnin bağlantısı var (kart 0063: çalışan sitelerin menüsüne bağlantılar panelden eklenir, demo paketlerinde başlangıçta var);
   - en az bir ödeme yöntemi kullanılabilir, kargo ücreti ve kargoya verme süresi girili;
   - gerçek e-posta göndericisi bağlı, gönderen alan adının SPF, DKIM ve DMARC kayıtları yerinde, deneme e-postası gitti (0060);
   - örnek işaretli ürün kalmadı (karar 0212);

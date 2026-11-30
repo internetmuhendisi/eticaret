@@ -110,7 +110,7 @@ Menüler `baslangic/menuler.json` dosyasındadır. Arka plan süreci açılırke
 | Bağlantısız başlık ve marka | Ana menü | "Markalar" başlığının altında Örnek Ses |
 | Açılmayan ürün görünmez | Ana menü | "Yılbaşı" Yılbaşı Kupa Seti'ne bağlı: 1 Aralık 2026 00:00'a (İstanbul) kadar görünmez, panelde işaretlidir |
 | Kategori ağacından kendiliğinden | Kategori menüsü | Kategoriler kendi sırasıyla, ad değişince menü de değişir |
-| Alt bilgi sütunları | Alt bilgi | "Alışveriş" (beş kategori ve Hediye Paketleme), "Kurumsal" (Hakkımızda ve İletişim sayfaları, kart 0273), "Sözleşmeler" (üyelik sözleşmesi ve KVKK aydınlatma metni, sitenin kendi adresleri) |
+| Alt bilgi sütunları | Alt bilgi | "Alışveriş" (beş kategori ve Hediye Paketleme), "Kurumsal" (Hakkımızda ve İletişim sayfaları, kart 0273), "Sözleşmeler" (ticari ileti izni dışındaki altı yasal metin, kayıt sırasıyla, sitenin kendi adresleri; kart 0063) |
 | Gizli ürün görünür | Alt bilgi | Hediye Paketleme listede yok ama sayfası açılır: menüdeki bağlantısı görünür |
 
 ## Sabit sayfalar (kart 0273)

@@ -34,6 +34,7 @@ import { siparisYonetimi } from "../../siparis/yonetim.ts";
 import { stokServisi } from "../../stok/servis.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
+import { onayMetniSurumu } from "../../yasal-metinler/servis.ts";
 import { adresServisi } from "../adres.ts";
 import { adresFormuSemasi } from "../adres-semalari.ts";
 import { musteriler, musteriNotlari } from "../model.ts";
@@ -125,7 +126,6 @@ const hazirla = async (ad = "musteri-yonetimi") => {
               eposta,
               sifre: "uzun-bir-sifre-123",
               uyelikOnayi: true,
-              kvkkOnayi: true,
               pazarlamaIzni,
             },
             3600,
@@ -378,7 +378,7 @@ describe("müşteri ayrıntısı ve notlar", () => {
       siparisSayisi: 1,
       toplam: await h.siparisToplami(numara),
       kampanyaIzni: true,
-      uyelikSurumu: "taslak-1",
+      uyelikSurumu: onayMetniSurumu(site, "uyelik-sozlesmesi"),
       siparisler: [{ numara, durum: "odeme-bekleniyor" }],
       adresler: [],
     });

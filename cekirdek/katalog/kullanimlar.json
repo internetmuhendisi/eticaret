@@ -194,6 +194,7 @@
     "cekirdek/vitrin/hesap/sayfalar.tsx",
     "cekirdek/vitrin/hesap/siparisler.tsx",
     "cekirdek/vitrin/kayit-formu.tsx",
+    "cekirdek/vitrin/kvkk-bilgisi.tsx",
     "cekirdek/vitrin/odeme/cerceve.tsx",
     "cekirdek/vitrin/odeme/odeme-formu.tsx",
     "cekirdek/vitrin/sepet/sepet-gorunumu.tsx",
@@ -209,6 +210,7 @@
     "cekirdek/vitrin/siparis/takip-sayfasi.tsx",
     "cekirdek/vitrin/urun-listesi/sayfa.tsx",
     "cekirdek/vitrin/urun-sayfasi/sayfa.tsx",
+    "cekirdek/vitrin/yasal/yasal-sayfa.tsx",
     "cekirdek/yonetim-paneli/blog/liste.tsx",
     "cekirdek/yonetim-paneli/davet-kabul-formu.tsx",
     "cekirdek/yonetim-paneli/demolar/ekran.tsx",
@@ -632,6 +634,7 @@
     "cekirdek/vitrin/siparis/takip-sayfasi.tsx",
     "cekirdek/vitrin/urun-listesi/arama-sayfasi.tsx",
     "cekirdek/vitrin/urun-sayfasi/sayfa.tsx",
+    "cekirdek/vitrin/yasal/yasal-sayfa.tsx",
     "cekirdek/yonetim-paneli/panel-sayfasi.tsx"
   ],
   "bilesenler/parcalar/sayfa-yolu.tsx": [
@@ -647,6 +650,7 @@
     "cekirdek/vitrin/siparis/takip-sayfasi.tsx",
     "cekirdek/vitrin/urun-listesi/arama-sayfasi.tsx",
     "cekirdek/vitrin/urun-sayfasi/sayfa.tsx",
+    "cekirdek/vitrin/yasal/yasal-sayfa.tsx",
     "cekirdek/yonetim-paneli/panel-sayfasi.tsx"
   ],
   "bilesenler/parcalar/sayfalama.tsx": [

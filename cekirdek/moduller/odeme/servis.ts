@@ -219,11 +219,12 @@ export const odemeServisi = (site: Site) => {
       } else {
         eposta = girdi.kim.eposta;
         if (girdi.kim.hesap.ac) {
-          const { sifre, uyelikOnayi, kvkkOnayi } = girdi.kim.hesap;
+          const { sifre, uyelikOnayi } = girdi.kim.hesap;
           const acilan = await musteriHesabiAc(
             islem,
-            { eposta, sifre, uyelikOnayi, kvkkOnayi, pazarlamaIzni: girdi.bilgiler.pazarlamaIzni },
+            { eposta, sifre, uyelikOnayi, pazarlamaIzni: girdi.bilgiler.pazarlamaIzni },
             oturumSuresiSaniye,
+            site,
           );
           anahtarlar = acilan.anahtarlar;
           musteri = acilan.musteri;

@@ -14,11 +14,12 @@ import { useMetin } from "../metinler/istemci-metni";
 import { kayitFormuSemasi } from "../moduller/musteri/semalar";
 import { useRobotluGonderim } from "../moduller/robot-korumasi/istemci";
 import { vitrinAdresleri } from "./adresler";
+import { KvkkBilgisi } from "./kvkk-bilgisi";
 import { stil } from "./stil";
 
 const kayitUcu = "/kapi/herkese-acik/musteri-kayit";
 
-type AlanHatalari = Partial<Record<"eposta" | "sifre" | "uyelikOnayi" | "kvkkOnayi", string>>;
+type AlanHatalari = Partial<Record<"eposta" | "sifre" | "uyelikOnayi", string>>;
 type GenelHata = "kayitli" | "sinir" | "genel";
 
 // donus: kayıttan sonra gidilecek vitrin adresi (vitrinDonusu'ndan geçmiş; kart 0237). Verilmezse ana sayfa.
@@ -47,7 +48,6 @@ export function KayitFormu({ donus = vitrinAdresleri.anasayfa }: { donus?: strin
       eposta: veri.get("eposta"),
       sifre: veri.get("sifre"),
       uyelikOnayi: veri.get("uyelikOnayi") === "on",
-      kvkkOnayi: veri.get("kvkkOnayi") === "on",
       pazarlamaIzni: veri.get("pazarlamaIzni") === "on",
     });
     setGenelHata(null);
@@ -57,7 +57,6 @@ export function KayitFormu({ donus = vitrinAdresleri.anasayfa }: { donus?: strin
         ...(alanlar.has("eposta") ? { eposta: metin("vitrin.kayit.hataEposta") } : {}),
         ...(alanlar.has("sifre") ? { sifre: doldur(metin("vitrin.kayit.hataSifre"), enKisa) } : {}),
         ...(alanlar.has("uyelikOnayi") ? { uyelikOnayi: metin("vitrin.kayit.hataOnay") } : {}),
-        ...(alanlar.has("kvkkOnayi") ? { kvkkOnayi: metin("vitrin.kayit.hataOnay") } : {}),
       });
       return;
     }
@@ -135,16 +134,6 @@ export function KayitFormu({ donus = vitrinAdresleri.anasayfa }: { donus?: strin
             </Baglanti>
           }
         />
-        <OnayKutusu
-          name="kvkkOnayi"
-          etiket={metin("vitrin.kayit.kvkkOnayi")}
-          hata={alanHatalari.kvkkOnayi}
-          ek={
-            <Baglanti href={vitrinAdresleri.kvkkAydinlatma} target="_blank">
-              {metin("vitrin.kayit.kvkkBaglanti")}
-            </Baglanti>
-          }
-        />
         {/* Pazarlama onayının metni bütün formlarda tektir (vitrin.onay.pazarlama; bülten kaydı, kart 0112). */}
         <OnayKutusu
           name="pazarlamaIzni"
@@ -152,6 +141,7 @@ export function KayitFormu({ donus = vitrinAdresleri.anasayfa }: { donus?: strin
             onay: metin("vitrin.onay.pazarlama"),
           })}
         />
+        <KvkkBilgisi />
         {bekliyor ? <p role="status">{metin("vitrin.kayit.gonderiliyor")}</p> : null}
         <GonderDugmesi>{metin("vitrin.kayit.gonder")}</GonderDugmesi>
         <Baglanti href={vitrinAdresleri.giris}>{metin("vitrin.kayit.hesabinVarMi")}</Baglanti>

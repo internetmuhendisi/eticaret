@@ -282,6 +282,9 @@ describe("Tailwind yalnız tasarım değerlerini tanır", () => {
       ...readdirSync(join(kok, "cekirdek/vitrin/blog"))
         .filter((ad) => ad.endsWith(".tsx"))
         .map((ad) => join(kok, "cekirdek/vitrin/blog", ad)),
+      // Yasal metin sayfası ve KVKK bilgi satırı (kart 0063).
+      join(kok, "cekirdek/vitrin/yasal/yasal-sayfa.tsx"),
+      join(kok, "cekirdek/vitrin/kvkk-bilgisi.tsx"),
     ];
     const onek =
       /^(?:[a-z-]+:)*-?(?:flex|grid|inline|block|hidden|items|justify|self|place|gap|p[xytrbl]?|m[xytrbl]?|w|h|size|min|max|inset|top|right|bottom|left|fixed|absolute|relative|sticky|bg|text|border|rounded|shadow|font|z|overflow|outline|cursor|select|pointer|animate|transition|duration|opacity|translate|rotate|scale|sr|underline|no-underline|shrink|grow|basis|whitespace|truncate|list|accent|invisible|visible|last|first|fill|secim|menu|wrap|col|row|order|leading|tracking|aspect|group|line|object)(?:-|$)/;

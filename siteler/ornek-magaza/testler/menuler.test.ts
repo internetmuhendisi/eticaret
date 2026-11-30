@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { siteKlasorunuOku } from "../../../cekirdek/ayar-semasi/site-klasoru.ts";
+import { yasalMetinKodlari } from "../../../cekirdek/kayitlar/yasal-metinler.ts";
 import { sayfaBaslangiciniKur } from "../../../cekirdek/moduller/icerik/sayfa-kurulumu.ts";
 import { kategoriler } from "../../../cekirdek/moduller/kategori/model.ts";
 import { kategoriDegistir } from "../../../cekirdek/moduller/kategori/servis.ts";
@@ -20,6 +21,7 @@ import {
 import { katalogBaslangiciniKur } from "../../../cekirdek/moduller/urun/baslangic.ts";
 import type { Veritabani } from "../../../cekirdek/veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../cekirdek/veritabani/testler/deneme-sitesi.ts";
+import { yasalAdresi } from "../../../cekirdek/vitrin/adresler.ts";
 
 const site = siteKlasorunuOku(join(import.meta.dirname, ".."));
 
@@ -113,7 +115,17 @@ describe("Örnek Mağaza'nın menüleri", () => {
         ],
       ],
       ["Kurumsal", ["Hakkımızda", "İletişim"]],
-      ["Sözleşmeler", ["Üyelik sözleşmesi", "KVKK aydınlatma metni"]],
+      [
+        "Sözleşmeler",
+        [
+          "Mesafeli satış sözleşmesi",
+          "Ön bilgilendirme formu",
+          "KVKK aydınlatma metni",
+          "Çerez politikası",
+          "İade koşulları",
+          "Üyelik sözleşmesi",
+        ],
+      ],
     ]);
     // Kart 0273: başlangıç sayfalarına bağlı öğeler, sayfanın başlığıyla ve adres adıyla.
     expect(altBilgi?.[1]?.altlar.map((dal) => dal.hedef)).toEqual([
@@ -121,8 +133,9 @@ describe("Örnek Mağaza'nın menüleri", () => {
       { tur: "sayfa", adresAdi: "iletisim" },
     ]);
     expect(altBilgi?.[2]?.altlar.map((dal) => dal.hedef)).toEqual([
-      { tur: "adres", adres: "/yasal/uyelik-sozlesmesi", yeniSekme: false },
-      { tur: "adres", adres: "/yasal/kvkk-aydinlatma", yeniSekme: false },
+      ...yasalMetinKodlari
+        .filter((kod) => kod !== "ticari-ileti")
+        .map((kod) => ({ tur: "adres", adres: yasalAdresi(kod), yeniSekme: false })),
     ]);
   });
 });

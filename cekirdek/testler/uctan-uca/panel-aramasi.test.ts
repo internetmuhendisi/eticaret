@@ -52,7 +52,6 @@ const verileriAc = async () => {
             eposta,
             sifre: "uzun-bir-sifre-123",
             uyelikOnayi: true,
-            kvkkOnayi: true,
             pazarlamaIzni: false,
           },
           3600,

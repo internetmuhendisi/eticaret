@@ -117,8 +117,9 @@
   & ol {
     @apply list-decimal pl-6;
   }
+  & h2,
   & h3 {
-    @apply font-baslik text-buyuk font-baslik-kalinligi baslik-bicimi;
+    @apply font-baslik text-buyuk font-baslik-kalinligi baslik-bicimi scroll-mt-4;
   }
   & h4,
   & strong,

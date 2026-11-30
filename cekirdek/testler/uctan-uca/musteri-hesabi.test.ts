@@ -18,7 +18,6 @@ import {
   hesaptanCik,
 } from "./hesap";
 import { konsoluDinle } from "./konsol";
-import { satirlarinSolu } from "./satir-hizasi";
 import { sayfaHazir } from "./sayfa-hazir";
 import { tara } from "./tarama";
 
@@ -43,13 +42,19 @@ const pazarlamaKutusu = (page: Page) =>
 
 const yuklenmesiniBekle = sayfaHazir;
 
+// KVKK aydınlatma bilgisi satırının bağlantısı (kart 0063): görünen yazı ve ekran okuyucunun "yeni sekmede" eki.
+const kvkkBaglantisi = (page: Page) =>
+  page.getByRole("link", {
+    name: `${metin("vitrin.kayit.kvkkBilgisiBaglanti")} ${metin("vitrin.kayit.yeniSekme")}`,
+    exact: true,
+  });
+
 const kayitFormunuDoldur = async (page: Page, eposta: string) => {
   await page.goto(vitrinAdresleri.kayit);
   await yuklenmesiniBekle(page);
   await alan(page, "vitrin.kayit.eposta").fill(eposta);
   await alan(page, "vitrin.kayit.sifre").fill(sifre);
   await alan(page, "vitrin.kayit.uyelikOnayi").check();
-  await alan(page, "vitrin.kayit.kvkkOnayi").check();
 };
 const kayitGonder = (page: Page) =>
   page.getByRole("button", { name: metin("vitrin.kayit.gonder") }).click();
@@ -116,12 +121,11 @@ test("pazarlama kutusu işaretsiz gelir, zorunlu kutular işaretlenmeden kayıt 
   await yuklenmesiniBekle(page);
   await expect(pazarlamaKutusu(page)).not.toBeChecked();
   await expect(alan(page, "vitrin.kayit.uyelikOnayi")).not.toBeChecked();
-  await expect(alan(page, "vitrin.kayit.kvkkOnayi")).not.toBeChecked();
 
   await alan(page, "vitrin.kayit.eposta").fill(yeniEposta());
   await alan(page, "vitrin.kayit.sifre").fill(sifre);
   await kayitGonder(page);
-  await expect(page.getByText(metin("vitrin.kayit.hataOnay"))).toHaveCount(2);
+  await expect(page.getByText(metin("vitrin.kayit.hataOnay"))).toHaveCount(1);
   await expect(alan(page, "vitrin.kayit.uyelikOnayi")).toBeFocused();
   expect(kayitIstegi).toBe(0);
 });
@@ -134,13 +138,11 @@ test("kayıt sayfasında konsolda hata ve hidrasyon uyarısı yok, onay kutular�
   const hatalar = konsoluDinle(page, { haric: (metin) => metin.includes("401") });
   await page.goto(vitrinAdresleri.kayit);
   await yuklenmesiniBekle(page);
-  for (const anahtar of ["vitrin.kayit.uyelikOnayi", "vitrin.kayit.kvkkOnayi"] as const) {
-    await alan(page, anahtar).focus();
-    await page.keyboard.press("Space");
-    await expect(alan(page, anahtar)).toBeChecked();
-  }
+  await alan(page, "vitrin.kayit.uyelikOnayi").focus();
   await page.keyboard.press("Space");
-  await expect(alan(page, "vitrin.kayit.kvkkOnayi")).not.toBeChecked();
+  await expect(alan(page, "vitrin.kayit.uyelikOnayi")).toBeChecked();
+  await page.keyboard.press("Space");
+  await expect(alan(page, "vitrin.kayit.uyelikOnayi")).not.toBeChecked();
   expect(hatalar).toEqual([]);
 });
 
@@ -238,11 +240,9 @@ test("kayıt formu yalnız klavyeyle doldurulur ve gönderilir", async ({ page }
     page.getByRole("link", { name: metin("vitrin.kayit.uyelikBaglanti") }),
   ).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(alan(page, "vitrin.kayit.kvkkOnayi")).toBeFocused();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
   await expect(pazarlamaKutusu(page)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(kvkkBaglantisi(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: metin("vitrin.kayit.gonder") })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -286,37 +286,29 @@ test("yasal metinlerin bağlantıları yeni sekmede açılır, doldurulan form k
   const eposta = yeniEposta();
   await alan(page, "vitrin.kayit.eposta").fill(eposta);
   for (const [baglanti, baslik] of [
-    [metin("vitrin.kayit.uyelikBaglanti"), metin("vitrin.yasal.uyelik.baslik")],
-    [metin("vitrin.kayit.kvkkBaglanti"), metin("vitrin.yasal.kvkk.baslik")],
+    [page.getByRole("link", { name: metin("vitrin.kayit.uyelikBaglanti") }), "uyelik-sozlesmesi"],
+    [kvkkBaglantisi(page), "kvkk-aydinlatma"],
   ] as const) {
-    const [yeni] = await Promise.all([
-      context.waitForEvent("page"),
-      page.getByRole("link", { name: baglanti }).click(),
-    ]);
-    await expect(yeni.getByRole("heading", { level: 1 })).toHaveText(baslik);
+    const [yeni] = await Promise.all([context.waitForEvent("page"), baglanti.click()]);
+    await expect(yeni.getByRole("heading", { level: 1 })).toHaveText(
+      metin(`vitrin.yasal.metin.${baslik}`),
+    );
     await yeni.close();
   }
   await expect(alan(page, "vitrin.kayit.eposta")).toHaveValue(eposta);
 });
 
-// Kart 0130: aydınlatma metni bağlantısı dar telefonda iki satıra iner, iki satırı da onay kutusunun hizasında
-// sola yaslıdır (390 px'te tek satırdır).
+// Kart 0130'un kayıt formundaki ölçümü kart 0063'te kalktı: KVKK aydınlatma metni artık onay kutusunun yanında değil,
+// formun altında bilgi satırıdır (karar 0215). Dar telefonda form taramadan geçer.
 for (const genislik of [320, 360]) {
-  test(`kayıt formunda aydınlatma bağlantısının iki satırı da sola yaslı (${genislik} px)`, async ({
-    page,
-  }) => {
+  test(`kayıt formu ${genislik} px'te taramadan geçer, yana kaymaz`, async ({ page }) => {
     await page.setViewportSize({ width: genislik, height: 800 });
     await page.goto(vitrinAdresleri.kayit);
     await yuklenmesiniBekle(page);
-    const satirlar = await satirlarinSolu(
-      page.getByRole("link", { name: metin("vitrin.kayit.kvkkBaglanti") }),
-      '[data-slot="onay-kutusu"]',
+    await expect(kvkkBaglantisi(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      genislik,
     );
-    expect(satirlar.length, "bağlantı iki satıra inmeli").toBeGreaterThanOrEqual(2);
-    expect(
-      satirlar.every((sol) => sol === 0),
-      `satırların solu: ${satirlar}`,
-    ).toBe(true);
     await tara(page, `kayıt formu ${genislik} px`);
   });
 }

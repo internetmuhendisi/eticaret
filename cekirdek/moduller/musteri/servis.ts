@@ -2,6 +2,8 @@
 // Müşterinin iki aşamalı girişi yoktur: şifreden geçen kişinin oturumu burada açılır.
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
+import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
+import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { gunluk } from "../../izleme/gunluk.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
@@ -10,6 +12,7 @@ import { epostaGonder } from "../eposta/servis.ts";
 import { sinirliSifreDogrula } from "../oturum/giris.ts";
 import { type Anahtarlar, hesapAc, oturumAc, sifreDegismediyse } from "../oturum/servis.ts";
 import { sifreOzetle } from "../oturum/sifre.ts";
+import { onayMetniSurumu } from "../yasal-metinler/servis.ts";
 import {
   musteriler,
   musteriOnaylari,
@@ -24,23 +27,26 @@ export const musteriKaydet = (
   vt: Veritabani,
   girdi: z.output<typeof kayitFormuSemasi>,
   oturumSuresiSaniye: number,
+  site: Site = calisanSite(),
 ): Promise<Anahtarlar> =>
   vt.transaction(async (islem) => {
-    const { anahtarlar } = await musteriHesabiAc(islem, girdi, oturumSuresiSaniye);
+    const { anahtarlar } = await musteriHesabiAc(islem, girdi, oturumSuresiSaniye, site);
     return anahtarlar;
   });
 
+// Onayların sürümü sitenin yasal metninden (onayMetniSurumu); KVKK satırı bilgilendirmedir, her zaman "verildi".
 // Çağıranın işleminde hesap, onaylar, hoş geldin e-postası ve oturum (ödemede hesap açma da kullanır, kart 0213).
 export const musteriHesabiAc = async (
   islem: VeritabaniIslemi,
   girdi: z.output<typeof kayitFormuSemasi>,
   oturumSuresiSaniye: number,
+  site: Site = calisanSite(),
 ): Promise<{ anahtarlar: Anahtarlar; musteri: string }> => {
   const { eposta, sifre, pazarlamaIzni } = girdi;
   const { hesapKimligi } = await hesapAc(islem, "musteri", { eposta, sifre });
   const verilenler: Record<MusteriOnayTuru, boolean> = {
     "uyelik-sozlesmesi": girdi.uyelikOnayi,
-    "kvkk-aydinlatma": girdi.kvkkOnayi,
+    "kvkk-aydinlatma": true,
     pazarlama: pazarlamaIzni,
   };
   await islem.insert(musteriOnaylari).values(
@@ -48,7 +54,7 @@ export const musteriHesabiAc = async (
       musteri_kimligi: hesapKimligi,
       tur,
       verildi,
-      metin_surumu: musteriOnayTurleri[tur as MusteriOnayTuru].metinSurumu,
+      metin_surumu: onayMetniSurumu(site, tur as MusteriOnayTuru),
     })),
   );
   await epostaGonder(islem, { kime: eposta, sablon: "hos-geldin" });

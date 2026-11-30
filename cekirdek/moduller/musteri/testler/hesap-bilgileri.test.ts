@@ -5,8 +5,10 @@
 //   eskisi geçmez, hesabın bütün eski oturumları kapanır, dönen yeni oturum çalışır, "şifreniz değişti" e-postası
 //   yazılır; yanlış denemeler girişin deneme sınırına sayılır.
 import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { girisDenemeSiniri } from "../../../kayitlar/oturum.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
@@ -20,6 +22,11 @@ import {
   musteriSifreDegistir,
   pazarlamaIzniniDegistir,
 } from "../servis.ts";
+
+// Kayıt onayların sürümünü sitenin yasal metin şablonundan yazar (kart 0063).
+const site = siteKlasorunuOku(
+  resolve(import.meta.dirname, "../../../ayar-semasi/testler/ornek-siteler/gecerli"),
+);
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -38,11 +45,7 @@ afterAll(async () => {
 
 const musteriAc = async (pazarlamaIzni = false) => {
   const eposta = `m-${randomUUID().slice(0, 8)}@ornek.test`;
-  await musteriKaydet(
-    vt,
-    { eposta, sifre, uyelikOnayi: true, kvkkOnayi: true, pazarlamaIzni },
-    sure,
-  );
+  await musteriKaydet(vt, { eposta, sifre, uyelikOnayi: true, pazarlamaIzni }, sure, site);
   const giris = await girisYap(vt, "musteri", { eposta, sifre }, sure);
   if (giris === null) throw new Error("Giriş olmadı.");
   return { eposta, kimlik: giris.hesapKimligi, anahtar: giris.anahtarlar.kisaAnahtar };

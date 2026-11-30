@@ -68,6 +68,7 @@ import {
 import { useRobotluGonderim } from "../../moduller/robot-korumasi/istemci";
 import { girisAdresiDonuslu, vitrinAdresleri } from "../adresler";
 import { cikisYap, useHesapDurumu } from "../hesap-durumu";
+import { KvkkBilgisi } from "../kvkk-bilgisi";
 import { adetDegistir, siparisKalemleriniCikar, useSepet, useSepetGorunumu } from "../sepet/durum";
 import { SatirGorseli, satirAdi } from "../sepet/satir-parcalari";
 import { kuponNedeni, SepetOzeti } from "../sepet/sepet-ozeti";
@@ -394,7 +395,6 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
     mesafeli: false,
     pazarlama: false,
     uyelik: false,
-    kvkk: false,
   });
   const [alici, setAlici] = useState<string[]>([]);
   const [hatalar, setHatalar] = useState<HataHaritasi>({});
@@ -649,7 +649,6 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
                 ac: true,
                 sifre: deger("hesap.sifre"),
                 uyelikOnayi: onaylar.uyelik,
-                kvkkOnayi: onaylar.kvkk,
               }
             : { ac: false },
           bilgiler,
@@ -1008,17 +1007,6 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
                         </Baglanti>
                       }
                     />
-                    <OnayKutusu
-                      etiket={metin("vitrin.kayit.kvkkOnayi")}
-                      checked={onaylar.kvkk}
-                      onCheckedChange={(deger) => setOnaylar({ ...onaylar, kvkk: deger === true })}
-                      hata={hatalar["hesap.kvkkOnayi"]}
-                      ek={
-                        <Baglanti href={vitrinAdresleri.kvkkAydinlatma} target="_blank">
-                          {metin("vitrin.kayit.kvkkBaglanti")}
-                        </Baglanti>
-                      }
-                    />
                   </>
                 ) : null}
               </>
@@ -1316,12 +1304,7 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
               checked={onaylar.pazarlama}
               onCheckedChange={(deger) => setOnaylar({ ...onaylar, pazarlama: deger === true })}
             />
-            <p className="text-kucuk text-soluk-yazi">
-              {metin("vitrin.odeme.kvkkNotu")}{" "}
-              <Baglanti href={vitrinAdresleri.kvkkAydinlatma} target="_blank" className="inline">
-                {metin("vitrin.kayit.kvkkBaglanti")}
-              </Baglanti>
-            </p>
+            <KvkkBilgisi />
             {bekliyor ? <p role="status">{metin("vitrin.odeme.gonderiliyor")}</p> : null}
             <GonderDugmesi
               className="w-full aria-disabled:cursor-not-allowed aria-disabled:bg-yuzey aria-disabled:text-soluk-yazi"

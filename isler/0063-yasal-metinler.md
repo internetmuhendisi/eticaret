@@ -37,6 +37,17 @@ Bölüm: Açılış (on yedinci bölüm; kullanıcı kararı, 2026-11-28). Önce
 - Yer tutucu metinli gerçek mağaza kontrolde kırmızı oluyor.
 - Hukukçu soruları listesi yazıldı.
 
+## Sonuç (2026-11-30)
+
+- **Hukukçu onayından geçmemiş şablondur; mağaza sahibi kendi hukukçusuna onaylatır.** Bu cümle şablonun belgesinde (`cekirdek/bolgeler/README.md`), servisin başında ve soru listesinin başındadır; vitrinde yazmaz (karar 0215), panelde kart 0368'de yazacak.
+- Yedi metnin şablonu (beşi kartın kapsamı, üyelik sözleşmesi ve ticari ileti izni karar 0215 ile) `cekirdek/bolgeler/yasal/tr.json`'da, sürüm `tr-1`. Metinler mağaza bilgilerinden, satıcı bilgilerinden ve ayarlardan dolar (karar 0216); vitrinde `/yasal/<metin>` sayfası, uzun metinde masaüstünde içindekiler. Eski iki yer tutucu sayfa kalktı, adresleri aynı kaldı.
+- Kayıtta üyelik kutusu gerçek sözleşmeye bağlı; KVKK kutusu kalktı, yerine bağlantılı bilgi satırı (kayıt, ödeme). Üyelik ve KVKK satırı metnin sürümünü (`tr-1`) yazar; pazarlama ve sipariş onayları 0369 ve 0371'e kadar `taslak-1`.
+- Eksik bilgi denetimi `yasalMetinDurumu`: gerçek mağazada zorunlu bilgi eksikse ya da ülkenin şablonu yoksa kırmızı, birim testinde gerçek veritabanıyla. Onu satıştan önce çalıştıran komut kart 0374'tedir: bugün hiçbir komut ya da yayın adımı çağırmaz.
+- Toprak Atölye'nin bilgileriyle dolu hâli yerelde ölçüldü: taslaktaki uydurma satıcı bilgileri yerel veritabanına geçici yazılıp gerçek sayfa taslakla iki genişlikte ve iki temada görüntüyle karşılaştırıldı (içindekilerin yeri düzeldi), sonra eski değerler geri kondu. Canlı Toprak Atölye'de satıcı bilgileri yayından sonra panelden girilir ve alt kısım menüsüne altı bağlantı eklenir (kullanıcı kararı: yasal kartlar bitince tek yayın, menü panelden).
+- Hukukçu soruları `planlar/yasal-sorular.md` (20 soru; 0369 ve 0371'in soruları dahil).
+- Demo paketlerinin alt kısmında altı yasal bağlantı; Örnek Mağaza ve demo2 testleri.
+- Taslaktan bilerek ayrılanlar: adres `/sayfa/` değil `/yasal/` (karar 0216); kayıt formunda üyelik ve ticari ileti bağlantısı etiketin içinde değil ayrı satırda (formun var olan düzeni, ticari ileti kart 0371); metin ve başlık boyları blog ve sabit sayfayla aynı stilde (`bicimli-metin`).
+
 ## Durum
 
 yapılacak

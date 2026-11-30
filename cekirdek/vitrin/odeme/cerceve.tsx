@@ -76,7 +76,8 @@ export async function OdemeCercevesi({ children }: { children: ReactNode }) {
               </span>
             )}
             <Baglanti href={vitrinAdresleri.kvkkAydinlatma} target="_blank">
-              {metin("vitrin.yasal.kvkk.baslik")}
+              {metin("vitrin.yasal.metin.kvkk-aydinlatma")}
+              <span className="sr-only"> {metin("vitrin.kayit.yeniSekme")}</span>
             </Baglanti>
             {baglam?.iletisim.telefon === undefined ? null : (
               <Baglanti href={baglam.iletisim.telefon.adres} className="gap-2">

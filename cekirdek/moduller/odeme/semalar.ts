@@ -107,7 +107,6 @@ export const hesapAcmaSemasi = z.discriminatedUnion("ac", [
     ac: z.literal(true),
     sifre: sifreSemasi,
     uyelikOnayi: z.literal(true),
-    kvkkOnayi: z.literal(true),
   }),
 ]);
 

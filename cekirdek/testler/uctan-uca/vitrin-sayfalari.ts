@@ -2,7 +2,7 @@
 // kataloğundan okunur (çekirdeğe site adı yazılmaz): yayındaki ilk kategori, marka, etiket ve seçenekli ürün; arama
 // o ürünün adının ilk sözcüğüyle yapılır. Bulunamadı sayfası 404 ile açılır.
 import { calisanSite } from "../../ayar-semasi/calisan-site";
-import { kayitAdresleri, vitrinAdresleri } from "../../vitrin/adresler";
+import { kayitAdresleri, vitrinAdresleri, yasalAdresi } from "../../vitrin/adresler";
 
 export const ekranGenislikleri = [320, 390, 768, 1280] as const;
 
@@ -52,6 +52,8 @@ export const ekranSayfalari: Record<string, { adres: string; durum: number; menu
   "siparis takibi": { adres: vitrinAdresleri.siparisTakibi, durum: 200 },
   giris: { adres: vitrinAdresleri.giris, durum: 200 },
   kayit: { adres: vitrinAdresleri.kayit, durum: 200 },
+  // Kart 0063: yasal metin sayfası; en uzun metin (mesafeli satış sözleşmesi, masaüstünde içindekilerle).
+  "yasal metin": { adres: yasalAdresi("mesafeli-satis"), durum: 200 },
   bulunamadi: { adres: "/olcum-icin-olmayan-sayfa", durum: 404 },
   ...(blogYazisi === undefined
     ? {}

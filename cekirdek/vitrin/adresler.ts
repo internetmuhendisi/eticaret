@@ -6,6 +6,10 @@
 // ürün sayfasının iskeleti kart 0135'te açıldı; içeriği kartlar 0136 ve 0138'de gelir.
 import type { AdresliKayitTuru } from "../kayitlar/adres";
 import { siparisErisimCerezi, siparisTakipCerezi } from "../kayitlar/siparis.ts";
+import { type YasalMetinKodu, yasalMetinler } from "../kayitlar/yasal-metinler.ts";
+
+// Yasal metnin sayfası (kart 0063, karar 0216): /yasal/<adres adı>, adres adı kayıttan.
+export const yasalAdresi = (kod: YasalMetinKodu): string => `/yasal/${yasalMetinler[kod].adresAdi}`;
 
 export const vitrinAdresleri = {
   anasayfa: "/",
@@ -13,8 +17,8 @@ export const vitrinAdresleri = {
   kayit: "/kayit",
   sifremiUnuttum: "/sifremi-unuttum",
   sifreYenile: "/sifre-yenile",
-  uyelikSozlesmesi: "/yasal/uyelik-sozlesmesi",
-  kvkkAydinlatma: "/yasal/kvkk-aydinlatma",
+  uyelikSozlesmesi: yasalAdresi("uyelik-sozlesmesi"),
+  kvkkAydinlatma: yasalAdresi("kvkk-aydinlatma"),
   arama: "/arama",
   sepet: "/sepet",
   // Ödeme adımı (kart 0213): vitrinin çerçevesinin dışında, sade üst ve alt kısımla.

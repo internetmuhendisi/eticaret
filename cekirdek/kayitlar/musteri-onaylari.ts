@@ -1,11 +1,14 @@
 // Müşterinin kayıtta verdiği onayların tek kaydı (kart 0033, karar 0051, .claude/rules/guvenlik.md).
-// Metin değişince sürümü burada artırılır: eski kayıt hangi metne onay verildiğini göstermeye devam eder.
-// Metinler bugün taslaktır (kart 0063).
+// Satır hangi metnin hangi sürümüne onay verildiğini gösterir. Yasal metne bağlı onayın sürümü o metnin şablonundan
+// gelir (kart 0063, karar 0216; onayMetniSurumu, cekirdek/moduller/yasal-metinler/servis.ts): şablon değişince sürüm
+// kendiliğinden artar. Bağlı olmayan onayın sürümü burada artırılır. KVKK aydınlatma metni onay değil bilgilendirmedir
+// (karar 0215): satır kayıtta her zaman "verildi" yazılır, müşterinin hangi sürümle bilgilendirildiğini gösterir.
+// Pazarlama izninin metni kendi kartında yasal metne bağlanır (kart 0371).
 export const musteriOnayTurleri = {
-  "uyelik-sozlesmesi": { metinSurumu: "taslak-1" },
-  "kvkk-aydinlatma": { metinSurumu: "taslak-1" },
+  "uyelik-sozlesmesi": { yasalMetin: "uyelik-sozlesmesi" },
+  "kvkk-aydinlatma": { yasalMetin: "kvkk-aydinlatma" },
   pazarlama: { metinSurumu: "taslak-1" },
-} as const satisfies Record<string, { metinSurumu: string }>;
+} as const satisfies Record<string, { yasalMetin: string } | { metinSurumu: string }>;
 export type MusteriOnayTuru = keyof typeof musteriOnayTurleri;
 
 // Siparişin onayları (kart 0213, karar 0140): müşteri ödeme adımında ön bilgilendirme formunu ve mesafeli satış

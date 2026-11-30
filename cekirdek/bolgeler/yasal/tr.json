@@ -1,0 +1,72 @@
+{
+  "mesafeli-satis": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "c996c070693b0e0d2de8b4da2932e697a80db83171feddbb070a767bdc6d154b"
+      }
+    ],
+    "html": "<h3>1. Taraflar</h3><p><strong>Satıcı:</strong> {saticiUnvani} ({magazaAdi}), {saticiAdresi}. Telefon: {telefon}. E-posta: {eposta}. Vergi dairesi ve numarası: {vergiDairesi}, {vergiNumarasi}.{?mersisNumarasi} MERSİS numarası: {mersisNumarasi}.{/}{?ticaretSicilNumarasi} Ticaret sicil numarası: {ticaretSicilNumarasi}.{/}{?kepAdresi} KEP adresi: {kepAdresi}.{/}</p><p><strong>Alıcı:</strong> {siteAdresi} adresindeki internet sitesinden sipariş veren kişidir. Alıcının adı, teslimat ve fatura adresi, telefonu ve e-posta adresi siparişte yazılıdır.</p><h3>2. Sözleşmenin konusu</h3><p>Bu sözleşme, Alıcının Satıcının internet sitesinden elektronik ortamda sipariş verdiği ürünlerin satışı ve teslimiyle ilgili tarafların hak ve yükümlülüklerini, mesafeli sözleşmelere ilişkin mevzuata göre düzenler.</p><h3>3. Ürünler, fiyat ve ödeme</h3><p>Siparişteki ürünlerin adı, adedi, vergiler dahil satış fiyatı, kargo ücreti, toplam tutar ve ödeme yöntemi siparişin özetinde yazılıdır ve bu sözleşmenin parçasıdır. Siparişin onaylandığı andaki fiyatlar geçerlidir.</p><h3>4. Teslimat</h3><p>Ürünler siparişin onaylanmasından sonra en geç {kargoyaVermeSuresi} içinde kargoya verilir ve siparişte yazılı adrese teslim edilir; havale ve kartla ödemede süre ödemenin alınmasından başlar. Teslim süresi siparişin verildiği günden başlayarak 30 günü geçemez.</p><h3>5. Cayma hakkı</h3><p>Alıcı, ürünü teslim aldığı günden başlayarak 14 gün içinde hiçbir gerekçe göstermeden ve cezai şart ödemeden sözleşmeden cayabilir. Cayma bildirimi sitedeki iade talebiyle ya da {eposta} adresine yazılı olarak yapılır. İade kargosunu {iadeKargosu} öder.</p><p>Satıcı, cayma bildiriminin kendisine ulaştığı günden başlayarak 14 gün içinde ürünün bedelini Alıcının ödeme yöntemine uygun biçimde geri öder.</p><h3>6. Cayma hakkının kullanılamayacağı ürünler</h3><ul><li>Alıcının istekleri ya da kişisel ihtiyaçları doğrultusunda hazırlanan ürünler.</li><li>Teslimden sonra ambalajı açılmış, sağlık ve hijyen açısından iadesi uygun olmayan ürünler.</li><li>Çabuk bozulabilen ya da son kullanma tarihi geçebilecek ürünler.</li></ul><h3>7. Uyuşmazlıklar</h3><p>Bu sözleşmeden doğan uyuşmazlıklarda mevzuatta belirlenen parasal sınırlar içinde tüketici hakem heyetleri, bu sınırların üstünde tüketici mahkemeleri yetkilidir.</p><h3>8. Yürürlük</h3><p>Alıcı, siparişi onaylamadan önce bu sözleşmeyi ve ön bilgilendirme formunu okuduğunu ve kabul ettiğini beyan eder. Sözleşme siparişin onaylandığı anda kurulur.</p>"
+  },
+  "on-bilgilendirme": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "56c9b0e887c5066de3401218ddc7fcd7972516f56c7fda9fcb1dad30370894b7"
+      }
+    ],
+    "html": "<h3>Satıcı</h3><p>{saticiUnvani} ({magazaAdi}), {saticiAdresi}. Telefon: {telefon}. E-posta: {eposta}. Vergi dairesi ve numarası: {vergiDairesi}, {vergiNumarasi}.{?mersisNumarasi} MERSİS numarası: {mersisNumarasi}.{/}{?ticaretSicilNumarasi} Ticaret sicil numarası: {ticaretSicilNumarasi}.{/}{?kepAdresi} KEP adresi: {kepAdresi}.{/}</p><h3>Ürünlerin temel nitelikleri</h3><p>Ürünlerin temel nitelikleri ürün sayfasında yazılıdır. Siparişteki ürünlerin adı ve adedi siparişin özetindedir.</p><h3>Fiyat, kargo ve ödeme</h3><p>Ürünlerin vergiler dahil satış fiyatı, kargo ücreti ve toplam tutar siparişin özetinde yazılıdır. Ödeme siparişte seçilen yöntemle yapılır.</p><h3>Teslimat</h3><p>Ürünler siparişin onaylanmasından sonra en geç {kargoyaVermeSuresi} içinde kargoya verilir; havale ve kartla ödemede süre ödemenin alınmasından başlar. Teslim süresi 30 günü geçemez.</p><h3>Cayma hakkı</h3><p>Ürünü teslim aldığınız günden başlayarak 14 gün içinde gerekçe göstermeden cayabilirsiniz. Ödediğiniz bedel cayma bildiriminizin satıcıya ulaştığı günden başlayarak 14 gün içinde geri ödenir. İade kargosunu {iadeKargosu} öder. Kişisel ihtiyaca göre hazırlanan, ambalajı açılınca hijyen açısından iadesi uygun olmayan ve çabuk bozulabilen ürünlerde cayma hakkı yoktur.</p><h3>Şikâyet ve itiraz</h3><p>Şikâyetlerinizi {eposta} adresine iletebilirsiniz. Uyuşmazlıklarda tüketici hakem heyetlerine ve tüketici mahkemelerine başvurabilirsiniz.</p>"
+  },
+  "kvkk-aydinlatma": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "129d67d8595f48f0edf105939eb77b17cf9732884fa52959004f4eb37673c356"
+      }
+    ],
+    "html": "<h3>Veri sorumlusu</h3><p>{saticiUnvani} ({saticiAdresi}), {siteAdresi} adresindeki sitenin işleteni olarak kişisel verileriniz için veri sorumlusudur.</p><h3>İşlenen kişisel veriler</h3><ul><li>Kimlik ve iletişim: ad, soyad, e-posta adresi, telefon.</li><li>Teslimat ve fatura bilgileri: adres; kurumsal faturada firma adı, vergi dairesi ve numarası.</li><li>Sipariş ve işlem bilgileri: siparişler, ödeme yöntemi, iade talepleri.</li><li>Hesap bilgileri: üyelik, şifrenin özeti, verdiğiniz onaylar.</li><li>İşlem güvenliği: oturum ve güvenlik kayıtları.</li><li>Tarayıcınızda: oturumunuz, sepetiniz ve favorileriniz (yalnız ürünler); ayrıntısı çerez politikasındadır.</li></ul><h3>İşleme amaçları ve hukuki sebepler</h3><p>Verileriniz siparişinizi almak, teslim etmek ve faturalandırmak, size siparişinizin durumunu bildirmek, iade ve şikâyetlerinizi yürütmek, hesabınızı ve sitenin güvenliğini sağlamak ve yasal yükümlülükleri yerine getirmek için işlenir. Hukuki sebepler sözleşmenin kurulması ve ifası, hukuki yükümlülük ve meşru menfaattir. Kampanya ve yenilik e-postaları yalnız açık izninizle gönderilir.</p><h3>Aktarım</h3><p>Verileriniz siparişin teslimi için kargo firmasına, ödeme için ödeme kuruluşuna ve sitenin barındırma hizmeti için hizmet sağlayıcılarına aktarılır. Sitenin sunucuları ve yedekleri Almanya'dadır; verileriniz bu nedenle yurt dışına aktarılır.{?videoSiteleri} Ürün videosunu oynatırsanız video {videoSiteleri} sitesinden yüklenir ve o site tarayıcınızın bilgilerini alır.{/}</p><h3>Saklama süresi</h3><p>Siparişlerdeki kişisel bilgileriniz siparişten {saklamaSuresi} sonra silinir; siparişin tutarları ve vergi bilgileri yasal saklama için kalır. Hesabınızın bilgileri hesabınız açık kaldıkça saklanır.</p><h3>Haklarınız</h3><p>Kişisel Verilerin Korunması Kanunu'nun 11. maddesine göre verilerinizin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme, aktarıldığı kişileri bilme, itiraz etme ve zararın giderilmesini isteme haklarınız vardır.</p><p>Başvurularınızı {eposta} adresine{?kepAdresi} ya da {kepAdresi} KEP adresine{/} iletebilirsiniz.</p>"
+  },
+  "cerez-politikasi": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "14592105ff3c940d4c6730878986ab5974c9530a36a4183ec3dc1f10216c8c01"
+      }
+    ],
+    "html": "<h3>Çerez nedir</h3><p>Çerez, {siteAdresi} adresindeki siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir dosyadır. Site, aynı işler için tarayıcının yerel deposunu da kullanır. Site yalnız çalışması için gereken çerezleri kullanır.</p><h3>Zorunlu çerezler</h3><p>Bunlar sitenin çalışması için gereklidir ve her zaman açıktır:</p><ul><li>Oturum: giriş yaptığınızı hatırlar.</li><li>Sepet ve favoriler: sepetinizdeki ve favorilerinizdeki ürünleri tutar; yalnız ürünleri saklar.</li><li>Sipariş: verdiğiniz siparişin sayfasını ve sipariş takibini açar.</li></ul><h3>Ölçüm ve pazarlama çerezleri</h3><p>Site ölçüm ya da pazarlama çerezi kullanmaz.</p>{?videoSiteleri}<h3>Ürün videoları</h3><p>Ürün videoları {videoSiteleri} sitesinden gelir. Oynata basmadan o siteye bağlanılmaz.</p>{/}<h3>Çerezleri silmek</h3><p>Çerezleri tarayıcınızın ayarlarından silebilirsiniz; o zaman sepetiniz boşalır ve oturumunuz kapanır.</p>"
+  },
+  "iade-kosullari": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "6c589f8aa81ea341bf1fe3d333fd904be064bee5a33c5240169ecae0697e1789"
+      }
+    ],
+    "html": "<h3>İade süresi</h3><p>Ürünü teslim aldığınız günden başlayarak {iadeTalebiSuresi} içinde iade talebi açabilirsiniz.</p><h3>Nasıl iade edilir</h3><p>Üyeyseniz Hesabım'da siparişinizi açıp iade talebi oluşturun; üye değilseniz sipariş takibi sayfasından siparişinizi bulun. Talebiniz onaylanınca ürünü size bildirilen adrese gönderin.</p><h3>İade kargosu ve para iadesi</h3><p>İade kargosunu {iadeKargosu} öder. Ödediğiniz bedel iade talebinizin (cayma bildiriminiz) bize ulaştığı günden başlayarak en geç 14 gün içinde siparişteki ödeme yöntemine uygun biçimde geri ödenir.</p><h3>İade edilemeyen ürünler</h3><ul><li>Kişisel ihtiyaca göre hazırlanan ürünler.</li><li>Ambalajı açıldıktan sonra sağlık ve hijyen açısından iadesi uygun olmayan ürünler.</li><li>Çabuk bozulabilen ürünler.</li></ul><h3>İletişim</h3><p>Sorularınız için {eposta} adresine yazabilir ya da {telefon} numarasını arayabilirsiniz.</p>"
+  },
+  "uyelik-sozlesmesi": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "452eac487f74f256e9a644b333764b8b26cb22cb7190433d525e09ad9f48ee68"
+      }
+    ],
+    "html": "<h3>Taraflar</h3><p>Bu sözleşme {saticiUnvani} ile {siteAdresi} adresindeki sitede hesap açan kişi (Üye) arasındadır.</p><h3>Üyelik</h3><p>Hesap açan kişi verdiği bilgilerin doğru olduğunu kabul eder. Üye, siparişlerini ve adreslerini hesabından görür, iade talebi açar ve favorilerini saklar.</p><h3>Hesabın güvenliği</h3><p>Üye şifresini kimseyle paylaşmaz. Hesabından verilen siparişlerden Üye sorumludur. Şifresinin başkasının eline geçtiğinden şüphelenen Üye şifresini hemen değiştirir.</p><h3>Kişisel veriler</h3><p>Üyenin kişisel verileri KVKK aydınlatma metnindeki gibi işlenir.</p><h3>Üyeliğin sona ermesi</h3><p>Üye hesabının kapatılmasını {eposta} adresine yazarak isteyebilir. Kapatılan hesabın siparişleri yasal saklama süresince kalır.</p><h3>Değişiklikler</h3><p>Satıcı bu sözleşmeyi değiştirebilir; yeni metin sitede yayınlandığı günden sonraki işlemlerde geçerlidir.</p>"
+  },
+  "ticari-ileti": {
+    "surumler": [
+      {
+        "surum": 1,
+        "tarih": "2026-11-30",
+        "ozet": "18feed22d4f9b8baa8636a0ed731c2fe82e44c6b8ed3fabd720e9da6d74795a4"
+      }
+    ],
+    "html": "<h3>İzin</h3><p>Bu izni verirseniz {saticiUnvani} size kampanya, indirim ve yenilikleri e-postayla gönderebilir. İzin isteğe bağlıdır; vermeseniz de alışveriş yapabilirsiniz ve sipariş e-postalarınız gelir.</p><h3>İzni geri almak</h3><p>İzni istediğiniz zaman ücretsiz geri alabilirsiniz: üyeyseniz Hesabım'daki hesap bilgilerinden, değilseniz {eposta} adresine yazarak.</p>"
+  }
+}

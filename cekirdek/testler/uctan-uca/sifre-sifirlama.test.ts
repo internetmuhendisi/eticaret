@@ -79,7 +79,6 @@ const musteriKaydet = async (page: Page, eposta: string) => {
   await alan(page, metin("vitrin.kayit.eposta")).fill(eposta);
   await alan(page, metin("vitrin.kayit.sifre")).fill("eski-uzun-bir-sifre");
   await alan(page, metin("vitrin.kayit.uyelikOnayi")).check();
-  await alan(page, metin("vitrin.kayit.kvkkOnayi")).check();
   await page.getByRole("button", { name: metin("vitrin.kayit.gonder") }).click();
   await expect(page).toHaveURL(/\/$/);
   await hesaptaEpostaGorunur(page, eposta);

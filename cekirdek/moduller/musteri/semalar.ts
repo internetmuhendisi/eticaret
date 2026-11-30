@@ -8,9 +8,9 @@ import { robotCevabiSemasi } from "../robot-korumasi/semalar.ts";
 export const kayitFormuSemasi = z.strictObject({
   eposta: epostaSemasi,
   sifre: sifreSemasi,
-  // Zorunlu onaylar: true dışında bir değer kayıt açmaz.
+  // Zorunlu onay: true dışında bir değer kayıt açmaz. KVKK aydınlatma metni onay değil bilgilendirmedir (karar 0215):
+  // formda bağlantılı bilgi satırıdır, kutusu yoktur.
   uyelikOnayi: z.literal(true),
-  kvkkOnayi: z.literal(true),
   // Pazarlama izni isteğe bağlıdır, kutu işaretsiz gelir.
   pazarlamaIzni: z.boolean(),
 });

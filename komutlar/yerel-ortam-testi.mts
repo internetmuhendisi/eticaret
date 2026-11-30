@@ -505,7 +505,6 @@ const kayitOlc = async (site: OrtamSitesi): Promise<void> => {
     eposta,
     sifre: "yerel-ortam-kayit-sifresi",
     uyelikOnayi: true,
-    kvkkOnayi: true,
     pazarlamaIzni: false,
     robotCevabi: await soruyuCoz(soru),
   });
@@ -518,7 +517,6 @@ const kayitOlc = async (site: OrtamSitesi): Promise<void> => {
     eposta: `uydurma-${eposta}`,
     sifre: "yerel-ortam-kayit-sifresi",
     uyelikOnayi: true,
-    kvkkOnayi: true,
     pazarlamaIzni: false,
     robotCevabi: "uydurma",
   });

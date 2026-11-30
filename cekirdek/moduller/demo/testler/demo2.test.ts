@@ -391,7 +391,17 @@ describe("menüler", () => {
     expect(metinler(await vitrinMenusu(vt, "alt-bilgi", { an: aralik }))).toEqual([
       ["Alışveriş", ["Ses", "Şarj ve Güç", "Bilgisayar Aksesuarları", "Akıllı Yaşam"]],
       ["Kurumsal", ["Hakkımızda", "Garanti ve servis"]],
-      ["Sözleşmeler", ["Üyelik sözleşmesi", "KVKK aydınlatma metni"]],
+      [
+        "Sözleşmeler",
+        [
+          "Mesafeli satış sözleşmesi",
+          "Ön bilgilendirme formu",
+          "KVKK aydınlatma metni",
+          "Çerez politikası",
+          "İade koşulları",
+          "Üyelik sözleşmesi",
+        ],
+      ],
     ]);
   });
 });

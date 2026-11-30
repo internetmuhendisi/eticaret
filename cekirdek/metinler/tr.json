@@ -4194,8 +4194,6 @@
       "gonderiliyor": "Kaydınız yapılıyor, lütfen bekleyin.",
       "uyelikOnayi": "Üyelik sözleşmesini okudum ve kabul ediyorum.",
       "uyelikBaglanti": "Üyelik sözleşmesini oku (yeni sekmede açılır)",
-      "kvkkOnayi": "KVKK aydınlatma metnini okudum.",
-      "kvkkBaglanti": "KVKK aydınlatma metnini oku (yeni sekmede açılır)",
       "pazarlamaIzni": "{onay} (İsteğe bağlı)",
       "hataEposta": "Geçerli bir e-posta adresi yazın.",
       "hataSifre": "Şifreniz en az {enKisa} karakter olmalı.",
@@ -4204,16 +4202,57 @@
       "girisBaglanti": "Giriş sayfasına git",
       "hataSinir": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.",
       "hataGenel": "Kayıt şu an yapılamıyor. Biraz sonra yeniden deneyin.",
-      "hesabinVarMi": "Hesabınız var mı? Giriş yapın"
+      "hesabinVarMi": "Hesabınız var mı? Giriş yapın",
+      "kvkkBilgisi": "Kişisel verileriniz {baglanti} gibi işlenir.",
+      "kvkkBilgisiBaglanti": "KVKK aydınlatma metnindeki",
+      "yeniSekme": "(yeni sekmede açılır)",
+      "kvkkBaglanti": "KVKK aydınlatma metnini oku (yeni sekmede açılır)"
     },
     "yasal": {
       "taslak": "Bu metin taslak bir yer tutucudur. Mağaza açılmadan önce hukukçu tarafından kontrol edilen metin buraya gelecek.",
-      "uyelik": {
-        "baslik": "Üyelik sözleşmesi"
+      "metin": {
+        "mesafeli-satis": "Mesafeli satış sözleşmesi",
+        "on-bilgilendirme": "Ön bilgilendirme formu",
+        "kvkk-aydinlatma": "KVKK aydınlatma metni",
+        "cerez-politikasi": "Çerez politikası",
+        "iade-kosullari": "İade koşulları",
+        "uyelik-sozlesmesi": "Üyelik sözleşmesi",
+        "ticari-ileti": "Ticari elektronik ileti izni"
       },
-      "kvkk": {
-        "baslik": "KVKK aydınlatma metni"
-      }
+      "bilgi": {
+        "magazaAdi": "mağaza adı",
+        "saticiUnvani": "satıcının unvanı",
+        "saticiAdresi": "satıcının adresi",
+        "telefon": "telefon",
+        "eposta": "e-posta adresi",
+        "vergiDairesi": "vergi dairesi",
+        "vergiNumarasi": "vergi numarası",
+        "mersisNumarasi": "MERSİS numarası",
+        "ticaretSicilNumarasi": "ticaret sicil numarası",
+        "kepAdresi": "KEP adresi",
+        "siteAdresi": "sitenin adresi",
+        "kargoyaVermeSuresi": "kargoya verme süresi",
+        "iadeTalebiSuresi": "iade süresi",
+        "iadeKargosu": "iade kargosunu ödeyen",
+        "videoSiteleri": "video siteleri",
+        "saklamaSuresi": "saklama süresi"
+      },
+      "sure": {
+        "ayniGun": "aynı gün",
+        "isGunu": "{gun} iş günü",
+        "gun": "{gun} gün",
+        "yil": "{yil} yıl"
+      },
+      "iadeKargosu": {
+        "magaza": "satıcı",
+        "musteri": "alıcı"
+      },
+      "videoSitesi": {
+        "youtube": "YouTube",
+        "vimeo": "Vimeo"
+      },
+      "sonGuncelleme": "Son güncelleme: {tarih}",
+      "icindekiler": "Bu sayfada"
     },
     "fiyat": {
       "vergiDahil": "{vergi} dahil",
@@ -4787,7 +4826,6 @@
       "onBilgilendirmeOnayi": "Ön bilgilendirme formunu okudum, onaylıyorum.",
       "mesafeliSatisOnayi": "Mesafeli satış sözleşmesini okudum, kabul ediyorum.",
       "metniOku": "{metin} (pencerede açılır)",
-      "kvkkNotu": "Kişisel verileriniz aydınlatma metnine göre işlenir.",
       "onayla": "Siparişi onayla",
       "yukumluluk": "Siparişi onaylayınca ödeme yükümlülüğü doğar.",
       "gonderiliyor": "Siparişiniz onaylanıyor, lütfen bekleyin.",

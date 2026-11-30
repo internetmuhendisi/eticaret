@@ -449,7 +449,7 @@ describe("ödeme oturumu", () => {
           kim: {
             tur: "misafir",
             eposta,
-            hesap: { ac: true, sifre: "uzun-bir-sifre-123", uyelikOnayi: true, kvkkOnayi: true },
+            hesap: { ac: true, sifre: "uzun-bir-sifre-123", uyelikOnayi: true },
           },
           bilgiler: bilgiler({ pazarlamaIzni: true }),
           kalemler: [{ birim: a, adet: 1 }],

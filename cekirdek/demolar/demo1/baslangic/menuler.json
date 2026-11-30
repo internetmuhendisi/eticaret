@@ -146,10 +146,17 @@
         },
         "altlar": [
           {
-            "metin": "Üyelik sözleşmesi",
+            "metin": "Mesafeli satış sözleşmesi",
             "hedef": {
               "tur": "adres",
-              "adres": "/yasal/uyelik-sozlesmesi"
+              "adres": "/yasal/mesafeli-satis-sozlesmesi"
+            }
+          },
+          {
+            "metin": "Ön bilgilendirme formu",
+            "hedef": {
+              "tur": "adres",
+              "adres": "/yasal/on-bilgilendirme-formu"
             }
           },
           {
@@ -157,6 +164,27 @@
             "hedef": {
               "tur": "adres",
               "adres": "/yasal/kvkk-aydinlatma"
+            }
+          },
+          {
+            "metin": "Çerez politikası",
+            "hedef": {
+              "tur": "adres",
+              "adres": "/yasal/cerez-politikasi"
+            }
+          },
+          {
+            "metin": "İade koşulları",
+            "hedef": {
+              "tur": "adres",
+              "adres": "/yasal/iade-kosullari"
+            }
+          },
+          {
+            "metin": "Üyelik sözleşmesi",
+            "hedef": {
+              "tur": "adres",
+              "adres": "/yasal/uyelik-sozlesmesi"
             }
           }
         ]

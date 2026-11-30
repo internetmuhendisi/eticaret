@@ -86,7 +86,6 @@ export const onayAlanlari = new Set([
   "bilgiler.onBilgilendirmeOnayi",
   "bilgiler.mesafeliSatisOnayi",
   "hesap.uyelikOnayi",
-  "hesap.kvkkOnayi",
 ]);
 export const secimAlanlari = /\.(ulke|il|ilce)$/;
 
@@ -113,7 +112,6 @@ export const alanAdlari: Record<string, VitrinMetinAnahtari> = {
   eposta: "vitrin.odeme.eposta",
   "hesap.sifre": "vitrin.kayit.sifre",
   "hesap.uyelikOnayi": "vitrin.kayit.uyelikOnayi",
-  "hesap.kvkkOnayi": "vitrin.kayit.kvkkOnayi",
   "bilgiler.teslimat.ad": "vitrin.odeme.ad",
   "bilgiler.teslimat.soyad": "vitrin.odeme.soyad",
   "bilgiler.teslimat.telefon": "vitrin.odeme.telefon",

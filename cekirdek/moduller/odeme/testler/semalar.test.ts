@@ -200,7 +200,7 @@ describe("uç girdisi", () => {
     expect(
       misafirOdemeGirdisi.safeParse({
         ...girdi,
-        hesap: { ac: true, sifre: "uzun-bir-sifre-123", uyelikOnayi: true, kvkkOnayi: true },
+        hesap: { ac: true, sifre: "uzun-bir-sifre-123", uyelikOnayi: true },
       }).success,
     ).toBe(true);
   });

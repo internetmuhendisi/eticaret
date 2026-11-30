@@ -28,7 +28,7 @@ Dört kategori: Ses, Şarj ve Güç, Bilgisayar Aksesuarları, Akıllı Yaşam. 
 ## Ana sayfa, menüler, içerik
 
 - Ana sayfa: kayan afiş (üç slayt), güven şeridi (kargo, 2 yıl garanti, iade), üçlü kampanya afişleri, kategori kutuları, yan afişli yeni gelenler, fırsatlar, sekmeli vitrin (dört kategori), "görsel solda" iki kampanya afişi, müşteri yorumları, geniş afiş, blog, bülten. Marka logoları yoktur (tek marka; kullanıcı kararı).
-- Üst kısım duyuru şeridi garanti sayfasına bağlanır; ana menüde dört kategori, Bilgisayar Aksesuarları altında K75 ve Glide, "Garanti" sayfası. Alt bilgide Alışveriş, Kurumsal, Sözleşmeler.
+- Üst kısım duyuru şeridi garanti sayfasına bağlanır; ana menüde dört kategori, Bilgisayar Aksesuarları altında K75 ve Glide, "Garanti" sayfası. Alt bilgide Alışveriş, Kurumsal, Sözleşmeler (ticari ileti izni dışındaki altı yasal metin, kart 0063).
 - Sayfalar: Hakkımızda (mağaza adı yer tutucuyla), Garanti ve servis (yayında), Sıkça sorulan sorular (taslak).
 - Blog: Rehber ve Masa düzeni kategorileri, üç yazı (12, 18 ve 24 Kasım 2026).
 - Kuponlar: HOSGELDIN10 (%10, kişi başı bir), SES200 (Ses kategorisinde 200 TL, 1.500 TL üstü, indirimdeki ürüne geçmez), KARGOBEDAVA (300 TL üstü). HOSGELDIN10 500 TL üstündedir.
