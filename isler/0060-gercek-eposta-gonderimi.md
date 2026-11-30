@@ -28,6 +28,12 @@ Bölüm: Açılış (on yedinci bölüm; kullanıcı kararı, 2026-11-28). Topra
 - Hizmet seçiminin karar kaydı yazıldı.
 - Sunucu denetimi gönderici bağlı olmayan canlı siteyi kırmızı gösteriyor.
 
+## Ölçülenler (2026-11-30)
+
+- Gerçek gönderim: Toprak Atölye'nin deneme adresinden (0.84.0, yayın 3) mağaza sahibinin davet e-postası Resend üzerinden gitti (arka plan günlüğü 17:24 UTC, "e-posta gönderildi"); kullanıcı gelen kutusuna düştüğünü, istenmeyen kutusuna düşmediğini söyledi. Panelin deneme e-postası yerine bu sayıldı (kullanıcı kararı); panelden deneme e-postası 0375'te mağaza sahibinin hesabıyla atılır.
+- Hizmet seçimi karar 0225'te (Resend, veri ABD'de, kullanıcı kararı; karar 0009'un bu hizmet için istisnası orada yazılı).
+- Gönderici bağlı olmayan gerçek mağaza sunucu denetiminde kırmızı: `epostaGondericiHatalari` (`komutlar/testler/on-kapi.test.ts`).
+
 ## Durum
 
 yapılacak
