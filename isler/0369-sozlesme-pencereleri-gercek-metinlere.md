@@ -30,4 +30,4 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0063 ve 0368 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
