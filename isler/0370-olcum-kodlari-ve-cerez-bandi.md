@@ -32,4 +32,4 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0367 bitmiş olmalı (bandın da
 
 ## Durum
 
-yapılacak
+bitti
