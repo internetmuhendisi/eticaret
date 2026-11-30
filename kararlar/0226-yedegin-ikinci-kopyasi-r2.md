@@ -36,3 +36,12 @@ Kart 0380'de karar 0224'ün istediği ikinci kopya kuruldu.
 - Kovanın kuralları kodda değil panelde durur: biri kuralı kaldırırsa kod bunu görmez. Kilidin varlığı yalnız elle silme denemesiyle ölçülür (kart 0380'de bir kez).
 - Asıl depo bir gün yoksa geri yüklemenin "önce o anki durumun yedeği" adımı asıl depoya yazamaz; `--son-yedeksiz` gerekir.
 - `rclone check` ikinci kovada fazlası olan dosyayı hata saymaz (yaşam döngüsü siler).
+
+## Gerçek depoda ölçülenler (2026-11-30)
+
+- Kullanıcı kovayı AB yetki alanında, 30 günlük kilit ve 31 günde silme kuralıyla açtı; anahtar yalnız bu kovaya okuma-yazma.
+- `pnpm yedek-kur` ikinci deponun ayarını ve yeni gece betiğini kurdu. İlk kopya: Örnek Mağaza 965 dosya (91,8 MB), Toprak Atölye 308 dosya (38,1 MB); ikisinde de `check --one-way` tuttu.
+- Kendi anahtarımızla R2'deki bir gece yedeğini silme denemesi `409 ObjectLockedByBucketPolicy` ile reddedildi, dosya yerinde kaldı.
+- Kova AB ucundan görünüyor, genel uçtan görünmüyor; sunucunun yedek denetimi yeşil.
+- `pnpm yedek-prova siteler/toprak-atolye deneme --yeni --ikinci`: taze yedek asıl depoya ve R2'ye gitti, yedek ve dosya kopyaları R2'den okunarak açıldı; 85 tablo, 1833 satır canlıyla aynı, 305 dosyanın kopyası kayıtla tutuyor.
+- Canlı veritabanını R2'deki yedekle değiştiren tam geri yükleme yapılmadı (prova geçici veritabanına açar).
