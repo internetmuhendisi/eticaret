@@ -213,7 +213,9 @@ test("panelden klavyeyle elle sipariş", async ({ page }) => {
         .where(eq(epostaKayitlari.alici, eposta))
     ).map((satir) => satir.sablon),
   ).toEqual(["siparis-alindi"]);
-  await expect(page.getByText(metin("yonetim.siparis.neden.panelden-olusturuldu"))).toBeVisible();
+  await expect(
+    page.getByText(metin("yonetim.siparis.neden.panelden-olusturuldu"), { exact: true }),
+  ).toBeVisible();
   const [stok] = await vt
     .select()
     .from(birimStoklari)
