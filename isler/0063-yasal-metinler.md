@@ -50,4 +50,4 @@ Bölüm: Açılış (on yedinci bölüm; kullanıcı kararı, 2026-11-28). Önce
 
 ## Durum
 
-yapılacak
+bitti
