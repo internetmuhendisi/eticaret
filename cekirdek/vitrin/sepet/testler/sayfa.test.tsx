@@ -39,7 +39,11 @@ vi.mock("next/headers", () => ({
 
 const metin = metinOkuyucu("tr");
 const [a, b] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
-const sorulur: SepetAyarlari = { kip: "sorulur", sepeteEkleyince: "yan-pencere" };
+const sorulur: SepetAyarlari = {
+  kip: "sorulur",
+  sepeteEkleyince: "yan-pencere",
+  siparisAlinir: true,
+};
 
 const sar = (icerik: ReactNode) => (
   <MetinSaglayici dil="tr">

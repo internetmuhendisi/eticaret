@@ -1,5 +1,8 @@
 {
   "paraBirimi": "XTS",
   "epostaGonderenAdresi": "gonderen@ornek.test",
-  "eklentiler": ["stoga-gelince-haber-ver", "excel-ile-toplu-urun-islemleri"]
+  "eklentiler": ["stoga-gelince-haber-ver", "excel-ile-toplu-urun-islemleri"],
+  "satisaAcilis": {
+    "durum": "acik"
+  }
 }

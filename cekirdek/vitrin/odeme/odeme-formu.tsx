@@ -308,6 +308,7 @@ const sozlesmeBasliklari: Record<SiparisOnayTuru, VitrinMetinAnahtari> = {
 type GenelHata =
   | "sepet-degisti"
   | "sepet-bos"
+  | "satista-degil"
   | "stok-ayrildi"
   | "kayitli"
   | "sinir"
@@ -316,6 +317,7 @@ type GenelHata =
 const genelHataMetinleri: Record<GenelHata, VitrinMetinAnahtari> = {
   "sepet-degisti": "vitrin.odeme.hata.sepetDegisti",
   "sepet-bos": "vitrin.odeme.hata.sepetBos",
+  "satista-degil": "vitrin.odeme.hata.satistaDegil",
   "stok-ayrildi": "vitrin.odeme.hata.stokAyrildi",
   kayitli: "vitrin.odeme.hata.kayitli",
   sinir: "vitrin.odeme.hata.sinir",
@@ -823,7 +825,11 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
       ) {
         // Alanı formda olmayan doğrulama hatası (sepetin kalemleri) sepetin değiştiği sayılır.
         setGenelHata(
-          ayrinti.some(({ kod }) => kod === "sepet-bos") ? "sepet-bos" : "sepet-degisti",
+          ayrinti.some(({ kod }) => kod === "satista-degil")
+            ? "satista-degil"
+            : ayrinti.some(({ kod }) => kod === "sepet-bos")
+              ? "sepet-bos"
+              : "sepet-degisti",
         );
         setYenileme((sayi) => sayi + 1);
       } else if (yanit.status === hataKodlari.cakisma) {

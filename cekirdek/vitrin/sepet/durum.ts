@@ -47,9 +47,18 @@ import type { SepetGorunumu } from "./veri";
 
 const sepetUcu = "/kapi/herkese-acik/sepet";
 
-// Vitrin çerçevesi verir: istek gider mi ve ürün eklenince ne olur. Sağlayıcı yoksa (katalog) örnek kiptir.
-export type SepetAyarlari = { kip: "sorulur" | "ornek"; sepeteEkleyince: SepeteEkleyince };
-const AyarBaglami = createContext<SepetAyarlari>({ kip: "ornek", sepeteEkleyince: "yan-pencere" });
+// Vitrin çerçevesi verir: istek gider mi, ürün eklenince ne olur ve sipariş alınır mı (kart 0373: satışa açılmamış
+// gerçek mağazada sepet düğmeleri yerine "Yakında satışta" yazar). Sağlayıcı yoksa (katalog) örnek kiptir.
+export type SepetAyarlari = {
+  kip: "sorulur" | "ornek";
+  sepeteEkleyince: SepeteEkleyince;
+  siparisAlinir: boolean;
+};
+const AyarBaglami = createContext<SepetAyarlari>({
+  kip: "ornek",
+  sepeteEkleyince: "yan-pencere",
+  siparisAlinir: true,
+});
 
 export function SepetSaglayici({
   ayarlar,

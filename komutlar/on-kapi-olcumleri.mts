@@ -467,6 +467,15 @@ export const yayindakiSiteleriOlc = async (kayit: SunucuKaydi, olcum: Olcum): Pr
         bakimda: bakimdakiler.has(kodAdi),
       });
     }
+    // Satıştaki gerçek mağaza (kart 0373, karar 0223) müşteriye e-posta gönderebilmeli; açılışın öteki maddeleri
+    // açılış kontrolündedir (kart 0374).
+    if (bilgi.satista === true) {
+      olcum(
+        bilgi.gonderenVar === true,
+        `${ad}: satışta, sipariş e-postaları için gönderen adresi var`,
+        bilgi.gonderenVar === true ? "" : "ayarlar.json: epostaGonderenAdresi yok",
+      );
+    }
     const bakimZamani = bakimdakiler.get(kodAdi);
     if (bakimZamani !== undefined) {
       const sure = bakimSuresiHatasi(bakimZamani, Date.now());

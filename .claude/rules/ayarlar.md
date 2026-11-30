@@ -19,6 +19,7 @@ Site ayarı, siteden siteye değişebilen ve varsayılan değeriyle tanımlı da
 - Uygulama hangi siteyi çalıştırdığını yalnız `SITE_KLASORU` ortam değişkeninden öğrenir (karar 0021). Site derlemede değil, uygulama açılırken okunur; siteyi okuyan kod dosya yüklenirken değil, çağrıldığında okur (karar 0026).
 - Altyapı sahibinin ayarını site klasöründe tut, yayınla değiştir. Mağaza sahibinin ayarını sitenin veritabanında tut; site klasöründe yalnız başlangıç değeri olur ve kurulumdan sonra okunmaz (karar 0010).
 - Altyapı sahibinin ayarı `ayarSemasi`'na (`ayarlar.json`), mağaza sahibinin ayarı `magazaAyarSemasi`'na (`baslangic/ayarlar.json`) yazılır. Mağaza sahibinin ayarı yalnız `cekirdek/moduller/magaza-ayarlari/servis.ts` ile okunur ve değişir; ayar veritabanında ilk kez yokken başlangıç değeriyle bir kez yazılır (karar 0055). Başlangıç dosyasının değeri bundan sonra kullanılmaz ama dosya her açılışta doğrulanır. Ayarın şemasını daraltan değişiklik kayıtlı değerleri dönüştüren bir veri değişikliğiyle gelir ve sitelerin başlangıç dosyalarını da düzeltir, yoksa okuma ya da açılış durur.
+- Mağazanın satışta olup olmadığı altyapı sahibinin `satisaAcilis` ayarıdır (karar 0223); "satışta mı" ve "sipariş alınır mı" yalnız `cekirdek/ayar-semasi/satis.ts` ile okunur. Demo site hiçbir zaman satışta sayılmaz, sipariş alır.
 - Her ayarın varsayılanı olsun. Ayar verilmemişse sistem varsayılanla çalışır.
 - Fiziksel, dijital, hizmet gibi ürün türlerini site başına açılıp kapanan ayar yap.
 - Yönetim panelindeki ayar ekranlarını ayar şemasından üret.

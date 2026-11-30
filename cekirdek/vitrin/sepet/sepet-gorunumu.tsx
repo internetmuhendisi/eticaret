@@ -36,6 +36,7 @@ import {
   kuponuAyarla,
   sepettenCikar,
   useSepet,
+  useSepetAyarlari,
   useSepetGorunumu,
 } from "./durum";
 import { SepetFiyati } from "./fiyat";
@@ -278,7 +279,9 @@ function KuponAlani({ kupon }: { kupon: SepetGorunumuKuponu | undefined }) {
 export function OdemeyeGec({ gorunum, className }: { gorunum: SepetGorunumu; className?: string }) {
   const metin = useMetin();
   const nedenKimligi = useId();
-  if (gorunum.odemeyeGecilebilir) {
+  // Satışa açılmamış mağaza (kart 0373): sepet dolu olsa da ödemeye geçilmez, nedeni sitenin durumudur.
+  const { siparisAlinir } = useSepetAyarlari();
+  if (gorunum.odemeyeGecilebilir && siparisAlinir) {
     return (
       <Baglanti href={vitrinAdresleri.odeme} gorunum="birincil" className={className}>
         {metin("vitrin.sepet.odemeyeGec")}
@@ -294,9 +297,15 @@ export function OdemeyeGec({ gorunum, className }: { gorunum: SepetGorunumu; cla
       >
         {metin("vitrin.sepet.odemeyeGec")}
       </Dugme>
-      <span id={nedenKimligi} className="text-kucuk font-kalin text-tehlike-yazi">
-        {metin("vitrin.sepet.odemeEngeli")}
-      </span>
+      {siparisAlinir ? (
+        <span id={nedenKimligi} className="text-kucuk font-kalin text-tehlike-yazi">
+          {metin("vitrin.sepet.odemeEngeli")}
+        </span>
+      ) : (
+        <span id={nedenKimligi} className="text-kucuk text-soluk-yazi">
+          {metin("vitrin.sepet.yakindaSatistaAciklama")}
+        </span>
+      )}
     </div>
   );
 }

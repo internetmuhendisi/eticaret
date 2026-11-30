@@ -29,8 +29,10 @@
 //   hesabı, üye olmayanın e-postası). Geçmiyorsa onay durur: "kupon-gecmedi" ve neden, müşteri sepete dönüp kuponu
 //   kaldırır. Kuponun kullanımı oturumla aynı işlemde, stok ayırmasıyla aynı süreyle ayrılır (kuponun kilidiyle;
 //   sınır arada dolduysa "cakisma"). Ayırma siparişe bağlanır; ödeme başarısız olunca ya da oturum silinince gider.
+
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { siparisAlinirMi } from "../../ayar-semasi/satis.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { eklentiliMi, eklentiliOdemeyiBaslat } from "../../eklentiler/odeme-yontemleri.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
@@ -149,6 +151,10 @@ export const odemeServisi = (site: Site) => {
       musteri: string | null;
     }
   > => {
+    // Satışa açılmamış gerçek mağaza vitrinden sipariş almaz (kart 0373, karar 0223); panelden elle sipariş girilir.
+    if (panel === undefined && !siparisAlinirMi(site)) {
+      throw new BilinenHata("is-kurali", [{ alan: "", kod: "satista-degil" }]);
+    }
     const ayarlar = await siteninMagazaAyarlari(vt, site);
     // Ayar vitrini bağlar: panelden üye olmayan müşterinin siparişi her zaman girilir (kullanıcı kararı, kart 0236).
     if (panel === undefined && girdi.kim.tur === "misafir" && !ayarlar.uyeOlmadanAlisveris) {

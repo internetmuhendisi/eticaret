@@ -7,8 +7,11 @@
 // demosunda bulunamadı verir (ziyaretçi sipariş vermez).
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
+import { BosHal } from "../../../bilesenler/parcalar/bos-hal";
 import { SayfaBasligi } from "../../../bilesenler/parcalar/sayfa-basligi";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { siparisAlinirMi } from "../../ayar-semasi/satis";
 import { siparisOnayTurKodlari, siparisOnayTurleri } from "../../kayitlar/musteri-onaylari";
 import { odemeSinirlari } from "../../kayitlar/odeme";
 import { sifreSiniri } from "../../kayitlar/oturum";
@@ -24,6 +27,7 @@ import {
   yasalMetniOku,
 } from "../../moduller/yasal-metinler/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
+import { vitrinAdresleri } from "../adresler";
 import { cerezdekiSayi } from "../sepet/depo";
 import { musteriSayfasiBilgisi, musteriSayfasiniAc } from "../yalniz-gezinti";
 import { OdemeFormu, type OdemeSayfasiVerisi } from "./odeme-formu";
@@ -77,6 +81,23 @@ const sayfaVerisi = async (): Promise<OdemeSayfasiVerisi> => {
 
 export async function OdemeSayfasi() {
   musteriSayfasiniAc();
+  // Satışa açılmamış mağaza (kart 0373, karar 0223): form yerine açıklama; ödeme ucu da reddeder.
+  if (!siparisAlinirMi(calisanSite())) {
+    return (
+      <main className="mx-auto flex w-full max-w-icerik flex-col gap-4 px-4 pt-5 pb-12 tablet:px-6">
+        <SayfaBasligi baslik={metin("vitrin.odeme.baslik")} className="mb-2" />
+        <BosHal
+          ikon="sepet"
+          baslik={metin("vitrin.sepet.yakindaSatista")}
+          aciklama={metin("vitrin.sepet.yakindaSatistaAciklama")}
+        >
+          <Baglanti href={vitrinAdresleri.anasayfa} gorunum="birincil">
+            {metin("vitrin.sepet.alisveriseBasla")}
+          </Baglanti>
+        </BosHal>
+      </main>
+    );
+  }
   const veri = await sayfaVerisi();
   return (
     <main className="mx-auto flex w-full max-w-icerik flex-col gap-4 px-4 pt-5 pb-12 tablet:px-6">

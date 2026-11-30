@@ -4,10 +4,12 @@
 //
 // Düzen ve bağlam istek başına bir kez okunur. Okunamazsa (veritabanı kapalı) sayfa üst ve alt kısım olmadan
 // açılır, hata kaydedilir: sayfanın kendisi çerçeve yüzünden düşmez.
+
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
+import { siparisAlinirMi } from "../../../ayar-semasi/satis";
 import { hatayiKaydet } from "../../../izleme/hata-katmani";
 import { cerezTercihi } from "../../../kayitlar/cerezler";
 import { metin } from "../../../metinler/site-metni";
@@ -110,7 +112,12 @@ export default async function VitrinCercevesi({ children }: { children: ReactNod
   return (
     <FavoriSaglayici ayarlar={{ kip: "sorulur", sinir: calisanSite().ayarlar.favoriSiniri }}>
       <SepetSaglayici
-        ayarlar={{ kip: "sorulur", sepeteEkleyince: cerceve?.sepeteEkleyince ?? "yan-pencere" }}
+        ayarlar={{
+          kip: "sorulur",
+          sepeteEkleyince: cerceve?.sepeteEkleyince ?? "yan-pencere",
+          // Satışa açılış (kart 0373): istek anında okunur, belirli bir anda açılan mağaza kendiliğinden açılır.
+          siparisAlinir: siparisAlinirMi(calisanSite()),
+        }}
       >
         <div className="flex min-h-dvh flex-col">
           {serit}

@@ -16,11 +16,12 @@ import {
 import { doldur } from "../../metinler/doldur";
 import { useMetin } from "../../metinler/istemci-metni";
 import { vitrinAdresleri } from "../adresler";
-import { penceredenDonulecekOge, pencereyiKapat, useSepet } from "./durum";
+import { penceredenDonulecekOge, pencereyiKapat, useSepet, useSepetAyarlari } from "./durum";
 import { SepetPenceresiIcerigi } from "./sepet-penceresi-icerigi";
 
 export function SepetPenceresi() {
   const metin = useMetin();
+  const { siparisAlinir } = useSepetAyarlari();
   const sepet = useSepet();
   return (
     <YanPencere
@@ -50,9 +51,12 @@ export function SepetPenceresi() {
           <SepetPenceresiIcerigi acik={sepet.pencereAcik} />
         </div>
         <YanPencereAltCubugu className="flex-col items-stretch">
-          <Baglanti href={vitrinAdresleri.odeme} gorunum="birincil" onClick={pencereyiKapat}>
-            {metin("vitrin.sepet.odemeyeGec")}
-          </Baglanti>
+          {/* Satışa açılmamış mağazada ödemeye geçilmez (kart 0373). */}
+          {siparisAlinir ? (
+            <Baglanti href={vitrinAdresleri.odeme} gorunum="birincil" onClick={pencereyiKapat}>
+              {metin("vitrin.sepet.odemeyeGec")}
+            </Baglanti>
+          ) : null}
           <Baglanti href={vitrinAdresleri.sepet} gorunum="cerceveli" onClick={pencereyiKapat}>
             {metin("vitrin.sepet.sepeteGit")}
           </Baglanti>

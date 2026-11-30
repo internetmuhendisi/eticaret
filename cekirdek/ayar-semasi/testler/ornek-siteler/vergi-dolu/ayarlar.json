@@ -1,3 +1,6 @@
 {
-  "paraBirimi": "XTS"
+  "paraBirimi": "XTS",
+  "satisaAcilis": {
+    "durum": "acik"
+  }
 }

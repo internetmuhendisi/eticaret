@@ -16,6 +16,7 @@ Durum: 2026-10-28 tarihinde kullanıcı onayıyla yazıldı. Aynı gün ilk site
 
 | Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza | Not |
 |---|---|---|---|---|
+| Satışa açılış | Altyapı sahibi | Kapalı | — (demo site, etkisi yok) | `satisaAcilis` (kart 0373, karar 0223): kapalı, belirli bir anda açılacak (saat dilimli an) ya da açık. Gerçek mağaza satışta değilken vitrin gezilir, sipariş alınmaz: sepet düğmeleri yerine "Yakında satışta", ödeme kapalı; panelden elle sipariş girilir (kullanıcı kararı). Demo sitede etkisi yoktur, sipariş alır ama satışta sayılmaz (Demolar ekranı örnek veri alır, karar 0204) |
 | Satış yapılan ülkeler | Altyapı sahibi | Türkiye | — | Liste; her kod ülke listesinde (kart 0071) |
 | Teslimat yapılan ülkeler | Altyapı sahibi | Türkiye | — | Liste (kart 0071) |
 | Dil | Altyapı sahibi | Türkçe | — | |

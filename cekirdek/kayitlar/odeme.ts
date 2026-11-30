@@ -42,11 +42,13 @@ export type FaturaTuru = (typeof faturaTurleri)[number];
 // Ödeme adımının hata kodları (ayrıntıda döner, metni ekran çözer):
 // - sepet-degisti: sepet ödemeye geçilemez durumda (satılamayan satır, alım adedi); müşteri sepete döner.
 // - sepet-bos: sepette satılabilir ürün yok.
+// - satista-degil: mağaza henüz satışa açılmadı (kart 0373, karar 0223); vitrinden sipariş alınmaz.
 // - stok-ayrildi: birimin stoğu başka bir müşterinin ödemesinde ayrılmış ya da yetmiyor.
 // - vergi-numarasi-bicimi, vergi-numarasi-kontrol: kurumsal faturanın vergi numarası (ülkenin veri dosyasından).
 export const odemeHatalari = [
   "sepet-degisti",
   "sepet-bos",
+  "satista-degil",
   "stok-ayrildi",
   "vergi-numarasi-bicimi",
   "vergi-numarasi-kontrol",

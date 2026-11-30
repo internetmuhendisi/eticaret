@@ -75,6 +75,7 @@ import {
 } from "../moduller/vergi/semalar.ts";
 import { kodSemasi } from "../temalar/sema.ts";
 import { kimlikSemasi } from "../veritabani/kimlik.ts";
+import { satisaAcilisSemasi } from "./satis-semasi.ts";
 
 export type AyarBilgisi = {
   aciklama: MetinAnahtari;
@@ -260,6 +261,13 @@ export const ayarSemasi = z.strictObject({
   aramaMotorlarinaAcik: ayar(
     z.boolean().default(false),
     altyapiSahibinin("ayar.aciklama.aramaMotorlarinaAcik"),
+  ),
+  // Satışa açılış (kart 0373, karar 0223): gerçek mağaza satışta değilken vitrin gezilir, sipariş alınmaz (kullanıcı
+  // kararı). Belirli bir anda açılacaksa an verilir (saat dilimli). Demo sitelerde etkisi yoktur. Kural
+  // cekirdek/ayar-semasi/satis.ts'tedir.
+  satisaAcilis: ayar(
+    satisaAcilisSemasi.default({ durum: "kapali" }),
+    altyapiSahibinin("ayar.aciklama.satisaAcilis"),
   ),
   // Bakım sayfasının metni (kart 0043). Sayfayı ön kapı sunar; boşsa ortak metin görünür.
   bakimMetni: ayar(

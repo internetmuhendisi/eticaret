@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { siparisAlinirMi } from "../../ayar-semasi/satis";
 import { hatayiKaydet } from "../../izleme/hata-katmani";
 import { metin } from "../../metinler/site-metni";
 import { siteninMagazaAyarlari } from "../../moduller/magaza-ayarlari/servis";
@@ -34,7 +35,11 @@ export async function OdemeCercevesi({ children }: { children: ReactNode }) {
   const baglam = cerceve?.baglam;
   return (
     <SepetSaglayici
-      ayarlar={{ kip: "sorulur", sepeteEkleyince: cerceve?.sepeteEkleyince ?? "yan-pencere" }}
+      ayarlar={{
+        kip: "sorulur",
+        sepeteEkleyince: cerceve?.sepeteEkleyince ?? "yan-pencere",
+        siparisAlinir: siparisAlinirMi(calisanSite()),
+      }}
     >
       <div className="flex min-h-dvh flex-col">
         <header className="border-b border-kenar bg-zemin">

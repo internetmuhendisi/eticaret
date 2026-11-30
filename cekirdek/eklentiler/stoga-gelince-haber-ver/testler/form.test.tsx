@@ -13,6 +13,7 @@ import { doldur } from "../../../metinler/doldur.ts";
 import { MetinSaglayici } from "../../../metinler/istemci-metni.tsx";
 import { metinOkuyucu } from "../../../metinler/metin.ts";
 import { hesapDurumunuSifirla } from "../../../vitrin/hesap-durumu.ts";
+import { SepetSaglayici } from "../../../vitrin/sepet/durum.ts";
 import type { Secim, SecimBirimi, SecimSecenegi } from "../../../vitrin/urun-sayfasi/secim.ts";
 import { UrunUstKismi } from "../../../vitrin/urun-sayfasi/urun-ust.tsx";
 import { StokBildirimiFormu } from "../form.tsx";
@@ -42,27 +43,32 @@ const birimler: SecimBirimi[] = [
 ];
 const bilgi = (ad: string) => ({ fiyat: `fiyat ${ad}`, stok: `stok ${ad}`, stokKodu: null });
 
-const ciz = (ilkSecim: Secim, { tukenmisSecilebilir = true, uyeOlmayan = true } = {}) =>
+const ciz = (
+  ilkSecim: Secim,
+  { tukenmisSecilebilir = true, uyeOlmayan = true, siparisAlinir = true } = {},
+) =>
   render(
     <MetinSaglayici dil="tr">
-      <UrunUstKismi
-        urunAdi="Deneme"
-        basliklar={null}
-        kisaAciklama={null}
-        altBilgi={null}
-        eylemler={null}
-        yuvalar={<StokBildirimiFormu birimler={["birim-m", "birim-l"]} uyeOlmayan={uyeOlmayan} />}
-        galeri={[]}
-        anaGorselSirasi={undefined}
-        secenekler={secenekler}
-        birimler={birimler}
-        ilkSecim={ilkSecim}
-        ilkTercih={[]}
-        bilgiler={Object.fromEntries(birimler.map((b) => [b.kimlik, bilgi(b.kimlik)]))}
-        genelBilgi={bilgi("genel")}
-        tukenmisSecenek="ustu-cizili"
-        tukenmisSecilebilir={tukenmisSecilebilir}
-      />
+      <SepetSaglayici ayarlar={{ kip: "ornek", sepeteEkleyince: "yan-pencere", siparisAlinir }}>
+        <UrunUstKismi
+          urunAdi="Deneme"
+          basliklar={null}
+          kisaAciklama={null}
+          altBilgi={null}
+          eylemler={null}
+          yuvalar={<StokBildirimiFormu birimler={["birim-m", "birim-l"]} uyeOlmayan={uyeOlmayan} />}
+          galeri={[]}
+          anaGorselSirasi={undefined}
+          secenekler={secenekler}
+          birimler={birimler}
+          ilkSecim={ilkSecim}
+          ilkTercih={[]}
+          bilgiler={Object.fromEntries(birimler.map((b) => [b.kimlik, bilgi(b.kimlik)]))}
+          genelBilgi={bilgi("genel")}
+          tukenmisSecenek="ustu-cizili"
+          tukenmisSecilebilir={tukenmisSecilebilir}
+        />
+      </SepetSaglayici>
     </MetinSaglayici>,
   );
 
@@ -139,6 +145,14 @@ describe("seçim ve görünürlük", () => {
     expect(m.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(m);
     expect(screen.getByText("stok birim-s")).toBeTruthy();
+    expect(kutu()).toBeNull();
+  });
+
+  it("satışa açılmamış mağazada tükenmiş birimde de form yoktur (kart 0373)", async () => {
+    ucuTaklitEt({ [hesabimUcu]: girissiz });
+    ciz(["m"], { siparisAlinir: false });
+    await bekle();
+    expect(screen.getByText("stok birim-m")).toBeTruthy();
     expect(kutu()).toBeNull();
   });
 

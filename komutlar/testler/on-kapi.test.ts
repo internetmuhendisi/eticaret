@@ -238,8 +238,24 @@ describe("bakım sayfası", () => {
       metin: "M",
       asil: undefined,
       aramaAcik: false,
+      satista: false,
+      gonderenVar: false,
     });
     expect(bakimBilgisiCoz("x", "", "").ad).toBe("x");
+    // Satışa açılış (kart 0373): yalnız gerçek mağaza ve geçerli değer; okunamayan değer kapalı sayılır.
+    const satis = (tur: string, deger: unknown) =>
+      bakimBilgisiCoz("x", JSON.stringify({ tur }), JSON.stringify({ satisaAcilis: deger }))
+        .satista;
+    expect(satis("gercek", { durum: "acik" })).toBe(true);
+    expect(satis("gercek", { durum: "zamanli", an: "2000-01-01T00:00:00Z" })).toBe(true);
+    expect(satis("gercek", { durum: "zamanli", an: "2099-01-01T00:00:00Z" })).toBe(false);
+    expect(satis("gercek", { durum: "kapali" })).toBe(false);
+    expect(satis("gercek", { durum: "acik", fazla: 1 })).toBe(false);
+    expect(satis("demo", { durum: "acik" })).toBe(false);
+    expect(
+      bakimBilgisiCoz("x", "{}", JSON.stringify({ epostaGonderenAdresi: "a@ornek.test" }))
+        .gonderenVar,
+    ).toBe(true);
     expect(bakimBilgisiCoz("x", '{"gorunenAd":5}', "[]").ad).toBe("x");
     expect(() => bakimBilgisiCoz("x", "{bozuk", "")).toThrow();
   });

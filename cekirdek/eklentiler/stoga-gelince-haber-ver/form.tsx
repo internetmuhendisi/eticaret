@@ -23,6 +23,7 @@ import { useMetin } from "../../metinler/istemci-metni";
 import { useRobotluGonderim } from "../../moduller/robot-korumasi/istemci";
 import { girisAdresiDonuslu, vitrinAdresleri } from "../../vitrin/adresler";
 import { useHesapDurumu } from "../../vitrin/hesap-durumu";
+import { useSepetAyarlari } from "../../vitrin/sepet/durum";
 import { useSeciliBirim } from "../../vitrin/urun-sayfasi/secili-birim";
 import { stokBildirimiFormuSemasi } from "./semalar";
 
@@ -50,7 +51,9 @@ export function StokBildirimiFormu({
   ornek?: boolean;
 }) {
   const birim = useSeciliBirim();
-  if (birim === undefined || !birimler.includes(birim)) return null;
+  // Satışa açılmamış mağaza (kart 0373, karar 0223): "stokta" e-postası alınamayacak ürünü bildirirdi, form yoktur.
+  const { siparisAlinir } = useSepetAyarlari();
+  if (!siparisAlinir || birim === undefined || !birimler.includes(birim)) return null;
   // Birim değişince form baştan kurulur: başka birimin sonucu ve hatası kalmaz.
   return <BirimFormu key={birim} birim={birim} uyeOlmayan={uyeOlmayan} ornek={ornek} />;
 }

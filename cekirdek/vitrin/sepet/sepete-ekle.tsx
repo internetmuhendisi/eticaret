@@ -87,6 +87,20 @@ export function SepeteEkleAlani({
   const tutar = birim === undefined ? undefined : birimler[birim];
   const alinabilir = birim !== undefined && tutar !== undefined;
   const ust = Math.min(enCok, sepetSinirlari.adetEnCok);
+  // Satışa açılmamış mağaza (kart 0373): adet ve "Sepete ekle" yerine "Yakında satışta"; favori kalır.
+  if (!ayarlar.siparisAlinir) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="flex min-w-0 flex-1 flex-col">
+          <span className="font-kalin">{metin("vitrin.sepet.yakindaSatista")}</span>
+          <span className="text-kucuk text-soluk-yazi">
+            {metin("vitrin.sepet.yakindaSatistaAciklama")}
+          </span>
+        </p>
+        {children}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2">
       <AdetSecici
@@ -131,6 +145,8 @@ export function KartSepetDugmesi({
 }) {
   const metin = useMetin();
   const ayarlar = useSepetAyarlari();
+  // Satışa açılmamış mağazada kartın sepet düğmesi yoktur (kart 0373).
+  if (!ayarlar.siparisAlinir) return null;
   if (birim === undefined) {
     const etiket = doldur(metin("vitrin.sepet.secenekleriGor"), { urun: urunAdi });
     return (

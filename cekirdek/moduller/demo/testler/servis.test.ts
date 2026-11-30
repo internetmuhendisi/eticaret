@@ -58,8 +58,10 @@ const ornekKlasor = siteKlasorunuOku(
   join(proje, "cekirdek", "ayar-semasi", "testler", "ornek-siteler", "vergi-dolu"),
 );
 // Fiyat girişinin değişmesi vergi bölgesini mağaza adresinden bulur (karar 0201).
+// Satışa açılmamış gerçek mağaza (kart 0373): örnek veri alır.
 const ornek: Site = {
   ...ornekKlasor,
+  ayarlar: { ...ornekKlasor.ayarlar, satisaAcilis: { durum: "kapali" } },
   baslangic: {
     ...ornekKlasor.baslangic,
     magazaAdresi: {
@@ -1446,7 +1448,11 @@ describe("istek kuralları", () => {
       ),
     ).rejects.toMatchObject({ kod: "bulunamadi" });
     await expect(iste(servisKur(site), "yok")).rejects.toMatchObject({ kod: "bulunamadi" });
-    const satista = servisKur(site, { satistaMi: async () => true });
+    // Satışta olmak sitenin satışa açılış ayarıdır (kart 0373, karar 0223).
+    const satista = servisKur({
+      ...site,
+      ayarlar: { ...site.ayarlar, satisaAcilis: { durum: "acik" } },
+    });
     await expect(iste(satista, "deneme-a")).rejects.toMatchObject({ kod: "is-kurali" });
     // Satıştaki mağaza örnek verisiz alabilir.
     await iste(satista, "deneme-a", false);

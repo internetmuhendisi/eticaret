@@ -542,6 +542,72 @@ describe("ödeme oturumu", () => {
   });
 });
 
+describe("satışa açılış (kart 0373, karar 0223)", () => {
+  const acilisli = (satisaAcilis: Site["ayarlar"]["satisaAcilis"]): Site => ({
+    ...site,
+    ayarlar: { ...site.ayarlar, satisaAcilis },
+  });
+  const girdi = (birim: string, eposta: string) => ({
+    kim: misafir(eposta),
+    bilgiler: bilgiler(),
+    kalemler: [{ birim, adet: 1 }],
+  });
+
+  it("satışa açılmamış gerçek mağaza vitrinden oturum açmaz, hiçbir şey yazılmaz; açıkken ve zamanı gelince açar", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    for (const satisaAcilis of [
+      { durum: "kapali" },
+      { durum: "zamanli", an: "2099-01-01T00:00:00+03:00" },
+    ] as const) {
+      expect(
+        await hatasi(
+          odemeServisi(acilisli(satisaAcilis)).odemeOturumuAc(
+            h.vt,
+            girdi(birim, "kapali@ornek.test"),
+            oturumSuresi,
+          ),
+        ),
+      ).toEqual({ kod: "is-kurali", ayrinti: [{ alan: "", kod: "satista-degil" }] });
+    }
+    expect(await h.oturumlar()).toEqual([]);
+    expect(await h.ayirmalar()).toEqual([]);
+    await odemeServisi(acilisli({ durum: "acik" })).odemeOturumuAc(
+      h.vt,
+      girdi(birim, "acik@ornek.test"),
+      oturumSuresi,
+    );
+    await odemeServisi(acilisli({ durum: "zamanli", an: "2000-01-01T00:00:00Z" })).odemeOturumuAc(
+      h.vt,
+      girdi(birim, "zamanli@ornek.test"),
+      oturumSuresi,
+    );
+    expect(await h.oturumlar()).toHaveLength(2);
+  });
+
+  it("satışa açılmamış mağazada panelden elle sipariş girilir", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    const { numara } = await odemeServisi(acilisli({ durum: "kapali" })).elleSiparisVer(
+      h.vt,
+      randomUUID(),
+      elleSiparisSemasi.parse({
+        musteri: { tur: "misafir", eposta: "elle-kapali@ornek.test" },
+        kalemler: [{ birim, adet: 1 }],
+        bilgiler: {
+          odemeYontemi: { yontem: "havale" },
+          teslimat,
+          fatura: { tur: "bireysel", adresAyni: true },
+          metinlerIletildi: true,
+        },
+        musteriyeEposta: false,
+      }),
+    );
+    const [satir] = await h.vt.select().from(siparisler).where(eq(siparisler.numara, numara));
+    expect(satir?.numara).toBe(numara);
+  });
+});
+
 describe("ön bilgilendirme ve mesafeli satış (kart 0369)", () => {
   const gorulenler = async (vt: Parameters<typeof yasalMetniOku>[0]) => ({
     "on-bilgilendirme": yasalMetinOzeti(

@@ -27,9 +27,10 @@ import {
   useSepet,
   useSepetGorunumu,
 } from "../durum.ts";
+import { OdemeyeGec } from "../sepet-gorunumu.tsx";
 import { SepetHatasi } from "../sepet-hatasi.tsx";
 import { SepetSayisi } from "../sepet-sayisi.tsx";
-import { SepeteEkleAlani } from "../sepete-ekle.tsx";
+import { KartSepetDugmesi, SepeteEkleAlani } from "../sepete-ekle.tsx";
 import type { SepetGorunumu } from "../veri.ts";
 
 const bildirimler = vi.hoisted(
@@ -48,7 +49,11 @@ const [a, b, c] = [
   "22222222-2222-4222-8222-222222222222",
   "33333333-3333-4333-8333-333333333333",
 ];
-const sorulur: SepetAyarlari = { kip: "sorulur", sepeteEkleyince: "yan-pencere" };
+const sorulur: SepetAyarlari = {
+  kip: "sorulur",
+  sepeteEkleyince: "yan-pencere",
+  siparisAlinir: true,
+};
 
 const gorunum = (satirlar: Partial<SepetGorunumu["satirlar"][number]>[]): SepetGorunumu => ({
   satirlar: satirlar.map((satir) => ({
@@ -321,12 +326,12 @@ describe("sepet durumu", () => {
   it("örnek kipte depo kullanılmaz, istek gitmez; sayı bağlamın örnek sayısıdır", async () => {
     const istek = vi.spyOn(globalThis, "fetch");
     window.localStorage.setItem(sepetDepoAnahtari, JSON.stringify([{ birim: a, adet: 1 }]));
-    ciz({ kip: "ornek", sepeteEkleyince: "yan-pencere" }, true);
+    ciz({ kip: "ornek", sepeteEkleyince: "yan-pencere", siparisAlinir: true }, true);
     await act(async () => {});
     expect(screen.getByTestId("kalemler").textContent).toBe("[]");
     expect(screen.getByTestId("sayi").textContent).toContain("7");
     act(() => {
-      sepeteEkle({ kip: "ornek", sepeteEkleyince: "yan-pencere" }, b, 1);
+      sepeteEkle({ kip: "ornek", sepeteEkleyince: "yan-pencere", siparisAlinir: true }, b, 1);
     });
     expect(depodakiler()).toEqual([{ birim: a, adet: 1 }]);
     expect(istek).not.toHaveBeenCalled();
@@ -370,7 +375,7 @@ describe("ürün sayfasında sepete ekle", () => {
   });
 
   it('bildirim ayarında pencere açılmaz, "Sepete git"li bildirim çıkar', () => {
-    alan({ kip: "sorulur", sepeteEkleyince: "bildirim" }, a);
+    alan({ kip: "sorulur", sepeteEkleyince: "bildirim", siparisAlinir: true }, a);
     fireEvent.click(ekleDugmesi());
     expect(screen.getByTestId("pencere").textContent).toBe("false");
     expect(bildirimler).toEqual([
@@ -380,5 +385,76 @@ describe("ürün sayfasında sepete ekle", () => {
         eylem: expect.objectContaining({ etiket: metin("vitrin.sepet.sepeteGit") }),
       },
     ]);
+  });
+});
+
+// Satışa açılmamış gerçek mağaza (kart 0373, karar 0223): sepet düğmeleri yerine "Yakında satışta", ödemeye geçilmez.
+describe("satışa açılmamış mağaza", () => {
+  const kapali: SepetAyarlari = { ...sorulur, siparisAlinir: false };
+
+  it("ürün sayfasında adet ve Sepete ekle yerine Yakında satışta yazar, yanındaki eylem kalır", () => {
+    render(
+      <MetinSaglayici dil="tr">
+        <SepetSaglayici ayarlar={kapali}>
+          <SeciliBirimBaglami.Provider value={a}>
+            <SepeteEkleAlani urunAdi="Kupa" birimler={{ [a]: 18_990 }} enAz={1} enCok={6}>
+              <span data-testid="favori" />
+            </SepeteEkleAlani>
+          </SeciliBirimBaglami.Provider>
+        </SepetSaglayici>
+      </MetinSaglayici>,
+    );
+    expect(screen.queryByRole("button", { name: metin("vitrin.sepet.sepeteEkle") })).toBeNull();
+    expect(screen.queryByRole("group", { name: metin("vitrin.sepet.adet") })).toBeNull();
+    expect(screen.getByText(metin("vitrin.sepet.yakindaSatista"))).toBeTruthy();
+    expect(screen.getByText(metin("vitrin.sepet.yakindaSatistaAciklama"))).toBeTruthy();
+    expect(screen.getByTestId("favori")).toBeTruthy();
+  });
+
+  it("sepetin hatasında ödeme bağlantısı yoktur", () => {
+    render(
+      <MetinSaglayici dil="tr">
+        <SepetSaglayici ayarlar={kapali}>
+          <SepetHatasi neden="bolge-yok" />
+        </SepetSaglayici>
+      </MetinSaglayici>,
+    );
+    expect(screen.getByText(metin("vitrin.sepet.bolgeYok"))).toBeTruthy();
+    expect(screen.queryByRole("link", { name: metin("vitrin.sepet.odemeyeGec") })).toBeNull();
+  });
+
+  it("kartın sepet düğmesi yoktur; açık mağazada vardır", () => {
+    const kart = (ayarlar: SepetAyarlari) =>
+      render(
+        <MetinSaglayici dil="tr">
+          <SepetSaglayici ayarlar={ayarlar}>
+            <KartSepetDugmesi
+              urunAdi="Kupa"
+              adres="/urun/kupa"
+              birim={{ kimlik: a, tutar: 18_990 }}
+            />
+          </SepetSaglayici>
+        </MetinSaglayici>,
+      );
+    kart(kapali);
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    kart(sorulur);
+    expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+  });
+
+  it("sepet dolu olsa da Ödemeye geç kapalıdır, nedeni satışa açılmamaktır", () => {
+    render(
+      <MetinSaglayici dil="tr">
+        <SepetSaglayici ayarlar={kapali}>
+          <OdemeyeGec gorunum={gorunum([{}])} />
+        </SepetSaglayici>
+      </MetinSaglayici>,
+    );
+    expect(screen.queryByRole("link", { name: metin("vitrin.sepet.odemeyeGec") })).toBeNull();
+    const dugme = screen.getByRole("button", { name: metin("vitrin.sepet.odemeyeGec") });
+    expect(dugme.getAttribute("aria-disabled")).toBe("true");
+    const neden = document.getElementById(dugme.getAttribute("aria-describedby") ?? "");
+    expect(neden?.textContent).toBe(metin("vitrin.sepet.yakindaSatistaAciklama"));
   });
 });

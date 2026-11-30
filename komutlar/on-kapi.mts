@@ -14,6 +14,8 @@ import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { kimlikSemasi } from "../cekirdek/ayar-semasi/kimlik.ts";
+import { satistaMi } from "../cekirdek/ayar-semasi/satis.ts";
+import { satisaAcilisSemasi } from "../cekirdek/ayar-semasi/satis-semasi.ts";
 import { dosyaSinirlari } from "../cekirdek/kayitlar/dosya.ts";
 import { govdeSinirlari, type HataKodu } from "../cekirdek/kayitlar/kapi.ts";
 import { type Dil, diller, metinOkuyucu } from "../cekirdek/metinler/metin.ts";
@@ -258,6 +260,8 @@ export type BakimBilgisi = {
   // Sitenin asıl adresi ve arama motoru ayarı (karar 0202); ön kapı aynı dosyalardan okur.
   asil?: AsilAdres | undefined;
   aramaAcik?: boolean | undefined;
+  satista?: boolean | undefined;
+  gonderenVar?: boolean | undefined;
 };
 
 export const bakimSayfasi = ({ ad, dil, metin }: BakimBilgisi): string => {
@@ -765,8 +769,9 @@ export const bakimBilgisiCoz = (
     return typeof deger === "object" && deger !== null ? (deger as Record<string, unknown>) : {};
   };
   const yazi = (deger: unknown) => (typeof deger === "string" && deger.trim() ? deger : undefined);
-  const { gorunenAd, adresler } = nesne(kimlikMetni);
-  const { dil, bakimMetni, aramaMotorlarinaAcik } = nesne(ayarMetni);
+  const { gorunenAd, adresler, tur } = nesne(kimlikMetni);
+  const { dil, bakimMetni, aramaMotorlarinaAcik, satisaAcilis, epostaGonderenAdresi } =
+    nesne(ayarMetni);
   // Geçersiz asıl adres yok sayılır (site deneme adresinde kalır); yayın komutu ve birim testindeki kimlik denetimi
   // (kimlikAdresiHatasi) onu yayından önce durdurur.
   const canli =
@@ -783,6 +788,14 @@ export const bakimBilgisiCoz = (
     metin: yazi(bakimMetni),
     asil: asil === undefined || "hata" in asil ? undefined : asil,
     aramaAcik: aramaMotorlarinaAcik === true,
+    // Satışa açılış (kart 0373, karar 0223): okunamayan değer kapalı sayılır, sitenin kendi doğrulaması onu durdurur.
+    satista: satistaMi({
+      kimlik: { tur: tur === "gercek" ? "gercek" : "demo" },
+      ayarlar: {
+        satisaAcilis: satisaAcilisSemasi.safeParse(satisaAcilis).data ?? { durum: "kapali" },
+      },
+    }),
+    gonderenVar: yazi(epostaGonderenAdresi) !== undefined,
   };
 };
 

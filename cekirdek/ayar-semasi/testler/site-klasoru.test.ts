@@ -105,6 +105,8 @@ describe("ayar şeması", () => {
       vitrindeAltyapiAdi: false,
       yakindaYazisi: false,
       aramaMotorlarinaAcik: false,
+      // Kart 0373: gerçek mağaza satışa açılana kadar sipariş almaz.
+      satisaAcilis: { durum: "kapali" },
       demoParcasiSiteden: [],
       demolarEkrani: true,
       yoneticiOturumuSaat: 24,

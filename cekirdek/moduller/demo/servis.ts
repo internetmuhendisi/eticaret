@@ -12,6 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { satistaMi as siteSatistaMi } from "../../ayar-semasi/satis.ts";
 import { demoKlasoru, demoTaniminiOku, type Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { demoIceAktarmaDurumlari, demoIceAktarmaYazari } from "../../kayitlar/demo.ts";
@@ -76,11 +77,6 @@ import { demolarAcikMi, demoSiteyeUygunMu, sunulanDemoKodlari } from "./sunulan.
 const durum = Object.fromEntries(demoIceAktarmaDurumlari.map((d) => [d, d])) as {
   [D in (typeof demoIceAktarmaDurumlari)[number]]: D;
 };
-
-// Satışa açılış ayarı Açılış bölümünde gelir (karar 0204): o zamana kadar hiçbir mağaza satışta sayılmaz. Satıştaki
-// mağazaya örnek veri yazılmaz.
-export const magazaSatistaMi = async (_vt: Veritabani | VeritabaniIslemi): Promise<boolean> =>
-  false;
 
 type Yonetici = { tur: "yonetici"; kimlik: string };
 
@@ -663,7 +659,8 @@ export const demoServisi = (
   } = {},
 ) => {
   const kutuphane = secenekler.kutuphane ?? (() => bolumKutuphanesi);
-  const satistaMi = secenekler.satistaMi ?? magazaSatistaMi;
+  // Satıştaki mağazaya örnek veri yazılmaz (karar 0204); satışta olmak sitenin satışa açılış ayarıdır (kart 0373).
+  const satistaMi = secenekler.satistaMi ?? (async () => siteSatistaMi(site()));
   const klasor = secenekler.klasor ?? dosyaKlasoru;
   const duzen = duzenServisi(site, kutuphane);
   const tema = temaServisi(site, kutuphane);
