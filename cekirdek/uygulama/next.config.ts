@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
+import { govdeSinirlari } from "../kayitlar/kapi";
 
 const calismaAlaniKoku = join(import.meta.dirname, "../..");
 
@@ -19,6 +20,10 @@ const ayar: NextConfig = {
   // (.next/standalone, kart 0015, karar 0027). İz, çalışma alanının kökünden sürülür.
   output: "standalone",
   outputFileTracingRoot: calismaAlaniKoku,
+  // Ara katmanın eşlediği adreslerde (kapı dışındaki vitrin ve panel sayfaları) Next.js gövdeyi bu sınıra kadar belleğe
+  // alır, fazlasını keser (varsayılanı 10 MB). Bu sayfalara gerçek gövde gitmez; sınır kapınınkiyle aynıdır (kart 0289,
+  // karar 0221). Kapı ara katmanın dışındadır, dosya yüklemesi etkilenmez.
+  experimental: { proxyClientMaxBodySize: govdeSinirlari.enCokBayt },
 };
 
 export default ayar;

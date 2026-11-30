@@ -3,6 +3,8 @@
 // Metni ekran seçer (.claude/rules/metinler.md).
 import { kapiyaIstek } from "../kapi/istemci";
 import { kapiyaYukle } from "../kapi/yukleme-istemcisi";
+import type { HataKodu } from "../kayitlar/kapi";
+import type { MetinAnahtari } from "../metinler/metin";
 
 export type PanelHatasi = {
   kod: string;
@@ -28,8 +30,8 @@ const zarfiAc = async <Veri>(yanit: Response): Promise<PanelSonucu<Veri>> => {
 };
 
 // Dosya yükleyen uca istek (kart 0094, karar 0165): ilerleme bildirilir, sinyal iptal eder ("iptal" koduyla döner).
-// Sunucudaki ön kapı sınırı aşan gövdeyi zarfsız 413 ile durdurur: kapının kendi reddiyle aynı alan hatasına
-// çevrilir.
+// Sunucudaki ön kapı sınırı aşan gövdeyi 413 ile durdurur (kapının yolunda govde-cok-buyuk zarfıyla, karar 0221): durum
+// koduna bakılır, kapının kendi reddiyle aynı alan hatasına çevrilir.
 export const panelYuklemesi = async <Veri>(
   yol: string,
   dosya: Blob,
@@ -69,5 +71,15 @@ export const panelIstegi = async <Veri>(
   } catch {
     return { tamam: false, kod: "ag", ayrinti: [] };
   }
-  return zarfiAc<Veri>(yanit);
+  const sonuc = await zarfiAc<Veri>(yanit);
+  // Gövde sınırı (karar 0221): kapı zarfla, ön kapı zarfla ya da (zarfı kuramazsa) zarfsız 413 döner.
+  if (!sonuc.tamam && yanit.status === 413)
+    return { tamam: false, kod: govdeCokBuyukKodu, ayrinti: [] };
+  return sonuc;
 };
+
+export const govdeCokBuyukKodu = "govde-cok-buyuk" satisfies HataKodu;
+
+// Her ekranda aynı metni alan hata kodları (karar 0221). Ekranın kendi eşlemesinden önce bakılır.
+export const ortakHataMetni = (hata: PanelHatasi): MetinAnahtari | undefined =>
+  hata.kod === govdeCokBuyukKodu ? "yonetim.form.govdeCokBuyuk" : undefined;

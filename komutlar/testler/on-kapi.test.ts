@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { siteKlasorunuOku } from "../../cekirdek/ayar-semasi/site-klasoru.ts";
+import { govdeSinirlari } from "../../cekirdek/kayitlar/kapi.ts";
 import {
   alanAdiKayitlari,
   asilAdresCakismalari,
@@ -20,6 +21,7 @@ import {
   denemeAdresi,
   denemeSatiri,
   dizineKapali,
+  genelGovdeSiniri,
   kalanGun,
   kimlikAdresiHatasi,
   kodAdiGecerli,
@@ -185,6 +187,19 @@ describe("bakım sayfası", () => {
       new RegExp(`request_body @yukleme \\{\\s*max_size ${yuklemeGovdeSiniri}\\s*\\}`),
     );
     expect(siteSatiri(adres, hedef, bilgi, { elleBakim: true })).not.toContain("request_body");
+  });
+
+  it("yükleme yolu dışındaki her istek genel gövde sınırını alır, kapının yolunda 413 zarfla döner (kart 0289)", () => {
+    const satir = siteSatiri(adres, hedef, bilgi);
+    // Her istek tek sınıra düşer: genel sınır yükleme kalıbının tersine bağlıdır.
+    expect(satir).toContain(`@genel not path_regexp ${yuklemeYoluKalibi}`);
+    expect(satir).toMatch(
+      new RegExp(`request_body @genel \\{\\s*max_size ${genelGovdeSiniri}\\s*\\}`),
+    );
+    expect(genelGovdeSiniri).toBe(govdeSinirlari.enCokBayt + 64 * 1024);
+    expect(satir).toMatch(
+      /handle_errors 413 \{\s*@kapi path \/kapi\/\*\s*handle @kapi \{\s*header Content-Type "application\/json"\s*respond `\\\{"basarili":false,"hata":\\\{"kod":"govde-cok-buyuk"\\\}\\\}` 413/,
+    );
   });
 
   it("ne deneme ne asıl adres olanı, açık arama kuralıyla deneme adresini ve ayar sızdıran hedefi reddeder", () => {

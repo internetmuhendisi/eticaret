@@ -15,7 +15,7 @@ import { hostname } from "node:os";
 import { join } from "node:path";
 import { kimlikSemasi } from "../cekirdek/ayar-semasi/kimlik.ts";
 import { dosyaSinirlari } from "../cekirdek/kayitlar/dosya.ts";
-import type { HataKodu } from "../cekirdek/kayitlar/kapi.ts";
+import { govdeSinirlari, type HataKodu } from "../cekirdek/kayitlar/kapi.ts";
 import { type Dil, diller, metinOkuyucu } from "../cekirdek/metinler/metin.ts";
 import { bellekBaytlari, kaliciKutu, kutuKuraliDogru, yenidenBaslama } from "./kutu-kurali.mts";
 import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
@@ -201,6 +201,10 @@ const hataGonderimSiniri = "1MB";
 // adı "-yukle" ile biter (uç belgesi).
 export const yuklemeGovdeSiniri = dosyaSinirlari.enCokBayt + 64 * 1024;
 export const yuklemeYoluKalibi = "^/kapi/yonetici/[a-z-]+-yukle$";
+// Yükleme adresleri dışındaki her isteğin gövde sınırı (kart 0289, karar 0221): kapının genel sınırı ve aynı pay.
+// Her istek tek sınıra düşer (yükleme kalıbına uyan ya da uymayan); aşan istek kutuya ulaşmadan 413 alır, kapının
+// yolunda zarfla.
+export const genelGovdeSiniri = govdeSinirlari.enCokBayt + 64 * 1024;
 
 // Alan adında deneme adreslerini sunucuya bağlayan kayıtlar: tek joker kayıt her deneme
 // adresini karşılar, yeni site için alan adına dokunulmaz. Vekil kapalıdır: ziyaretçi doğrudan
@@ -302,6 +306,10 @@ export const siteSatiri = (
 \t\trequest_body @yukleme {
 \t\t\tmax_size ${yuklemeGovdeSiniri}
 \t\t}
+\t\t@genel not path_regexp ${yuklemeYoluKalibi}
+\t\trequest_body @genel {
+\t\t\tmax_size ${genelGovdeSiniri}
+\t\t}
 \t\treverse_proxy ${hedef} {
 \t\t\thealth_uri ${saglikYolu}
 \t\t\thealth_interval 5s
@@ -325,6 +333,14 @@ ${denemeMi ? "\timport deneme\n" : aramaAcik ? "" : "\timport arama-kapali\n"}\t
 \t}
 \thandle {
 ${ziyaretci}\t}
+\thandle_errors 413 {
+\t\t@kapi path /kapi/*
+\t\thandle @kapi {
+\t\t\theader Content-Type "application/json"
+\t\t\trespond \`${hataZarfi("govde-cok-buyuk")}\` 413
+\t\t}
+\t\trespond 413
+\t}
 \thandle_errors 502 503 504 {
 \t\timport bakim-basliklari
 \t\t@kapi path /kapi/*
@@ -650,11 +666,9 @@ echo on-kapi=hazir
 };
 
 // Kutu kapalıyken kapıdaki istek bakım zarfıyla 503 alır; süslü ayraçlar Caddy yer tutucusu sanılmasın diye kaçırılır.
-const bakimZarfi = (): string =>
-  JSON.stringify({ basarili: false, hata: { kod: bakimHataKodu } }).replace(
-    /[{}]/g,
-    (ayrac) => `\\${ayrac}`,
-  );
+const hataZarfi = (kod: HataKodu): string =>
+  JSON.stringify({ basarili: false, hata: { kod } }).replace(/[{}]/g, (ayrac) => `\\${ayrac}`);
+const bakimZarfi = (): string => hataZarfi(bakimHataKodu);
 
 // Asıl adresi olan sitenin deneme adresi (karar 0202): sağlık ucu ve robots.txt yerinde kalır, geri
 // kalan her istek yolu ve sorgusuyla asıl adrese kalıcı olarak yönlenir.

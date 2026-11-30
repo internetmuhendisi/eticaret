@@ -7,7 +7,7 @@ import { calisanSite } from "../ayar-semasi/calisan-site.ts";
 import { hatayiKaydet } from "../izleme/hata-katmani.ts";
 import { dosyaSinirlari } from "../kayitlar/dosya.ts";
 import type { GirisIzni, HerkeseAcik, IzinAdi } from "../kayitlar/izinler.ts";
-import type { IstekSiniri, Kapi } from "../kayitlar/kapi.ts";
+import { govdeSinirlari, type IstekSiniri, type Kapi } from "../kayitlar/kapi.ts";
 import { istegiSay, istemciAdresi, sayacAdresi } from "./istek-siniri.ts";
 import { erisimiDenetle, type UcErisimi } from "./izin-kontrolu.ts";
 import { sahteIstekMi } from "./sahte-istek.ts";
@@ -82,30 +82,14 @@ const demodakiDurumu = (giris: Kapi, beyan: TemaDemosunda | undefined): TemaDemo
 
 const govdesizYontemler = new Set(["GET", "HEAD", "DELETE"]);
 
-// Gövdesiz isteklerde girdi adres parametreleridir, ötekilerde JSON gövdedir. Dış kuruluşun dönüşünde gövde form da
-// olabilir. Gövde okunamazsa undefined döner.
-const girdiyiOku = async (istek: Request, formOlabilir: boolean): Promise<unknown> => {
-  if (govdesizYontemler.has(istek.method)) {
-    return Object.fromEntries(new URL(istek.url).searchParams);
-  }
-  const tur = istek.headers.get("content-type") ?? "";
-  if (formOlabilir && tur.startsWith("application/x-www-form-urlencoded")) {
-    return Object.fromEntries(new URLSearchParams(await istek.text()));
-  }
-  const metin = await istek.text();
-  if (metin === "") return {};
-  try {
-    return JSON.parse(metin);
-  } catch {
-    return undefined;
-  }
-};
-
-// Dosya gövdesi: bildirilen uzunluk sınırı aşıyorsa hiç okunmaz; bildirilmemişse okunurken sınır aşılınca okuma
-// kesilir. Böylece sınırdan büyük gövde belleğe alınmaz.
-const dosyayiOku = async (istek: Request): Promise<Uint8Array | "cok-buyuk"> => {
+// Gövde sınırla okunur (dosya gövdesi karar 0165, öteki gövde karar 0221): bildirilen uzunluk sınırı aşıyorsa hiç
+// okunmaz; bildirilmemişse okunurken sınır aşılınca okuma kesilir. Böylece sınırdan büyük gövde belleğe alınmaz.
+export const govdeyiOku = async (
+  istek: Request,
+  sinir: number,
+): Promise<Uint8Array | "cok-buyuk"> => {
   const uzunluk = Number(istek.headers.get("content-length") ?? Number.NaN);
-  if (Number.isFinite(uzunluk) && uzunluk > dosyaSinirlari.enCokBayt) return "cok-buyuk";
+  if (Number.isFinite(uzunluk) && uzunluk > sinir) return "cok-buyuk";
   if (istek.body === null) return new Uint8Array();
   const parcalar: Uint8Array[] = [];
   let toplam = 0;
@@ -114,13 +98,37 @@ const dosyayiOku = async (istek: Request): Promise<Uint8Array | "cok-buyuk"> => 
     const { done, value } = await okuyucu.read();
     if (done) break;
     toplam += value.length;
-    if (toplam > dosyaSinirlari.enCokBayt) {
+    if (toplam > sinir) {
       await okuyucu.cancel();
       return "cok-buyuk";
     }
     parcalar.push(value);
   }
   return Buffer.concat(parcalar);
+};
+
+// Sınırı aşan gövdenin işareti: JSON'un kendi değeriyle karışmaz.
+const govdeCokBuyuk = Symbol("govde-cok-buyuk");
+
+// Gövdesiz isteklerde girdi adres parametreleridir, ötekilerde JSON gövdedir. Dış kuruluşun dönüşünde gövde form da
+// olabilir. Gövde okunamazsa undefined döner.
+const girdiyiOku = async (istek: Request, formOlabilir: boolean): Promise<unknown> => {
+  if (govdesizYontemler.has(istek.method)) {
+    return Object.fromEntries(new URL(istek.url).searchParams);
+  }
+  const govde = await govdeyiOku(istek, govdeSinirlari.enCokBayt);
+  if (govde === "cok-buyuk") return govdeCokBuyuk;
+  const metin = new TextDecoder().decode(govde);
+  const tur = istek.headers.get("content-type") ?? "";
+  if (formOlabilir && tur.startsWith("application/x-www-form-urlencoded")) {
+    return Object.fromEntries(new URLSearchParams(metin));
+  }
+  if (metin === "") return {};
+  try {
+    return JSON.parse(metin);
+  } catch {
+    return undefined;
+  }
 };
 
 export const ucTanimla = <Giris extends Kapi, Sema extends z.ZodType, Veri>(
@@ -158,13 +166,14 @@ export const ucTanimla = <Giris extends Kapi, Sema extends z.ZodType, Veri>(
 
       let girdi: unknown;
       if (tanim.govde === "dosya") {
-        const dosya = await dosyayiOku(istek);
+        const dosya = await govdeyiOku(istek, dosyaSinirlari.enCokBayt);
         if (dosya === "cok-buyuk") {
           return hataliYanit("dogrulama", [{ alan: "dosya", kod: "cok-buyuk" }]);
         }
         girdi = { dosya };
       } else {
         girdi = await girdiyiOku(istek, tanim.disKurulus === true);
+        if (girdi === govdeCokBuyuk) return hataliYanit("govde-cok-buyuk");
       }
       const sonuc = tanim.sema.safeParse(girdi);
       if (!sonuc.success) {

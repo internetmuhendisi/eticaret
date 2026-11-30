@@ -19,7 +19,7 @@ import { epostaMetniAdresi } from "../adresler";
 import { KaydetCubugu, PanelAlani, PanelFormu, usePanelFormu } from "../form/panel-formu";
 import { type KodMetinleri, kodluAlanHatalari } from "../kodlu-form";
 import { usePanelIslemi } from "../panel-islemi";
-import type { PanelHatasi } from "../panel-istegi";
+import { ortakHataMetni, type PanelHatasi } from "../panel-istegi";
 import { useSunucuFormu } from "../sunucu-formu";
 import type { EpostalarVerisi, GonderenFormu } from "./veri";
 
@@ -32,11 +32,12 @@ const gonderenHataMetinleri: KodMetinleri = {
 };
 
 export const epostaGenelHataMetni = (hata: PanelHatasi): MetinAnahtari =>
-  hata.kod === "yetki"
+  ortakHataMetni(hata) ??
+  (hata.kod === "yetki"
     ? "yonetim.epostalar.hata.yetki"
     : hata.kod === "cakisma"
       ? "yonetim.epostalar.hata.cakisma"
-      : "yonetim.epostalar.hata.genel";
+      : "yonetim.epostalar.hata.genel");
 
 const gruplar = ["siparis", "hesap"] as const;
 

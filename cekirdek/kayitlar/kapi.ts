@@ -12,12 +12,20 @@ export const hataKodlari = {
   "robot-dogrulamasi": 403,
   bulunamadi: 404,
   cakisma: 409,
+  // İsteğin gövdesi genel gövde sınırını (govdeSinirlari) aşıyor (kart 0289, karar 0221).
+  "govde-cok-buyuk": 413,
   "is-kurali": 422,
   "istek-siniri": 429,
   "sunucu-hatasi": 500,
   "hizmet-kullanilamiyor": 503,
 } as const satisfies Record<string, number>;
 export type HataKodu = keyof typeof hataKodlari;
+
+// Dosya gövdesi almayan her ucun gövde sınırı (kart 0289, karar 0221). Kapı bildirilen uzunluk bunu aşan gövdeyi
+// okumaz, okurken aşılınca keser; sunucudaki ön kapı yükleme adresleri dışında aynı sınırı ve küçük bir payı uygular.
+// Değer ölçümle seçildi: uç şemalarının izin verdiği en büyük gövde (ürün ekranı) yarısının altında kalır, testi
+// cekirdek/kapi/testler/govde-siniri.test.ts.
+export const govdeSinirlari = { enCokBayt: 2 * 1024 * 1024 } as const;
 
 // Bir istemcinin bir uca belirli bir sürede gönderebileceği istek sayısı.
 // Giriş ve şifre sıfırlama gibi hassas uçlar sıkı sınırı kullanır. Ürün görseli (kart 0109) bir sayfada

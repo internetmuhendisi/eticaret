@@ -2,7 +2,7 @@
 // (.claude/rules/metinler.md). Bölüm değerlerinin hatası alanın yoluyla gelir ("degerler.slaytlar.0.baslik"):
 // formdaki alanın altında gösterilir; ötekiler formun üstünde ya da bildirimde.
 import type { MetinAnahtari } from "../../metinler/metin";
-import type { PanelHatasi } from "../panel-istegi";
+import { ortakHataMetni, type PanelHatasi } from "../panel-istegi";
 
 const degerOneki = "degerler.";
 
@@ -46,6 +46,8 @@ export const alanHatalari = (hata: PanelHatasi): Record<string, MetinAnahtari> =
 // İşlemin genel hatası: formun üstündeki uyarının ya da bildirimin metni.
 export const islemHatasiMetni = (hata: PanelHatasi): MetinAnahtari => {
   const ayrinti = hata.ayrinti.map((sorun) => sorun.kod);
+  const ortak = ortakHataMetni(hata);
+  if (ortak !== undefined) return ortak;
   if (hata.kod === "ag") return "yonetim.bolumler.hata.ag";
   if (hata.kod === "oturum-yok") return "yonetim.bolumler.hata.oturum";
   if (hata.kod === "yetki") return "yonetim.bolumler.hata.yetki";

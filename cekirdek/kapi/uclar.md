@@ -28,6 +28,7 @@ Kapıdaki her uç burada yazar (`.claude/rules/sunucu-arayuzu.md`). Yeni ya da d
 | `robot-dogrulamasi` | 403 | Robot cevabı yanlış, süresi dolmuş ya da kullanılmış. Ekran yeni soruyla bir kez daha dener (karar 0051). |
 | `bulunamadi` | 404 | Kayıt yok. |
 | `cakisma` | 409 | Kayıt başka biriyle çakışıyor. |
+| `govde-cok-buyuk` | 413 | İsteğin gövdesi genel gövde sınırını (`govdeSinirlari.enCokBayt`, 2 MB) aşıyor; gövde okunmadı (kart 0289, karar 0221). |
 | `is-kurali` | 422 | Girdi geçerli ama iş kuralı izin vermiyor. |
 | `istek-siniri` | 429 | Sınır aşıldı. `Retry-After` başlığı kaç saniye sonra yeniden denenebileceğini söyler. |
 | `sunucu-hatasi` | 500 | Beklenmeyen hata. Ayrıntı yoktur; hata maskelenip sunucu günlüğüne hata seviyesinde yazılır (karar 0025). |
@@ -35,7 +36,9 @@ Kapıdaki her uç burada yazar (`.claude/rules/sunucu-arayuzu.md`). Yeni ya da d
 
 **Girdi.** `GET`, `HEAD` ve `DELETE` isteklerinde girdi adres parametreleridir, ötekilerde JSON gövdedir. Şemada olmayan alan doğrulama hatasıdır.
 
-**Dosya gövdesi** (kart 0094, karar 0165). Dosya yükleyen uç `govde: "dosya"` ile yazılır: gövde dosyanın kendisidir (ham bayt, türü içerikten anlaşılır), uç girdiyi `{ "dosya" }` olarak alır. Gövde dosya sınırını (`dosyaSinirlari.enCokBayt`, 10 MB) aşarsa okunmadan (bildirilen uzunlukla) ya da okunurken kesilerek `dogrulama` (`dosya`, `cok-buyuk`) döner. Sunucudaki ön kapı yükleme adreslerinde aynı sınırı (küçük bir payla) ayrıca uygular; aşan istek kutuya ulaşmadan zarfsız 413 alır.
+**Gövde sınırı** (kart 0289, karar 0221). Dosya gövdesi almayan her ucun JSON ya da form gövdesi `govdeSinirlari.enCokBayt` (2 MB) ile okunur: bildirilen uzunluk aşıyorsa hiç okunmaz, bildirilmemişse okunurken sınır aşılınca kesilir; iki durumda da `govde-cok-buyuk` (413) döner, uç çağrılmaz. Sunucudaki ön kapı yükleme adresleri dışındaki her isteğe aynı sınırı küçük bir payla uygular; aşan istek kutuya ulaşmadan 413 alır, kapının yolunda aynı zarfla. Hata her uçta olabilir, uçların hata listelerinde ayrıca yazılmaz.
+
+**Dosya gövdesi** (kart 0094, karar 0165). Dosya yükleyen uç `govde: "dosya"` ile yazılır: gövde dosyanın kendisidir (ham bayt, türü içerikten anlaşılır), uç girdiyi `{ "dosya" }` olarak alır. Gövde dosya sınırını (`dosyaSinirlari.enCokBayt`, 10 MB) aşarsa okunmadan (bildirilen uzunlukla) ya da okunurken kesilerek `dogrulama` (`dosya`, `cok-buyuk`) döner. Sunucudaki ön kapı yükleme adreslerinde aynı sınırı (küçük bir payla) ayrıca uygular; aşan istek kutuya ulaşmadan 413 alır (kapının yolunda `govde-cok-buyuk` zarfıyla, karar 0221); panel bunu dosyanın `cok-buyuk` hatasına çevirir.
 
 **Dış kuruluşun dönüşü** (kart 0215, karar 0142). Ödeme kuruluşunun sunucudan bildirimi ve müşterinin tarayıcısıyla geri gönderdiği form `disKurulus` beyanıyla yazılır: yalnız herkese açık girişte ve `bildirim` sınırıyla. Başka siteden geldiği için sahte istek denetimi uygulanmaz, gövde JSON ya da form (`application/x-www-form-urlencoded`) olabilir, şemada olmayan alan yok sayılır. Uç çerez okumaz; doğruluğu imzadan ya da kuruluşa yapılan sorgudan kurar. Uç `Yonlendirme` döndürerek `303` ile sitenin kendi bir sayfasına yönlendirebilir (yanıt önbelleksizdir).
 

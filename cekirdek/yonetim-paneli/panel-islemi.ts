@@ -7,7 +7,7 @@ import { type BildirimEylemi, bildirimGoster } from "../../bilesenler/parcalar/b
 import type { UyariTuru } from "../../bilesenler/parcalar/uyari";
 import type { MetinAnahtari } from "../metinler/metin";
 import { usePanelMetni } from "../metinler/panel-metni";
-import { type PanelHatasi, type PanelSonucu, panelIstegi } from "./panel-istegi";
+import { ortakHataMetni, type PanelHatasi, type PanelSonucu, panelIstegi } from "./panel-istegi";
 
 export type IslemSecenekleri<Veri> = {
   // Formun kaydı: hatayı form kendisi gösterir, bildirim verilmez (aynı hata iki kez duyulmasın).
@@ -41,7 +41,8 @@ export const usePanelIslemi = (hataMetni: (hata: PanelHatasi) => MetinAnahtari) 
       return sonuc;
     }
     if (sonuc.kod === "bulunamadi" || sonuc.kod === "cakisma") router.refresh();
-    if (secenekler.formda !== true) bildirimGoster("tehlike", metin(hataMetni(sonuc)));
+    if (secenekler.formda !== true)
+      bildirimGoster("tehlike", metin(ortakHataMetni(sonuc) ?? hataMetni(sonuc)));
     return sonuc;
   };
 };

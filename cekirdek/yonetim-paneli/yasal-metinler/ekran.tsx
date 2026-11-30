@@ -33,7 +33,7 @@ import {
 import { magazaBilgileriAdresi } from "../adresler";
 import { KaydetCubugu, PanelAlani, PanelFormu, usePanelFormu } from "../form/panel-formu";
 import { usePanelIslemi } from "../panel-islemi";
-import type { PanelHatasi } from "../panel-istegi";
+import { ortakHataMetni, type PanelHatasi } from "../panel-istegi";
 import { useSunucuFormu } from "../sunucu-formu";
 import { HukukcuUyarisi } from "./liste";
 import type { YasalMetinEkraniVerisi } from "./veri";
@@ -62,7 +62,8 @@ const alanHatasi = (
   return metin("yonetim.yasalMetin.hata.kosulBozuk");
 };
 const genelHata = (hata: PanelHatasi): MetinAnahtari =>
-  hata.kod === "cakisma" ? "yonetim.yasalMetin.hata.cakisma" : "yonetim.yasalMetin.hata.genel";
+  ortakHataMetni(hata) ??
+  (hata.kod === "cakisma" ? "yonetim.yasalMetin.hata.cakisma" : "yonetim.yasalMetin.hata.genel");
 
 export function YasalMetinEkrani({ veri }: { veri: YasalMetinEkraniVerisi }) {
   const metin = usePanelMetni();

@@ -6,7 +6,7 @@
 import type { MetinAnahtari } from "../metinler/metin";
 import { usePanelMetni } from "../metinler/panel-metni";
 import { usePanelFormu } from "./form/panel-formu";
-import type { PanelHatasi, PanelSonucu } from "./panel-istegi";
+import { ortakHataMetni, type PanelHatasi, type PanelSonucu } from "./panel-istegi";
 
 export type KodMetinleri = Readonly<Record<string, MetinAnahtari>>;
 
@@ -44,6 +44,8 @@ export const kodluAlanHatalari = (
 export const kodluHataMetni =
   (metinler: KodMetinleri) =>
   (hata: PanelHatasi): MetinAnahtari => {
+    const ortak = ortakHataMetni(hata);
+    if (ortak !== undefined) return ortak;
     if (hata.kod === "ag") return "yonetim.katalogEkrani.hata.ag";
     if (hata.kod === "oturum-yok") return "yonetim.katalogEkrani.hata.oturum";
     if (hata.kod === "yetki") return "yonetim.katalogEkrani.hata.yetki";

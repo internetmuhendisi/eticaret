@@ -1420,6 +1420,7 @@
       "istegeBagli": "(isteğe bağlı)",
       "degisiklikVar": "Kaydedilmemiş değişiklik var",
       "degisiklikYok": "Değişiklik yok",
+      "govdeCokBuyuk": "Gönderdiğiniz bilgiler sınırı aştığı için kaydedilmedi; hiçbir şey değişmedi. Uzun metni ya da listeyi kısaltıp yeniden deneyin.",
       "cikis": {
         "baslik": "Değişiklikler kaydedilmedi",
         "aciklama": "Bu sayfada kaydetmediğiniz değişiklikler var. Kaydetmeden çıkarsanız kaybolur.",
