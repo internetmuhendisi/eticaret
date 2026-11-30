@@ -25,4 +25,4 @@ Bölüm: Açılış (on yedinci bölüm). Satışa açılan ilk mağazadan önce
 
 ## Durum
 
-yapılacak
+bitti
