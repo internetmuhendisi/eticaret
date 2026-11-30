@@ -19,6 +19,7 @@ import { adresYazisi } from "../../bolgeler/adres-yazisi.ts";
 import trSablonlari from "../../bolgeler/yasal/tr.json" with { type: "json" };
 import { cerezTercihi } from "../../kayitlar/cerezler.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
+import { epostaHizmetleri } from "../../kayitlar/eposta.ts";
 import {
   type MusteriOnayTuru,
   musteriOnayTurleri,
@@ -338,6 +339,11 @@ export const yasalBilgileriOku = async (vt: Vt, site: Site): Promise<YasalBilgiD
     videoSiteleri: bicim.veListesi(
       site.ayarlar.videoSiteleri.map((kod) => metin(`vitrin.yasal.videoSitesi.${kod}`)),
     ),
+    // Kart 0060, karar 0225: e-posta hizmeti olmayan sitede boştur, cümle görünmez.
+    epostaHizmetiUlkesi:
+      site.ayarlar.epostaHizmeti === undefined
+        ? undefined
+        : bicim.ulkeAdi(epostaHizmetleri[site.ayarlar.epostaHizmeti].veriUlkesi),
     saklamaSuresi: doldur(metin("vitrin.yasal.sure.yil"), {
       yil: bicim.sayi(site.ayarlar.kisiselVeriSaklamaYili),
     }),

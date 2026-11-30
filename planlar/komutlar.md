@@ -55,6 +55,7 @@ Komut: `pnpm yeni-site-kur` (kart 0350, karar 0212); sorular `--sorular` ile, ce
 | 4. Doğrulama | Klasör ayar şemasından geçer | `pnpm site-dogrula` | komutlu; çalışma kopyasındaki çekirdeğin şemasıyla, kimlikteki sürümünkiyle değil |
 | 5. Kayıt ve hat | Kaydedilir, ana dala alınır, gönderilir, hat yeşil beklenir | `pnpm yeni-site-kur` (`git push`, `pnpm hat-sonucu`) | komutlu; gönderme geri alınamaz, onay ister; hat sürerken komut durur, sonra yeniden çalıştırılır |
 | 5a. Alan adı | Asıl adres varsa alan adında sunucuya bağlanır: alt adreste sitenin A ve AAAA kaydı (`altyapi: site <kod>` açıklamasıyla); kendi alan adında mağaza sahibi www'lu ve www'suz adın kayıtlarını açar (karar 0202) | `pnpm alan-adi --onayli` | komutlu; geri alınamaz, onay ister. Kendi alan adında komut açılacak kayıtları yazar. Kimlikteki asıl adres herkese açık ad sunucularında sunucuyu göstermeden yayın komutu durur; ön kapı da çözülmeyen adı eklemez |
+| 5b. E-posta anahtarı | Gerçek mağazada e-posta hizmetinin sitenin anahtarı sunucudaki gizli bilgi klasörüne kurulur (karar 0225); site klasörünün ayarına `epostaHizmeti` ve `<kod adı>@posta.eticaretmagazasi.com` gönderen adresi tarif yazar | `pnpm sunucu-disaridan-gizli siteler/<kod adı> deneme EPOSTA_ANAHTARI` | komutlu (kart 0060); anahtarı altyapı sahibi Resend'de açar (yalnız gönderim izni, posta alan adına sınırlı, adı kod adı) ve `.env`'ye `EPOSTA_ANAHTARI_<KOD ADI>` satırıyla yazar; satır yoksa komut durur, yazılınca sürer. Demo sitede adım yok |
 | 6. Yayın | Gizli bilgiler, hata izleme projesi, veritabanı ve kullanıcısı, veritabanı kutusunun site ağı, dosya klasörü, kutular, ön kapı satırı, yayın kaydı ve `etkin` | `pnpm yayinla siteler/<kod adı> deneme` | komutlu; ilk yayında veritabanı kutusu yeniden kurulur ve ortamdaki siteler birkaç saniye kesilir (kart 0355): onay ister |
 | 6a. İlk yönetici | Altyapı sahibinin tam yetkili yönetici hesabı; şifre yalnız onun okuyabildiği dosyada (`--sifre-dosyasi`) | `pnpm sunucu-yonetici-ac` | komutlu; mağaza sahibi davetle gelir (karar 0212) |
 | 6b. Demo | Gerçek mağazada seçilen demo Demolar ekranının içe aktarmasıyla, örnek ürünlü ya da ürünsüz; örnekler işaretli | `pnpm yeni-site-kur` (sunucudaki yönetici aracının `demo-iste`) | komutlu (kart 0350); demo seçilmezse ya da demo sitede adım yok |
@@ -149,7 +150,7 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
 3. **Hangi alan adı?** Alan adının kimin adına kayıtlı olduğu ve yönetimine erişimimiz olup olmadığı da sorulur. Alan adı bağlamak geri alınamaz sayılır, ayrıca onay alınır.
 4. **Satışa ne zaman açılsın?** Hemen ya da belirli bir tarihte. O tarihe kadar vitrinde bakım modu ("Yakında açılıyoruz") görünür, mağaza sahibi panelde çalışabilir.
 5. **Yasal metinler mağaza sahibinin hukukçusuna kontrol ettirildi mi?**
-6. **Yurt dışı veri aktarım belgeleri imzalandı ve Kurum'a bildirildi mi?** (karar 0009)
+6. **Yurt dışı veri aktarım belgeleri imzalandı ve Kurum'a bildirildi mi?** Aktarımların listesi karar 0225'te: Almanya (sunucu, veritabanı, yedekler; karar 0009) ve ABD (e-postalar, Resend).
 
 5. ve 6. sorunun cevabı "hayır" ise komut satışa açmaz. Mağaza sahibi hesabı yine açılabilir, site bakım modunda kalır.
 
@@ -161,7 +162,7 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
    - yasal metinler doldurulmuş ve kontrol edilmiş;
    - en az bir ödeme yöntemi açık, bilgileri dolu (örneğin havale için banka hesabı);
    - kargo ücreti ve kargoya verme süresi girilmiş;
-   - e-posta gönderen adresi doğrulanmış, deneme e-postası ulaşıyor;
+   - e-posta hizmeti bağlı (`epostaHizmeti`), gönderen alan adının SPF (hizmetin `send.` alt adında), DKIM ve DMARC kayıtları var, deneme e-postası ulaşıyor (karar 0225);
    - sitede sahte ürün ya da deneme siparişi kalmamış (örnek işaretli ürün yok: Ürünler'in "Örnek ürünler" süzgeci boş, karar 0212);
    - yurt dışı veri aktarım belgeleri tamam.
 2. Deneme adresinde baştan sona bir sipariş dener: sepete ekleme, ödeme, sipariş e-postası, panelde görünme, iptal ve stoğun geri dönmesi. Bu deneme canlı veritabanında yapılmaz, böylece ilk gerçek sipariş ilk numarayı alır.

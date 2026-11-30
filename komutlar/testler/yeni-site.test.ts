@@ -97,7 +97,7 @@ describe("site klasörü", () => {
         hukukcuOnayi: "bekliyor",
       },
     });
-    expect(oku("ayarlar.json")).toEqual({ paraBirimi: "TRY" });
+    expect(oku("ayarlar.json")).toEqual(gercekAyarlari(oku("kimlik.json").kodAdi));
     expect(oku("baslangic/katalog.json").kategoriler).toEqual([
       { ad: "Kupa ve Fincan", adresAdi: "kupa-ve-fincan" },
       { ad: "Tabak", adresAdi: "tabak" },
@@ -109,7 +109,7 @@ describe("site klasörü", () => {
 
   it("karar 0212: demolu gerçek mağazada başlangıç demosu yazılmaz, kategoriler sitenin, KURALLAR.md içe aktarmayı söyler", () => {
     const { klasor, oku } = yaz(cevap({ demo: { kod: "demo2", ornekUrunler: true } }));
-    expect(oku("ayarlar.json")).toEqual({ paraBirimi: "TRY" });
+    expect(oku("ayarlar.json")).toEqual(gercekAyarlari(oku("kimlik.json").kodAdi));
     expect(oku("baslangic/katalog.json").kategoriler).toHaveLength(2);
     expect(readFileSync(join(klasor, "KURALLAR.md"), "utf8")).toContain(
       "`demo2` demosu Demolar ekranının içe aktarmasıyla örnek ürünleriyle",
@@ -159,7 +159,7 @@ describe("site klasörü", () => {
     geciciler.push(join(logo, ".."));
     writeFileSync(logo, readFileSync(join(kok, "siteler", "ornek-magaza", "marka", "logo.png")));
     const { klasor, oku } = yaz(cevap({ temaDegistirilebilir: true, eklentiler: [], logo }));
-    expect(oku("ayarlar.json")).toEqual({ paraBirimi: "TRY" });
+    expect(oku("ayarlar.json")).toEqual(gercekAyarlari(oku("kimlik.json").kodAdi));
     expect(readFileSync(join(klasor, "marka", "logo.png")).equals(readFileSync(logo))).toBe(true);
   });
 
@@ -167,6 +167,18 @@ describe("site klasörü", () => {
     const { klasor } = yaz(cevap());
     expect(() => siteKlasorunuYaz(klasor, cevap(), "1.0.0", {}, "2026-11-29")).toThrow("zaten var");
   });
+});
+
+const sira0060 = (adimlar: typeof kurulusAdimlari) => {
+  const sira = adimlar.map((a) => a.kod);
+  return sira.indexOf("eposta-anahtari") < sira.indexOf("yayin");
+};
+
+// Kart 0060, karar 0225: gerçek mağazanın ayarına e-posta hizmeti ve altyapının posta alan adındaki adres yazılır.
+const gercekAyarlari = (kodAdi: string) => ({
+  paraBirimi: "TRY",
+  epostaHizmeti: "resend",
+  epostaGonderenAdresi: `${kodAdi}@posta.eticaretmagazasi.com`,
 });
 
 describe("cevapların denetimi", () => {
@@ -313,7 +325,7 @@ describe("cevapların denetimi", () => {
 
   it("tarifin girdi denetimi: ayarlar içinde varsayılanıyla aynı değer", () => {
     const girdi = kurulusGirdisi(cevap({ ayarlar: { paraBirimi: "TRY", dil: "tr" } }), "1.0.0");
-    expect(girdi.ayarlar).toEqual({ paraBirimi: "TRY", dil: "tr" });
+    expect(girdi.ayarlar).toEqual({ ...gercekAyarlari(girdi.kodAdi), dil: "tr" });
     expect(() =>
       siteKlasorunuYaz(
         join(tmpdir(), "yok-0350"),
@@ -396,7 +408,10 @@ describe("sıradaki adım", () => {
   });
 
   it("asıl adresi olmayan sitede alan adı adımı atlanır, olan sitede onay ister", () => {
-    const yapilan = { ozet: cevapOzeti(c), yapilan: kodlar(kurulusAdimlari.slice(0, 6)) };
+    const yapilan = {
+      ozet: cevapOzeti(c),
+      yapilan: [...kodlar(kurulusAdimlari.slice(0, 6)), "eposta-anahtari" as const],
+    };
     expect(siradakiAdim(c, yapilan, ["yayin"])).toMatchObject({
       tur: "calistir",
       adim: { kod: "yayin" },
@@ -465,9 +480,14 @@ describe("sıradaki adım", () => {
       kategoriler: undefined,
       demo: { kod: "demo2" },
     });
-    for (const kod of ["demo-ice-aktarma", "sahip-daveti"]) {
+    for (const kod of ["demo-ice-aktarma", "sahip-daveti", "eposta-anahtari"]) {
       expect(durum(kod)(adimPlani(demoSite))).toMatchObject({ durum: "yok", neden: "demo site" });
     }
+    // Kart 0060: gerçek mağazada e-posta anahtarı yayından önce kurulur; demo sitenin ayarına hizmet yazılmaz.
+    expect(durum("eposta-anahtari")(adimPlani(c))).toMatchObject({ durum: "yapilir" });
+    expect(sira0060(kurulusAdimlari)).toBe(true);
+    expect(kurulusGirdisi(demoSite, "1.0.0").ayarlar).not.toHaveProperty("epostaHizmeti");
+    expect(kurulusGirdisi(demoSite, "1.0.0").ayarlar).not.toHaveProperty("epostaGonderenAdresi");
     // Yedek davetten sonra: ilk yedek demonun içeriğini de taşır.
     const sira = kodlar(kurulusAdimlari);
     expect(sira.indexOf("demo-ice-aktarma")).toBeLessThan(sira.indexOf("sahip-daveti"));

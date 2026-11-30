@@ -28,6 +28,7 @@ import {
   type Site,
   siteKlasorunuDogrula,
 } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import type { EpostaHizmeti } from "../cekirdek/kayitlar/eposta.ts";
 import { siteTurleri } from "../cekirdek/kayitlar/site.ts";
 import { adresAdiKalibi, adresAdiUret } from "../cekirdek/metinler/adres-adi.ts";
 import { metinOkuyucu } from "../cekirdek/metinler/metin.ts";
@@ -45,7 +46,7 @@ import {
   kurulusAdimlari,
 } from "./kurulus-tarifi.mts";
 import { bellekBaytlari, siteKutusuBellegi } from "./kutu-kurali.mts";
-import { denemeAdresi } from "./on-kapi.mts";
+import { denemeAdresi, postaAlanAdi } from "./on-kapi.mts";
 
 // --- Cevaplar ---
 
@@ -56,7 +57,13 @@ const ayriSorulanAyarlar = [
   "temalar",
   "temaDegistirilebilir",
   "siparisOneki",
+  // Tarif yazar (kart 0060): gerçek mağazada hizmet ve gönderen adresi, demo sitede yok.
+  "epostaHizmeti",
+  "epostaGonderenAdresi",
 ] as const;
+
+// Yeni gerçek mağazanın e-posta hizmeti (karar 0225).
+const varsayilanEpostaHizmeti: EpostaHizmeti = "resend";
 
 // Logo site klasörünün marka/ klasöründen gelir (kendi sorusu); mağaza ayarı olarak yazılmaz.
 const ayriSorulanMagazaAyarlari = ["logo"] as const;
@@ -252,6 +259,10 @@ const ayarlarDosyasi = (cevap: Cevaplar): Record<string, unknown> => {
     temalar: cevap.temalar,
     temaDegistirilebilir: cevap.temaDegistirilebilir,
     siparisOneki: cevap.siparisOneki,
+    // Gerçek mağazanın e-postası gider (kart 0060, karar 0225): hizmet ve altyapının posta alan adındaki adresi.
+    epostaHizmeti: cevap.tur === "gercek" ? varsayilanEpostaHizmeti : undefined,
+    epostaGonderenAdresi:
+      cevap.tur === "gercek" ? `${kodAdiOnerisi(cevap)}@${postaAlanAdi}` : undefined,
   };
   const yazilacaklar = Object.entries(ayrilar).filter(([ad, deger]) => {
     if (deger === undefined) return false;
@@ -524,6 +535,8 @@ export const adimGerekli = (adim: Adim, cevap: Cevaplar): boolean => {
   if (adim.kod === "alan-adi") return cevap.asilAdres !== undefined;
   if (adim.kod === "demo-ice-aktarma") return cevap.tur === "gercek" && cevap.demo !== undefined;
   if (adim.kod === "sahip-daveti") return cevap.tur === "gercek";
+  // Kart 0060: e-posta hizmeti yalnız gerçek mağazada yazılır (ayarlarDosyasi).
+  if (adim.kod === "eposta-anahtari") return cevap.tur === "gercek";
   return true;
 };
 

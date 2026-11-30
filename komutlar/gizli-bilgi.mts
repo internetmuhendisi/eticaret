@@ -13,6 +13,10 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  type DisaridanGizliBilgi,
+  disaridanGizliBilgiler,
+} from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
 import { dosyaEki, type GizliBilgi, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import type { SiteOrtami } from "../cekirdek/kayitlar/site.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
@@ -228,6 +232,10 @@ export const silmeBetigi = (ortam: Ortam, kodAdi: string): string => {
   const klasor = gizliKlasor(ortam, kodAdi);
   const satirlar = ["set -eu"];
   for (const ad of adlar) satirlar.push(`sudo rm -f ${klasor}/${gizliBilgiler[ad].dosya}`);
+  // Dışarıdan gelen anahtarlar da (kart 0060): klasör boşalmazsa kalırdı.
+  for (const { dosya } of Object.values(disaridanGizliBilgiler)) {
+    satirlar.push(`sudo rm -f ${klasor}/${dosya}`);
+  }
   satirlar.push(
     `sudo rmdir ${klasor} 2>/dev/null || true`,
     `echo "silindi     ${ortam}/${kodAdi}"`,
@@ -238,30 +246,85 @@ export const silmeBetigi = (ortam: Ortam, kodAdi: string): string => {
 // --- Sitenin kutusunun compose tanımındaki gizli bilgi parçası ---
 
 // Yayın komutu (kart 0021) site kutusunu bu parçayla kurar; deneme komutu da aynısını kullanır.
-export const kutuGizliTanimi = (ortam: Ortam, kodAdi: string, siteNumarasi: number) => {
+// Dışarıdan gelen gizli bilgiler (kart 0060) yalnız verilince bağlanır: dosyası sunucuda olmalıdır, yoksa kutu açılmaz.
+export const kutuGizliTanimi = (
+  ortam: Ortam,
+  kodAdi: string,
+  siteNumarasi: number,
+  disaridan: readonly DisaridanGizliBilgi[] = [],
+) => {
   const klasor = gizliKlasor(ortam, kodAdi);
   const kullanici = kutuKullanicisi(ortam, siteNumarasi);
-  const gizliAdi = (ad: GizliBilgi) => `${ortam}-${kodAdi}-${gizliBilgiler[ad].dosya}`;
+  const dosyalar = [
+    ...adlar.map((ad) => ({ dosya: gizliBilgiler[ad].dosya, degisken: `${ad}${dosyaEki}` })),
+    ...disaridan.map((ad) => ({
+      dosya: disaridanGizliBilgiler[ad].dosya,
+      degisken: disaridanGizliBilgiler[ad].dosyaDegiskeni,
+    })),
+  ];
+  const gizliAdi = (dosya: string) => `${ortam}-${kodAdi}-${dosya}`;
   return {
     servis: {
       user: `${kullanici}:${kullanici}`,
-      secrets: adlar.map((ad) => ({ source: gizliAdi(ad), target: gizliBilgiler[ad].dosya })),
+      secrets: dosyalar.map(({ dosya }) => ({ source: gizliAdi(dosya), target: dosya })),
       environment: Object.fromEntries(
-        adlar.map((ad) => [`${ad}${dosyaEki}`, `/run/secrets/${gizliBilgiler[ad].dosya}`]),
+        dosyalar.map(({ dosya, degisken }) => [degisken, `/run/secrets/${dosya}`]),
       ),
     },
     gizliler: Object.fromEntries(
-      adlar.map((ad) => [gizliAdi(ad), { file: `${klasor}/${gizliBilgiler[ad].dosya}` }]),
+      dosyalar.map(({ dosya }) => [gizliAdi(dosya), { file: `${klasor}/${dosya}` }]),
     ),
   };
 };
+
+// --- Dışarıdan gelen gizli bilgi (kart 0060): değer bilgisayardan gelir, sunucuda yalnız kutunun kullanıcısına açık ---
+
+// Üç adım: klasörü hazırla, değeri geçici dosyaya yaz, denetleyip yerine koy. Değer yalnız ikinci adımın girdisinden
+// (stdin) gider: komut satırında, ekranda ve betikte görünmez. Boş değer kurulmaz; çıktı yalnız dosyanın adıdır.
+export const disaridanKurmaAdimlari = (
+  ortam: Ortam,
+  kodAdi: string,
+  siteNumarasi: number,
+  ad: DisaridanGizliBilgi,
+): { hazirla: string; yaz: string; bitir: string } => {
+  const klasor = gizliKlasor(ortam, kodAdi);
+  const kullanici = kutuKullanicisi(ortam, siteNumarasi);
+  const { dosya } = disaridanGizliBilgiler[ad];
+  const gecici = `${klasor}/.${dosya}.yeni`;
+  return {
+    hazirla: [
+      "set -eu",
+      "sudo install -d -m 0755 -o root -g root /srv/altyapi",
+      `sudo install -d -m 0700 -o root -g root ${gizliKok} ${gizliKok}/${ortam} ${klasor}`,
+      `sudo rm -f ${gecici}`,
+      "",
+    ].join("\n"),
+    yaz: `sudo sh -c 'umask 077 && head -c 4096 > ${gecici}'`,
+    bitir: [
+      "set -eu",
+      `if ! sudo test -s ${gecici}; then sudo rm -f ${gecici}; echo "boş değer kurulmadı" >&2; exit 1; fi`,
+      `sudo chown ${kullanici}:${kullanici} ${gecici}`,
+      `sudo chmod 0400 ${gecici}`,
+      `sudo mv -f ${gecici} ${klasor}/${dosya}`,
+      `echo "kuruldu     ${ortam}/${kodAdi}/${dosya}"`,
+      "",
+    ].join("\n"),
+  };
+};
+
+// Dosyanın sunucuda olup olmadığını soran komut; çıktı "var" ya da "yok".
+export const disaridanVarMiKomutu = (ortam: Ortam, kodAdi: string, ad: DisaridanGizliBilgi) =>
+  `sudo sh -c 'if [ -s ${gizliKlasor(ortam, kodAdi)}/${disaridanGizliBilgiler[ad].dosya} ]; then echo var; else echo yok; fi'`;
 
 // --- Denetim: sunucudaki yerleşimin kuralları (testleri: komutlar/testler/gizli-bilgi.test.ts) ---
 
 // Satır biçimi: find -printf '%y %m %U %p' → "d 700 0 /srv/altyapi/gizli/canli".
 export const yerlesimHatalari = (satirlar: string[], numaralar: SiteNumaralari): string[] => {
   const hatalar: string[] = [];
-  const dosyaAdlari = new Set<string>(adlar.map((ad) => gizliBilgiler[ad].dosya));
+  const dosyaAdlari = new Set<string>([
+    ...adlar.map((ad) => gizliBilgiler[ad].dosya),
+    ...Object.values(disaridanGizliBilgiler).map(({ dosya }) => dosya),
+  ]);
   for (const satir of satirlar.filter(Boolean)) {
     // Yol boşluk içerebilir: ilk üç alandan sonrası yoldur.
     const [tur, izin, sahip, ...yolParcalari] = satir.split(" ");

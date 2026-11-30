@@ -43,6 +43,7 @@ const tamam: AcilisGirdisi = {
     teslimDurumu: { yurtDisiAktarimBelgeleri: "tamam", hukukcuOnayi: "tamam" },
     aramaMotorlarinaAcik: true,
     epostaGonderenAdresi: "bildirim@magaza.test",
+    epostaHizmeti: "resend",
     asilAdres: "https://magaza.test",
   },
   olcum,
@@ -131,6 +132,12 @@ describe("açılış kuralları", () => {
       /iki aşamalı/,
     ],
     ["eposta", { ...tamam, site: { ...tamam.site, epostaGonderenAdresi: undefined } }, /gönderen/],
+    // Kart 0060: hizmeti olmayan mağazanın e-postası gitmez.
+    [
+      "eposta",
+      { ...tamam, site: { ...tamam.site, epostaHizmeti: undefined } },
+      /hizmeti bağlı değil/,
+    ],
     [
       "eposta",
       olcumle({ sonGonderilenEposta: once((acilisSinirlari.gonderilenEpostaGun + 1) * gun) }),

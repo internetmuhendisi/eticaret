@@ -16,7 +16,9 @@ import { join } from "node:path";
 import { kimlikSemasi } from "../cekirdek/ayar-semasi/kimlik.ts";
 import { satistaMi } from "../cekirdek/ayar-semasi/satis.ts";
 import { satisaAcilisSemasi } from "../cekirdek/ayar-semasi/satis-semasi.ts";
+import { disaridanGizliBilgiler } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
 import { dosyaSinirlari } from "../cekirdek/kayitlar/dosya.ts";
+import { epostaHizmetiDegiskeni, epostaHizmetleri } from "../cekirdek/kayitlar/eposta.ts";
 import { govdeSinirlari, type HataKodu } from "../cekirdek/kayitlar/kapi.ts";
 import { type Dil, diller, metinOkuyucu } from "../cekirdek/metinler/metin.ts";
 import { bellekBaytlari, kaliciKutu, kutuKuraliDogru, yenidenBaslama } from "./kutu-kurali.mts";
@@ -25,6 +27,9 @@ import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 // --- Adresler ---
 
 export const altyapiAlanAdi = "eticaretmagazasi.com";
+// Sitelerin e-postayı gönderdiği alt alan adı (karar 0225): <kod adı>@posta.<altyapı alan adı>. "posta" ayrılmış addır
+// (karar 0202), hiçbir siteye asıl adres olarak verilmez.
+export const postaAlanAdi = `posta.${altyapiAlanAdi}`;
 export const denemeAlani = `deneme.${altyapiAlanAdi}`;
 
 // Kod adının kuralı yalnız kimlik şemasındadır (cekirdek/ayar-semasi/kimlik.ts).
@@ -262,6 +267,43 @@ export type BakimBilgisi = {
   aramaAcik?: boolean | undefined;
   satista?: boolean | undefined;
   gonderenVar?: boolean | undefined;
+  // Gerçek mağaza ve e-posta hizmeti (kart 0060): gerçek mağazanın e-postası gitmeli (sunucu denetimi).
+  gercek?: boolean | undefined;
+  epostaHizmeti?: string | undefined;
+};
+
+// Gerçek mağazanın göndericisi bağlı mı (kart 0060, karar 0225). Girdi: ayardaki hizmet ve gönderen adresi, kutunun
+// ortam değişkenleri (docker inspect .Config.Env) ve anahtar dosyasının sunucuda olup olmadığı. Mağaza sahibinin
+// daveti ve şifre bağlantısı satışa açılmadan da gider; bu yüzden satış beklenmez.
+export const epostaGondericiHatalari = ({
+  hizmet,
+  gonderenVar,
+  kutuOrtami,
+  anahtarVar,
+}: {
+  hizmet: string | undefined;
+  gonderenVar: boolean;
+  kutuOrtami: readonly string[] | undefined;
+  anahtarVar: boolean;
+}): string[] => {
+  const hatalar: string[] = [];
+  if (hizmet === undefined || !Object.hasOwn(epostaHizmetleri, hizmet)) {
+    hatalar.push("ayarlar.json: epostaHizmeti yok");
+  }
+  if (!gonderenVar) hatalar.push("ayarlar.json: epostaGonderenAdresi yok");
+  if (!anahtarVar) hatalar.push("EPOSTA_ANAHTARI sunucuda yok (pnpm sunucu-disaridan-gizli)");
+  if (kutuOrtami === undefined) {
+    hatalar.push("kutunun ortamı okunamadı");
+  } else if (hizmet !== undefined) {
+    if (!kutuOrtami.includes(`${epostaHizmetiDegiskeni}=${hizmet}`)) {
+      hatalar.push(`kutuda ${epostaHizmetiDegiskeni}=${hizmet} yok (yeniden yayın gerekir)`);
+    }
+    const dosyaDegiskeni = disaridanGizliBilgiler.EPOSTA_ANAHTARI.dosyaDegiskeni;
+    if (!kutuOrtami.some((satir) => satir.startsWith(`${dosyaDegiskeni}=`))) {
+      hatalar.push(`kutuya anahtar bağlı değil (${dosyaDegiskeni} yok, yeniden yayın gerekir)`);
+    }
+  }
+  return hatalar;
 };
 
 export const bakimSayfasi = ({ ad, dil, metin }: BakimBilgisi): string => {
@@ -770,8 +812,14 @@ export const bakimBilgisiCoz = (
   };
   const yazi = (deger: unknown) => (typeof deger === "string" && deger.trim() ? deger : undefined);
   const { gorunenAd, adresler, tur } = nesne(kimlikMetni);
-  const { dil, bakimMetni, aramaMotorlarinaAcik, satisaAcilis, epostaGonderenAdresi } =
-    nesne(ayarMetni);
+  const {
+    dil,
+    bakimMetni,
+    aramaMotorlarinaAcik,
+    satisaAcilis,
+    epostaGonderenAdresi,
+    epostaHizmeti,
+  } = nesne(ayarMetni);
   // Geçersiz asıl adres yok sayılır (site deneme adresinde kalır); yayın komutu ve birim testindeki kimlik denetimi
   // (kimlikAdresiHatasi) onu yayından önce durdurur.
   const canli =
@@ -796,6 +844,8 @@ export const bakimBilgisiCoz = (
       },
     }),
     gonderenVar: yazi(epostaGonderenAdresi) !== undefined,
+    gercek: tur === "gercek",
+    epostaHizmeti: yazi(epostaHizmeti),
   };
 };
 

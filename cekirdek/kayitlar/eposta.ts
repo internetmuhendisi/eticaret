@@ -59,9 +59,40 @@ export const epostaGondereniSinirlari = {
   altBilgiEki: 500,
 } as const;
 
-// Gönderen alan adının DKIM seçicileri (kart 0374): açılış kontrolü `<seçici>._domainkey.<alan adı>` kaydını arar.
-// Seçiciyi e-posta hizmeti verir; hizmet bağlanınca (kart 0060) buraya yazılır. Boşken DKIM ölçülemez, kırmızıdır.
-export const epostaDkimSecicileri: readonly string[] = [];
+// Gerçek e-posta hizmetleri (kart 0060, karar 0225). Site hizmeti `epostaHizmeti` ayarıyla seçer; anahtarı dışarıdan gelen
+// gizli bilgidir (EPOSTA_ANAHTARI). Gönderici (cekirdek/moduller/eposta/gonderici.ts) yalnız bu tablodaki sunuculara bağlanır.
+// - port 587 ve STARTTLS zorunlu: sunucudan 587 açık, 25 cevapsız (2026-11-30 ölçüldü, karar 0225).
+// - dkimSecicisi: açılış kontrolü `<seçici>._domainkey.<gönderen alan adı>` kaydını arar (kart 0374).
+// - geriDonusAltAdi: hizmetin zarf adresinin (Return-Path) alt adı; SPF orada durur, açılış kontrolü orada ölçer.
+// - veriUlkesi: hizmetin e-postaları ve kayıtları sakladığı ülkenin kodu; aydınlatma metnine yazılır.
+export const epostaHizmetleri = {
+  resend: {
+    sunucu: "smtp.resend.com",
+    port: 587,
+    kullanici: "resend",
+    dkimSecicisi: "resend",
+    geriDonusAltAdi: "send",
+    // E-postaların içeriğini ve kayıtlarını sakladığı ülke (karar 0225): aydınlatma metni bunu yazar.
+    veriUlkesi: "US",
+  },
+} as const satisfies Record<
+  string,
+  {
+    sunucu: string;
+    port: number;
+    kullanici: string;
+    dkimSecicisi: string;
+    geriDonusAltAdi: string;
+    veriUlkesi: string;
+  }
+>;
+export type EpostaHizmeti = keyof typeof epostaHizmetleri;
+export const epostaHizmetKodlari = Object.keys(epostaHizmetleri) as [
+  EpostaHizmeti,
+  ...EpostaHizmeti[],
+];
+// Kutuya hizmeti söyleyen ortam değişkeni (yayın yazar, gönderici okur). Değer gizli değildir.
+export const epostaHizmetiDegiskeni = "EPOSTA_HIZMETI";
 
 export const epostaAyari = {
   // Kayıt alıcı adresi taşır, bu süreden sonra silinir. İçerik hiç tutulmaz.

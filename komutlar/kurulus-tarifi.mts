@@ -323,6 +323,7 @@ export type AdimKodu =
   | "dogrulama"
   | "kayit-ve-hat"
   | "alan-adi"
+  | "eposta-anahtari"
   | "yayin"
   | "ilk-yonetici"
   | "demo-ice-aktarma"
@@ -425,6 +426,17 @@ export const kurulusAdimlari: readonly Adim[] = [
     geriAlis: "kayıt pnpm alan-adi --onayli ile silinir (kimlikten asıl adres kalkınca)",
   },
   {
+    kod: "eposta-anahtari",
+    ad: "E-posta hizmetinin sitenin anahtarı sunucudaki gizli bilgi klasörüne kurulur",
+    komut: "pnpm sunucu-disaridan-gizli siteler/<kod adı> deneme EPOSTA_ANAHTARI",
+    elle: "anahtarı altyapı sahibi Resend'de açar (yalnız gönderim izni, posta alan adına sınırlı, adı kod adı) ve .env'ye EPOSTA_ANAHTARI_<KOD ADI> satırıyla yazar (karar 0225); epostaHizmeti verilmemiş sitede adım yoktur",
+    yer: "sunucu",
+    geriAlinamaz: false,
+    oncekiler: ["kayit-ve-hat"],
+    denetim: "sunucu denetimi: gerçek mağazanın göndericisi bağlı",
+    geriAlis: "Resend'de anahtar silinir; dosya pnpm site-kaldir ile kalkar",
+  },
+  {
     kod: "yayin",
     ad: "Deneme adresinde yayın: gizli bilgiler, hata izleme projesi, veritabanı ve kullanıcısı, ağ, dosya klasörü, kutular, ön kapı satırı",
     komut: "pnpm yayinla siteler/<kod adı> deneme",
@@ -433,7 +445,7 @@ export const kurulusAdimlari: readonly Adim[] = [
     // Bağımsız kontrolün bulgusu (kart 0350): site listesi değişince veritabanı kutusu yeni ağla yeniden kurulur.
     etkiler:
       "ilk yayında ortamın veritabanı kutusu yeni sitenin ağıyla yeniden kurulur: aynı ortamdaki bütün siteler birkaç saniye veritabanısız kalır (kart 0355)",
-    oncekiler: ["alan-adi"],
+    oncekiler: ["alan-adi", "eposta-anahtari"],
     denetim: "yayın komutunun kilitleri, içeriden ve dışarıdan sağlık",
     geriAlis:
       "yeni kutu ve yayın silinir; gizli bilgi, veritabanı, ağ ve dosya klasörü kalır; teslim edilmemiş site bütünüyle pnpm site-kaldir ile kaldırılır",

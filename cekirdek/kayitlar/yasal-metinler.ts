@@ -37,6 +37,8 @@ export const yasalBilgiler = {
   iadeTalebiSuresi: { zorunlu: true },
   iadeKargosu: { zorunlu: true },
   videoSiteleri: { zorunlu: false },
+  // E-posta hizmetinin veriyi sakladığı ülke (kart 0060, karar 0225); sitenin hizmeti yoksa boştur.
+  epostaHizmetiUlkesi: { zorunlu: false },
   saklamaSuresi: { zorunlu: true },
   // Çerez politikası (kart 0370): ölçüm çerezlerinin cümlesi her zaman dolar; araçlar yalnız sitede yüklenebilen
   // ölçüm aracı varken (cekirdek/moduller/gorunurluk/olcum.ts).

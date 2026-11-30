@@ -21,7 +21,7 @@ import {
   kartlaOdemeOrtamlari,
   stokBildirimiAyari,
 } from "../kayitlar/eklentiler.ts";
-import { epostaGondereniSinirlari } from "../kayitlar/eposta.ts";
+import { epostaGondereniSinirlari, epostaHizmetKodlari } from "../kayitlar/eposta.ts";
 import { favoriSiniriEnCok } from "../kayitlar/favori.ts";
 import {
   listeSayfasi,
@@ -279,6 +279,13 @@ export const ayarSemasi = z.strictObject({
   epostaGonderenAdresi: ayar(
     z.email().optional(),
     altyapiSahibinin("ayar.aciklama.epostaGonderenAdresi"),
+  ),
+  // E-postayı gönderen hizmet (kart 0060, karar 0225). Verilince yayın sitenin anahtarını (EPOSTA_ANAHTARI, dışarıdan
+  // gelen gizli bilgi) kutuya bağlar; anahtar sunucuda yoksa yayın durur. Verilmezse site yalnız yerel posta kutusuna
+  // (geliştirme) gönderebilir. Hizmet ücret ve veri aktarımı getirdiği için altyapı sahibinindir.
+  epostaHizmeti: ayar(
+    z.enum(epostaHizmetKodlari).optional(),
+    altyapiSahibinin("ayar.aciklama.epostaHizmeti"),
   ),
   // Hiç girilmeyen oturumun kapanma süresi (kart 0025). Güvenlik ayarıdır, altyapı sahibinindir.
   yoneticiOturumuSaat: ayar(

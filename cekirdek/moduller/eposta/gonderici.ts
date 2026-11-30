@@ -1,10 +1,20 @@
-// E-posta gönderim hizmetinin bağlandığı TEK yer (kart 0032, karar 0050). Hizmet değişince yalnız bu
-// dosya değişir; gerisi EpostaGondericisi türünü bilir.
+// E-posta gönderim hizmetinin bağlandığı TEK yer (kart 0032, karar 0050; gerçek hizmet kart 0060, karar 0225). Hizmet
+// değişince yalnız bu dosya ve hizmet tablosu (cekirdek/kayitlar/eposta.ts) değişir; gerisi EpostaGondericisi türünü bilir.
 //
-// Bugün gerçek hizmet yoktur. Gönderici yalnız yerel posta kutusuna (Mailpit) bağlanır, başka adres
-// verilirse bağlanmaz: geliştirmede e-posta gerçek kişilere gitmez. Gerçek hizmet açılışta bağlanır
-// (kart 0060). Adres yoksa (sunucuda bugün böyle) gönderici yoktur, e-posta "gönderilmedi" kalır.
-import { epostaAyari } from "../../kayitlar/eposta.ts";
+// İki yol vardır:
+// - Gerçek hizmet: EPOSTA_HIZMETI tablodaki bir hizmetin adıdır ve sitenin anahtarı (EPOSTA_ANAHTARI, dışarıdan gelen gizli
+//   bilgi) vardır. Gönderici yalnız tablodaki sunucuya, şifreli bağlantıyla (STARTTLS zorunlu, sertifika doğrulanır)
+//   bağlanır. İkisinden biri yoksa gönderici yoktur: tek yanlış .env satırı e-postayı dışarı göndermez.
+// - Yerel posta kutusu (Mailpit): EPOSTA_SUNUCUSU yalnız posta-kutusu, localhost ve 127.0.0.1 olabilir; geliştirmede
+//   e-posta gerçek kişilere gitmez.
+// Hiçbiri yoksa gönderici yoktur, e-posta "gönderilmedi" kalır.
+import { disaridanGizliBilgi } from "../../ayar-semasi/disaridan-gizli-bilgi.ts";
+import {
+  type EpostaHizmeti,
+  epostaAyari,
+  epostaHizmetiDegiskeni,
+  epostaHizmetleri,
+} from "../../kayitlar/eposta.ts";
 
 export type EpostaIletisi = {
   kimden: { ad: string; adres: string };
@@ -25,11 +35,32 @@ const ayarliAdres = (): string | undefined => {
   return adres;
 };
 
+const ayarliHizmet = (): string | undefined => process.env[epostaHizmetiDegiskeni];
+
 const yerelSunucular = new Set(["posta-kutusu", "localhost", "127.0.0.1"]);
 
-export const epostaGondericisi = (
-  adres: string | undefined = ayarliAdres(),
-): EpostaGondericisi | undefined => {
+const hizmetMi = (ad: string): ad is EpostaHizmeti => Object.hasOwn(epostaHizmetleri, ad);
+
+// Bağlanılacak yer: gerçek hizmet ya da yerel kutu. Gizli anahtar yalnız burada ve taşıyıcının ayarında durur.
+export type GonderimHedefi =
+  | { tur: "hizmet"; hizmet: EpostaHizmeti; anahtar: string }
+  | { tur: "yerel"; sunucu: string; port: number };
+
+export const gonderimHedefi = ({
+  adres,
+  hizmet,
+  anahtar,
+}: {
+  adres: string | undefined;
+  hizmet: string | undefined;
+  anahtar: () => string | undefined;
+}): GonderimHedefi | undefined => {
+  if (hizmet !== undefined && hizmet !== "") {
+    // Tanınmayan hizmet adı yerel kutuya düşmez: yanlış yazılmış ayar sessizce başka yere göndermesin.
+    if (!hizmetMi(hizmet)) return undefined;
+    const deger = anahtar();
+    return deger === undefined ? undefined : { tur: "hizmet", hizmet, anahtar: deger };
+  }
   if (!adres) return undefined;
   let sunucu: URL;
   try {
@@ -38,23 +69,47 @@ export const epostaGondericisi = (
     return undefined;
   }
   if (sunucu.protocol !== "smtp:" || !yerelSunucular.has(sunucu.hostname)) return undefined;
+  return { tur: "yerel", sunucu: sunucu.hostname, port: Number(sunucu.port) };
+};
+
+// nodemailer taşıyıcısının ayarı. Hizmette düz bağlantıya düşülmez (requireTLS), sertifika doğrulanır.
+export const tasiyiciAyari = (hedef: GonderimHedefi) => {
+  const ortak = {
+    connectionTimeout: epostaAyari.sunucuZamanAsimiMs,
+    greetingTimeout: epostaAyari.sunucuZamanAsimiMs,
+    socketTimeout: epostaAyari.sunucuZamanAsimiMs,
+    // E-postaya sunucudaki dosya ya da uzak adres içeriği eklenemez.
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  };
+  if (hedef.tur === "yerel") {
+    return { ...ortak, host: hedef.sunucu, port: hedef.port, secure: false, ignoreTLS: true };
+  }
+  const hizmet = epostaHizmetleri[hedef.hizmet];
+  return {
+    ...ortak,
+    host: hizmet.sunucu,
+    port: hizmet.port,
+    secure: false,
+    requireTLS: true,
+    tls: { servername: hizmet.sunucu, rejectUnauthorized: true, minVersion: "TLSv1.2" as const },
+    auth: { user: hizmet.kullanici, pass: hedef.anahtar },
+  };
+};
+
+export const epostaGondericisi = (
+  adres: string | undefined = ayarliAdres(),
+  hizmet: string | undefined = ayarliHizmet(),
+  anahtar: () => string | undefined = () => disaridanGizliBilgi("EPOSTA_ANAHTARI"),
+): EpostaGondericisi | undefined => {
+  const hedef = gonderimHedefi({ adres, hizmet, anahtar });
+  if (hedef === undefined) return undefined;
   return async (ileti, sinyal) => {
     const { createTransport } = await import("nodemailer");
     // Sinyal kitaplık yüklenirken gelmiş olabilir: gönderim hiç başlamaz. Başlamış gönderim iptalden
     // sonra bağlanıp hata verirse onu yakalayan kimse kalmazdı (kart 0095, ölçüldü: ECONNREFUSED/CONN).
     sinyal?.throwIfAborted();
-    const tasiyici = createTransport({
-      host: sunucu.hostname,
-      port: Number(sunucu.port),
-      secure: false,
-      ignoreTLS: true,
-      connectionTimeout: epostaAyari.sunucuZamanAsimiMs,
-      greetingTimeout: epostaAyari.sunucuZamanAsimiMs,
-      socketTimeout: epostaAyari.sunucuZamanAsimiMs,
-      // E-postaya sunucudaki dosya ya da uzak adres içeriği eklenemez.
-      disableFileAccess: true,
-      disableUrlAccess: true,
-    });
+    const tasiyici = createTransport(tasiyiciAyari(hedef));
     const gonderim = tasiyici.sendMail({
       from: { name: ileti.kimden.ad, address: ileti.kimden.adres },
       ...(ileti.yanitAdresi === undefined ? {} : { replyTo: ileti.yanitAdresi }),
@@ -90,4 +145,12 @@ export const epostaGondericisi = (
 // gönderdik" diyen ekran bunu sorar; gönderim de aynı iki koşulda "gönderilmedi" yazar (gonderim.ts).
 export const epostaGidebilirMi = (ayarlar: {
   epostaGonderenAdresi?: string | undefined;
-}): boolean => ayarlar.epostaGonderenAdresi !== undefined && epostaGondericisi() !== undefined;
+}): boolean => {
+  if (ayarlar.epostaGonderenAdresi === undefined) return false;
+  try {
+    return epostaGondericisi() !== undefined;
+  } catch {
+    // Anahtar dosyası verilmiş ama okunamıyor: ekran "gönderdik" demez. Hata gönderim işinde kaydedilir.
+    return false;
+  }
+};

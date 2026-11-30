@@ -2,12 +2,21 @@
 // bir örneği yakaladığı gösterilir.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   denemeSiteNumarasi,
+  disaridanKurmaAdimlari,
   gizliKlasor,
   ikinciDenemeSiteNumarasi,
   kayittaAramaKomutu,
@@ -145,6 +154,82 @@ describe("kutunun gizli bilgi tanımı", () => {
       ...Object.keys(kutuGizliTanimi("canli", "oteki", 2).gizliler),
     ];
     expect(new Set(adlar).size).toBe(adlar.length);
+  });
+});
+
+// Kart 0060: dışarıdan gelen anahtar yalnız verilince bağlanır, dosya kutunun kullanıcısının gizli bilgi klasöründedir.
+describe("dışarıdan gelen gizli bilgi", () => {
+  it("verilmezse bağlanmaz, verilince kendi dosyası ve dosya değişkeniyle bağlanır", () => {
+    expect(Object.keys(kutuGizliTanimi("deneme", "toprak-atolye", 3).gizliler)).toHaveLength(2);
+    const tanim = kutuGizliTanimi("deneme", "toprak-atolye", 3, ["EPOSTA_ANAHTARI"]);
+    expect(tanim.gizliler["deneme-toprak-atolye-eposta_anahtari"]).toEqual({
+      file: "/srv/altyapi/gizli/deneme/toprak-atolye/eposta_anahtari",
+    });
+    expect(tanim.servis.secrets).toContainEqual({
+      source: "deneme-toprak-atolye-eposta_anahtari",
+      target: "eposta_anahtari",
+    });
+    expect(tanim.servis.environment).toMatchObject({
+      EPOSTA_ANAHTARI_DOSYASI: "/run/secrets/eposta_anahtari",
+    });
+    expect(Object.keys(tanim.servis.environment)).not.toContain("EPOSTA_ANAHTARI");
+  });
+
+  it("silme betiği dışarıdan gelen anahtarı da siler", () => {
+    expect(silmeBetigi("deneme", "toprak-atolye")).toContain(
+      "rm -f /srv/altyapi/gizli/deneme/toprak-atolye/eposta_anahtari",
+    );
+  });
+
+  it("yerleşim denetimi anahtar dosyasını kabul eder, sahibi yanlışsa yakalar", () => {
+    const numaralar = { "toprak-atolye": 3 };
+    const satir = (sahip: number) =>
+      `f 400 ${sahip} /srv/altyapi/gizli/deneme/toprak-atolye/eposta_anahtari`;
+    expect(yerlesimHatalari([satir(30003)], numaralar)).toEqual([]);
+    expect(yerlesimHatalari([satir(30004)], numaralar).join()).toContain("beklenen 400 30003");
+  });
+
+  // Adımlar sudo'suz, geçici bir kökte ve kutu kullanıcısına sahiplik verilmeden çalıştırılır; değer yalnız yazma adımının
+  // girdisidir.
+  describe("kurulum adımları", () => {
+    const kok = mkdtempSync(join(tmpdir(), "disaridan-"));
+    afterAll(() => rmSync(kok, { recursive: true }));
+    const yerel = (betik: string) =>
+      betik
+        .replaceAll("sudo ", "")
+        .replaceAll("/srv/altyapi", kok)
+        .replace(/-o root -g root /g, "")
+        .replace(/chown \d+:\d+ /g, "true ");
+    const adimlar = disaridanKurmaAdimlari("deneme", "toprak-atolye", 3, "EPOSTA_ANAHTARI");
+    const calistir = (komut: string, girdi: string) =>
+      spawnSync("bash", ["-c", yerel(komut)], { input: girdi, encoding: "utf8" });
+    const dosya = join(kok, "gizli/deneme/toprak-atolye/eposta_anahtari");
+
+    it("değer adımların hiçbirinde yazmaz", () => {
+      for (const adim of Object.values(adimlar)) expect(adim).not.toContain("re_");
+    });
+
+    it("değeri 0400 dosyaya yazar, çıktıda değer yoktur, yenisi eskisinin yerine geçer", () => {
+      for (const deger of ["re_birinci", "re_ikinci"]) {
+        expect(calistir(adimlar.hazirla, "").status).toBe(0);
+        expect(calistir(adimlar.yaz, deger).status).toBe(0);
+        const bitis = calistir(adimlar.bitir, "");
+        expect(bitis.status).toBe(0);
+        expect(bitis.stdout).toBe("kuruldu     deneme/toprak-atolye/eposta_anahtari\n");
+        expect(readFileSync(dosya, "utf8")).toBe(deger);
+        expect((statSync(dosya).mode & 0o777).toString(8)).toBe("400");
+      }
+      expect(readdirSync(join(kok, "gizli/deneme/toprak-atolye"))).toEqual(["eposta_anahtari"]);
+    });
+
+    it("boş değer kurulmaz, var olan değer kalır", () => {
+      expect(calistir(adimlar.hazirla, "").status).toBe(0);
+      expect(calistir(adimlar.yaz, "").status).toBe(0);
+      const bitis = calistir(adimlar.bitir, "");
+      expect(bitis.status).not.toBe(0);
+      expect(readFileSync(dosya, "utf8")).toBe("re_ikinci");
+      expect(readdirSync(join(kok, "gizli/deneme/toprak-atolye"))).toEqual(["eposta_anahtari"]);
+    });
   });
 });
 

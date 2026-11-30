@@ -1,6 +1,9 @@
 // Yayın komutunun karar kuralları ve sunucuda çalışan betikleri (kart 0021, karar 0035).
 // Her kuralın bozuk bir örneği yakalanır.
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { arkaPlanDosyalari } from "../../cekirdek/kayitlar/arka-plan.ts";
 import {
@@ -29,6 +32,7 @@ import {
   saglikCoz,
   saglikHatasi,
   saklanacaklar,
+  siteninEpostaHizmeti,
   sonrakiNumara,
   type YayinKaydi,
   yayiniSilmeBetigi,
@@ -502,5 +506,53 @@ describe("dosya klasörü (kart 0072)", () => {
     expect(diskDolulugu(df)).toBe(41);
     expect(diskDolulugu("")).toBeUndefined();
     expect(diskDolulugu("bozuk satır")).toBeUndefined();
+  });
+});
+
+// Kart 0060, karar 0225: e-posta hizmeti ayarlı sitenin kutusu anahtarı bağlar ve hizmeti bilir.
+describe("yayında e-posta hizmeti", () => {
+  it("hizmet verilmezse anahtar ve hizmet kutuya girmez", () => {
+    const tanim = yayinKutusuTanimi("deneme", "toprak-atolye", 3, 1);
+    expect(tanim.services.uygulama.environment).not.toHaveProperty("EPOSTA_HIZMETI");
+    expect(tanim.services.uygulama.environment).not.toHaveProperty("EPOSTA_ANAHTARI_DOSYASI");
+    expect(Object.keys(tanim.secrets)).not.toContain("deneme-toprak-atolye-eposta_anahtari");
+  });
+  it("hizmet verilince iki kutuya da anahtar dosyası ve hizmetin adı gider", () => {
+    const tanim = yayinKutusuTanimi(
+      "deneme",
+      "toprak-atolye",
+      3,
+      1,
+      undefined,
+      undefined,
+      "resend",
+    );
+    for (const kutu of [tanim.services.uygulama, tanim.services["arka-plan"]]) {
+      expect(kutu.environment).toMatchObject({
+        EPOSTA_HIZMETI: "resend",
+        EPOSTA_ANAHTARI_DOSYASI: "/run/secrets/eposta_anahtari",
+      });
+      expect(kutu.secrets).toContainEqual({
+        source: "deneme-toprak-atolye-eposta_anahtari",
+        target: "eposta_anahtari",
+      });
+    }
+    expect(tanim.secrets["deneme-toprak-atolye-eposta_anahtari"]).toEqual({
+      file: "/srv/altyapi/gizli/deneme/toprak-atolye/eposta_anahtari",
+    });
+  });
+  it("site klasöründeki ayar okunur, tanınmayan hizmet yayını durdurur", () => {
+    const kok = mkdtempSync(join(tmpdir(), "yayin-eposta-"));
+    try {
+      expect(siteninEpostaHizmeti(kok)).toBeUndefined();
+      writeFileSync(join(kok, "ayarlar.json"), "{}");
+      expect(siteninEpostaHizmeti(kok)).toBeUndefined();
+      writeFileSync(join(kok, "ayarlar.json"), '{"epostaHizmeti":"resend"}');
+      expect(siteninEpostaHizmeti(kok)).toBe("resend");
+      writeFileSync(join(kok, "ayarlar.json"), '{"epostaHizmeti":"ses"}');
+      expect(() => siteninEpostaHizmeti(kok)).toThrow("tanınmayan epostaHizmeti");
+    } finally {
+      rmSync(kok, { recursive: true });
+    }
   });
 });

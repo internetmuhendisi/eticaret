@@ -7,7 +7,7 @@
 // Kurallar komutlar/acilis-kurallari.mts'te; teslim (kart 0375) aynısını çağırır. Kırmızı madde varsa çıkış kodu 1.
 import { Resolver } from "node:dns/promises";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
-import { epostaDkimSecicileri } from "../cekirdek/kayitlar/eposta.ts";
+import { epostaHizmetleri } from "../cekirdek/kayitlar/eposta.ts";
 import type { AcilisOlcumu } from "../cekirdek/moduller/acilis/olcum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import { type AcilisGirdisi, acilisMaddeleri, type YedekKaydiOzeti } from "./acilis-kurallari.mts";
@@ -83,25 +83,32 @@ const txtKayitlari = async (cozucu: Resolver, ad: string): Promise<string[]> => 
   }
 };
 
+// SPF hizmetin zarf adresinin (Return-Path) alt adında, DKIM hizmetin seçicisinde ölçülür (kart 0060, karar 0225);
+// DMARC gönderen alan adındadır. Hizmeti olmayan sitede SPF gönderen alan adında aranır, DKIM ölçülmez.
 const epostaKayitlariniOlc = async (
   gonderen: string | undefined,
+  hizmetAdi: string | undefined,
 ): Promise<AcilisGirdisi["epostaKayitlari"]> => {
   const alan = gonderen?.split("@")[1];
   if (alan === undefined) return null;
+  const hizmet =
+    hizmetAdi !== undefined && Object.hasOwn(epostaHizmetleri, hizmetAdi)
+      ? epostaHizmetleri[hizmetAdi as keyof typeof epostaHizmetleri]
+      : undefined;
   const cozucu = new Resolver({ timeout: 5000, tries: 2 });
   cozucu.setServers(["1.1.1.1", "8.8.8.8"]);
   try {
     const [spf, dmarc, dkim] = await Promise.all([
-      txtKayitlari(cozucu, alan),
+      txtKayitlari(cozucu, hizmet === undefined ? alan : `${hizmet.geriDonusAltAdi}.${alan}`),
       txtKayitlari(cozucu, `_dmarc.${alan}`),
-      Promise.all(
-        epostaDkimSecicileri.map((secici) => txtKayitlari(cozucu, `${secici}._domainkey.${alan}`)),
-      ),
+      hizmet === undefined
+        ? Promise.resolve(undefined)
+        : txtKayitlari(cozucu, `${hizmet.dkimSecicisi}._domainkey.${alan}`),
     ]);
     return {
       spf: spfGecerli(spf),
       dmarc: dmarcGecerli(dmarc),
-      dkim: epostaDkimSecicileri.length === 0 ? null : dkim.every(dkimGecerli),
+      dkim: dkim === undefined ? null : dkimGecerli(dkim),
     };
   } catch {
     return null;
@@ -180,13 +187,17 @@ const calistir = async (klasor: string): Promise<boolean> => {
       teslimDurumu: kimlik.teslimDurumu,
       aramaMotorlarinaAcik: ayarlar.aramaMotorlarinaAcik,
       epostaGonderenAdresi: ayarlar.epostaGonderenAdresi,
+      epostaHizmeti: ayarlar.epostaHizmeti,
       asilAdres: canli,
     },
     olcum,
     yedek,
     adresSorunlari,
     siteHaritasi: await siteHaritasiniOlc(canli),
-    epostaKayitlari: await epostaKayitlariniOlc(ayarlar.epostaGonderenAdresi),
+    epostaKayitlari: await epostaKayitlariniOlc(
+      ayarlar.epostaGonderenAdresi,
+      ayarlar.epostaHizmeti,
+    ),
   };
   const maddeler = acilisMaddeleri(girdi);
   for (const madde of maddeler) {

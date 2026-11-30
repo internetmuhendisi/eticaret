@@ -1,11 +1,28 @@
 // Dışarıdan gelen gizli bilgiler (kart 0215, karar 0142). Sunucuda üretilen gizli bilgilerden (gizli-bilgiler.ts)
-// ayrıdır: değer bir hizmetin (ödeme kuruluşu) verdiği anahtardır, yalnız o hizmeti kullanan sitede bulunur ve yoksa
-// hata değildir (hizmet o sitede kullanılamaz). Burada değer durmaz; okuma cekirdek/ayar-semasi/disaridan-gizli-bilgi.ts.
-// Sunucuda değer dosyadadır (dosyaDegiskeni dosyanın yolunu verir), bilgisayarda .env'deki ortam değişkenidir.
-// Sunucuya kurulması bu kartta yoktur (canlıya geçişte, mağazanın sözleşmesiyle).
+// ayrıdır: değer bir hizmetin (ödeme kuruluşu, e-posta hizmeti) verdiği anahtardır, yalnız o hizmeti kullanan sitede
+// bulunur ve yoksa hata değildir (hizmet o sitede kullanılamaz). Burada değer durmaz; okuma
+// cekirdek/ayar-semasi/disaridan-gizli-bilgi.ts.
+// Sunucuda değer sitenin gizli bilgi klasöründeki `dosya`dadır (dosyaDegiskeni kutudaki yolunu verir), bilgisayarda
+// .env'deki ortam değişkenidir. Sunucuya kurulması: pnpm sunucu-disaridan-gizli (kart 0060); değer .env'deki
+// `<AD>_<KOD ADI>` satırından okunur, ekrana basılmaz.
 export const disaridanGizliBilgiler = {
   // Kartla ödeme eklentisinin ödeme kuruluşu anahtarları (iyzico'nun API anahtarı ve gizli anahtarı).
-  KARTLA_ODEME_ANAHTARI: { dosyaDegiskeni: "KARTLA_ODEME_ANAHTARI_DOSYASI" },
-  KARTLA_ODEME_GIZLI_ANAHTARI: { dosyaDegiskeni: "KARTLA_ODEME_GIZLI_ANAHTARI_DOSYASI" },
-} as const satisfies Record<string, { dosyaDegiskeni: string }>;
+  KARTLA_ODEME_ANAHTARI: {
+    dosyaDegiskeni: "KARTLA_ODEME_ANAHTARI_DOSYASI",
+    dosya: "kartla_odeme_anahtari",
+  },
+  KARTLA_ODEME_GIZLI_ANAHTARI: {
+    dosyaDegiskeni: "KARTLA_ODEME_GIZLI_ANAHTARI_DOSYASI",
+    dosya: "kartla_odeme_gizli_anahtari",
+  },
+  // E-posta hizmetinin sitenin kendi anahtarı (kart 0060, karar 0225). Her sitenin ayrı anahtarı vardır.
+  EPOSTA_ANAHTARI: { dosyaDegiskeni: "EPOSTA_ANAHTARI_DOSYASI", dosya: "eposta_anahtari" },
+} as const satisfies Record<string, { dosyaDegiskeni: string; dosya: string }>;
 export type DisaridanGizliBilgi = keyof typeof disaridanGizliBilgiler;
+
+export const disaridanGizliBilgiMi = (ad: string): ad is DisaridanGizliBilgi =>
+  Object.hasOwn(disaridanGizliBilgiler, ad);
+
+// .env'de bir sitenin değerinin satırı: EPOSTA_ANAHTARI_TOPRAK_ATOLYE.
+export const disaridanEnvAdi = (ad: DisaridanGizliBilgi, kodAdi: string): string =>
+  `${ad}_${kodAdi.toUpperCase().replaceAll("-", "_")}`;

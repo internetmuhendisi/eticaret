@@ -12,12 +12,17 @@
 //   Geri dönüşün hedefi ve saklanacak yayınlar bu kayıttan hesaplanır.
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Kimlik } from "../cekirdek/ayar-semasi/kimlik.ts";
 import { hataIzlemeDegiskenleri } from "../cekirdek/izleme/hata-izleme-araci.ts";
 import { kutudakiDemoKlasoru } from "../cekirdek/kayitlar/demo-paketi.ts";
 import { dosyaKlasoruDegiskeni, kutudakiDosyaKlasoru } from "../cekirdek/kayitlar/dosya.ts";
+import {
+  type EpostaHizmeti,
+  epostaHizmetiDegiskeni,
+  epostaHizmetleri,
+} from "../cekirdek/kayitlar/eposta.ts";
 import { siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
 import {
   degisiklikKlasoru,
@@ -31,7 +36,7 @@ import {
   type SiteninKayitlari,
   surumCakismasi,
 } from "./cekirdek-izi.mts";
-import { kutuGizliTanimi, type Ortam, uretmeBetigi } from "./gizli-bilgi.mts";
+import { disaridanVarMiKomutu, kutuGizliTanimi, type Ortam, uretmeBetigi } from "./gizli-bilgi.mts";
 import { projeAdresiniHazirla } from "./hata-izleme.mts";
 import {
   arkaPlanKutuAdi,
@@ -139,8 +144,15 @@ export const yayinKutusuTanimi = (
   hataIzlemeAdresi?: string,
   // Tema demosunun bu ortamdaki adresi (kart 0148): panelin "Demoyu gez" bağlantısı. Yoksa bağlantı çizilmez.
   temaDemosuAdresi?: string,
+  // Sitenin e-posta hizmeti (kart 0060, karar 0225): verilince anahtarı bağlanır ve kutu hizmeti bilir.
+  epostaHizmeti?: EpostaHizmeti,
 ) => {
-  const gizli = kutuGizliTanimi(ortam, kodAdi, siteNumarasi);
+  const gizli = kutuGizliTanimi(
+    ortam,
+    kodAdi,
+    siteNumarasi,
+    epostaHizmeti === undefined ? [] : ["EPOSTA_ANAHTARI"],
+  );
   const ag = siteAgiAdi(ortam, kodAdi);
   const uygulama = {
     image: yayinGoruntusu(ortam, kodAdi, no),
@@ -164,6 +176,7 @@ export const yayinKutusuTanimi = (
             [hataIzlemeDegiskenleri.ortam]: ortam,
           }),
       ...temaDemosuOrtami(temaDemosuAdresi),
+      ...(epostaHizmeti === undefined ? {} : { [epostaHizmetiDegiskeni]: epostaHizmeti }),
     },
     cap_drop: ["ALL"],
     cap_add: [] as string[],
@@ -549,6 +562,20 @@ const disaridanSaglik = async (
 
 // --- Yayın ---
 
+// Site klasöründeki ayarın e-posta hizmeti (kart 0060). Okunamayan dosyayı sitenin doğrulaması durdurur; burada
+// tanınmayan değer hata verir, yok sayılmaz (yanlış yazılmış hizmet e-postasız yayın olmasın).
+export const siteninEpostaHizmeti = (klasor: string): EpostaHizmeti | undefined => {
+  const dosya = join(klasor, "ayarlar.json");
+  if (!existsSync(dosya)) return undefined;
+  const ayarlar = JSON.parse(readFileSync(dosya, "utf8")) as Record<string, unknown>;
+  const deger = ayarlar["epostaHizmeti"];
+  if (deger === undefined) return undefined;
+  if (typeof deger !== "string" || !Object.hasOwn(epostaHizmetleri, deger)) {
+    throw new Error(`ayarlar.json: tanınmayan epostaHizmeti ${String(deger)}`);
+  }
+  return deger as EpostaHizmeti;
+};
+
 export type YayinGirdisi = {
   ipv4: string;
   ortam: Ortam;
@@ -620,6 +647,16 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
     const temaDemosuAdresi = sunucudakiDemoAdresi(demoSitesi(projedekiSiteler()), ortam);
     // Hataları izlenmeyen bir site yayına çıkmaz: proje hazırlanamazsa yayın durur (kart 0022).
     // Veritabanı değişikliklerinden önce: araç yanıt vermezse veritabanına hiç dokunulmamış olur.
+    // E-posta hizmeti (kart 0060): anahtarı sunucuda olmayan site yayına çıkmaz; kutu dosyasız açılamazdı.
+    const epostaHizmeti = siteninEpostaHizmeti(girdi.klasor);
+    if (epostaHizmeti !== undefined) {
+      const durum = sshKomutu(ipv4, disaridanVarMiKomutu(ortam, kodAdi, "EPOSTA_ANAHTARI"));
+      if (durum.stdout.trim() !== "var") {
+        throw new Error(
+          `${kodAdi}: epostaHizmeti ${epostaHizmeti} ama EPOSTA_ANAHTARI sunucuda yok. Önce: pnpm sunucu-disaridan-gizli <site klasörü> ${ortam} EPOSTA_ANAHTARI`,
+        );
+      }
+    }
     const hataIzlemeAdresi = projeAdresiniHazirla(ipv4, ortam, kodAdi);
     yaz(`hazır       ${ortam}/${kodAdi} hata izleme projesi`);
     // Değişiklik adımı yarıda kalırsa hepsi uygulanmış sayılır: geri dönüş "yedekten" notunu kaçırmaz.
@@ -642,7 +679,15 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
         ortam,
         kodAdi,
         no,
-        yayinKutusuTanimi(ortam, kodAdi, siteNumarasi, no, hataIzlemeAdresi, temaDemosuAdresi),
+        yayinKutusuTanimi(
+          ortam,
+          kodAdi,
+          siteNumarasi,
+          no,
+          hataIzlemeAdresi,
+          temaDemosuAdresi,
+          epostaHizmeti,
+        ),
         goruntu,
       ),
     );

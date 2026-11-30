@@ -20,6 +20,7 @@ import { request as httpIstegi, type IncomingHttpHeaders } from "node:http";
 import { request as httpsIstegi } from "node:https";
 import type { TLSSocket } from "node:tls";
 import { siteHaritasiAdresi } from "../cekirdek/kayitlar/arama-motoru.ts";
+import { disaridanVarMiKomutu } from "./gizli-bilgi.mts";
 import {
   type AsilAdres,
   asilAdresAdlari,
@@ -35,6 +36,7 @@ import {
   denemeAdresi,
   denemeAlani,
   dizineKapali,
+  epostaGondericiHatalari,
   hataIzlemeAdresi,
   kalanGun,
   kutuKisitHatalari,
@@ -45,6 +47,7 @@ import {
   robotlaraKapali,
   sertifikaReddedildi,
   sertifikaSiniri,
+  siteKutusuAdi,
   sonIstemciAdresi,
   yayindakiSiteleriOku,
   yayinOrtami,
@@ -474,6 +477,37 @@ export const yayindakiSiteleriOlc = async (kayit: SunucuKaydi, olcum: Olcum): Pr
         bilgi.gonderenVar === true,
         `${ad}: satışta, sipariş e-postaları için gönderen adresi var`,
         bilgi.gonderenVar === true ? "" : "ayarlar.json: epostaGonderenAdresi yok",
+      );
+    }
+    // Gerçek mağazanın e-postası gitmeli (kart 0060, karar 0225): hizmet, anahtar ve kutudaki bağlantı. Kutunun ortamında
+    // yalnız değişken adları ve dosya yolları vardır, anahtarın kendisi yoktur.
+    if (bilgi.gercek === true) {
+      const ortamOku = sshKomutu(
+        kayit.ipv4,
+        `docker inspect ${siteKutusuAdi(yayinOrtami, kodAdi, no)} --format '{{json .Config.Env}}'`,
+      );
+      let kutuOrtami: string[] | undefined;
+      try {
+        const deger: unknown = JSON.parse(ortamOku.stdout);
+        kutuOrtami = ortamOku.status === 0 && Array.isArray(deger) ? deger.map(String) : undefined;
+      } catch {
+        kutuOrtami = undefined;
+      }
+      const anahtarVar =
+        sshKomutu(
+          kayit.ipv4,
+          disaridanVarMiKomutu(yayinOrtami, kodAdi, "EPOSTA_ANAHTARI"),
+        ).stdout.trim() === "var";
+      const hatalar = epostaGondericiHatalari({
+        hizmet: bilgi.epostaHizmeti,
+        gonderenVar: bilgi.gonderenVar === true,
+        kutuOrtami,
+        anahtarVar,
+      });
+      olcum(
+        hatalar.length === 0,
+        `${ad}: gerçek mağaza, e-posta göndericisi bağlı (hizmet, anahtar, gönderen adresi)`,
+        hatalar.join("; "),
       );
     }
     const bakimZamani = bakimdakiler.get(kodAdi);

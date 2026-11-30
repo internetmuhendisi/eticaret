@@ -19,7 +19,7 @@ import { cekirdekSurumu } from "../../../surum.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
-import { epostaGondericisi } from "../gonderici.ts";
+import { epostaGondericisi, gonderimHedefi, tasiyiciAyari } from "../gonderici.ts";
 import { epostaKaydiniGonder, gonderilmemeNedeni } from "../gonderim.ts";
 import { epostaGonderIsi, epostaKayitTemizligiIsi } from "../isler.ts";
 import { epostaKayitlari } from "../model.ts";
@@ -122,8 +122,81 @@ describe("gönderici", () => {
 
   it("ortamda adres yoksa gönderici yoktur", () => {
     vi.stubEnv("EPOSTA_SUNUCUSU", "");
+    vi.stubEnv("EPOSTA_HIZMETI", "");
     expect(epostaGondericisi()).toBeUndefined();
     vi.unstubAllEnvs();
+  });
+
+  // Kart 0060, karar 0225: gerçek hizmet ancak tablodaki ad ve sitenin anahtarı birlikte verilince bağlanır.
+  describe("gerçek hizmet", () => {
+    const anahtar = () => "re_deneme";
+    it("hizmet ve anahtar varsa hizmete bağlanır, yerel adres yok sayılır", () => {
+      expect(gonderimHedefi({ adres: "smtp://localhost:1025", hizmet: "resend", anahtar })).toEqual(
+        { tur: "hizmet", hizmet: "resend", anahtar: "re_deneme" },
+      );
+      expect(epostaGondericisi(undefined, "resend", anahtar)).toBeDefined();
+    });
+    it("anahtar yoksa gönderici yoktur, yerel kutuya da düşmez", () => {
+      expect(epostaGondericisi("smtp://localhost:1025", "resend", () => undefined)).toBeUndefined();
+    });
+    it.each(["Resend", "ses", "smtp.resend.com", "constructor", "__proto__"])(
+      "tanınmayan hizmet adında gönderici yoktur: %s",
+      (hizmet) => {
+        expect(epostaGondericisi("smtp://localhost:1025", hizmet, anahtar)).toBeUndefined();
+      },
+    );
+    it("anahtar ortamdan ve dosyadan okunur", () => {
+      vi.stubEnv("EPOSTA_HIZMETI", "resend");
+      vi.stubEnv("EPOSTA_ANAHTARI", "");
+      vi.stubEnv("EPOSTA_ANAHTARI_DOSYASI", "");
+      expect(epostaGondericisi(undefined)).toBeUndefined();
+      vi.stubEnv("EPOSTA_ANAHTARI", "re_ortamdan");
+      expect(epostaGondericisi(undefined)).toBeDefined();
+      vi.unstubAllEnvs();
+    });
+    it("taşıyıcı tablodaki sunucuya 587'den, STARTTLS zorunlu ve sertifika doğrulanarak bağlanır", () => {
+      const ayar = tasiyiciAyari({ tur: "hizmet", hizmet: "resend", anahtar: "re_deneme" });
+      expect(ayar).toMatchObject({
+        host: "smtp.resend.com",
+        port: 587,
+        secure: false,
+        requireTLS: true,
+        tls: { servername: "smtp.resend.com", rejectUnauthorized: true },
+        auth: { user: "resend", pass: "re_deneme" },
+        disableFileAccess: true,
+        disableUrlAccess: true,
+      });
+      expect(ayar).not.toHaveProperty("ignoreTLS");
+    });
+    it("şifreli bağlantı sunmayan sunucuya e-postayı açık göndermez", async () => {
+      const { createTransport } = await import("nodemailer");
+      let alinan = "";
+      const sunucu = createServer((baglanti) => {
+        baglanti.on("error", () => {});
+        baglanti.write("220 sahte ESMTP\r\n");
+        baglanti.on("data", (parca) => {
+          alinan += parca.toString();
+          const satir = parca.toString().trim().toUpperCase();
+          if (satir.startsWith("EHLO")) baglanti.write("250-sahte\r\n250 AUTH PLAIN LOGIN\r\n");
+          else if (satir.startsWith("QUIT")) baglanti.end("221 bye\r\n");
+          else baglanti.write("250 tamam\r\n");
+        });
+      });
+      await new Promise<void>((coz) => sunucu.listen(0, "127.0.0.1", coz));
+      const { port } = sunucu.address() as AddressInfo;
+      try {
+        const ayar = tasiyiciAyari({ tur: "hizmet", hizmet: "resend", anahtar: "re_gizli" });
+        const tasiyici = createTransport({ ...ayar, host: "127.0.0.1", port });
+        await expect(
+          tasiyici.sendMail({ from: "a@ornek.test", to: "b@ornek.test", subject: "k", text: "m" }),
+        ).rejects.toThrow();
+        // Ne anahtar ne ileti açık bağlantıdan gitti.
+        expect(alinan).not.toContain("AUTH");
+        expect(alinan).not.toContain("MAIL FROM");
+      } finally {
+        sunucu.close();
+      }
+    });
   });
 
   it("süreç kapanınca sessiz sunucuyu beklemez", async () => {

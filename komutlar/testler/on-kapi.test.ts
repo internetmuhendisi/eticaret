@@ -21,6 +21,7 @@ import {
   denemeAdresi,
   denemeSatiri,
   dizineKapali,
+  epostaGondericiHatalari,
   genelGovdeSiniri,
   kalanGun,
   kimlikAdresiHatasi,
@@ -240,8 +241,13 @@ describe("bakım sayfası", () => {
       aramaAcik: false,
       satista: false,
       gonderenVar: false,
+      gercek: false,
+      epostaHizmeti: undefined,
     });
     expect(bakimBilgisiCoz("x", "", "").ad).toBe("x");
+    // Kart 0060: gerçek mağaza ve e-posta hizmeti ayardan okunur.
+    const gercek = bakimBilgisiCoz("x", '{"tur":"gercek"}', '{"epostaHizmeti":"resend"}');
+    expect(gercek).toMatchObject({ gercek: true, epostaHizmeti: "resend" });
     // Satışa açılış (kart 0373): yalnız gerçek mağaza ve geçerli değer; okunamayan değer kapalı sayılır.
     const satis = (tur: string, deger: unknown) =>
       bakimBilgisiCoz("x", JSON.stringify({ tur }), JSON.stringify({ satisaAcilis: deger }))
@@ -541,5 +547,41 @@ describe("kurma betiğinin girdileri", () => {
         expect(baglama.split(":")[0]).not.toMatch(/Caddyfile$/);
       }
     }
+  });
+});
+
+// Kart 0060, karar 0225: yayındaki gerçek mağazanın göndericisi bağlı değilse sunucu denetimi kırmızıdır.
+describe("gerçek mağazanın e-posta göndericisi", () => {
+  const bagli = {
+    hizmet: "resend",
+    gonderenVar: true,
+    anahtarVar: true,
+    kutuOrtami: [
+      "SITE_KLASORU=/siteler/x",
+      "EPOSTA_HIZMETI=resend",
+      "EPOSTA_ANAHTARI_DOSYASI=/run/secrets/eposta_anahtari",
+    ],
+  };
+  it("hizmet, anahtar, kutudaki bağlantı ve gönderen adresi varsa temizdir", () => {
+    expect(epostaGondericiHatalari(bagli)).toEqual([]);
+  });
+  it.each([
+    ["hizmet yok", { hizmet: undefined }, "epostaHizmeti yok"],
+    ["tanınmayan hizmet", { hizmet: "ses" }, "epostaHizmeti yok"],
+    ["gönderen adresi yok", { gonderenVar: false }, "epostaGonderenAdresi yok"],
+    ["anahtar sunucuda yok", { anahtarVar: false }, "EPOSTA_ANAHTARI sunucuda yok"],
+    [
+      "kutu hizmeti bilmiyor",
+      { kutuOrtami: ["EPOSTA_ANAHTARI_DOSYASI=/run/secrets/eposta_anahtari"] },
+      "EPOSTA_HIZMETI=resend yok",
+    ],
+    [
+      "kutuya anahtar bağlı değil",
+      { kutuOrtami: ["EPOSTA_HIZMETI=resend"] },
+      "kutuya anahtar bağlı değil",
+    ],
+    ["kutunun ortamı okunamadı", { kutuOrtami: undefined }, "okunamadı"],
+  ])("%s kırmızıdır", (_ad, degisiklik, beklenen) => {
+    expect(epostaGondericiHatalari({ ...bagli, ...degisiklik }).join("; ")).toContain(beklenen);
   });
 });

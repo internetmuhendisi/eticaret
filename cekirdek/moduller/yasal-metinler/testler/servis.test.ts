@@ -26,6 +26,7 @@ const site = siteKlasorunuOku(
 const demo: Site = { ...site, kimlik: { ...site.kimlik, tur: "demo" } };
 const sablonsuz: Site = { ...site, ayarlar: { ...site.ayarlar, satisUlkeleri: ["DE"] } };
 const videosuz: Site = { ...site, ayarlar: { ...site.ayarlar, videoSiteleri: [] } };
+const epostali: Site = { ...site, ayarlar: { ...site.ayarlar, epostaHizmeti: "resend" } };
 const yonetici = (): DegisikligiYapan => ({ tur: "yonetici", kimlik: randomUUID() });
 
 const bilgiler = {
@@ -156,6 +157,24 @@ describe("metnin dolması", () => {
     const videosuzMetin = await yasalMetniOku(dolu, videosuz, "cerez-politikasi");
     expect(videosuzMetin?.html).not.toContain("YouTube");
     expect(videosuzMetin?.eksikler).toEqual([]);
+  });
+
+  // Kart 0060, karar 0225: e-posta hizmeti olan sitede aydınlatma metni hizmetin verileri sakladığı ülkeyi yazar.
+  it("e-posta hizmeti olan sitede aydınlatma metni hizmetin ülkesini yazar, olmayanda cümle yok", async () => {
+    expect(site.ayarlar.epostaHizmeti).toBeUndefined();
+    expect((await yasalBilgileriOku(dolu, site)).epostaHizmetiUlkesi).toBeUndefined();
+    const hizmetsiz = await yasalMetniOku(dolu, site, "kvkk-aydinlatma");
+    expect(hizmetsiz?.html).not.toContain("e-posta hizmetiyle");
+    expect(hizmetsiz?.eksikler).toEqual([]);
+    expect((await yasalBilgileriOku(dolu, epostali)).epostaHizmetiUlkesi).toBe(
+      "Amerika Birleşik Devletleri",
+    );
+    const hizmetli = await yasalMetniOku(dolu, epostali, "kvkk-aydinlatma");
+    expect(hizmetli?.html).toContain("bir e-posta hizmetiyle gönderilir");
+    expect(hizmetli?.html).toContain(
+      "Hizmetin verileri sakladığı ülke: Amerika Birleşik Devletleri.",
+    );
+    expect(hizmetli?.eksikler).toEqual([]);
   });
 
   it("ilk okumada şablon bir kez sürüm 1 olarak yazılır; onay satırı sürümün kimliğini ve dolu metnin kopyasını alır", async () => {

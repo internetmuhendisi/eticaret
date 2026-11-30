@@ -32,6 +32,8 @@ export type AcilisGirdisi = {
     teslimDurumu: { yurtDisiAktarimBelgeleri: TeslimAdimiDurumu; hukukcuOnayi: TeslimAdimiDurumu };
     aramaMotorlarinaAcik: boolean;
     epostaGonderenAdresi: string | undefined;
+    // Sitenin e-posta hizmeti (kart 0060): yoksa e-posta müşteriye gitmez.
+    epostaHizmeti: string | undefined;
     asilAdres: string | undefined;
   };
   // Sitenin kutusundaki ölçüm; ölçülemediyse nedeni.
@@ -47,7 +49,8 @@ export type AcilisGirdisi = {
   // Asıl adresin dışarıdan ölçümünün sorunları (on-kapi-olcumleri.mts asilAdresiOlc); asıl adres yoksa ölçülmez.
   adresSorunlari: string[];
   siteHaritasi: { durum: number | null; xml: boolean };
-  // Gönderen alan adının kayıtları. DKIM seçicisi bilinmiyorsa (e-posta hizmeti bağlanmadı) null.
+  // Gönderen alan adının kayıtları (SPF hizmetin zarf adresinin alt adında). DKIM seçicisi bilinmiyorsa (sitenin e-posta
+  // hizmeti yok) null.
   epostaKayitlari: { spf: boolean; dmarc: boolean; dkim: boolean | null } | null;
 };
 
@@ -142,6 +145,7 @@ export const acilisMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
   const sonEposta = "hata" in olcum ? undefined : (olcum.sonGonderilenEposta ?? undefined);
   const eposta = [
     ...(site.epostaGonderenAdresi ? [] : ["gönderen e-posta adresi yok"]),
+    ...(site.epostaHizmeti ? [] : ["e-posta hizmeti bağlı değil (epostaHizmeti ayarı yok)"]),
     ...("hata" in olcum
       ? [`ölçülemedi: ${olcum.hata}`]
       : yeniMi(sonEposta, an, acilisSinirlari.gonderilenEpostaGun * gunMs)
@@ -158,7 +162,7 @@ export const acilisMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
           ...(girdi.epostaKayitlari.spf ? [] : ["SPF kaydı yok"]),
           ...(girdi.epostaKayitlari.dmarc ? [] : ["DMARC kaydı yok"]),
           ...(girdi.epostaKayitlari.dkim === null
-            ? ["DKIM seçicisi bilinmiyor (e-posta hizmeti bağlanmadı, kart 0060)"]
+            ? ["DKIM seçicisi bilinmiyor (sitenin e-posta hizmeti yok)"]
             : girdi.epostaKayitlari.dkim
               ? []
               : ["DKIM kaydı yok"]),

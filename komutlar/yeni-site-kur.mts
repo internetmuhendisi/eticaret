@@ -30,13 +30,14 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as bekle } from "node:timers/promises";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import { disaridanEnvAdi } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
 import { eklentiKodlari } from "../cekirdek/kayitlar/eklentiler.ts";
 import { takvimGunu } from "../cekirdek/metinler/bicimleyici.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteNumaralariHatalari, yeniSiteNumarasi } from "./gizli-bilgi.mts";
 import { hatSonucunuOku } from "./hat-sonucu.mts";
 import { type AdimKodu, kurulusAdimlari, projedekiKodAdlari } from "./kurulus-tarifi.mts";
-import { denemeAdresi, yayinOrtami } from "./on-kapi.mts";
+import { denemeAdresi, postaAlanAdi, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
 import {
   davetKlasoru,
@@ -263,6 +264,19 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
   },
   "alan-adi": () => {
     calistir("pnpm", ["alan-adi", "--onayli"]);
+    return bitti;
+  },
+  // Kart 0060, karar 0225: anahtarı altyapı sahibi hizmette açar ve .env'ye yazar; komut onu sunucuya kurar. Satır
+  // yoksa durur ("bekle"): yeniden çalıştırılınca buradan sürer.
+  "eposta-anahtari": (b) => {
+    const satir = disaridanEnvAdi("EPOSTA_ANAHTARI", b.kodAdi);
+    if (!process.env[satir]?.trim()) {
+      return {
+        tur: "bekle",
+        neden: `Resend'de "${b.kodAdi}" adlı, yalnız gönderim izinli, ${postaAlanAdi} alan adına sınırlı bir anahtar açın ve .env'ye ${satir}=... satırıyla yazın.`,
+      };
+    }
+    calistir("pnpm", ["sunucu-disaridan-gizli", siteYolu(b), yayinOrtami, "EPOSTA_ANAHTARI"]);
     return bitti;
   },
   // Yayın HEAD'den yapılır (yayın komutu hattı ve kaydedilmemiş değişikliği kendisi denetler); HEAD sitenin
