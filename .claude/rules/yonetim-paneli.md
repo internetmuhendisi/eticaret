@@ -215,6 +215,11 @@ paths:
 - Kartın ve "Önizlemeye bak"ın görselleri `demo-gorseli` ucundandır (paketin tanımındaki `onizleme` ve `gezinti`). Geri dönüş onay penceresiyle sorulur ve ekranın gördüğü son içe aktarmayı gönderir.
 - Yalnız panelde görünen bildirim `yalnizPanelBildirimTanimlari`'na yazılır (`cekirdek/kayitlar/yonetici-bildirimi.ts`); e-postalı bildirimlerin kaydına, kuyruğuna ve ayar anahtarlarına girmez.
 
+## Çerezler ve ölçüm (karar 0219)
+
+- Ekran `cekirdek/yonetim-paneli/cerezler/` klasöründe, menüde "Ayarlar" altında Yasal metinler'den sonradır (kart 0370). Mağaza ayarıdır: görmek `magaza-ayarlari.gor`, değiştirmek `magaza-ayarlari.degistir`.
+- Formda yalnız aracın kimliği yazılır (`olcum-kodlari` ucu, servis `olcumKodlariniDegistir`); kalıp kayıttadır, hata alanın koduyla (`olcum-kimligi-bicimi`) döner. Bandın site ayarı ve bugünkü durumu `olcumDurumu`'ndan gösterilir; ekran kuralı yeniden yazmaz. Çerez politikası ölçüm bölümünü taşımıyorsa ekran yasal metnin ekranına bağlantıyla söyler.
+
 ## Yasal metinler (karar 0217)
 
 - Ekranlar `cekirdek/yonetim-paneli/yasal-metinler/` klasöründe, menüde "Ayarlar" altında Mağaza bilgileri'nden sonradır: Yasal metinler (kısa liste, liste motoruna girmez), metnin ekranı (`metin?kod=`) ve sürüm geçmişi (`surumler?kod=`). Görmek `yasal-metin.gor`, değiştirmek `yasal-metin.degistir`; yalnız mağaza sahibinde (kullanıcı kararı).

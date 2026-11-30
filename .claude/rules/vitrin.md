@@ -209,6 +209,12 @@ paths:
 - KVKK aydınlatma metni formlarda onay kutusu değil `KvkkBilgisi` satırıdır (karar 0215).
 - Ödeme adımının ön bilgilendirme ve mesafeli satış penceresi yasal metnin geçerli sürümünü mağaza bilgileriyle dolu ve altında siparişin bilgileriyle gösterir (`YasalMetinPenceresi`, `cekirdek/vitrin/yasal/metin-penceresi.tsx`, karar 0218); form metnin özetini (`yasalMetinOzeti`) `gorulenMetinler` ile gönderir, sunucu kopyanın özetiyle karşılaştırır (`metin-degisti`). Siparişin onaylanan metinleri yalnız `siparisinSozlesmeleri` ile okunur: sipariş alındı e-postası (`belge` bloğu) ve ayrıntı (hesap, takip, panel) onu kullanır. Dolu yasal metin her yerde `YasalMetinGovdesi` ile çizilir.
 
+## Çerez bandı ve ölçüm kodları (karar 0219)
+
+- Ölçüm aracının yüklenebildiği yer, bandın görünüp görünmeyeceği ve ayarlar penceresinin grupları yalnız `olcumDurumu` (`cekirdek/moduller/gorunurluk/olcum.ts`) ile bulunur: tema demosunda ve deneme adresinde araç yoktur, `cerezBandi` site ayarı bandı açar ya da kapatır. Araçlar, grupları, kimlik kalıpları ve betik adresleri `cekirdek/kayitlar/cerezler.ts` kaydındadır; aracın kodu yalnız `olcum-araclari.ts`'tedir, betik yalnız bant izin verince eklenir.
+- Bant ve "Çerez tercihleri" çerçevededir (`CerezBandi`, `CerezTercihleriDugmesi`, `cekirdek/vitrin/cerez-bandi.tsx`); seçim zorunlu çerezde politikanın sürüm sırasıyla durur, yalnız `cerez-tercihi.ts` okur ve yazar. Sunucu bandı seçime göre ilk karede çizer. Bant sabit konumlu karttır, sayfanın sonundaki görünmez kopyası yer açar; telefonda "Çerez politikası" kendi satırındadır (yazı tipi yüklenince satır içinde atlayıp kayma sayılıyordu). Bandın parçası tembel yüklenir, ayarlar penceresi (`cerez-ayarlari-penceresi.tsx`) ve aracı yükleyen kod ayrıca yalnız gerekince iner; hız ölçümü bandın parçasını sayfanın kodundan ayrı, kendi sınırıyla ölçer (`cerezBandiKodu`).
+- Sitenin zorunlu çerezleri ve tarayıcı depo anahtarları `cekirdek/kayitlar/zorunlu-cerezler.ts` kaydındadır; çerez politikasının maddeleri onunla aynıdır. Yeni çerez ya da depo anahtarı kayda eklenir, yeni çerez yazan dosya `cekirdek/testler/cerez-politikasi.test.ts`'e (test kırmızı olur).
+
 ## Tema demosu (karar 0127)
 
 - Vitrin temayı yalnız `vitrinTemasi` ile okur (`cekirdek/vitrin/tema-secimi.ts`): tema demosunda (site ayarı `temaDemosu`) ziyaretçinin seçtiği tema, öteki sitelerde kayıtlı tema. Panel kayıtlı temayı okur (`siteninGecerliTemasi`).

@@ -32,7 +32,7 @@ Her sorunun yanında bugünkü davranış ve cevaba göre neyin değişeceği ya
 
 14. **Favoriler.** Üye olmayan müşterinin favorileri tarayıcı deposunda (`localStorage`, anahtar `favoriler`) ve yalnız `/favoriler` yoluna giden, tarayıcı kapanınca silinen bir çerezde tutulur; ikisi de yalnız ürün kimliklerini taşır (karar 0110). Zorunlu (işlevsel) sayılıp izinsiz kullanılabilir mi? Bugün: zorunlu sayılır, çerez politikasında ve KVKK aydınlatma metninde anılır.
 15. **Ürün videoları.** Ürün galerisindeki video yalnız oynata basınca video sitesinden (YouTube'un çerezsiz adresi, Vimeo izlemesiz) yüklenir; çerez izni sorulmaz (karar 0215). Uygun mu, yoksa oynatmadan önce izin mi istenmeli?
-16. **Çerez seçimi.** Site bugün yalnız zorunlu çerezleri kullanır, çerez bandı yoktur; çerez politikası bunu söyler. Ölçüm kodu eklenince (kart 0370) planlanan: alttaki şeritte izin, seçim 12 ay hatırlanır, politika değişince yeniden sorulur (karar 0215). Uygun mu?
+16. **Çerez seçimi.** Ölçüm kodu girilmemiş site yalnız zorunlu çerezleri kullanır, çerez bandı yoktur; çerez politikası bunu söyler. Ölçüm kodu girilince (kart 0370, karar 0219): sayfanın altındaki şeritte "Reddet", "Ayarlar", "Kabul et" aynı görünüşte; izin verilmeden ölçüm aracı hiç yüklenmez; seçim zorunlu bir çerezde 12 ay hatırlanır, politika değişince yeniden sorulur; alt kısımdaki "Çerez tercihleri" seçimi değiştirir (karar 0215). Seçimin kendisi (hangi gruba, ne zaman izin verildiği) sunucuda kaydedilmez, yalnız ziyaretçinin tarayıcısındadır. Uygun mu, izin kaydının sunucuda tutulması gerekir mi?
 
 ## Ticari ileti (kart 0371)
 

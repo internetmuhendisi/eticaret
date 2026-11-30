@@ -14,6 +14,7 @@ import {
   CalendarIcon,
   ChartColumnIcon,
   CircleXIcon,
+  CookieIcon,
   EllipsisIcon,
   EyeIcon,
   EyeOffIcon,
@@ -96,6 +97,8 @@ export const panelIkonlari = {
   // Sabit sayfalar (kart 0273): menüdeki sayfa ve boş hâli.
   sayfa: FileIcon,
   // Yasal metinler ve sürüm geçmişi (kart 0368).
+  // Çerezler ve ölçüm (kart 0370).
+  cerez: CookieIcon,
   yasal: FileTextIcon,
   "surum-gecmisi": HistoryIcon,
   // Dosya yükleme düğmesi (kart 0094) ve biçimli metin alanının araç çubuğu (kart 0263): yalnız panelde kullanılan

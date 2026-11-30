@@ -9,6 +9,7 @@ import type { MetinAnahtari } from "../metinler/metin";
 import {
   blogAdresi,
   blogKategorileriAdresi,
+  cerezlerAdresi,
   demolarAdresi,
   ekipAdresi,
   ekipRolleriAdresi,
@@ -476,6 +477,17 @@ export const panelSayfalari = [
     izin: "yasal-metin.gor",
     grup: "ayarlar",
     ust: "yasal-metinler",
+  },
+  // Çerezler ve ölçüm (kart 0370, karar 0215, karar 0219): ölçüm kodları ve çerez bandının durumu. Mağaza ayarıdır,
+  // Mağaza bilgileri ile aynı izin; taslağın yeri Yasal metinler'den sonra.
+  {
+    kod: "cerezler",
+    adres: cerezlerAdresi,
+    ad: "yonetim.sayfa.cerezler.ad",
+    aciklama: "yonetim.sayfa.cerezler.aciklama",
+    ikon: "cerez",
+    izin: "magaza-ayarlari.gor",
+    grup: "ayarlar",
   },
   // Sipariş ayarları (kart 0234): kargo firmaları; mağaza ayarıdır, yalnız mağaza sahibinin izinleriyle.
   {

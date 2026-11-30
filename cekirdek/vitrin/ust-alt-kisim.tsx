@@ -5,6 +5,7 @@
 // Alt kısım Canlı Çarşı taslağının yerleşimindedir: sütun bölümleri bir ızgarada (telefonda 2, masaüstünde 5
 // sütun; bağlantı sütunları kendi sütun sayısı kadar yer alır), telif ve ödeme işaretleri çizgiyle ayrılan en
 // alt satırda (tarifteki altKisimdaYeri). Her grup kendi içinde düzendeki sırayı korur.
+import type { ReactNode } from "react";
 import type { VitrinBaglami } from "./bolum-kutuphanesi/baglam";
 import type { BolumOrnegi } from "./bolum-kutuphanesi/duzen";
 import type { BolumGorunumleri } from "./bolum-kutuphanesi/gorunumler";
@@ -30,8 +31,10 @@ const altSatirdaMi = (bolum: BolumOrnegi) =>
   Object.hasOwn(bolumKutuphanesi, bolum.tur) &&
   bolumKutuphanesi[bolum.tur]?.altKisimdaYeri === "alt-satir";
 
-export function AltKisim({ bolumler, gorunumler, baglam }: Ozellikler) {
-  if (bolumler.length === 0) return null;
+// ek: alt satırın sonunda çekirdeğin kendi öğesi (çerez tercihleri, kart 0370); bölümü olmayan alt kısımda yalnız o
+// çizilir.
+export function AltKisim({ bolumler, gorunumler, baglam, ek }: Ozellikler & { ek?: ReactNode }) {
+  if (bolumler.length === 0 && ek === undefined) return null;
   const sutunlar = bolumler.filter((bolum) => !altSatirdaMi(bolum));
   const altSatir = bolumler.filter(altSatirdaMi);
   return (
@@ -42,9 +45,10 @@ export function AltKisim({ bolumler, gorunumler, baglam }: Ozellikler) {
             <DuzenAlaniCizimi bolumler={sutunlar} gorunumler={gorunumler} baglam={baglam} />
           </div>
         )}
-        {altSatir.length === 0 ? null : (
+        {altSatir.length === 0 && ek === undefined ? null : (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-alt-kisim-soluk pt-5 text-kucuk text-alt-kisim-soluk">
             <DuzenAlaniCizimi bolumler={altSatir} gorunumler={gorunumler} baglam={baglam} />
+            {ek}
           </div>
         )}
       </div>

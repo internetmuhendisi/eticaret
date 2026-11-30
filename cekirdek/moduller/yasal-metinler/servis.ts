@@ -17,6 +17,7 @@ import { siteAdresi } from "../../ayar-semasi/site-adresi.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { adresYazisi } from "../../bolgeler/adres-yazisi.ts";
 import trSablonlari from "../../bolgeler/yasal/tr.json" with { type: "json" };
+import { cerezTercihi } from "../../kayitlar/cerezler.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import {
   type MusteriOnayTuru,
@@ -36,6 +37,7 @@ import { siteninBicimleyicisi } from "../../metinler/site-metni.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { htmlKacir } from "../eposta/sablon.ts";
+import { olcumDurumu } from "../gorunurluk/olcum.ts";
 import { siteninServisi } from "../magaza-ayarlari/servis.ts";
 import { aciklamayiTemizle, bicimliMetninDuzYazisi } from "../urun/aciklama.ts";
 import { yasalBilgiMi } from "./isaretler.ts";
@@ -310,6 +312,7 @@ export const yasalBilgileriOku = async (vt: Vt, site: Site): Promise<YasalBilgiD
   const ayarlar = await siteninServisi(site).oku(vt);
   const ad = ayarlar.magazaAdi ?? site.kimlik.gorunenAd;
   const satici = ayarlar.saticiBilgileri;
+  const olcum = olcumDurumu(site, ayarlar.olcumKodlari);
   const gun = (sayi: number, anahtar: MetinAnahtari) =>
     doldur(metin(anahtar), { gun: bicim.sayi(sayi) });
   return {
@@ -339,6 +342,21 @@ export const yasalBilgileriOku = async (vt: Vt, site: Site): Promise<YasalBilgiD
     ),
     saklamaSuresi: doldur(metin("vitrin.yasal.sure.yil"), {
       yil: bicim.sayi(site.ayarlar.kisiselVeriSaklamaYili),
+    }),
+    // Çerez politikası (kart 0370): sitede yüklenebilen ölçüm araçları ve grupları; yoksa "kullanmaz".
+    olcumCerezleri: metin(
+      olcum.araclar.length === 0 ? "vitrin.yasal.olcum.yok" : "vitrin.yasal.olcum.var",
+    ),
+    olcumAraclari: bicim.veListesi(
+      olcum.araclar.map(({ arac, grup }) =>
+        doldur(metin("vitrin.yasal.olcum.arac"), {
+          arac: metin(`cerez.arac.${arac}`),
+          grup: metin(`cerez.grup.${grup}`).toLocaleLowerCase(site.ayarlar.dil),
+        }),
+      ),
+    ),
+    cerezSecimSuresi: doldur(metin("vitrin.yasal.sure.ay"), {
+      ay: bicim.sayi(Math.round(cerezTercihi.saniye / (30 * 24 * 60 * 60))),
     }),
   };
 };

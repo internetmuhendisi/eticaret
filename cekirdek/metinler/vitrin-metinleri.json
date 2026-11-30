@@ -237,13 +237,17 @@
           "iadeTalebiSuresi": "iade süresi",
           "iadeKargosu": "iade kargosunu ödeyen",
           "videoSiteleri": "video siteleri",
-          "saklamaSuresi": "saklama süresi"
+          "saklamaSuresi": "saklama süresi",
+          "olcumCerezleri": "ölçüm çerezlerinin kullanılıp kullanılmadığı",
+          "olcumAraclari": "ölçüm araçları",
+          "cerezSecimSuresi": "çerez seçiminin saklama süresi"
         },
         "sure": {
           "ayniGun": "aynı gün",
           "isGunu": "{gun} iş günü",
           "gun": "{gun} gün",
-          "yil": "{yil} yıl"
+          "yil": "{yil} yıl",
+          "ay": "{ay} ay"
         },
         "iadeKargosu": {
           "magaza": "satıcı",
@@ -257,7 +261,12 @@
         "icindekiler": "Bu sayfada",
         "surum": "Sürüm {sira} · {tarih}",
         "surumKisa": "Sürüm {sira}",
-        "metinBolgesi": "Metin"
+        "metinBolgesi": "Metin",
+        "olcum": {
+          "yok": "Site ölçüm ya da pazarlama çerezi kullanmaz.",
+          "var": "Site yalnız izninizle ölçüm ve pazarlama çerezleri kullanır.",
+          "arac": "{arac} ({grup})"
+        }
       },
       "fiyat": {
         "vergiDahil": "{vergi} dahil",

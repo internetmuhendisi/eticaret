@@ -40,9 +40,14 @@
         "surum": 2,
         "tarih": "2026-11-30",
         "ozet": "51f3b277fb3bc54562a50886de39b1e62a140193d46cbd618143d64cee67b142"
+      },
+      {
+        "surum": 3,
+        "tarih": "2026-11-30",
+        "ozet": "756ecab9b7389af6045c3dbdf6c4eb21fa42f3b46dbfa9fac427a44c63a4a11c"
       }
     ],
-    "html": "<h3>Çerez nedir</h3><p>Çerez, {siteAdresi} adresindeki siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir dosyadır. Site, aynı işler için tarayıcının yerel deposunu da kullanır. Site yalnız çalışması için gereken çerezleri kullanır.{?videoSiteleri} Ürün videoları {videoSiteleri} sitesinden gelir; oynata basmadan o siteye bağlanılmaz.{/}</p><h3>Zorunlu çerezler</h3><p>Bunlar sitenin çalışması için gereklidir ve her zaman açıktır:</p><ul><li>Oturum: giriş yaptığınızı hatırlar.</li><li>Sepet ve favoriler: sepetinizdeki ve favorilerinizdeki ürünleri tutar; yalnız ürünleri saklar.</li><li>Sipariş: verdiğiniz siparişin sayfasını ve sipariş takibini açar.</li></ul><h3>Ölçüm ve pazarlama çerezleri</h3><p>Site ölçüm ya da pazarlama çerezi kullanmaz.</p><h3>Çerezleri silmek</h3><p>Çerezleri tarayıcınızın ayarlarından silebilirsiniz; o zaman sepetiniz boşalır ve oturumunuz kapanır.</p>"
+    "html": "<h3>Çerez nedir</h3><p>Çerez, {siteAdresi} adresindeki siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir dosyadır. Site, aynı işler için tarayıcının yerel deposunu da kullanır.{?videoSiteleri} Ürün videoları {videoSiteleri} sitesinden gelir; oynata basmadan o siteye bağlanılmaz.{/}</p><h3>Zorunlu çerezler</h3><p>Bunlar sitenin çalışması için gereklidir ve her zaman açıktır:</p><ul><li>Oturum: giriş yaptığınızı ve şifre yenileme bağlantınızı hatırlar.</li><li>Sepet ve favoriler: sepetinizdeki ve favorilerinizdeki ürünleri tutar; yalnız ürünleri saklar.</li><li>Sipariş: verdiğiniz siparişin sayfasını ve sipariş takibini açar.</li><li>Tercihler: çerez seçiminizi ve sitenin görünümüyle ilgili seçiminizi hatırlar.</li></ul><h3>Ölçüm ve pazarlama çerezleri</h3><p>{olcumCerezleri}{?olcumAraclari} Kullanılan araçlar: {olcumAraclari}. Bu araçlar yalnız sayfanın altındaki çerez bandında izin verirseniz yüklenir; izin vermezseniz site yine çalışır. Seçiminiz {cerezSecimSuresi} saklanır, bu politika değişirse yeniden sorulur. Seçiminizi sayfanın altındaki \"Çerez tercihleri\" ile istediğiniz zaman değiştirebilirsiniz.{/}</p><h3>Çerezleri silmek</h3><p>Çerezleri tarayıcınızın ayarlarından silebilirsiniz; o zaman sepetiniz boşalır ve oturumunuz kapanır.</p>"
   },
   "iade-kosullari": {
     "surumler": [

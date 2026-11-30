@@ -38,6 +38,11 @@ export const yasalBilgiler = {
   iadeKargosu: { zorunlu: true },
   videoSiteleri: { zorunlu: false },
   saklamaSuresi: { zorunlu: true },
+  // Çerez politikası (kart 0370): ölçüm çerezlerinin cümlesi her zaman dolar; araçlar yalnız sitede yüklenebilen
+  // ölçüm aracı varken (cekirdek/moduller/gorunurluk/olcum.ts).
+  olcumCerezleri: { zorunlu: true },
+  olcumAraclari: { zorunlu: false },
+  cerezSecimSuresi: { zorunlu: true },
 } as const satisfies Record<string, { zorunlu: boolean }>;
 export type YasalBilgi = keyof typeof yasalBilgiler;
 

@@ -1083,6 +1083,16 @@ Kargo ayarlarını birlikte değiştirir (kart 0212, karar 0135). Tutarlar siten
 - Başarılı (200): GET ile aynı veri, değişiklikten sonraki hâl.
 - Hatalar: `dogrulama` (şemaya uymayan girdi; alanın koduyla `tutar-okunamadi`, `tutar-sinir-disi` ya da `gun-gecersiz`; hiçbir ayar değişmez), `yetki` (sahte istek ya da izin yok).
 
+### POST /kapi/yonetici/olcum-kodlari
+
+Ölçüm kodlarını birlikte yazar (kart 0370, karar 0219): Google Analytics ölçüm kimliği ve Meta piksel kimliği. Yalnız kimlik girilir, serbest betik yapıştırılmaz; boş alan aracı kaldırır. Google Analytics kimliği büyük harfe çevrilir. Mağaza ayarıdır (`olcumKodlari`), değişiklik kaydına girer (`magaza-ayari.degisti`); aynı kalan girmez.
+
+- İzin: `magaza-ayarlari.degistir`. Sınır: `genel`.
+- Girdi: `{ "googleAnalytics", "metaPiksel" }` (`olcumKodlariSemasi`, `cekirdek/moduller/gorunurluk/olcum-semalari.ts`; en çok 40 harf).
+- Servis: `cekirdek/moduller/gorunurluk/olcum.ts` (`olcumKodlariniDegistir`).
+- Başarılı (200): `{ "googleAnalytics"?, "metaPiksel"? }`, değişiklikten sonraki kimlikler.
+- Hatalar: `dogrulama` (şemaya uymayan girdi; kalıba uymayan kimlik alanın koduyla `olcum-kimligi-bicimi`, hiçbir şey yazılmaz), `yetki` (sahte istek ya da izin yok).
+
 ### POST /kapi/yonetici/vergi-ayarlari
 
 Vergi ekranının genel ayarlarını ve kargonun vergi sınıfını birlikte değiştirir (kart 0322). Ayarlar mağaza ayarlarıdır (`vergiAcik`, `vergiAdi`, `fiyatGosterimi`, `fiyatEkMetni`, `vergiAdresi`, `vergiYuvarlama`); fiyat girişi burada değişmez (kart 0326). Değişen her ayar (`magaza-ayari.degisti`) ve kargo sınıfı (`vergi.kargo-sinifi`) değişiklik kaydına girer; aynı kalan girmez.

@@ -12,6 +12,7 @@ import { postaAdresiSemasi, telefonSemasi } from "../bolgeler/adres.ts";
 import { ulkeGecerliMi } from "../bolgeler/bolgeler.ts";
 import { ibanSemasi } from "../bolgeler/iban.ts";
 import { saticiBilgileriSemasi } from "../bolgeler/satici.ts";
+import { cerezBandiSecenekleri, olcumAraclari } from "../kayitlar/cerezler.ts";
 import { demoParcaKodlari } from "../kayitlar/demo-paketi.ts";
 import {
   eklentiKodlari,
@@ -171,6 +172,13 @@ export const ayarSemasi = z.strictObject({
       .refine((liste) => new Set(liste).size === liste.length, "Aynı site iki kez yazılmış.")
       .default([...videoSiteAdlari]),
     altyapiSahibinin("ayar.aciklama.videoSiteleri"),
+  ),
+  // Çerez bandı (kart 0370, karar 0215): ölçüm kimliği varken açık, her zaman açık ya da kapalı. Bant kapalıyken
+  // ziyaretçi izin veremediği için ölçüm aracı hiç yüklenmez. Çerez ve gizlilik metinlerini etkilediği için altyapı
+  // sahibinindir.
+  cerezBandi: ayar(
+    z.enum(cerezBandiSecenekleri).default("olcum-varken"),
+    altyapiSahibinin("ayar.aciklama.cerezBandi"),
   ),
   // Varsayılanı sitenin görünen adından türetilir (site-klasoru.ts), bu yüzden şemada boş kalabilir.
   siparisOneki: ayar(
@@ -396,6 +404,24 @@ export const magazaAyarSemasi = z.strictObject({
       )
       .default([]),
     magazaSahibinin("ayar.aciklama.sosyalHesaplar"),
+  ),
+  // Ölçüm kodları (kart 0370, karar 0219): Google Analytics ölçüm kimliği ve Meta piksel kimliği. Yalnız kimlik
+  // girilir, serbest betik yapıştırılmaz; aracın kodu çekirdekte tek yerdedir (cekirdek/kayitlar/cerezler.ts). Gizli
+  // bilgi değildir (vitrinin sayfasında görünür). Araç yalnız ziyaretçi çerez bandında izin verirse yüklenir.
+  olcumKodlari: ayar(
+    z
+      .strictObject({
+        googleAnalytics: z
+          .string()
+          .regex(olcumAraclari["google-analytics"].kalip, "olcum-kimligi-bicimi")
+          .optional(),
+        metaPiksel: z
+          .string()
+          .regex(olcumAraclari["meta-piksel"].kalip, "olcum-kimligi-bicimi")
+          .optional(),
+      })
+      .default({}),
+    magazaSahibinin("ayar.aciklama.olcumKodlari"),
   ),
   // Mağaza sahibinin yüklediği logo: dosya deposundaki kaydın kimliği (kart 0073, karar 0059).
   // Boşsa sitenin ilk logosu (marka/ klasörü), o da yoksa mağaza adı görünür.

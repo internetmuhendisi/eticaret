@@ -25,7 +25,9 @@ export type OdemeTaslagi = {
   yontem: string | undefined;
 };
 
-const anahtar = "odeme-taslagi";
+// Sekmenin deposunda kartla ödemeye giden müşterinin bilgileri (çerez politikasının "Sipariş" maddesi, kart 0370).
+export const odemeTaslagiAnahtari = "odeme-taslagi";
+const anahtar = odemeTaslagiAnahtari;
 // Sekmenin deposunda müşterinin bir önceki onayının oturumu (yalnız kimlik): yeniden onayda serbest kalır, kartla
 // ödemeden sonra sipariş alındı sayfası sepeti bununla temizler.
 export const odemeOturumuAnahtari = "odeme-oturumu";

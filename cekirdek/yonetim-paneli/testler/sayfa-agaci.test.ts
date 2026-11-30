@@ -251,6 +251,8 @@ describe("gruplar (kart 0301)", () => {
       "magaza-bilgileri",
       // Kart 0368: yasal metinler, mağaza bilgilerinin altında (karar 0215).
       "yasal-metinler",
+      // Kart 0370: çerezler ve ölçüm, yasal metinlerden sonra (taslak, karar 0215).
+      "cerezler",
       "siparis-ayarlari",
       "odeme-yontemleri",
       "banka-hesaplari",

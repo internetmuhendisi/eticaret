@@ -96,6 +96,7 @@ describe("ayar şeması", () => {
       agirlikBirimi: "kg",
       boyutBirimi: "cm",
       videoSiteleri: ["youtube", "vimeo"],
+      cerezBandi: "olcum-varken",
       siparisBaslangici: 1001,
       kisiselVeriSaklamaYili: 10,
       panelBildirimiSaklamaGun: 30,

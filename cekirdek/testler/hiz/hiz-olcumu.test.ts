@@ -11,13 +11,45 @@
 //   referansIslemciSuresi'nden ne kadar uzun sürerse yavaşlatma o kadar azalır, en az enAzYavaslatma. Hattın makinesi
 //   bilgisayardan yaklaşık iki kat yavaştır (playwright.config.ts); sabit 4 kat orada 8 kat telefon demek olurdu.
 //   Bir kez yapılan ayar anlık yüke denk gelince bütün ölçüm yavaşlatmasız kalıyordu (bağımsız kontrolün bulgusu).
+// - Sayfalar çerez bandı görünürken ölçülür (kart 0370, karar 0219): ölçüm boyunca sitenin ölçüm kodları deneme
+//   kimlikleridir, ziyaretçi izin vermediği için araç yüklenmez; bandın çizimi ve kayması ölçüme girer. Bandın parçası
+//   sayfanın kodundan ayrı, kendi sınırıyla (cerezBandiKodu) sayılır; sayfanın kod sınırı bandsız koddur.
 // Ortanca ölçüm hedefi aşarsa test kırmızıdır. Ölçümler test çıktısına yazılır.
+import { existsSync } from "node:fs";
 import { type Browser, expect, test } from "@playwright/test";
+import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri";
+import { metin } from "../../metinler/site-metni";
+import { siteninServisi } from "../../moduller/magaza-ayarlari/servis";
+import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import { sayfaHazir } from "../uctan-uca/sayfa-hazir";
 import { ekranSayfalari } from "../uctan-uca/vitrin-sayfalari";
-import { bilinenAsimlar, hizHedefleri, olcumSayisi, yavasTelefon } from "./hedefler";
+import {
+  bilinenAsimlar,
+  cerezBandiIsareti,
+  cerezBandiKodu,
+  hizHedefleri,
+  olcumSayisi,
+  yavasTelefon,
+} from "./hedefler";
 
-type Olcum = { anaIcerik: number; kayma: number; tepki: number; kod: number };
+type Olcum = { anaIcerik: number; kayma: number; tepki: number; kod: number; bantKodu: number };
+
+if (existsSync(".env")) process.loadEnvFile(".env");
+const vt = baglan(veritabaniAdresi());
+const yapan = sistemIslemi("hiz-olcumu");
+let ilkKodlar: Awaited<ReturnType<ReturnType<typeof siteninServisi>["oku"]>>["olcumKodlari"] = {};
+test.beforeAll(async () => {
+  const ayarlar = siteninServisi(calisanSite());
+  ilkKodlar = (await ayarlar.oku(vt)).olcumKodlari;
+  await ayarlar.degistir(vt, yapan, {
+    olcumKodlari: { googleAnalytics: "G-HIZOLCUMU1", metaPiksel: "123456789012345" },
+  });
+});
+test.afterAll(async () => {
+  await siteninServisi(calisanSite()).degistir(vt, yapan, { olcumKodlari: ilkKodlar });
+  await vt.$client.end();
+});
 
 const ortanca = (degerler: number[]) => {
   const sirali = [...degerler].sort((a, b) => a - b);
@@ -102,13 +134,30 @@ const olc = async (
         durationThreshold: 16,
       } as PerformanceObserverInit);
     });
+    // Çerez bandının parçası içindeki işaretle tanınır (kart 0370): sayfanın kodundan ayrı, kendi sınırıyla ölçülür.
+    const bantParcalari: Promise<string | undefined>[] = [];
+    sayfa.on("response", (yanit) => {
+      if (!/\.js(\?|$)/u.test(yanit.url())) return;
+      bantParcalari.push(
+        yanit.text().then(
+          (govde) => (govde.includes(cerezBandiIsareti) ? yanit.url() : undefined),
+          () => undefined,
+        ),
+      );
+    });
     await sayfa.goto(adres, { waitUntil: "load", timeout: 120_000 });
     await sayfa.waitForLoadState("networkidle", { timeout: 60_000 }).catch(() => undefined);
-    const kod = await sayfa.evaluate(() =>
-      (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
-        .filter((giris) => /\.js(\?|$)/u.test(giris.name))
-        .reduce((toplam, giris) => toplam + (giris.transferSize || giris.encodedBodySize), 0),
-    );
+    const bantAdresleri = (await Promise.all(bantParcalari)).filter((a) => a !== undefined);
+    const { kod, bantKodu } = await sayfa.evaluate((bant) => {
+      const toplam = { kod: 0, bantKodu: 0 };
+      for (const giris of performance.getEntriesByType("resource") as PerformanceResourceTiming[]) {
+        if (!/\.js(\?|$)/u.test(giris.name)) continue;
+        const boyut = giris.transferSize || giris.encodedBodySize;
+        if (bant.includes(giris.name)) toplam.bantKodu += boyut;
+        else toplam.kod += boyut;
+      }
+      return toplam;
+    }, bantAdresleri);
     // Etkileşim sayfa bağlandıktan sonra yapılır; düğme pencereyi açmazsa ölçüm boştur, test kırmızıdır. Menüsü olmayan
     // sayfada (ödeme adımı, kart 0213) etkileşim yoktur, tepki 0 kalır.
     await sayfaHazir(sayfa);
@@ -118,11 +167,14 @@ const olc = async (
       await sayfa.keyboard.press("Escape");
       await expect(sayfa.getByRole("dialog")).toBeHidden();
     }
+    // Ölçüm bant görünürken yapıldı (kart 0370). Ödeme adımı vitrinin çerçevesinin dışındadır, bandı yoktur.
+    if (menu)
+      await expect(sayfa.getByRole("region", { name: metin("cerez.baslik") })).toBeVisible();
     await sayfa.waitForTimeout(500);
     const sonuc = await sayfa.evaluate(
       () => (window as unknown as { __hiz: Omit<Olcum, "kod"> }).__hiz,
     );
-    return { ...sonuc, kod: kod / 1024 };
+    return { ...sonuc, kod: kod / 1024, bantKodu: bantKodu / 1024 };
   } finally {
     await baglam.close();
   }
@@ -140,10 +192,16 @@ for (const [tur, { adres, menu = true }] of Object.entries(ekranSayfalari)) {
       tepki: ortanca(olcumler.map((o) => o.tepki)),
       kod: ortanca(olcumler.map((o) => o.kod)),
     };
-    const ozet = `${tur}: ana içerik ${Math.round(sonuc.anaIcerik)} ms, kayma ${sonuc.kayma.toFixed(3)}, tepki ${Math.round(sonuc.tepki)} ms, kod ${Math.round(sonuc.kod)} KB (işlemci ${yavaslatma}x)`;
+    const bantKodu = ortanca(olcumler.map((o) => o.bantKodu));
+    const ozet = `${tur}: ana içerik ${Math.round(sonuc.anaIcerik)} ms, kayma ${sonuc.kayma.toFixed(3)}, tepki ${Math.round(sonuc.tepki)} ms, kod ${Math.round(sonuc.kod)} KB, çerez bandı ${bantKodu.toFixed(1)} KB (işlemci ${yavaslatma}x)`;
     test.info().annotations.push({ type: "ölçüm", description: ozet });
     process.stdout.write(`${ozet}\n`);
     expect(sonuc.anaIcerik, ozet).toBeGreaterThan(0);
+    // Bant görünürken parçası inmiş olmalı: tanınmazsa sayfanın kodu bandsız sayılırdı. Ödeme adımında bant yoktur.
+    if (menu) expect(bantKodu, `${ozet}; çerez bandının parçası tanınmadı`).toBeGreaterThan(0);
+    expect(bantKodu, `${ozet}; çerez bandı sınırı ${cerezBandiKodu}`).toBeLessThanOrEqual(
+      cerezBandiKodu,
+    );
     // Bilinen aşımdaki ölçü hedef yerine kendi üst sınırıyla karşılaştırılır (hedefler.ts).
     const asim = bilinenAsimlar[tur];
     for (const olcu of Object.keys(hizHedefleri) as (keyof typeof hizHedefleri)[]) {

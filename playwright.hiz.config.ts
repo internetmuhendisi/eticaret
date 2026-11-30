@@ -20,7 +20,14 @@ const {
   HIZ_PORTU = "3410",
 } = process.env;
 mkdirSync(DOSYA_KLASORU, { recursive: true, mode: 0o700 });
-Object.assign(process.env, { SITE_KLASORU, [dosyaKlasoruDegiskeni]: DOSYA_KLASORU, HIZ_PORTU });
+// Sitenin adresi ölçümün adresidir: ölçüm aracı ve çerez bandı yalnız sitenin kendi adresinde çıkar (karar 0219),
+// sayfalar bant görünürken ölçülür (hiz-olcumu.test.ts).
+Object.assign(process.env, {
+  SITE_KLASORU,
+  [dosyaKlasoruDegiskeni]: DOSYA_KLASORU,
+  HIZ_PORTU,
+  SITE_ADRESI: `https://127.0.0.1:${HIZ_PORTU}`,
+});
 
 export default defineConfig({
   testDir: ".",

@@ -178,7 +178,8 @@ Durum: 2026-10-28 tarihinde kullanıcı onayıyla yazıldı. Aynı gün ilk site
 
 | Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza | Not |
 |---|---|---|---|---|
-| Çerez bandı | Altyapı sahibi | Ölçüm kimliği varken açık | Ölçüm kimliği varken açık | Seçenekler: ölçüm kimliği varken açık, her zaman açık, kapalı. Ölçüm kodu girilmemiş sitede bant çıkmaz, yalnız zorunlu çerezler kullanılır. Toprak Atölye için önerilen: ölçüm kimliği varken açık (kart 0367, karar 0215) |
+| Çerez bandı | Altyapı sahibi | Ölçüm kimliği varken açık | Ölçüm kimliği varken açık | `cerezBandi` (`olcum-varken`, `acik`, `kapali`). Seçenekler: ölçüm kimliği varken açık, her zaman açık, kapalı. Ölçüm kodu girilmemiş sitede bant çıkmaz, yalnız zorunlu çerezler kullanılır. Toprak Atölye için önerilen: ölçüm kimliği varken açık (kart 0367, karar 0215) |
+| Ölçüm kodları | Mağaza sahibi | Boş | Boş (mağaza sahibi hesap açarsa girer) | `olcumKodlari`: Google Analytics ölçüm kimliği ve Meta piksel kimliği; yalnız kimlik, betik yapıştırılmaz. Panelde Ayarlar › Çerezler ve ölçüm. Araç yalnız ziyaretçi çerez bandında izin verirse ve sitenin kendi adresinde yüklenir (kart 0370, karar 0219) |
 | Mağaza sahibi yasal metinleri değiştirebilir | Altyapı sahibi | Açık | Açık | Kapalıyken mağaza sahibi metni değiştiremez, yalnız mağaza bilgilerini doldurur. Toprak Atölye için önerilen: açık (kart 0367, karar 0215) |
 
 ## Eklentiler

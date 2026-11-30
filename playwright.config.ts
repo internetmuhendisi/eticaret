@@ -63,6 +63,8 @@ const ortakDislananlar = ["**/node_modules/**", `${import.meta.dirname}/.claude/
 const temaDegisikligiTesti = "**/uctan-uca/tema.test.ts";
 // Vergi ekranı fiyatın gösterimini değiştirir (kart 0322): bütün vitrinin fiyatları değişir, tema testinden de sonra çalışır.
 const vitrinAyariTesti = "**/uctan-uca/vergi.test.ts";
+// Çerez bandı (kart 0370) ölçüm kodu girilince bütün vitrinde görünür: vergi testinden sonra, kendi aşamasında.
+const cerezBandiTesti = "**/uctan-uca/cerez-bandi.test.ts";
 // Demo içe aktarma (kart 0348) bütün vitrini değiştirir (düzen, menüler, örnek ürünler): en sonda, kendi aşamasında.
 const demoIceAktarmaTesti = "**/uctan-uca/demolar.test.ts";
 
@@ -117,6 +119,7 @@ export default defineConfig({
         ...ortakDislananlar,
         temaDegisikligiTesti,
         vitrinAyariTesti,
+        cerezBandiTesti,
         demoIceAktarmaTesti,
       ],
     },
@@ -133,10 +136,16 @@ export default defineConfig({
       dependencies: ["tema-degisikligi"],
     },
     {
+      name: "cerez-bandi",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: cerezBandiTesti,
+      dependencies: ["vitrin-ayari"],
+    },
+    {
       name: "demo-ice-aktarma",
       use: { ...devices["Desktop Chrome"] },
       testMatch: demoIceAktarmaTesti,
-      dependencies: ["vitrin-ayari"],
+      dependencies: ["cerez-bandi"],
     },
   ],
 });

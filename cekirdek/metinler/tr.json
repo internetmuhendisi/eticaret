@@ -167,7 +167,9 @@
       "blogAcik": "Açıksa blog yazıları vitrinde /blog adresinde ve ana sayfanın blog bölümünde görünür.",
       "excelSatirSiniri": "Excel ile toplu ürün işlemleri: bir içe aktarma dosyasının en çok satırı.",
       "raporVarsayilanDonem": "Raporların ve paneldeki satış özetinin açıldığı dönem: bugün, son 7 gün, son 30 gün, bu ay ya da geçen ay.",
-      "epostaAltBilgiEki": "Mağazanın müşteriye giden e-postalarının alt bilgisinde satıcı bilgilerinden sonra yazılan metin. Boşsa yazılmaz."
+      "epostaAltBilgiEki": "Mağazanın müşteriye giden e-postalarının alt bilgisinde satıcı bilgilerinden sonra yazılan metin. Boşsa yazılmaz.",
+      "cerezBandi": "Vitrinde çerez bandının ne zaman görüneceği: ölçüm kimliği varken, her zaman ya da hiçbir zaman.",
+      "olcumKodlari": "Google Analytics ölçüm kimliği ve Meta piksel kimliği. Ölçüm araçları yalnız ziyaretçi çerez bandında izin verirse yüklenir."
     }
   },
   "tema": {
@@ -386,6 +388,10 @@
       "yasalMetinSurumleri": {
         "ad": "Sürüm geçmişi",
         "aciklama": "Her sürüm değişmeden saklanır; o sürüme verilen onaylar o metni gösterir."
+      },
+      "cerezler": {
+        "ad": "Çerezler ve ölçüm",
+        "aciklama": "Ziyaretçi istatistikleri ve reklam ölçümü. Ölçüm araçları yalnız ziyaretçi çerez bandında izin verirse yüklenir."
       }
     },
     "eylem": {
@@ -4189,10 +4195,47 @@
         "iadeTalebiSuresi": "İade süresi",
         "iadeKargosu": "İade kargosunu ödeyen",
         "videoSiteleri": "Video siteleri",
-        "saklamaSuresi": "Kişisel veri saklama süresi"
+        "saklamaSuresi": "Kişisel veri saklama süresi",
+        "olcumCerezleri": "Ölçüm çerezleri cümlesi",
+        "olcumAraclari": "Ölçüm araçları",
+        "cerezSecimSuresi": "Çerez seçiminin süresi"
       },
       "bosIstegeBagli": "Boş · metinde görünmez",
       "gecmisAltBaslik": "{ad}. {aciklama}"
+    },
+    "cerezler": {
+      "olcumKodlari": "Ölçüm kodları",
+      "googleAnalytics": "Google Analytics ölçüm kimliği",
+      "googleAnalyticsAciklamasi": "Google Analytics'te Yönetici › Veri akışları altındaki ölçüm kimliği. Yalnız kimliği yazın, kod yapıştırmayın.",
+      "metaPiksel": "Meta piksel kimliği",
+      "metaPikselAciklamasi": "Meta Olay Yöneticisi › Veri kaynakları altındaki 15 ya da 16 haneli kimlik.",
+      "hata": {
+        "googleAnalytics": "Ölçüm kimliği \"G-\" ile başlar, ardından 6 ile 12 harf ya da rakam gelir.",
+        "metaPiksel": "Piksel kimliği 15 ya da 16 rakamdan oluşur.",
+        "yetki": "Ölçüm kodlarını değiştirme izniniz yok.",
+        "genel": "Ölçüm kodları kaydedilemedi. Biraz sonra yeniden deneyin."
+      },
+      "kaydet": "Kaydet",
+      "kaydedildi": "Ölçüm kodları kaydedildi.",
+      "bant": {
+        "baslik": "Çerez bandı",
+        "ayar": {
+          "olcum-varken": "Ölçüm kimliği varken açık",
+          "acik": "Her zaman açık",
+          "kapali": "Kapalı"
+        },
+        "gorunuyor": "Ölçüm kimliği girildiği için vitrinde çerez bandı görünüyor.",
+        "gorunmuyor": "Ölçüm kimliği yok: vitrinde çerez bandı görünmez, yalnız zorunlu çerezler kullanılır.",
+        "hepAcik": "Çerez bandı her zaman görünür.",
+        "kapali": "Çerez bandı kapalı: ziyaretçi izin veremediği için ölçüm kodları yüklenmez.",
+        "yuklenmez": "Site deneme adresinde ya da tema demosu: ölçüm kodu burada yüklenmez, çerez bandı görünmez.",
+        "altyapi": "Bu ayarı altyapı sahibi değiştirir."
+      },
+      "politikaAc": "Çerez politikasını aç",
+      "politikaEski": "Çerez politikanız ölçüm araçlarını anmıyor. Yasal metinlerde çerez politikasının yeni şablonunu alın ya da metni kendiniz güncelleyin.",
+      "politikayaGit": "Çerez politikasına git",
+      "googleAnalyticsOrnegi": "G-XXXXXXXXXX",
+      "metaPikselOrnegi": "15 ya da 16 rakam"
     }
   },
   "vitrin": {
@@ -4351,13 +4394,17 @@
         "iadeTalebiSuresi": "iade süresi",
         "iadeKargosu": "iade kargosunu ödeyen",
         "videoSiteleri": "video siteleri",
-        "saklamaSuresi": "saklama süresi"
+        "saklamaSuresi": "saklama süresi",
+        "olcumCerezleri": "ölçüm çerezlerinin kullanılıp kullanılmadığı",
+        "olcumAraclari": "ölçüm araçları",
+        "cerezSecimSuresi": "çerez seçiminin saklama süresi"
       },
       "sure": {
         "ayniGun": "aynı gün",
         "isGunu": "{gun} iş günü",
         "gun": "{gun} gün",
-        "yil": "{yil} yıl"
+        "yil": "{yil} yıl",
+        "ay": "{ay} ay"
       },
       "iadeKargosu": {
         "magaza": "satıcı",
@@ -4371,7 +4418,12 @@
       "icindekiler": "Bu sayfada",
       "surum": "Sürüm {sira} · {tarih}",
       "surumKisa": "Sürüm {sira}",
-      "metinBolgesi": "Metin"
+      "metinBolgesi": "Metin",
+      "olcum": {
+        "yok": "Site ölçüm ya da pazarlama çerezi kullanmaz.",
+        "var": "Site yalnız izninizle ölçüm ve pazarlama çerezleri kullanır.",
+        "arac": "{arac} ({grup})"
+      }
     },
     "fiyat": {
       "vergiDahil": "{vergi} dahil",
@@ -6128,5 +6180,37 @@
         "indirilenYok": "Bu dosya 30 günden eski ya da bu siteden indirilmemiş. Sitedekinden farklı her dolu hücre yazılır; o arada satılan ürünlerin stoğu da dosyadaki değere döner. Güncel dosyayı indirip onu düzenlemeniz önerilir."
       }
     }
+  },
+  "cerez": {
+    "baslik": "Çerez tercihleri",
+    "bant": {
+      "ikisi": "Siteyi geliştirmek için ölçüm ve pazarlama çerezleri kullanmak istiyoruz. Zorunlu çerezler her zaman açıktır.",
+      "olcum": "Siteyi geliştirmek için ölçüm çerezleri kullanmak istiyoruz. Zorunlu çerezler her zaman açıktır.",
+      "pazarlama": "Reklamlarımızı ölçmek için pazarlama çerezleri kullanmak istiyoruz. Zorunlu çerezler her zaman açıktır.",
+      "yok": "Site yalnız çalışması için gereken zorunlu çerezleri kullanır."
+    },
+    "politika": "Çerez politikası",
+    "reddet": "Reddet",
+    "ayarlar": "Ayarlar",
+    "kabul": "Kabul et",
+    "ayarlarBasligi": "Çerez ayarları",
+    "ayarlarAciklamasi": "Hangi çerezlere izin verdiğinizi seçin. Seçiminiz {ay} ay saklanır; çerez politikası değişirse yeniden sorulur.",
+    "grup": {
+      "zorunlu": "Zorunlu",
+      "zorunluAciklamasi": "Her zaman açık: oturum, sepet, favoriler ve bu tercih. Site bunlarsız çalışmaz.",
+      "olcum": "Ölçüm",
+      "olcumAciklamasi": "Hangi sayfaların ziyaret edildiği: {araclar}.",
+      "pazarlama": "Pazarlama",
+      "pazarlamaAciklamasi": "Reklamların ölçülmesi: {araclar}."
+    },
+    "arac": {
+      "google-analytics": "Google Analytics",
+      "meta-piksel": "Meta pikseli"
+    },
+    "acik": "Açık",
+    "kapali": "Kapalı",
+    "kaydet": "Seçimi kaydet",
+    "hepsi": "Hepsini kabul et",
+    "tercihler": "Çerez tercihleri"
   }
 }

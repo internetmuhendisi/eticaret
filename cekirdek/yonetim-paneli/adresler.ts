@@ -34,6 +34,8 @@ export const musteriAyrintisiAdresi = (kimlik: string): string =>
 export const magazaBilgileriAdresi = `${panelAdresi}/magaza-bilgileri`;
 // Yasal metinler (kart 0368): liste, bir metin (?kod=) ve sürüm geçmişi (?kod=).
 export const yasalMetinlerAdresi = `${panelAdresi}/yasal-metinler`;
+// Çerezler ve ölçüm (kart 0370).
+export const cerezlerAdresi = `${panelAdresi}/cerezler`;
 export const yasalMetinAdresi = (kod: string): string =>
   `${yasalMetinlerAdresi}/metin?kod=${encodeURIComponent(kod)}`;
 export const yasalSurumleriAdresi = (kod: string): string =>

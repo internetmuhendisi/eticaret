@@ -1,19 +1,33 @@
-// Vitrin sayfalarının çerçevesi (kart 0108, karar 0083): üst kısım ve alt kısım düzenden çizilir. Adresler
+// Vitrin sayfalarının çerçevesi (kart 0108, karar 0083): üst kısım ve alt kısım düzenden çizilir. Çerez bandı ve alt
+// kısımdaki "Çerez tercihleri" çerçevededir (kart 0370). Adresler
 // değişmez, (vitrin) yalnız klasör grubudur; panel (yonetim/) ve geliştirme sayfaları bu çerçevenin dışındadır.
 //
 // Düzen ve bağlam istek başına bir kez okunur. Okunamazsa (veritabanı kapalı) sayfa üst ve alt kısım olmadan
 // açılır, hata kaydedilir: sayfanın kendisi çerçeve yüzünden düşmez.
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
 import { hatayiKaydet } from "../../../izleme/hata-katmani";
+import { cerezTercihi } from "../../../kayitlar/cerezler";
+import { metin } from "../../../metinler/site-metni";
 import { duzenServisi } from "../../../moduller/duzen/servis";
+import { type OlcumKodlari, olcumDurumu } from "../../../moduller/gorunurluk/olcum";
 import { vitrinSayfaKalibi } from "../../../moduller/gorunurluk/sayfa-bilgisi";
 import { siteninMagazaAyarlari } from "../../../moduller/magaza-ayarlari/servis";
+import { gecerliYasalSurum } from "../../../moduller/yasal-metinler/servis";
 import { siteninVeritabani } from "../../../veritabani/baglanti";
+import { yasalAdresi } from "../../../vitrin/adresler";
 import { vitrinBaglaminiOku } from "../../../vitrin/baglam-oku";
 import { bolumGorunumleri } from "../../../vitrin/bolum-kutuphanesi/gorunumler";
 import { bolumKutuphanesi } from "../../../vitrin/bolum-kutuphanesi/kutuphane";
+import {
+  CerezBandi,
+  type CerezBandiVerisi,
+  CerezTercihleriDugmesi,
+} from "../../../vitrin/cerez-bandi";
+import { cerezBandiMetinleri } from "../../../vitrin/cerez-metinleri";
+import { cerezSeciminiOku } from "../../../vitrin/cerez-tercihi";
 import { VitrinBildirimleri } from "../../../vitrin/favori-dugmesi";
 import { FavoriSaglayici } from "../../../vitrin/favori-durumu";
 import { SepetSaglayici } from "../../../vitrin/sepet/durum";
@@ -39,11 +53,39 @@ const cerceveyiOku = async () => {
       vitrinBaglaminiOku(vt, calisanSite(), [...ust, ...alt], bolumKutuphanesi),
       siteninMagazaAyarlari(vt, calisanSite()),
     ]);
-    return { ust, alt, baglam, sepeteEkleyince: ayarlar.sepeteEkleyince };
+    return {
+      ust,
+      alt,
+      baglam,
+      sepeteEkleyince: ayarlar.sepeteEkleyince,
+      cerez: await cerezBandiVerisi(vt, ayarlar.olcumKodlari),
+    };
   } catch (hata) {
     hatayiKaydet(hata, { kaynak: "vitrin-cercevesi" });
     return undefined;
   }
+};
+
+// Çerez bandının verisi (kart 0370, karar 0219): ölçüm araçları ve bandın görünüp görünmeyeceği ölçüm servisinden,
+// ziyaretçinin seçimi zorunlu çerezden; seçim çerez politikasının bugünkü sürümü için geçerli değilse bant yeniden
+// sorar. Bant ve araç yoksa (deneme adresi, tema demosu, ayar kapalı) bant çizilmez.
+const cerezBandiVerisi = async (
+  vt: ReturnType<typeof siteninVeritabani>,
+  kodlar: OlcumKodlari,
+): Promise<CerezBandiVerisi | undefined> => {
+  const site = calisanSite();
+  const durum = olcumDurumu(site, kodlar);
+  if (!durum.bantGorunur) return undefined;
+  const politikaSurumu = (await gecerliYasalSurum(vt, site, "cerez-politikasi"))?.sira ?? 0;
+  return {
+    bantGorunur: durum.bantGorunur,
+    araclar: durum.araclar,
+    gruplar: durum.gruplar,
+    politikaSurumu,
+    politikaAdresi: yasalAdresi("cerez-politikasi"),
+    secim: cerezSeciminiOku((await cookies()).get(cerezTercihi.ad)?.value, politikaSurumu),
+    metinler: cerezBandiMetinleri(metin),
+  };
 };
 
 // Tema demosunun şeridi (kart 0116): yalnız tema demosu ayarı açık sitede, seçili temayla. Okunamazsa şerit çizilmez,
@@ -99,9 +141,13 @@ export default async function VitrinCercevesi({ children }: { children: ReactNod
               bolumler={cerceve.alt}
               gorunumler={bolumGorunumleri}
               baglam={cerceve.baglam}
+              {...(cerceve.cerez === undefined
+                ? {}
+                : { ek: <CerezTercihleriDugmesi yazi={metin("cerez.tercihler")} /> })}
             />
           )}
         </div>
+        {cerceve?.cerez === undefined ? null : <CerezBandi veri={cerceve.cerez} />}
         <SepetPenceresi />
         <VitrinBildirimleri />
       </SepetSaglayici>

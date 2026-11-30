@@ -14,6 +14,13 @@ export const hizHedefleri = {
   kod: 305,
 } as const;
 
+// Çerez bandının parçası (kart 0370, karar 0219): yalnız ölçüm kimliği girilmiş sitede, bant görünürken iner. Sayfanın
+// kod sınırına (hizHedefleri.kod) girmez, kendi sınırıyla ölçülür: yasal olarak gereken bant sayfaların payını
+// yemesin, sayfanın kendi kodu bandsız sınırda kalsın. Ölçülen 2,2 KB (2026-11-30). Parça içindeki işaretle (bandın
+// başlığının kimliği, cerez-bandi-icerigi.tsx) tanınır.
+export const cerezBandiKodu = 2.5;
+export const cerezBandiIsareti = "cerez-bandi-basligi";
+
 // Yavaş telefon koşulu: Lighthouse'un telefon ayarının (yavaş 4G, 150 ms, 1,6 Mbit/s) tarayıcı içi yavaşlatmadaki
 // karşılığı: Lighthouse bu yöntemde gecikmeyi 3,75 katına, hızı 0,9 katına çeker (gecikme her isteğe bir kez eklenir,
 // bağlantı kurma gidiş-dönüşleri ayrıca taklit edilmez). Ekran 390 px. İşlemci yavaşlatması makinenin hızına göre
