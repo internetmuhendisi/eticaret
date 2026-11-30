@@ -55,8 +55,16 @@ export type KurulusGirdisi = {
 // Türün teslim adımları: demo site teslim edilmez (planlar/komutlar.md, "Teslim").
 const teslimDurumu = (tur: SiteTuru): Kimlik["teslimDurumu"] =>
   tur === "demo"
-    ? { magazaSahibiHesabi: "gerekmez", yurtDisiAktarimBelgeleri: "gerekmez" }
-    : { magazaSahibiHesabi: "bekliyor", yurtDisiAktarimBelgeleri: "bekliyor" };
+    ? {
+        magazaSahibiHesabi: "gerekmez",
+        yurtDisiAktarimBelgeleri: "gerekmez",
+        hukukcuOnayi: "gerekmez",
+      }
+    : {
+        magazaSahibiHesabi: "bekliyor",
+        yurtDisiAktarimBelgeleri: "bekliyor",
+        hukukcuOnayi: "bekliyor",
+      };
 
 export const girdiHatalari = (girdi: KurulusGirdisi): string[] => {
   const kimlik = kimlikSemasi.safeParse(kimlikDosyasi(girdi));

@@ -65,7 +65,11 @@ describe("kaldırma kuralı", () => {
     tur: "gercek" as const,
     adresler: {},
     cekirdekSurumu: "1.0.0",
-    teslimDurumu: { magazaSahibiHesabi, yurtDisiAktarimBelgeleri: "bekliyor" as const },
+    teslimDurumu: {
+      magazaSahibiHesabi,
+      yurtDisiAktarimBelgeleri: "bekliyor" as const,
+      hukukcuOnayi: "bekliyor" as const,
+    },
   });
 
   it("komutla kurulmuş teslim edilmemiş site kaldırılır; teslim edilmiş ve komutla kurulmamış site kaldırılmaz", () => {

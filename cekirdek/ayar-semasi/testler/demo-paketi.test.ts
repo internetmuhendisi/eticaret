@@ -72,7 +72,11 @@ const kur = ({
     tur: "gercek",
     adresler: {},
     cekirdekSurumu: "1.0.0",
-    teslimDurumu: { magazaSahibiHesabi: "bekliyor", yurtDisiAktarimBelgeleri: "bekliyor" },
+    teslimDurumu: {
+      magazaSahibiHesabi: "bekliyor",
+      yurtDisiAktarimBelgeleri: "bekliyor",
+      hukukcuOnayi: "bekliyor",
+    },
   });
   yaz(join(site, "ayarlar.json"), {
     paraBirimi: "XTS",

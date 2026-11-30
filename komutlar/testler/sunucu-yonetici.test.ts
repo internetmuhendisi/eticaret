@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  acilisOlcumunuOku,
   davetBaglantisiniOku,
   demoDurumunuOku,
   iceAktarmaKimliginiOku,
@@ -118,6 +119,15 @@ describe("sitenin klasörünü isteyen yönetici işlemleri", () => {
     ).toBe("demo-iste altyapi@ornek.test demo2 orneksiz");
     const kimlik = "0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b";
     expect(siteliIslemArgumanlari({ islem: "demo-durum", kimlik })).toBe(`demo-durum ${kimlik}`);
+  });
+
+  it("açılış ölçümü: argümansız işlem, tek satır JSON okunur, bozuğu okunmaz (kart 0374)", () => {
+    expect(siteliIslemArgumanlari({ islem: "acilis-durumu" })).toBe("acilis-durumu");
+    expect(acilisOlcumunuOku('baska satir\nacilis {"ornekUrunSayisi":0}\n')).toEqual({
+      ornekUrunSayisi: 0,
+    });
+    expect(acilisOlcumunuOku("acilis {bozuk}")).toBeNull();
+    expect(acilisOlcumunuOku("Beklenmeyen hata, işlem geri alındı.")).toBeNull();
   });
 
   it.each([

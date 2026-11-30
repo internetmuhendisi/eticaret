@@ -8,6 +8,7 @@
   "cekirdekSurumu": "0.82.0",
   "teslimDurumu": {
     "magazaSahibiHesabi": "gerekmez",
-    "yurtDisiAktarimBelgeleri": "gerekmez"
+    "yurtDisiAktarimBelgeleri": "gerekmez",
+    "hukukcuOnayi": "gerekmez"
   }
 }

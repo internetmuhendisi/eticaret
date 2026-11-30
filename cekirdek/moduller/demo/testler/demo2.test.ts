@@ -60,7 +60,11 @@ yaz("kimlik.json", {
   tur: "gercek",
   adresler: { canli: "https://deneme.example" },
   cekirdekSurumu: "1.2.3",
-  teslimDurumu: { magazaSahibiHesabi: "tamam", yurtDisiAktarimBelgeleri: "bekliyor" },
+  teslimDurumu: {
+    magazaSahibiHesabi: "tamam",
+    yurtDisiAktarimBelgeleri: "bekliyor",
+    hukukcuOnayi: "bekliyor",
+  },
 });
 yaz("ayarlar.json", {
   paraBirimi: tanim.paraBirimi,

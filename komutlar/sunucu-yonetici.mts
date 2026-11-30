@@ -48,7 +48,8 @@ export const sahipSayisiniOku = (cikti: string): number | null => {
 export type SiteliIslem =
   | { islem: "sahip-davet"; gonderen: string; eposta: string; ad: string }
   | { islem: "demo-iste"; isteyen: string; demo: string; ornekVeri: boolean; temaDegissin: boolean }
-  | { islem: "demo-durum"; kimlik: string };
+  | { islem: "demo-durum"; kimlik: string }
+  | { islem: "acilis-durumu" };
 
 const kimlikKalibi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -62,6 +63,7 @@ export const siteliIslemArgumanlari = (girdi: SiteliIslem): string => {
     if (!kodAdiGecerli(girdi.demo)) throw new Error(`Geçersiz demo kodu: ${girdi.demo}`);
     return `demo-iste ${kabukEpostasi(girdi.isteyen)} ${girdi.demo} ${girdi.ornekVeri ? "ornekli" : "orneksiz"}${girdi.temaDegissin ? " tema" : ""}`;
   }
+  if (girdi.islem === "acilis-durumu") return "acilis-durumu";
   if (!kimlikKalibi.test(girdi.kimlik)) throw new Error("Geçersiz içe aktarma kimliği.");
   return `demo-durum ${girdi.kimlik}`;
 };
@@ -84,6 +86,17 @@ export const siteliYoneticiBetigi = (
   return `set -eu
 docker run --rm --log-driver none --network ${siteAgi(ortam, kodAdi)} --user ${kullanici}:${kullanici} --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v ${dosya}:${ic}:ro -v ${yayinKlasoru}/site:/siteler/${kodAdi}:ro -v ${yayinKlasoru}/demolar:${kutudakiDemoKlasoru}:ro -e VERITABANI_ADRESI_DOSYASI=${ic} -e SITE_KLASORU=/siteler/${kodAdi} ${etiket} node yonetici/yonetici.mjs ${kodAdi} ${argumanlar}
 `;
+};
+
+// Açılış kontrolünün sitedeki ölçümü (kart 0374): tek satır JSON. Biçimi bozuksa null.
+export const acilisOlcumunuOku = (cikti: string): unknown => {
+  const satir = /^acilis (\{.*\})$/m.exec(cikti)?.[1];
+  if (satir === undefined) return null;
+  try {
+    return JSON.parse(satir) as unknown;
+  } catch {
+    return null;
+  }
 };
 
 export const davetBaglantisiniOku = (cikti: string): string | null =>

@@ -26,6 +26,9 @@ export const kimlikSemasi = z.strictObject({
   teslimDurumu: z.strictObject({
     magazaSahibiHesabi: teslimAdimi,
     yurtDisiAktarimBelgeleri: teslimAdimi,
+    // Yasal metinlerin mağaza sahibinin hukukçusuna kontrol ettirilmesi (kart 0374, karar 0224): altyapı sahibinin
+    // beyanı, açılış kontrolü "tamam" ister. Yazılmamışsa bekliyor.
+    hukukcuOnayi: teslimAdimi.default("bekliyor"),
   }),
 });
 

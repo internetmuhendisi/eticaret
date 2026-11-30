@@ -2,13 +2,16 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { arkaPlanIsleri } from "../../../arka-plan-isleri/model.ts";
+import { siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { demoIceAktarmalari } from "../../demo/model.ts";
+import { duzenServisi } from "../../duzen/servis.ts";
+import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
 import { hesapSifresiniDogrula } from "../../oturum/servis.ts";
 import {
   yoneticiDavetleri,
@@ -237,6 +240,32 @@ describe(
       const yok = siteli("sahip-davet", "yok@ornek.test", sahip, ad64("Ayşe"));
       expect(yok.status).toBe(1);
       expect(yok.stdout).not.toContain("baglanti");
+    });
+
+    it("açılış durumunu tek satır JSON olarak yazar, e-posta istemez, salt okunurdur (kart 0374)", async () => {
+      // Açılışını bitirmemiş site (başlangıç kayıtları yok) ölçülmez; hiçbir şey yazılmaz.
+      const site = siteKlasorunuOku(siteKlasoru);
+      const ayarSayisi = async () =>
+        (await vt.execute<{ sayi: number }>(sql`select count(*)::int as sayi from magaza_ayarlari`))
+          .rows[0]?.sayi;
+      const once = await ayarSayisi();
+      if (once === 0) {
+        const kurulmamis = siteli("acilis-durumu");
+        expect(kurulmamis.stderr).toMatch(/yazılmamış bir başlangıç kaydına rastladı/);
+        expect(await ayarSayisi()).toBe(0);
+      }
+      await siteninServisi(site).oku(vt);
+      await duzenServisi(() => site).cizilecekBolumler(vt, "alt-kisim");
+      const sonuc = siteli("acilis-durumu");
+      expect(sonuc.stderr).toBe("");
+      expect(sonuc.status).toBe(0);
+      const satir = /^acilis (\{.*\})$/m.exec(sonuc.stdout)?.[1];
+      const olcum = JSON.parse(satir ?? "null") as {
+        yasalMetinler: unknown[];
+        magazaSahipleri: unknown[];
+      };
+      expect(olcum.yasalMetinler.length).toBeGreaterThan(0);
+      expect(Array.isArray(olcum.magazaSahipleri)).toBe(true);
     });
 
     it("demo içe aktarmayı ister ve sorar; işi kuyrukta, satır bekliyor", async () => {

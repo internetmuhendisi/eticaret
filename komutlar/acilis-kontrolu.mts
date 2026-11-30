@@ -1,0 +1,215 @@
+// Açılış kontrolü (kart 0374, karar 0224): bir gerçek mağaza satışa açılmadan önce her maddeyi ölçer, yeşil ya da
+// kırmızı ve nedeniyle yazar. Hiçbir şeyi düzeltmez, açmaz, göndermez: sitenin veritabanı salt okunur bağlantıyla
+// okunur (acilis-durumu), sunucuda yalnız okuma komutları çalışır.
+//
+//   pnpm acilis-kontrolu <site klasörü>
+//
+// Kurallar komutlar/acilis-kurallari.mts'te; teslim (kart 0375) aynısını çağırır. Kırmızı madde varsa çıkış kodu 1.
+import { Resolver } from "node:dns/promises";
+import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import { epostaDkimSecicileri } from "../cekirdek/kayitlar/eposta.ts";
+import type { AcilisOlcumu } from "../cekirdek/moduller/acilis/olcum.ts";
+import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import { type AcilisGirdisi, acilisMaddeleri, type YedekKaydiOzeti } from "./acilis-kurallari.mts";
+import { asilAdresiCoz, denemeAdresi, yayinOrtami } from "./on-kapi.mts";
+import { asilAdresiOlc } from "./on-kapi-olcumleri.mts";
+import { kayitlariOku, sshKomutu } from "./sunucu.mts";
+import { acilisOlcumuIste } from "./sunucu-site-islemi.mts";
+import { ayariOku, kayitlariCoz, yedekAyariHatalari, yedekDenetimi, yedekKoku } from "./yedek.mts";
+
+const sure = 10_000;
+
+// Sunucunun yedek denetiminin sorunlarından bu siteyi ilgilendirenler: siteye ait olmayan (genel) sorunlar ve bu
+// sitenin sorunları. Siteye ait sorun iki biçimde yazılır: "<ortam>/<kod>: …" (yedek kaydı) ve "<ortam> site_<kod>: …"
+// (veritabanı listesi, kod adının tireleri alt çizgi).
+export const siteninYedekSorunlari = (sorunlar: string[], kodAdi: string): string[] =>
+  sorunlar.filter((sorun) => {
+    const kayit = /^([a-z0-9-]+)\/([a-z0-9-]+): /.exec(sorun);
+    if (kayit) return kayit[1] === yayinOrtami && kayit[2] === kodAdi;
+    const veritabani = /^([a-z0-9-]+) (site_[a-z0-9_]+): /.exec(sorun);
+    if (veritabani)
+      return veritabani[1] === yayinOrtami && veritabani[2] === siteVeritabaniAdi(kodAdi);
+    return true;
+  });
+
+// Sunucunun gerçek veri merkezi (sunucu kaydı: "fsn1 (Falkenstein DC Park 1)").
+export const sunucuKonumu = (veriMerkezi: string): string => veriMerkezi.split(" ")[0] ?? "";
+
+// Gönderen alan adının TXT kayıtlarının yorumu. SPF'in sürüm etiketi harf büyüklüğüne duyarsızdır, iki SPF kaydı
+// hatadır (RFC 7208); DKIM anahtarı boş p= ise geri alınmıştır (RFC 6376).
+export const spfGecerli = (kayitlar: string[]): boolean =>
+  kayitlar.filter((kayit) => /^v=spf1(\s|$)/i.test(kayit.trim())).length === 1;
+export const dmarcGecerli = (kayitlar: string[]): boolean =>
+  kayitlar.filter((kayit) => /^v=DMARC1\s*(;|$)/i.test(kayit.trim())).length === 1;
+export const dkimGecerli = (kayitlar: string[]): boolean =>
+  kayitlar.some((kayit) => /(^|;)\s*p=[A-Za-z0-9+/=]+/.test(kayit));
+
+// Yedek ayarı bozuksa ya da sunucuya bağlanılamazsa denetim hata fırlatır: madde nedeniyle kırmızı olur.
+const yedekSorunlari = (ipv4: string): string[] => {
+  try {
+    return yedekDenetimi(ipv4);
+  } catch (hata) {
+    return [`yedek denetlenemedi: ${(hata as Error).message}`];
+  }
+};
+const depoKonumSorunlari = (konum: string): string[] => {
+  try {
+    return yedekAyariHatalari(ayariOku(), konum);
+  } catch (hata) {
+    return [(hata as Error).message];
+  }
+};
+
+// Yayındaki çekirdek bu ölçümü bilmiyorsa (0.84.0'dan eski görüntü) yönetici aracı kullanım satırını yazar.
+export const kutuHatasi = (hata: string): string =>
+  /^Kullanım: yonetici\.mjs/m.test(hata)
+    ? "yayındaki çekirdek bu ölçümü bilmiyor (açılış kontrolünden eski sürüm), önce site güncel çekirdekle yayınlanmalı"
+    : hata;
+
+const sonKayit = (metin: string, kodAdi: string, tur: string): YedekKaydiOzeti | undefined => {
+  const kayit = kayitlariCoz(metin).findLast(
+    (k) => k.ortam === yayinOrtami && k.site === kodAdi && k.tur === tur,
+  );
+  return kayit === undefined ? undefined : { zaman: kayit.zaman, sonuc: kayit.sonuc };
+};
+
+const txtKayitlari = async (cozucu: Resolver, ad: string): Promise<string[]> => {
+  try {
+    return (await cozucu.resolveTxt(ad)).map((parcalar) => parcalar.join(""));
+  } catch (hata) {
+    const kod = (hata as { code?: string }).code;
+    if (kod === "ENODATA" || kod === "ENOTFOUND") return [];
+    throw hata;
+  }
+};
+
+const epostaKayitlariniOlc = async (
+  gonderen: string | undefined,
+): Promise<AcilisGirdisi["epostaKayitlari"]> => {
+  const alan = gonderen?.split("@")[1];
+  if (alan === undefined) return null;
+  const cozucu = new Resolver({ timeout: 5000, tries: 2 });
+  cozucu.setServers(["1.1.1.1", "8.8.8.8"]);
+  try {
+    const [spf, dmarc, dkim] = await Promise.all([
+      txtKayitlari(cozucu, alan),
+      txtKayitlari(cozucu, `_dmarc.${alan}`),
+      Promise.all(
+        epostaDkimSecicileri.map((secici) => txtKayitlari(cozucu, `${secici}._domainkey.${alan}`)),
+      ),
+    ]);
+    return {
+      spf: spfGecerli(spf),
+      dmarc: dmarcGecerli(dmarc),
+      dkim: epostaDkimSecicileri.length === 0 ? null : dkim.every(dkimGecerli),
+    };
+  } catch {
+    return null;
+  }
+};
+
+const siteHaritasiniOlc = async (
+  adres: string | undefined,
+): Promise<AcilisGirdisi["siteHaritasi"]> => {
+  if (adres === undefined) return { durum: null, xml: false };
+  try {
+    const yanit = await fetch(`${adres}/sitemap.xml`, {
+      signal: AbortSignal.timeout(sure),
+      redirect: "manual",
+    });
+    const govde = await yanit.text();
+    return { durum: yanit.status, xml: govde.trimStart().startsWith("<?xml") };
+  } catch {
+    return { durum: null, xml: false };
+  }
+};
+
+const calistir = async (klasor: string): Promise<boolean> => {
+  const dogrulama = siteKlasorunuDogrula(klasor);
+  if (!dogrulama.gecerli)
+    throw new Error(`${klasor} geçersiz:\n  ${dogrulama.hatalar.join("\n  ")}`);
+  const { kimlik, ayarlar } = dogrulama.site;
+  const [sunucu] = kayitlariOku();
+  if (!sunucu) throw new Error("sunucu/sunucular.json'da sunucu yok.");
+
+  const kutu = acilisOlcumuIste(klasor);
+  const olcum: AcilisGirdisi["olcum"] =
+    "hata" in kutu ? { hata: kutuHatasi(kutu.hata) } : (kutu.olcum as AcilisOlcumu);
+
+  const kayitMetni = sshKomutu(sunucu.ipv4, `sudo cat ${yedekKoku}/kayit.jsonl`);
+  const yedekKayitlari = kayitMetni.status === 0 ? kayitMetni.stdout : "";
+  const yedek: AcilisGirdisi["yedek"] = {
+    sorunlar: [
+      ...siteninYedekSorunlari(yedekSorunlari(sunucu.ipv4), kimlik.kodAdi),
+      // Depo sunucunun gerçek veri merkezinden ayrı olmalı (karar 0037; sunucu kaydındaki veri merkezi).
+      ...depoKonumSorunlari(sunucuKonumu(sunucu.veri_merkezi)),
+      ...(kayitMetni.status === 0 ? [] : ["yedek kaydı okunamadı"]),
+    ],
+    sonGece: sonKayit(yedekKayitlari, kimlik.kodAdi, "gece"),
+    sonProva: sonKayit(yedekKayitlari, kimlik.kodAdi, "prova"),
+    // İkinci firmadaki kopya (Cloudflare R2, karar 0224) kart 0380'de kurulur; o zamana kadar yoktur.
+    ikinciKopya: false,
+  };
+
+  const adresSorunlari: string[] = [];
+  const canli = kimlik.adresler.canli;
+  if (canli !== undefined) {
+    const asil = asilAdresiCoz(canli);
+    if ("hata" in asil) adresSorunlari.push(asil.hata);
+    else {
+      await asilAdresiOlc(
+        sunucu,
+        (tamam, metin, ayrinti) => {
+          if (!tamam) adresSorunlari.push(ayrinti ? `${metin} (${ayrinti})` : metin);
+        },
+        {
+          onek: "asıl adres",
+          asil,
+          // Ölçüm adı ister (sunucu denetimiyle aynı yardımcı), tam adres değil.
+          deneme: denemeAdresi(kimlik.kodAdi),
+          aramaAcik: ayarlar.aramaMotorlarinaAcik,
+        },
+      );
+    }
+  }
+
+  const girdi: AcilisGirdisi = {
+    an: new Date(),
+    site: {
+      tur: kimlik.tur,
+      teslimDurumu: kimlik.teslimDurumu,
+      aramaMotorlarinaAcik: ayarlar.aramaMotorlarinaAcik,
+      epostaGonderenAdresi: ayarlar.epostaGonderenAdresi,
+      asilAdres: canli,
+    },
+    olcum,
+    yedek,
+    adresSorunlari,
+    siteHaritasi: await siteHaritasiniOlc(canli),
+    epostaKayitlari: await epostaKayitlariniOlc(ayarlar.epostaGonderenAdresi),
+  };
+  const maddeler = acilisMaddeleri(girdi);
+  for (const madde of maddeler) {
+    console.log(
+      `${madde.gecti ? "geçti  " : "KIRMIZI"}  ${madde.ad}${madde.gecti ? "" : `\n         ${madde.neden}`}`,
+    );
+  }
+  const kirmizi = maddeler.filter((m) => !m.gecti).length;
+  console.log(kirmizi === 0 ? "\nAçılışa hazır." : `\n${kirmizi} madde kırmızı: satışa açılmaz.`);
+  return kirmizi === 0;
+};
+
+if (import.meta.main) {
+  const [klasor] = process.argv.slice(2);
+  if (!klasor) {
+    console.error("Kullanım: pnpm acilis-kontrolu <site klasörü>");
+    process.exitCode = 1;
+  } else {
+    try {
+      if (!(await calistir(klasor))) process.exitCode = 1;
+    } catch (hata) {
+      console.error((hata as Error).message);
+      process.exitCode = 1;
+    }
+  }
+}

@@ -35,6 +35,7 @@
   "postaKoduBicimi": "^[0-9]{5}$",
   "telefonKodu": "90",
   "ibanUzunlugu": 26,
+  "caymaSuresiGun": 14,
   "saticiKimligi": {
     "vergiNumarasi": {
       "sirket": { "bicim": "^[0-9]{10}$", "denetim": "vergi-kimlik-numarasi" },

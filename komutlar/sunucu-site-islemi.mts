@@ -9,6 +9,7 @@ import { siteNumarasiAl } from "./gizli-bilgi.mts";
 import { yayindakiSiteleriOku, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, sshKomutu } from "./sunucu.mts";
 import {
+  acilisOlcumunuOku,
   davetBaglantisiniOku,
   demoDurumunuOku,
   iceAktarmaKimliginiOku,
@@ -77,4 +78,17 @@ export const demoIceAktarmaDurumu = (
   if (durum === null)
     throw new Error(kutu.stderr.trim() || "Demo içe aktarmanın durumu okunamadı.");
   return durum;
+};
+
+// Açılış kontrolünün sitedeki ölçümü (kart 0374): salt okunur. Ölçülemezse nedeni döner.
+export const acilisOlcumuIste = (klasor: string): { olcum: unknown } | { hata: string } => {
+  let kutu: { stdout: string; stderr: string };
+  try {
+    kutu = siteliIslem(klasor, { islem: "acilis-durumu" });
+  } catch (hata) {
+    // Yayında olmayan site ya da bağlanamayan sunucu: öteki maddeler yine ölçülür.
+    return { hata: (hata as Error).message };
+  }
+  const olcum = acilisOlcumunuOku(kutu.stdout);
+  return olcum === null ? { hata: kutu.stderr.trim() || "ölçüm okunamadı" } : { olcum };
 };

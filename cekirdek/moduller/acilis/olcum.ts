@@ -1,0 +1,199 @@
+// Açılış kontrolünün sitenin veritabanındaki ölçümleri (kart 0374). Sunucudaki yönetici aracı bunu sitenin kutusunda
+// salt okunur bağlantıyla çağırır (acilis-durumu): bağlantının her işlemi veritabanında salt okunurdur, ölçüm bir
+// şey yazmaya kalkarsa veritabanı reddeder. Karar burada verilmez: ham ölçüm komutun kurallarına gider
+// (komutlar/acilis-kurallari.mts). Kişisel veri taşımaz (yöneticilerin e-postası yok, yalnız durumları).
+import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import type { Site } from "../../ayar-semasi/site-klasoru.ts";
+import { ulkeCaymaSuresi } from "../../bolgeler/bolgeler.ts";
+import {
+  type YasalBilgi,
+  type YasalMetinKodu,
+  yasalBilgiler,
+  yasalMetinKodlari,
+} from "../../kayitlar/yasal-metinler.ts";
+import type { Veritabani } from "../../veritabani/baglanti.ts";
+import { bolumKutuphanesi } from "../../vitrin/bolum-kutuphanesi/kutuphane.ts";
+import { bolumBaglari } from "../../vitrin/bolum-kutuphanesi/tarif.ts";
+import { degisiklikKayitlari } from "../degisiklik-kaydi/model.ts";
+import { duzenServisi } from "../duzen/servis.ts";
+import { roller, yoneticiIkiAsama, yoneticiler, yoneticiRolleri } from "../ekip/model.ts";
+import { epostaKayitlari } from "../eposta/model.ts";
+import { magazaAyarlari } from "../magaza-ayarlari/model.ts";
+import { siteninServisi } from "../magaza-ayarlari/servis.ts";
+import { type MenuDali, vitrinMenusu } from "../menu/servis.ts";
+import { kullanilabilirYontemler } from "../odeme/yontemler.ts";
+import { urunler } from "../urun/model.ts";
+import { yasalMetinSurumleri } from "../yasal-metinler/model.ts";
+import { yasalBilgileriOku, yasalMetinDurumu } from "../yasal-metinler/servis.ts";
+
+// Panelden girilmiş sayılan kargo ayarları: değişiklik kaydında bir yöneticinin değiştirdiği mağaza ayarı.
+export const acilisKargoAyarlari = ["kargoUcreti", "kargoyaVermeSuresi"] as const;
+type KargoAyari = (typeof acilisKargoAyarlari)[number];
+
+export type AcilisOlcumu = {
+  // Zorunlu yasal bilgilerden boş olanlar (mağaza ve satıcı bilgileri, kayıttaki `zorunlu`).
+  eksikBilgiler: YasalBilgi[];
+  // Her metin: veritabanında sürümü var mı, şablonu var mı, eksik bilgisi. Sürümü olmayan metin okunmaz (okuma
+  // sürüm 1'i yazardı); o zaman şablon ve eksikler bilinmez (null).
+  yasalMetinler: {
+    kod: YasalMetinKodu;
+    surumVar: boolean;
+    sablonYok: boolean | null;
+    eksikler: YasalBilgi[] | null;
+  }[];
+  iadeTalebiSuresi: number;
+  // Sitenin satış ülkelerinin en uzun cayma süresi (ülkenin verisi); bilinmeyen ülkede null.
+  caymaSuresiGun: number | null;
+  // Alt kısmın çizilen bölümlerinin menülerindeki adresler (yol olarak).
+  altKisimAdresleri: string[];
+  kullanilabilirYontemSayisi: number;
+  // Bir yöneticinin panelden kaydettiği kargo ayarları.
+  girilenKargoAyarlari: KargoAyari[];
+  // Son gönderilmiş e-postanın zamanı (ISO), şablonu ne olursa olsun: panelin deneme e-postası seçilen e-postanın
+  // kendi şablonuyla gider. Gönderilmiş e-posta göndericinin çalıştığını gösterir.
+  sonGonderilenEposta: string | null;
+  ornekUrunSayisi: number;
+  // Açık tam yetkili yöneticiler: davetle mi açıldı, iki aşamalı girişi kurulu mu.
+  magazaSahipleri: { davetle: boolean; ikiAsama: boolean }[];
+};
+
+const dallarinAdresleri = (dallar: readonly MenuDali[], kok: string | undefined): string[] =>
+  dallar.flatMap((dal) => {
+    const altlar = dallarinAdresleri(dal.altlar, kok);
+    if (dal.hedef.tur !== "adres") return altlar;
+    const adres = dal.hedef.adres;
+    if (adres.startsWith("/")) return [adres, ...altlar];
+    // Sitenin kendi tam adresiyle yazılmış bağlantı da sayılır.
+    if (kok !== undefined && URL.canParse(adres) && new URL(adres).origin === new URL(kok).origin) {
+      return [new URL(adres).pathname, ...altlar];
+    }
+    return altlar;
+  });
+
+const caymaSuresi = (ulkeler: readonly string[]): number | null => {
+  const sureler = ulkeler.map(ulkeCaymaSuresi);
+  if (sureler.length === 0 || sureler.some((sure) => sure === undefined)) return null;
+  return Math.max(...(sureler as number[]));
+};
+
+export const acilisOlcumu = async (vt: Veritabani, site: Site): Promise<AcilisOlcumu> => {
+  const ayarlar = await siteninServisi(site).oku(vt);
+  const bilgiler = await yasalBilgileriOku(vt, site);
+  const eksikBilgiler = (Object.keys(yasalBilgiler) as YasalBilgi[]).filter((bilgi) => {
+    const deger = bilgiler[bilgi];
+    return yasalBilgiler[bilgi].zorunlu && (deger === undefined || deger.trim() === "");
+  });
+
+  const surumlu = new Set(
+    (await vt.selectDistinct({ metin: yasalMetinSurumleri.metin }).from(yasalMetinSurumleri)).map(
+      (satir) => satir.metin,
+    ),
+  );
+  const hepsiSurumlu = yasalMetinKodlari.every((kod) => surumlu.has(kod));
+  const durum = hepsiSurumlu ? await yasalMetinDurumu(vt, site) : undefined;
+  const yasalMetinler = yasalMetinKodlari.map((kod) => {
+    const metin = durum?.metinler.find((m) => m.kod === kod);
+    return {
+      kod,
+      surumVar: surumlu.has(kod),
+      sablonYok: metin?.sablonYok ?? null,
+      eksikler: metin?.eksikler ?? null,
+    };
+  });
+
+  const altBolumler = await duzenServisi(() => site).cizilecekBolumler(vt, "alt-kisim");
+  const menuKodlari = new Set<string>();
+  for (const bolum of altBolumler) {
+    const tarif = Object.hasOwn(bolumKutuphanesi, bolum.tur)
+      ? bolumKutuphanesi[bolum.tur]
+      : undefined;
+    if (tarif === undefined) continue;
+    for (const kod of bolumBaglari(tarif, bolum.degerler).menu.keys()) menuKodlari.add(kod);
+  }
+  const kok = site.kimlik.adresler.canli ?? site.kimlik.adresler.deneme;
+  const altKisimAdresleri = (
+    await Promise.all(
+      [...menuKodlari].map(async (kod) =>
+        dallarinAdresleri((await vitrinMenusu(vt, kod, { blogAcik: ayarlar.blogAcik })) ?? [], kok),
+      ),
+    )
+  ).flat();
+
+  const kargoSatirlari = await vt
+    .selectDistinct({ anahtar: magazaAyarlari.anahtar })
+    .from(magazaAyarlari)
+    .innerJoin(degisiklikKayitlari, eq(degisiklikKayitlari.kayit_kimligi, magazaAyarlari.kimlik))
+    .where(
+      and(
+        inArray(magazaAyarlari.anahtar, [...acilisKargoAyarlari]),
+        eq(degisiklikKayitlari.islem, "magaza-ayari.degisti"),
+        eq(degisiklikKayitlari.kim_turu, "yonetici"),
+      ),
+    );
+  const girilenKargoAyarlari = acilisKargoAyarlari.filter((ayar) =>
+    kargoSatirlari.some((satir) => satir.anahtar === ayar),
+  );
+
+  const [deneme] = await vt
+    .select({ zaman: epostaKayitlari.gonderilme_zamani })
+    .from(epostaKayitlari)
+    .where(
+      and(eq(epostaKayitlari.durum, "gonderildi"), isNotNull(epostaKayitlari.gonderilme_zamani)),
+    )
+    .orderBy(desc(epostaKayitlari.gonderilme_zamani))
+    .limit(1);
+
+  const [ornek] = await vt
+    .select({ sayi: count() })
+    .from(urunler)
+    .where(and(isNotNull(urunler.ice_aktarma_kimligi), isNull(urunler.silinme_zamani)));
+
+  const sahipler = await vt
+    .selectDistinct({ kimlik: yoneticiler.kimlik })
+    .from(yoneticiler)
+    .innerJoin(yoneticiRolleri, eq(yoneticiRolleri.yonetici_kimligi, yoneticiler.kimlik))
+    .innerJoin(roller, eq(roller.kimlik, yoneticiRolleri.rol_kimligi))
+    .where(and(eq(roller.tam_yetki, true), isNull(yoneticiler.silinme_zamani)));
+  const kimlikler = sahipler.map((s) => s.kimlik);
+  const [davetliler, ikiAsamalilar] =
+    kimlikler.length === 0
+      ? [[], []]
+      : await Promise.all([
+          vt
+            .selectDistinct({ kimlik: degisiklikKayitlari.kim_kimligi })
+            .from(degisiklikKayitlari)
+            .where(
+              and(
+                eq(degisiklikKayitlari.islem, "yonetici-daveti.kabul-edildi"),
+                inArray(degisiklikKayitlari.kim_kimligi, kimlikler),
+              ),
+            ),
+          vt
+            .select({ kimlik: yoneticiIkiAsama.yonetici_kimligi })
+            .from(yoneticiIkiAsama)
+            .where(inArray(yoneticiIkiAsama.yonetici_kimligi, kimlikler)),
+        ]);
+
+  return {
+    eksikBilgiler,
+    yasalMetinler,
+    iadeTalebiSuresi: ayarlar.iadeTalebiSuresi,
+    caymaSuresiGun: caymaSuresi(site.ayarlar.satisUlkeleri),
+    altKisimAdresleri,
+    kullanilabilirYontemSayisi: kullanilabilirYontemler(site, ayarlar).length,
+    girilenKargoAyarlari,
+    sonGonderilenEposta: deneme?.zaman?.toISOString() ?? null,
+    ornekUrunSayisi: ornek?.sayi ?? 0,
+    magazaSahipleri: kimlikler.map((kimlik) => ({
+      davetle: davetliler.some((d) => d.kimlik === kimlik),
+      ikiAsama: ikiAsamalilar.some((i) => i.kimlik === kimlik),
+    })),
+  };
+};
+
+// Kontrolün bağlantısı: veritabanı her işlemi salt okunur açar, ölçüm yanlışlıkla bir şey yazmaya kalkarsa reddeder.
+export const saltOkunurAdres = (adres: string): string => {
+  const url = new URL(adres);
+  url.searchParams.set("options", "-c default_transaction_read_only=on");
+  return url.toString();
+};

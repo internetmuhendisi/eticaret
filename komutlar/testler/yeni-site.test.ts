@@ -91,7 +91,11 @@ describe("site klasörü", () => {
       gorunenAd: "Çini Atölyesi",
       tur: "gercek",
       adresler: { deneme: "https://cini-atolyesi.deneme.eticaretmagazasi.com" },
-      teslimDurumu: { magazaSahibiHesabi: "bekliyor", yurtDisiAktarimBelgeleri: "bekliyor" },
+      teslimDurumu: {
+        magazaSahibiHesabi: "bekliyor",
+        yurtDisiAktarimBelgeleri: "bekliyor",
+        hukukcuOnayi: "bekliyor",
+      },
     });
     expect(oku("ayarlar.json")).toEqual({ paraBirimi: "TRY" });
     expect(oku("baslangic/katalog.json").kategoriler).toEqual([
@@ -135,6 +139,7 @@ describe("site klasörü", () => {
     expect(oku("kimlik.json").teslimDurumu).toEqual({
       magazaSahibiHesabi: "gerekmez",
       yurtDisiAktarimBelgeleri: "gerekmez",
+      hukukcuOnayi: "gerekmez",
     });
     expect(oku("ayarlar.json")).toEqual({
       paraBirimi: "TRY",

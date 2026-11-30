@@ -8,6 +8,9 @@
 //   node yonetici/yonetici.mjs <kod adı> sahip-davet <gönderen e-posta> <e-posta> <ad, base64url>
 //   node yonetici/yonetici.mjs <kod adı> demo-iste <isteyen e-posta> <demo> ornekli|orneksiz [tema]
 //   node yonetici/yonetici.mjs <kod adı> demo-durum <içe aktarma kimliği>
+//   node yonetici/yonetici.mjs <kod adı> acilis-durumu
+// acilis-durumu (kart 0374): açılış kontrolünün sitedeki ölçümü, tek satır JSON ("acilis {...}"). Sitenin klasörünü
+// ister; bağlantı salt okunurdur (saltOkunurAdres), hiçbir şey yazılmaz.
 // sahip-davet, demo-iste ve demo-durum (kart 0350, karar 0212) sitenin klasörünü ister (SITE_KLASORU): komut onu ve
 // yayının demo paketlerini salt okunur bağlar. sahip-davet mağaza sahibinin davetini hazırlar ya da yeniler, bağlantıyı
 // bir kez yazar. demo-iste Demolar ekranının içe aktarmasını ister (işi sitenin arka plan kutusu yapar), demo-durum onu
@@ -19,10 +22,12 @@
 import { randomBytes } from "node:crypto";
 import { and, countDistinct, eq, isNull } from "drizzle-orm";
 import { isEkle } from "../../arka-plan-isleri/kuyruk.ts";
+import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
 import { baglan, siteninAdresi } from "../../veritabani/baglanti.ts";
 import { davetKabulAdresi } from "../../yonetim-paneli/adresler.ts";
+import { acilisOlcumu, saltOkunurAdres } from "../acilis/olcum.ts";
 import { calisanSiteninDemoServisi, demoIceAktarmaIsi } from "../demo/isler.ts";
 import { epostaSemasi } from "../oturum/semalar.ts";
 import { magazaSahibiDavetiHazirla } from "./davet.ts";
@@ -66,7 +71,7 @@ const acikYonetici = async (
   return bulunan?.kimlik;
 };
 
-const yeniIslemler = ["sahip-davet", "demo-iste", "demo-durum"] as const;
+const yeniIslemler = ["sahip-davet", "demo-iste", "demo-durum", "acilis-durumu"] as const;
 
 // İş kuralı hatasının hangisi olduğu ayrıntının ilk kodundadır (son-sahip, kurulu-degil).
 const ayrintiKodu = (ayrinti: unknown): string | undefined => {
@@ -90,17 +95,24 @@ if (
     !yeniIslem)
 ) {
   hata(
-    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum ya da sahip-sayisi",
+    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu ya da sahip-sayisi",
   );
-} else if (islem !== "sahip-sayisi" && islem !== "demo-durum" && !eposta.success) {
+} else if (
+  islem !== "sahip-sayisi" &&
+  islem !== "demo-durum" &&
+  islem !== "acilis-durumu" &&
+  !eposta.success
+) {
   hata("E-posta geçersiz.");
 } else if (adres === null) {
   hata(`Veritabanı adresi ${kodAdi} sitesinin değil, hiçbir şey yapılmadı.`);
 } else {
-  const veritabani = baglan(adres);
+  const veritabani = baglan(islem === "acilis-durumu" ? saltOkunurAdres(adres) : adres);
   const kim = sistemIslemi("sunucu-yonetici");
   try {
-    if (islem === "demo-durum") {
+    if (islem === "acilis-durumu") {
+      yaz(`acilis ${JSON.stringify(await acilisOlcumu(veritabani, calisanSite()))}`);
+    } else if (islem === "demo-durum") {
       const durum = await calisanSiteninDemoServisi().durumOku(veritabani);
       const satir = durum.acik
         ? [durum.suren, durum.son, durum.sonHata].find((s) => s?.kimlik === epostaGirdisi)
@@ -179,13 +191,20 @@ if (
       }
     }
   } catch (yakalanan) {
+    // Açılış ölçümünün bağlantısı salt okunurdur: ilk okumada yazılan bir şey (başlangıç ayarları, düzen, yeni
+    // çekirdeğin yeni ayarı) henüz yoksa veritabanı reddeder, ölçüm yapılamaz.
+    const salt =
+      islem === "acilis-durumu" &&
+      /read-only transaction/.test(String((yakalanan as { cause?: unknown }).cause));
     // Beklenmeyen hatanın iletisi yazılmaz: veritabanı hatası sorgu değerini, yani şifre özetini taşıyabilir.
     hata(
-      yakalanan instanceof BilinenHata
-        ? (hataMesajlari[ayrintiKodu(yakalanan.ayrinti) ?? ""] ??
+      salt
+        ? "Ölçüm yazılmamış bir başlangıç kaydına rastladı (site açılışını bitirmemiş ya da yeni çekirdeğin bir ayarı henüz yazılmadı; site açılınca yazılır), ölçülemedi."
+        : yakalanan instanceof BilinenHata
+          ? (hataMesajlari[ayrintiKodu(yakalanan.ayrinti) ?? ""] ??
             hataMesajlari[yakalanan.kod] ??
             yakalanan.kod)
-        : "Beklenmeyen hata, işlem geri alındı.",
+          : "Beklenmeyen hata, işlem geri alındı.",
     );
   } finally {
     await veritabani.$client.end();

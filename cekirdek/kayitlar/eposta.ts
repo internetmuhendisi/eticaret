@@ -59,6 +59,10 @@ export const epostaGondereniSinirlari = {
   altBilgiEki: 500,
 } as const;
 
+// Gönderen alan adının DKIM seçicileri (kart 0374): açılış kontrolü `<seçici>._domainkey.<alan adı>` kaydını arar.
+// Seçiciyi e-posta hizmeti verir; hizmet bağlanınca (kart 0060) buraya yazılır. Boşken DKIM ölçülemez, kırmızıdır.
+export const epostaDkimSecicileri: readonly string[] = [];
+
 export const epostaAyari = {
   // Kayıt alıcı adresi taşır, bu süreden sonra silinir. İçerik hiç tutulmaz.
   kayitSaklamaGun: 365,

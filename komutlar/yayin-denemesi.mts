@@ -121,7 +121,11 @@ const siteKlasoru = (
     tur: "demo",
     adresler: {},
     cekirdekSurumu,
-    teslimDurumu: { magazaSahibiHesabi: "gerekmez", yurtDisiAktarimBelgeleri: "gerekmez" },
+    teslimDurumu: {
+      magazaSahibiHesabi: "gerekmez",
+      yurtDisiAktarimBelgeleri: "gerekmez",
+      hukukcuOnayi: "gerekmez",
+    },
   };
   writeFileSync(join(klasor, "kimlik.json"), `${JSON.stringify(kimlik, null, 2)}\n`);
   writeFileSync(join(klasor, "ayarlar.json"), denemeSitesiAyarDosyasi());

@@ -75,7 +75,11 @@ beforeAll(async () => {
       tur: "demo",
       adresler: {},
       cekirdekSurumu,
-      teslimDurumu: { magazaSahibiHesabi: "gerekmez", yurtDisiAktarimBelgeleri: "gerekmez" },
+      teslimDurumu: {
+        magazaSahibiHesabi: "gerekmez",
+        yurtDisiAktarimBelgeleri: "gerekmez",
+        hukukcuOnayi: "gerekmez",
+      },
     }),
   );
   writeFileSync(

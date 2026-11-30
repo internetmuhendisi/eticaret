@@ -13,6 +13,8 @@ type UlkeBolgeleri = {
   ulke: string;
   postaKoduBicimi?: string;
   telefonKodu?: string;
+  // Tüketicinin mesafeli satışta cayma süresi, gün (kart 0374): iade talebi süresi bundan kısa olamaz.
+  caymaSuresiGun?: number;
   iller: readonly Il[];
 };
 
@@ -106,6 +108,10 @@ export const bolgeyiDogrula = (bolge: {
 // Ülkenin uluslararası telefon kodu (ülke kodu, başında + olmadan); bilinmeyen ülkede yoktur (kart 0213).
 export const ulkeTelefonKodu = (ulke: string): string | undefined =>
   ulkeninBolgeleri.get(ulke)?.telefonKodu;
+
+// Ülkenin cayma süresi (gün); bilinmeyen ülkede yoktur. Açılış kontrolü iade talebi süresini bununla karşılaştırır.
+export const ulkeCaymaSuresi = (ulke: string): number | undefined =>
+  ulkeninBolgeleri.get(ulke)?.caymaSuresiGun;
 
 // Posta kodu biçimi bilinen ülkede adreste posta kodu zorunludur.
 export const postaKoduZorunluMu = (ulke: string): boolean => postaKoduBicimleri.has(ulke);

@@ -184,7 +184,11 @@ describe("girdi", () => {
       {},
     );
     expect(gercek.dosyalar["kimlik.json"]).toMatchObject({
-      teslimDurumu: { magazaSahibiHesabi: "bekliyor", yurtDisiAktarimBelgeleri: "bekliyor" },
+      teslimDurumu: {
+        magazaSahibiHesabi: "bekliyor",
+        yurtDisiAktarimBelgeleri: "bekliyor",
+        hukukcuOnayi: "bekliyor",
+      },
       adresler: { deneme: "https://yeni-magaza.deneme.eticaretmagazasi.com" },
     });
     expect(gercek.numara).toBe(1);

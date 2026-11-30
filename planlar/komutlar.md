@@ -155,7 +155,7 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
 
 ### Adımlar
 
-1. Ön kontrolleri çalıştırır. Biri bile geçmezse eksikleri liste olarak söyler ve satışa açma adımlarına geçmez:
+1. Ön kontrolleri çalıştırır (`pnpm acilis-kontrolu <site klasörü>`, kart 0374, karar 0224; kurallar `komutlar/acilis-kurallari.mts`, komutun maddeleri aşağıdakilerin ölçülen hâlidir). Biri bile geçmezse eksikleri liste olarak söyler ve satışa açma adımlarına geçmez:
    - site kurulmuş, son kontrolleri yeşil, son güncellemesi başarılı;
    - mağaza bilgileri (ünvan, adres, iletişim, vergi bilgileri) dolu;
    - yasal metinler doldurulmuş ve kontrol edilmiş;

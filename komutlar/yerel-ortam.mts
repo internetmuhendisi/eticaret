@@ -598,7 +598,11 @@ export const denemeSitesiAc = ({ epostaGonderir = false, aramaAcik = false } = {
     tur: "demo",
     adresler: {},
     cekirdekSurumu,
-    teslimDurumu: { magazaSahibiHesabi: "gerekmez", yurtDisiAktarimBelgeleri: "gerekmez" },
+    teslimDurumu: {
+      magazaSahibiHesabi: "gerekmez",
+      yurtDisiAktarimBelgeleri: "gerekmez",
+      hukukcuOnayi: "gerekmez",
+    },
   };
   writeFileSync(join(klasor, "kimlik.json"), `${JSON.stringify(kimlik, null, 2)}\n`);
   writeFileSync(

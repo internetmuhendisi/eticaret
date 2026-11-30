@@ -39,6 +39,7 @@
     "yonetici-ac": "node --env-file=.env komutlar/yonetici-ac.mts",
     "sunucu-yonetici-ac": "node komutlar/sunucu-yonetici-ac.mts",
     "sunucu-sahip-daveti": "node komutlar/sunucu-sahip-daveti.mts",
+    "acilis-kontrolu": "node komutlar/acilis-kontrolu.mts",
     "sunucu-yonetici-kapat": "node komutlar/sunucu-yonetici-kapat.mts",
     "sunucu-yonetici-iki-asama-sifirla": "node komutlar/sunucu-yonetici-iki-asama-sifirla.mts",
     "panel-denemesi": "node komutlar/panel-denemesi.mts",
