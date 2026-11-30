@@ -20,6 +20,7 @@ import {
   gizliKlasor,
   ikinciDenemeSiteNumarasi,
   kayittaAramaKomutu,
+  kutuDosyayiBagliyor,
   kutuGizliTanimi,
   kutuKullanicisi,
   sablonParcalari,
@@ -173,6 +174,14 @@ describe("dışarıdan gelen gizli bilgi", () => {
       EPOSTA_ANAHTARI_DOSYASI: "/run/secrets/eposta_anahtari",
     });
     expect(Object.keys(tanim.servis.environment)).not.toContain("EPOSTA_ANAHTARI");
+  });
+
+  it("kutunun dosyayı bağlayıp bağlamadığı ortam değişkenlerinden okunur", () => {
+    const bagli = JSON.stringify(["A=1", "EPOSTA_ANAHTARI_DOSYASI=/run/secrets/eposta_anahtari"]);
+    expect(kutuDosyayiBagliyor(bagli, "EPOSTA_ANAHTARI")).toBe(true);
+    expect(kutuDosyayiBagliyor(JSON.stringify(["A=1"]), "EPOSTA_ANAHTARI")).toBe(false);
+    expect(kutuDosyayiBagliyor("", "EPOSTA_ANAHTARI")).toBe(false);
+    expect(kutuDosyayiBagliyor("null", "EPOSTA_ANAHTARI")).toBe(false);
   });
 
   it("silme betiği dışarıdan gelen anahtarı da siler", () => {

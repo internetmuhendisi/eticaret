@@ -5,17 +5,24 @@
 //
 // Değer .env'deki `<AD>_<KOD ADI>` satırından okunur (ör. EPOSTA_ANAHTARI_TOPRAK_ATOLYE) ve sunucuya ssh'ın girdisinden
 // gider: komut satırında, ekranda ve günlükte görünmez. Dosya kutunun kullanıcısına aittir, yalnız o okur (0400). Var olan
-// değerin yerine yenisi konur; yayındaki kutu yeni değeri görsün diye yeniden başlatılır.
+// değerin yerine yenisi konur; yayındaki kutu dosyayı zaten bağlıyorsa yeni değeri görsün diye yeniden başlatılır,
+// bağlamıyorsa dosya bir sonraki yayınla bağlanır.
 
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import {
   disaridanEnvAdi,
   disaridanGizliBilgiMi,
 } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
-import { disaridanKurmaAdimlari, ortamMi, siteNumarasiAl } from "./gizli-bilgi.mts";
+import {
+  disaridanKurmaAdimlari,
+  kutuDosyayiBagliyor,
+  ortamMi,
+  siteNumarasiAl,
+} from "./gizli-bilgi.mts";
 import { yayinKilidiyle, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, sshKomutu } from "./sunucu.mts";
 import { etkinKutuyuYenidenBaslat } from "./yayin.mts";
+import { etkinKutuAdi } from "./yedek.mts";
 
 try {
   const [klasor, ortam, ad] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -43,11 +50,21 @@ try {
     calistir(adimlar.yaz, deger);
     const calisma = calistir("bash -s", adimlar.bitir);
     process.stdout.write(calisma.stdout);
-    console.log(
-      ortam === yayinOrtami && etkinKutuyuYenidenBaslat(sunucu.ipv4, ortam, kodAdi)
-        ? `yeniden     ${ortam}/${kodAdi} yayındaki kutu yeni değerle başlatıldı`
-        : `bilgi       ${ortam}/${kodAdi} yayında değil ya da kutu yok, yeniden başlatılmadı`,
-    );
+    // Yalnız dosyayı zaten bağlayan kutu yeniden başlatılır: bağlamayan kutu yeni değeri göremez, yalnız kesilirdi.
+    const kutu = ortam === yayinOrtami ? etkinKutuAdi(sunucu.ipv4, ortam, kodAdi) : undefined;
+    const ortamJson =
+      kutu === undefined
+        ? ""
+        : sshKomutu(sunucu.ipv4, `docker inspect ${kutu} --format '{{json .Config.Env}}'`).stdout;
+    if (kutu === undefined) {
+      console.log(`bilgi       ${ortam}/${kodAdi} yayında değil, yeniden başlatılacak kutu yok`);
+    } else if (!kutuDosyayiBagliyor(ortamJson, ad)) {
+      console.log(
+        `bilgi       ${ortam}/${kodAdi} yayındaki kutu bu dosyayı bağlamıyor, bir sonraki yayınla bağlanır`,
+      );
+    } else if (etkinKutuyuYenidenBaslat(sunucu.ipv4, ortam, kodAdi)) {
+      console.log(`yeniden     ${ortam}/${kodAdi} yayındaki kutu yeni değerle başlatıldı`);
+    }
   });
 } catch (hata) {
   console.error((hata as Error).message);

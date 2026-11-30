@@ -312,6 +312,18 @@ export const disaridanKurmaAdimlari = (
   };
 };
 
+// Yayındaki kutu bu dosyayı bağlıyor mu (kutunun `docker inspect .Config.Env` çıktısı, JSON dizi). Bağlamıyorsa kutuyu
+// yeniden başlatmak yeni değeri göstermez, yalnız siteyi keser: dosya bir sonraki yayınla bağlanır (kart 0060).
+export const kutuDosyayiBagliyor = (ortamJson: string, ad: DisaridanGizliBilgi): boolean => {
+  try {
+    const deger: unknown = JSON.parse(ortamJson);
+    const onek = `${disaridanGizliBilgiler[ad].dosyaDegiskeni}=`;
+    return Array.isArray(deger) && deger.some((satir) => String(satir).startsWith(onek));
+  } catch {
+    return false;
+  }
+};
+
 // Dosyanın sunucuda olup olmadığını soran komut; çıktı "var" ya da "yok".
 export const disaridanVarMiKomutu = (ortam: Ortam, kodAdi: string, ad: DisaridanGizliBilgi) =>
   `sudo sh -c 'if [ -s ${gizliKlasor(ortam, kodAdi)}/${disaridanGizliBilgiler[ad].dosya} ]; then echo var; else echo yok; fi'`;
