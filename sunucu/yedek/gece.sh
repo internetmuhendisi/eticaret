@@ -5,6 +5,7 @@
 #   gece.sh <ortam> <kod> <tür>     tek site (elle, geri yükleme öncesi)
 #   gece.sh --temizle <ortam> <kod> tek sitenin süresi dolanlarını temizler
 #   gece.sh --dosya <ortam> <kod>   tek sitenin dosyalarını yedekler (elle)
+#   gece.sh --ikinci <ortam> <kod>  tek sitenin depodaki klasörünü ikinci depoya kopyalar (elle, kart 0380)
 #
 # Yedek sitenin kendi açık anahtarıyla şifrelenir; açma anahtarı sunucuda yoktur. Dosya süresi
 # dolana kadar depoda silme kilidiyle durur. Hiçbir site atlanmaz: anahtarı olmayan veritabanı
@@ -242,6 +243,39 @@ dosya_temizle() {
   kayit "$ortam" "$kod" "temizlik" "basarili" "" "dosyalar" "$silinen"
 }
 
+# İkinci kopya (kart 0380, karar 0226): sitenin asıl depodaki klasörü (veritabanı yedekleri ve dosya kopyaları, şifreli)
+# olduğu gibi ikinci depoya (Cloudflare R2, AB yetki alanı) kopyalanır; orada olmayanlar gider. Kilit ve silme ikinci
+# kovanın kurallarıdır (30 gün kilit, 31 günde silinir): nesne kilidi başlığı gönderilmez, R2 desteklemez. Sonra
+# asıldaki her dosyanın ikinci depoda aynı boyut ve özetle durduğu ölçülür. Asıl yedek başarısız olsa da çalışır:
+# depoda olan son hâl ikinci depoya da gitsin.
+ikinci_kopyala() {
+  local ortam="$1" kod="$2" sebep="" sayi=0 boyut=0 olcu
+  if [ -z "${IKINCI_KOVA:-}" ]; then
+    sebep="ikinci-depo-yok"
+  elif ! rc "$ortam" copy "depo:$KOVA/$ortam/$kod" "ikinci:$IKINCI_KOVA/$ortam/$kod" --s3-no-check-bucket; then
+    sebep="kopyalanamadi"
+  elif ! rc "$ortam" check --one-way "depo:$KOVA/$ortam/$kod" "ikinci:$IKINCI_KOVA/$ortam/$kod" >/dev/null 2>&1; then
+    sebep="tutmadi"
+  elif ! olcu="$(rc "$ortam" size --json "ikinci:$IKINCI_KOVA/$ortam/$kod")"; then
+    sebep="olculemedi"
+  else
+    sayi="$(printf '%s' "$olcu" | sed -n 's/.*"count":\([0-9]*\).*/\1/p')"
+    boyut="$(printf '%s' "$olcu" | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p')"
+    [[ "$sayi" =~ ^[0-9]+$ && "$boyut" =~ ^[0-9]+$ ]] || sebep="olculemedi"
+  fi
+  if [ -n "$sebep" ]; then
+    kayit "$ortam" "$kod" "ikinci" "basarisiz" "$sebep" "" 0
+    echo "HATA $ortam/$kod ikinci kopya: $sebep" >&2
+    return 1
+  fi
+  kayit "$ortam" "$kod" "ikinci" "basarili" "" "$sayi" "$boyut"
+  echo "ikinci kopya $ortam/$kod $sayi $boyut"
+}
+
+if [ "${1:-}" = "--ikinci" ]; then
+  ikinci_kopyala "$2" "$3"
+  exit $?
+fi
 if [ "${1:-}" = "--dosya" ]; then
   dosya_yedekle "$2" "$3"
   exit $?
@@ -282,6 +316,7 @@ for ortam in $(printf '%s\n' "$ortamlar" | sort -u); do
     else
       durum=1
     fi
+    ikinci_kopyala "$ortam" "$kod" || durum=1
   done
   # Anahtarı olmayan site sessizce yedeksiz kalmasın. Çift alt çizgili adlar geri yüklemenin ara
   # veritabanlarıdır, sunucu denetimi onları ayrıca kırmızı sayar.

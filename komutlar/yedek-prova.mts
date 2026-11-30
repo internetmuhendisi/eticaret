@@ -2,18 +2,32 @@
 // depodaki kopyalarını ve diskteki hâlini kayıtla karşılaştırır (kart 0093, karar 0207).
 // Canlıya yazmaz. Site son yedekten sonra yazdıysa fark görünür: --yeni o an alınan yedekle dener.
 //
-//   pnpm yedek-prova <site klasörü> <ortam> [--yeni] [--dosya=<yedek dosyası>]
+//   pnpm yedek-prova <site klasörü> <ortam> [--yeni] [--dosya=<yedek dosyası>] [--ikinci]
+//
+// --ikinci yedeği ve dosya kopyalarını ikinci kopyadan (Cloudflare R2, kart 0380, karar 0226) okur; kayda
+// "prova-ikinci" yazılır. --yeni ile alınan yedek önce asıl depoya, sonra ikinci kopyaya gider.
 
 import { sunucudaCalistir } from "./sunucu-veritabani.mts";
-import { dosyaYedegiBetigi, provaYap, sonYedegiBulBetigi, yedekAlmaBetigi } from "./yedek.mts";
+import {
+  dosyaYedegiBetigi,
+  ikinciKopyaBetigi,
+  okunanDepoyuSec,
+  provaYap,
+  sonYedegiBulBetigi,
+  yedekAlmaBetigi,
+} from "./yedek.mts";
 import { secenek, yedekSitesi } from "./yedek-girdi.mts";
 
 try {
   const { ipv4, ortam, kodAdi } = yedekSitesi("yedek-prova");
+  const ikinci = process.argv.includes("--ikinci");
   if (process.argv.includes("--yeni")) {
     process.stdout.write(sunucudaCalistir(ipv4, yedekAlmaBetigi(ortam, kodAdi, "elle"), 900_000));
     process.stdout.write(sunucudaCalistir(ipv4, dosyaYedegiBetigi(ortam, kodAdi), 3_600_000));
+    if (ikinci)
+      process.stdout.write(sunucudaCalistir(ipv4, ikinciKopyaBetigi(ortam, kodAdi), 3_600_000));
   }
+  if (ikinci) okunanDepoyuSec("ikinci");
   const dosya =
     secenek("dosya") ?? sunucudaCalistir(ipv4, sonYedegiBulBetigi(ortam, kodAdi)).trim();
   if (!dosya) throw new Error(`${ortam}/${kodAdi} için depoda yedek yok.`);

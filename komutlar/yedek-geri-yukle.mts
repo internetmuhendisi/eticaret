@@ -3,6 +3,8 @@
 //
 //   pnpm yedek-geri-yukle <site klasörü> <ortam>                      depodaki yedekleri listeler
 //   pnpm yedek-geri-yukle <site klasörü> <ortam> --dosya=<ad> [--onay=<kod adı>]
+//   --ikinci   yedekleri ve dosya kopyalarını ikinci kopyadan (Cloudflare R2, kart 0380, karar 0226) okur: asıl depo
+//              ulaşılamaz olduğunda. Geri yüklemeden önce alınan yedek yine asıl depoya yazılır.
 //
 // Önceki geri yükleme yarım kaldıysa komut durur ve şu ikisinden birini ister:
 //   --eskiye-don   önceki veriyi yerine koyar; şu anki hâlin yedeği önce alınır
@@ -19,12 +21,17 @@ import {
   eskiyiSil,
   geriYukle,
   geriYuklemeSecimi,
+  okunanDepoyuSec,
   yedekListesiBetigi,
 } from "./yedek.mts";
 import { secenek, yedekSitesi } from "./yedek-girdi.mts";
 
 try {
   const { ipv4, ortam, kodAdi, numara } = yedekSitesi("yedek-geri-yukle");
+  if (process.argv.includes("--ikinci")) {
+    okunanDepoyuSec("ikinci");
+    console.log("Yedek ikinci kopyadan (Cloudflare R2) okunacak.");
+  }
   const secimler = geriYuklemeSecimi(process.argv.slice(2));
   let dosya = "";
   if (secimler === "eskiye-don") {

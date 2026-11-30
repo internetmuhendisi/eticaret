@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { dosyaTemizligiAyari } from "../../cekirdek/kayitlar/dosya.ts";
 import { sunucuTanimi } from "../sunucu.mts";
 import {
@@ -25,6 +25,10 @@ import {
   dosyaGetirmeBetigi,
   dosyaYedegiBetigi,
   geriAlmaBetigi,
+  ikinciDepoAyariMetni,
+  ikinciKonumHatalari,
+  ikinciKonumOlcmeBetigi,
+  ikinciKopyaBetigi,
   kayitHatalari,
   kayitlariCoz,
   kayittaYedekSizintisi,
@@ -32,9 +36,11 @@ import {
   konumOlcmeBetigi,
   kurmaBetigi,
   kurulumHatalari,
+  okunanDepoyuSec,
   ozetFarklari,
   ozetiOku,
   provaBetigi,
+  provaTuru,
   siteBilgisiSatiri,
   siteYuklemeKomutu,
   tabloOzetiKomutu,
@@ -44,12 +50,14 @@ import {
   yanaAcmaBetigi,
   yedekAyariHatalari,
   yedekKlasoru,
+  yedekListesiBetigi,
 } from "../yedek.mts";
 
 const acik = `age1${"q".repeat(58)}`;
 const anahtar = `AGE-SECRET-KEY-1${"Q".repeat(58)}`;
 const iyiAyar: YedekAyari = {
   depo: { konum: "nbg1", kova: "altyapi-yedek-abc123" },
+  ikinci_depo: { kova: "altyapi-yedek-ikinci", yetki_alani: "eu" },
   rclone_goruntusu: "rclone/rclone:1.75.2",
   varsayilan_saklama_gun: 30,
   siteler: { deneme: { "ornek-magaza": { acik_anahtar: acik, saklama_gun: 30 } } },
@@ -82,6 +90,19 @@ describe("yedek ayarı", () => {
     ["bozuk kova adı", { depo: { konum: "nbg1", kova: "A_B" } }, "kova"],
     ["sürümü sabit olmayan görüntü", { rclone_goruntusu: "rclone/rclone:latest" }, "sürümü sabit"],
     ["geçersiz süre", { varsayilan_saklama_gun: 0 }, "saklama"],
+    // Kart 0380, karar 0226: ikinci depo zorunlu, AB yetki alanında ve asıldan ayrı kovada.
+    ["ikinci depo yok", { ikinci_depo: undefined }, "ikinci depo yok"],
+    [
+      "AB dışı yetki alanı",
+      { ikinci_depo: { kova: "altyapi-yedek-ikinci", yetki_alani: "fedramp" } },
+      "AB yetki alanında değil",
+    ],
+    ["bozuk ikinci kova", { ikinci_depo: { kova: "A_B", yetki_alani: "eu" } }, "ikinci kova"],
+    [
+      "asılla aynı kova",
+      { ikinci_depo: { kova: "altyapi-yedek-abc123", yetki_alani: "eu" } },
+      "asılla aynı",
+    ],
     [
       "bozuk açık anahtar",
       { siteler: { deneme: { x: { acik_anahtar: "AGE-SECRET-KEY-1", saklama_gun: 30 } } } },
@@ -125,11 +146,64 @@ describe("yedek ayarı", () => {
   });
 });
 
+// Kart 0380, karar 0226: ikinci deponun ayarı AB ucuyla yazılır, değerler kabuğa izinsiz karakter taşıyamaz; kova
+// yalnız AB ucundan görünmeli.
+describe("ikinci depo", () => {
+  it("ayar AB ucunu ve Cloudflare sağlayıcısını yazar, kilit başlığı göndermez", () => {
+    const metin = ikinciDepoAyariMetni("0123456789abcdef0123456789abcdef", "ABC", "def");
+    expect(metin).toContain(
+      "endpoint = https://0123456789abcdef0123456789abcdef.eu.r2.cloudflarestorage.com",
+    );
+    expect(metin).toContain("provider = Cloudflare");
+    expect(metin).toContain("no_check_bucket = true");
+    expect(metin).not.toMatch(/lock/i);
+    expect(() => ikinciDepoAyariMetni("hesap'; rm", "ABC", "def")).toThrow();
+    expect(() => ikinciDepoAyariMetni("0123456789abcdef0123456789abcdef", "a'; rm", "b")).toThrow();
+  });
+  it.each([
+    ["yalnız AB ucundan görünür", "gorunuyor eu\ngorunmuyor genel\n", []],
+    ["AB ucundan görünmüyor", "gorunmuyor eu\ngorunmuyor genel\n", ["AB ucundan görünmüyor"]],
+    ["genel uçtan da görünüyor", "gorunuyor eu\ngorunuyor genel\n", ["genel uçtan da görünüyor"]],
+    ["boş çıktı", "", ["AB ucundan görünmüyor", "genel uçtan da görünüyor"]],
+  ])("%s", (_ad, cikti, beklenen) => {
+    const hatalar = ikinciKonumHatalari(cikti);
+    expect(hatalar).toHaveLength(beklenen.length);
+    for (const [i, parca] of beklenen.entries()) expect(hatalar[i]).toContain(parca);
+  });
+});
+
+// Kart 0380: geri yükleme ve prova seçilen depodan okur; varsayılan asıl depodur, prova kaydı ayrı türle yazılır.
+describe("okunan depo", () => {
+  afterEach(() => okunanDepoyuSec("asil"));
+  it("betikler varsayılanda asıl depodan, seçilince ikinci kopyadan okur", () => {
+    const prova = () => provaBetigi("deneme", "ornek-magaza", "20261106T000000Z.dump.age", anahtar);
+    expect(prova()).toContain("DEPO_KAYNAGI=asil\n");
+    expect(provaTuru()).toBe("prova");
+    okunanDepoyuSec("ikinci");
+    for (const betik of [
+      prova(),
+      yedekListesiBetigi("deneme", "ornek-magaza"),
+      yanaAcmaBetigi("deneme", "ornek-magaza", "20261106T000000Z.dump.age", anahtar),
+    ]) {
+      expect(betik).toContain("DEPO_KAYNAGI=ikinci\n");
+      expect(betik).not.toContain("depo:$KOVA");
+    }
+    expect(provaTuru()).toBe("prova-ikinci");
+  });
+  it("elle ikinci kopya gece betiğinin --ikinci adımıdır", () => {
+    expect(ikinciKopyaBetigi("deneme", "ornek-magaza")).toContain(
+      "gece.sh --ikinci deneme ornek-magaza",
+    );
+    expect(() => ikinciKopyaBetigi("deneme", "x; rm")).toThrow();
+  });
+});
+
 describe("sunucu betikleri", () => {
-  const depoAyari = depoAyariMetni("nbg1", "ERISIMDEGERI", "GIZLIDEGER");
+  const hesap = "0123456789abcdef0123456789abcdef";
+  const depoAyari = `${depoAyariMetni("nbg1", "ERISIMDEGERI", "GIZLIDEGER")}\n${ikinciDepoAyariMetni(hesap, "IKINCIERISIM", "IKINCIGIZLI")}`;
 
   it.each([
-    ["kurulum", kurmaBetigi(iyiAyar, "deneme", depoAyari)],
+    ["kurulum", kurmaBetigi(iyiAyar, "deneme", depoAyari, hesap)],
     ["prova", provaBetigi("deneme", "ornek-magaza", "20261106T000000Z.dump.age", anahtar)],
     ["yana açma", yanaAcmaBetigi("deneme", "ornek-magaza", "20261106T000000Z.dump.age", anahtar)],
     [
@@ -145,6 +219,7 @@ describe("sunucu betikleri", () => {
     ["yer değiştirme", degistirmeBetigi("deneme", "ornek-magaza")],
     ["geri alma", geriAlmaBetigi("deneme", "ornek-magaza")],
     ["konum", konumOlcmeBetigi("deneme")],
+    ["ikinci konum", ikinciKonumOlcmeBetigi("deneme")],
     ["gece", readFileSync(join(yedekKlasoru, "gece.sh"), "utf8")],
     ["ortak", readFileSync(join(yedekKlasoru, "ortak.sh"), "utf8")],
   ])("%s betiğinin sözdizimi doğru", (_ad, betik) => {
@@ -154,10 +229,11 @@ describe("sunucu betikleri", () => {
   });
 
   it("gizli değerler kök kabuğunun girdisinde kalır, sudo'nun komut satırına çıkmaz", () => {
-    const kurma = kurmaBetigi(iyiAyar, "deneme", depoAyari);
+    const kurma = kurmaBetigi(iyiAyar, "deneme", depoAyari, hesap);
     const prova = provaBetigi("deneme", "ornek-magaza", "20261106T000000Z.dump.age", anahtar);
     for (const [betik, deger] of [
       [kurma, "GIZLIDEGER"],
+      [kurma, "IKINCIGIZLI"],
       [prova, anahtar],
     ] as const) {
       expect(betik.startsWith("set -eu\nsudo bash -s <<'KOK_SONU'\n")).toBe(true);
@@ -302,10 +378,12 @@ describe("denetimin kararları", () => {
     ...ek,
   });
 
-  const dosyaKaydi = kayit({ tur: "dosya", dosya: "0" });
+  // Kart 0380: dosya yedeğiyle birlikte ikinci kopyanın kaydı da gece işinin parçasıdır; yeşil örneklerde ikisi de var.
+  const ikinciKaydi = kayit({ tur: "ikinci", dosya: "3" });
+  const dosyaKaydi = [kayit({ tur: "dosya", dosya: "0" }), ikinciKaydi];
 
   it("taze ve başarılı gece ve dosya yedeği yeşil", () => {
-    expect(kayitHatalari([kayit({}), dosyaKaydi], [site], simdi)).toEqual([]);
+    expect(kayitHatalari([kayit({}), ...dosyaKaydi], [site], simdi)).toEqual([]);
   });
 
   // Kart 0093: dosya yedeği de son 26 saatte başarılı olmalı; elle alınan (--dosya) da sayılır.
@@ -318,7 +396,34 @@ describe("denetimin kararları", () => {
       "son dosya yedeği 26 saatten eski",
     ],
   ])("dosya yedeği %s kırmızı", (_ad, dosyalar, beklenen) => {
-    const hatalar = kayitHatalari([kayit({}), ...(dosyalar as YedekKaydi[])], [site], simdi);
+    const hatalar = kayitHatalari(
+      [kayit({}), ikinciKaydi, ...(dosyalar as YedekKaydi[])],
+      [site],
+      simdi,
+    );
+    expect(hatalar.join(" ")).toContain(beklenen);
+    expect(hatalar).toHaveLength(1);
+  });
+
+  // Kart 0380, karar 0226: ikinci kopya da son 26 saatte başarılı olmalı; elle (--ikinci) de sayılır.
+  it.each([
+    ["kaydı yok", [], "ikinci kopya kaydı yok"],
+    [
+      "başarısız",
+      [kayit({ tur: "ikinci", sonuc: "basarisiz", sebep: "tutmadi" })],
+      "son ikinci kopya başarısız (tutmadi)",
+    ],
+    [
+      "eski",
+      [kayit({ tur: "ikinci", zaman: "2026-11-05T00:00:10Z" })],
+      "son ikinci kopya 26 saatten eski",
+    ],
+  ])("ikinci kopya %s kırmızı", (_ad, ikinciler, beklenen) => {
+    const hatalar = kayitHatalari(
+      [kayit({}), kayit({ tur: "dosya", dosya: "0" }), ...(ikinciler as YedekKaydi[])],
+      [site],
+      simdi,
+    );
     expect(hatalar.join(" ")).toContain(beklenen);
     expect(hatalar).toHaveLength(1);
   });
@@ -352,10 +457,10 @@ describe("denetimin kararları", () => {
     const taze = kayit({});
     expect(kayitHatalari([eskiHata, taze], [site], simdi).join(" ")).toContain("temizlik");
     const onay = kayit({ zaman: "2026-11-02T00:00:10Z", tur: "temizlik-onay" });
-    expect(kayitHatalari([eskiHata, onay, taze, dosyaKaydi], [site], simdi)).toEqual([]);
+    expect(kayitHatalari([eskiHata, onay, taze, ...dosyaKaydi], [site], simdi)).toEqual([]);
     const sonrakiHata = { ...eskiHata, zaman: "2026-11-03T00:00:10Z" };
     expect(
-      kayitHatalari([eskiHata, onay, sonrakiHata, taze, dosyaKaydi], [site], simdi),
+      kayitHatalari([eskiHata, onay, sonrakiHata, taze, ...dosyaKaydi], [site], simdi),
     ).toHaveLength(1);
   });
 
@@ -377,8 +482,8 @@ describe("denetimin kararları", () => {
 
   it("sonraki başarılı gece işi anahtarsız site hatasını kapatır", () => {
     const hatali = kayit({ site: "site_yeni", sonuc: "basarisiz", sebep: "anahtar-yok" });
-    expect(kayitHatalari([kayit({}), hatali, dosyaKaydi], [site], simdi)).toHaveLength(1);
-    expect(kayitHatalari([hatali, kayit({}), dosyaKaydi], [site], simdi)).toEqual([]);
+    expect(kayitHatalari([kayit({}), hatali, ...dosyaKaydi], [site], simdi)).toHaveLength(1);
+    expect(kayitHatalari([hatali, kayit({}), ...dosyaKaydi], [site], simdi)).toEqual([]);
   });
 
   it("yarım yazılmış kayıt satırı okumayı düşürmez", () => {
@@ -415,7 +520,7 @@ describe("denetimin kararları", () => {
 describe("gece betiğinin davranışı", () => {
   // Veritabanı yedeğinin kayıtları: dosya yedeği (kart 0093) ve onun temizliği dışarıda.
   const vtKayitlari = (r: { kayit: YedekKaydi[] }) =>
-    r.kayit.filter((k) => k.tur !== "dosya" && k.dosya !== "dosyalar");
+    r.kayit.filter((k) => k.tur !== "dosya" && k.tur !== "ikinci" && k.dosya !== "dosyalar");
   const koklar: string[] = [];
   const { PATH: yol } = process.env;
   afterAll(() => {
@@ -435,7 +540,10 @@ describe("gece betiğinin davranışı", () => {
     for (const s of siteler) mkdirSync(join(d, "deneme", s), { recursive: true });
     copyFileSync(join(yedekKlasoru, "gece.sh"), join(k, "gece.sh"));
     copyFileSync(join(yedekKlasoru, "ortak.sh"), join(k, "ortak.sh"));
-    writeFileSync(join(k, "ayar"), "KOVA=kova\nRCLONE_GORUNTUSU=rclone/rclone:1.75.2\n");
+    writeFileSync(
+      join(k, "ayar"),
+      "KOVA=kova\nIKINCI_KOVA=ikinci-kova\nIKINCI_HESAP=0123456789abcdef0123456789abcdef\nRCLONE_GORUNTUSU=rclone/rclone:1.75.2\n",
+    );
     for (const s of siteler) writeFileSync(join(k, "siteler", "deneme", s), `${acik} 60 30\n`);
     const betik = (ad: string, metin: string) => {
       writeFileSync(join(arac, ad), `#!/bin/bash\n${metin}\n`);
@@ -448,6 +556,9 @@ case "$*" in
   *"psql -U postgres -Atc"*) [ -z "\${LISTE_BOZUK:-}" ] || exit 1; printf '%s\\n' \${VERITABANLARI:-}; exit 0 ;;
   *pg_dump*) [ -z "\${DOKUM_BOZUK:-}" ] || exit 1; [ -n "\${DOKUM_BOS:-}" ] || printf 'PGDMPveri'; exit 0 ;;
   *"ps --format"*) [ -z "\${KUTU_BOZUK:-}" ] || exit 1; printf '%s\\n' \${KUTULAR:-veritabani-deneme}; exit 0 ;;
+  *"copy depo:"*" ikinci:"*) [ -z "\${IKINCI_BOZUK:-}" ] || exit 1; exit 0 ;;
+  *"check --one-way depo:"*) [ -z "\${IKINCI_TUTMADI:-}" ] || exit 1; exit 0 ;;
+  *"size --json ikinci:"*) printf '{"count":3,"bytes":42}'; exit 0 ;;
   *"dosyalar/**"*) [ -z "\${DEPO_LISTE_BOZUK:-}" ] || exit 1; [ -z "\${DEPO_DOSYALARI:-}" ] || printf '%s\\n' \${DEPO_DOSYALARI}; exit 0 ;;
   *" copy /veri "*)
     [ -z "\${DOSYA_YUKLEME_BOZUK:-}" ] || exit 1
@@ -532,6 +643,75 @@ esac`,
       "delete --max-depth 1 --min-age 90s depo:kova/deneme/ornek-magaza",
     );
     expect(r.gecici).toBe("");
+  });
+
+  // Kart 0380, karar 0226: sitenin depodaki klasörü kilit başlığı olmadan ikinci depoya kopyalanır, sonra ölçülür.
+  describe("ikinci kopya", () => {
+    const ikinciler = (r: { kayit: YedekKaydi[] }) => r.kayit.filter((k) => k.tur === "ikinci");
+    it("başarılı gecede kopyalanır, ölçülür ve sayısıyla kayda yazılır; kilit başlığı gitmez", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir([], { VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(0);
+      expect(ikinciler(r)).toEqual([
+        expect.objectContaining({ site: "ornek-magaza", sonuc: "basarili", dosya: "3", boyut: 42 }),
+      ]);
+      const kopya = r.cagrilar.split("\n").find((satir) => satir.includes(" copy depo:"));
+      expect(kopya).toContain(
+        "copy depo:kova/deneme/ornek-magaza ikinci:ikinci-kova/deneme/ornek-magaza",
+      );
+      expect(kopya).toContain("--s3-no-check-bucket");
+      expect(kopya).not.toContain("lock");
+      expect(r.cagrilar).toContain(
+        "check --one-way depo:kova/deneme/ornek-magaza ikinci:ikinci-kova/deneme/ornek-magaza",
+      );
+    });
+    it.each([
+      ["kopyalanamazsa", { IKINCI_BOZUK: "1" }, "kopyalanamadi"],
+      ["ölçüm tutmazsa", { IKINCI_TUTMADI: "1" }, "tutmadi"],
+    ])("%s başarısız yazılır, çıkış kırmızıdır, asıl yedek başarılı kalır", (_ad, ortam, sebep) => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir([], { ...ortam, VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(1);
+      expect(ikinciler(r)).toEqual([expect.objectContaining({ sonuc: "basarisiz", sebep })]);
+      expect(vtKayitlari(r).find((k) => k.tur === "gece")).toMatchObject({ sonuc: "basarili" });
+    });
+    it("asıl yedek başarısız olsa da depodaki son hâl kopyalanır", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir([], { DOKUM_BOZUK: "1", VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(1);
+      expect(ikinciler(r)).toEqual([expect.objectContaining({ sonuc: "basarili" })]);
+    });
+    it("tek site elle (--ikinci) kopyalanır", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir(["--ikinci", "deneme", "ornek-magaza"]);
+      expect(r.durum).toBe(0);
+      expect(r.kayit.map((k) => k.tur)).toEqual(["ikinci"]);
+    });
+  });
+
+  // Kart 0380: okuma yeri ortak parçada seçilir; yazan işler asıl depoya yazar.
+  it("ortak parça okuma yerini seçer, ikinci kova yoksa ve bilinmeyen kaynakta durur", () => {
+    const kok = mkdtempSync(join(tmpdir(), "yedek-oku-"));
+    koklar.push(kok);
+    const oku = (ayar: string, kaynak?: string) => {
+      writeFileSync(join(kok, "ayar"), ayar);
+      return spawnSync(
+        "bash",
+        [
+          "-c",
+          `${kaynak === undefined ? "" : `DEPO_KAYNAGI=${kaynak}; `}. "${join(yedekKlasoru, "ortak.sh")}" && printf '%s' "$OKU"`,
+        ],
+        { encoding: "utf8", env: { ...process.env, YEDEK_KOKU: kok } },
+      );
+    };
+    const tam = "KOVA=kova\nIKINCI_KOVA=ikinci-kova\n";
+    expect(oku(tam).stdout).toBe("depo:kova");
+    expect(oku(tam, "asil").stdout).toBe("depo:kova");
+    expect(oku(tam, "ikinci").stdout).toBe("ikinci:ikinci-kova");
+    const eksik = oku("KOVA=kova\n", "ikinci");
+    expect(eksik.status).not.toBe(0);
+    expect(eksik.stdout).toBe("");
+    expect(oku(tam, "baska").status).not.toBe(0);
   });
 
   it("döküm bozuksa yüklemez, başarısız yazar, temizlemez", () => {

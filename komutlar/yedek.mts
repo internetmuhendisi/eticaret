@@ -41,6 +41,8 @@ import { etkinKutuyuYenidenBaslat, gizliyiYenileVeEsitle } from "./yayin.mts";
 export type SiteYedegi = { acik_anahtar: string; saklama_gun: number };
 export type YedekAyari = {
   depo: { konum: string; kova: string };
+  // İkinci kopya (kart 0380, karar 0226): Cloudflare R2, AB yetki alanında; kilidi ve silinmesi kovanın kurallarıdır.
+  ikinci_depo: { kova: string; yetki_alani: "eu" };
   rclone_goruntusu: string;
   varsayilan_saklama_gun: number;
   siteler: Partial<Record<Ortam, Record<string, SiteYedegi>>>;
@@ -63,6 +65,15 @@ export const yedekAyariHatalari = (ayar: YedekAyari, canliKonum: string): string
   if (ayar.depo.konum === canliKonum)
     hatalar.push(`${ayar.depo.konum}: depo canlı sunucuyla aynı veri merkezinde`);
   if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(ayar.depo.kova)) hatalar.push("geçersiz kova adı");
+  // İkinci kopya AB yetki alanındaki kovadadır (karar 0009, 0226); başka yetki alanı kabul edilmez.
+  if (ayar.ikinci_depo === undefined) hatalar.push("ikinci depo yok");
+  else {
+    if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(ayar.ikinci_depo.kova))
+      hatalar.push("geçersiz ikinci kova adı");
+    if (ayar.ikinci_depo.yetki_alani !== "eu") hatalar.push("ikinci depo AB yetki alanında değil");
+    if (ayar.ikinci_depo.kova === ayar.depo.kova)
+      hatalar.push("ikinci kova asılla aynı adı taşıyor");
+  }
   if (!/^rclone\/rclone:\d+\.\d+\.\d+$/.test(ayar.rclone_goruntusu))
     hatalar.push("rclone görüntüsünün sürümü sabit değil");
   // Saklama süresi sitenin silinmiş dosyayı diskten silme süresinden uzun olamaz (kart 0093, karar 0207): o süre
@@ -172,6 +183,41 @@ secret_access_key = ${gizli}
 `;
 };
 
+// İkinci kopyanın deposu (kart 0380, karar 0226): R2, AB yetki alanının ucu. Hesap kimliği uçtadır (gizli değildir, uç
+// adresi ve konum ölçümü için ayar dosyasına da yazılır). Kova kuralına uymayan başlık gönderilmez: nesne kilidi
+// başlıklarını R2 desteklemez, kilit kovanın kuralıdır.
+export const ikinciDepoAyariMetni = (hesap: string, erisim: string, gizli: string): string => {
+  if (!/^[0-9a-f]{32}$/.test(hesap))
+    throw new Error("İkinci deponun hesap kimliği beklenen biçimde değil.");
+  if (!/^[A-Za-z0-9+/=_-]+$/.test(erisim) || !/^[A-Za-z0-9+/=_-]+$/.test(gizli)) {
+    throw new Error("İkinci deponun anahtarı beklenen biçimde değil.");
+  }
+  return `[ikinci]
+type = s3
+provider = Cloudflare
+endpoint = https://${hesap}.eu.r2.cloudflarestorage.com
+acl = private
+no_check_bucket = true
+access_key_id = ${erisim}
+secret_access_key = ${gizli}
+`;
+};
+
+export const ikinciDepoAnahtarlari = (): { hesap: string; erisim: string; gizli: string } => {
+  const env = parseEnv(readFileSync(join(kok, ".env"), "utf8")) as Record<
+    string,
+    string | undefined
+  >;
+  const {
+    IKINCI_DEPO_HESAP: hesap,
+    IKINCI_DEPO_ERISIM_ANAHTARI: erisim,
+    IKINCI_DEPO_GIZLI_ANAHTARI: gizli,
+  } = env;
+  if (!hesap || !erisim || !gizli)
+    throw new Error(".env'de IKINCI_DEPO_* değerleri yok (.env.example).");
+  return { hesap, erisim, gizli };
+};
+
 export const depoAnahtarlari = (): { erisim: string; gizli: string } => {
   const env = parseEnv(readFileSync(join(kok, ".env"), "utf8")) as Record<
     string,
@@ -195,7 +241,14 @@ const heredoc = (
 
 // Kurulumun bütünü kök kabuğunda çalışır; betik ssh'ın girdisinden gider, değerler komut satırına
 // çıkmaz. Ayarda olmayan site bilgisi silinir.
-export const kurmaBetigi = (ayar: YedekAyari, ortam: Ortam, depoAyari: string): string => {
+export const kurmaBetigi = (
+  ayar: YedekAyari,
+  ortam: Ortam,
+  depoAyari: string,
+  ikinciHesap: string,
+): string => {
+  if (!/^[0-9a-f]{32}$/.test(ikinciHesap))
+    throw new Error("İkinci deponun hesap kimliği geçersiz.");
   const klasor = `${gizliKok}/${ortam}/${yedekDeposuGizliBilgisi.klasor}`;
   const siteler = Object.entries(ayar.siteler[ortam] ?? {});
   return `set -eu
@@ -207,7 +260,7 @@ install -d -m 0755 -o root -g root /srv/altyapi
 install -d -m 0700 -o root -g root ${yedekKoku} ${yedekKoku}/gecici ${yedekKoku}/siteler ${yedekKoku}/siteler/${ortam}
 install -d -m 0700 -o root -g root ${gizliKok} ${gizliKok}/${ortam} ${klasor}
 ${heredoc(`${klasor}/${yedekDeposuGizliBilgisi.dosya}`, depoAyari, "0400")}
-${heredoc(`${yedekKoku}/ayar`, `KOVA=${ayar.depo.kova}\nRCLONE_GORUNTUSU=${ayar.rclone_goruntusu}\n`, "0400")}
+${heredoc(`${yedekKoku}/ayar`, `KOVA=${ayar.depo.kova}\nIKINCI_KOVA=${ayar.ikinci_depo.kova}\nIKINCI_HESAP=${ikinciHesap}\nRCLONE_GORUNTUSU=${ayar.rclone_goruntusu}\n`, "0400")}
 ${kuruluDosyalar.map((ad) => heredoc(`${yedekKoku}/${ad}`, readFileSync(join(yedekKlasoru, ad), "utf8"), ad === "gece.sh" ? "0700" : "0400")).join("\n")}
 find ${yedekKoku}/siteler/${ortam} -mindepth 1 -maxdepth 1 -type f -delete
 ${siteler.map(([kodAdi, site]) => heredoc(`${yedekKoku}/siteler/${ortam}/${kodAdi}`, siteBilgisiSatiri(site.acik_anahtar, site.saklama_gun * gunSaniye, gunSaniye), "0400")).join("\n")}
@@ -221,12 +274,23 @@ KOK_SONU
 };
 
 // Kök kabuğunda ortak parçayla çalışan betik. Gövde girdiden gider; anahtar komut satırına çıkmaz.
+// Geri yükleme ve prova hangi depodan okur (kart 0380, karar 0226): asıl depo ya da ikinci kopya. Komut başında
+// seçilir (--ikinci), kokBetigi her betiğe yazar; ortak.sh okuma yerini ($OKU) buna göre kurar. Yazan işler (gece.sh,
+// yedek alma) her zaman asıl depoya yazar.
+export type DepoKaynagi = "asil" | "ikinci";
+let okunanDepo: DepoKaynagi = "asil";
+export const okunanDepoyuSec = (kaynak: DepoKaynagi): void => {
+  okunanDepo = kaynak;
+};
+export const secilenDepo = (): DepoKaynagi => okunanDepo;
+
 export const kokBetigi = (govde: string): string => {
   if (govde.includes("KOK_SONU")) throw new Error("Betik ayrılmış satır içeriyor.");
   return `set -eu
 sudo bash -s <<'KOK_SONU'
 set -euo pipefail
 umask 077
+DEPO_KAYNAGI=${okunanDepo}
 . ${yedekKoku}/ortak.sh
 ${govde}
 KOK_SONU
@@ -243,8 +307,14 @@ export const dosyaYedegiBetigi = (ortam: Ortam, kodAdi: string): string => {
   return `# adim:dosya\nset -eu\nsudo YEDEK_KILIT_SN=${yedekKilitSn} ${yedekKoku}/gece.sh --dosya ${ortam} ${kodAdi}\n`;
 };
 
+// Sitenin depodaki klasörünü ikinci kopyaya gönderir (kart 0380, karar 0226): gece işinin aynı adımı, elle.
+export const ikinciKopyaBetigi = (ortam: Ortam, kodAdi: string): string => {
+  if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
+  return `# adim:ikinci\nset -eu\nsudo YEDEK_KILIT_SN=${yedekKilitSn} ${yedekKoku}/gece.sh --ikinci ${ortam} ${kodAdi}\n`;
+};
+
 export const sonYedegiBulBetigi = (ortam: Ortam, kodAdi: string): string =>
-  kokBetigi(`rc ${ortam} lsf --files-only "depo:$KOVA/${ortam}/${kodAdi}" | sort | tail -1`);
+  kokBetigi(`rc ${ortam} lsf --files-only "$OKU/${ortam}/${kodAdi}" | sort | tail -1`);
 
 const dosyaAdiGecerli = (ad: string): boolean => /^\d{8}T\d{6}Z(-[a-z-]+)?\.dump\.age$/.test(ad);
 
@@ -252,13 +322,13 @@ const dosyaAdiGecerli = (ad: string): boolean => /^\d{8}T\d{6}Z(-[a-z-]+)?\.dump
 // olabilir. Bu liste kişinin seçmesi içindir: tarih, boyut, ad.
 export const yedekListesiBetigi = (ortam: Ortam, kodAdi: string): string =>
   kokBetigi(
-    `rc ${ortam} lsf --files-only --format tsp --separator '  ' "depo:$KOVA/${ortam}/${kodAdi}" | sort`,
+    `rc ${ortam} lsf --files-only --format tsp --separator '  ' "$OKU/${ortam}/${kodAdi}" | sort`,
   );
 
 // Depoda bu sitenin dosyası var mı? Sunucu yeniden kurulurken boş veritabanının "ilk yedeği" gerçek
 // yedeklerin yanına karışmasın.
 export const depodaYedekVarBetigi = (ortam: Ortam, kodAdi: string): string =>
-  kokBetigi(`rc ${ortam} lsf --files-only "depo:$KOVA/${ortam}/${kodAdi}" | head -1`);
+  kokBetigi(`rc ${ortam} lsf --files-only "$OKU/${ortam}/${kodAdi}" | head -1`);
 
 // --- Karşılaştırma ---
 
@@ -398,7 +468,7 @@ export const ozetFarklari = (kaynak: Ozet, yedek: Ozet): string[] => {
 // --- Prova: yedek ayrı, geçici, ağsız bir veritabanı kutusunda açılır, canlıya yazılmaz ---
 
 const yedekAcmaBoru = (ortam: Ortam, kodAdi: string, dosya: string): string =>
-  `rc ${ortam} cat "depo:$KOVA/${ortam}/${kodAdi}/${dosya}" | age -d -i <(printf '%s\\n' "$anahtar")`;
+  `rc ${ortam} cat "$OKU/${ortam}/${kodAdi}/${dosya}" | age -d -i <(printf '%s\\n' "$anahtar")`;
 
 const acmaAnahtariSatiri = (anahtar: string): string => {
   if (!/^AGE-SECRET-KEY-1[0-9A-Z]{58}$/.test(anahtar)) throw new Error("Açma anahtarı geçersiz.");
@@ -455,7 +525,7 @@ while read -r a o; do
 done <"$g/yedek"
 mkdir "$g/indir"
 if [ -s "$g/liste" ]; then
-  RC_BAGLA="$g:/g" rc ${ortam} copy "depo:$KOVA/${ortam}/${kodAdi}/dosyalar" /g/indir --files-from /g/liste --no-traverse
+  RC_BAGLA="$g:/g" rc ${ortam} copy "$OKU/${ortam}/${kodAdi}/dosyalar" /g/indir --files-from /g/liste --no-traverse
 fi
 toplam=0 bulunan=0 tutan=0
 while read -r a o; do
@@ -491,6 +561,9 @@ export const kaydaYazBetigi = (
   dosya: string,
 ): string => kokBetigi(`kayit ${ortam} ${kodAdi} ${tur} ${sonuc} "${sebep}" "${dosya}" 0`);
 
+// İkinci kopyanın provası ayrı türle yazılır (kart 0380): asıl deponun prova kaydı (açılış kontrolü) onunla dolmaz.
+export const provaTuru = (): string => (okunanDepo === "ikinci" ? "prova-ikinci" : "prova");
+
 export const provaYap = (
   ipv4: string,
   ortam: Ortam,
@@ -502,7 +575,10 @@ export const provaYap = (
   try {
     cikti = sunucudaCalistir(ipv4, provaBetigi(ortam, kodAdi, dosya, anahtar), 900_000);
   } catch (hata) {
-    sunucudaCalistir(ipv4, kaydaYazBetigi(ortam, kodAdi, "prova", "basarisiz", "acilamadi", dosya));
+    sunucudaCalistir(
+      ipv4,
+      kaydaYazBetigi(ortam, kodAdi, provaTuru(), "basarisiz", "acilamadi", dosya),
+    );
     throw hata;
   }
   const yedek = ozetiOku(cikti, "YEDEK");
@@ -513,7 +589,7 @@ export const provaYap = (
     kaydaYazBetigi(
       ortam,
       kodAdi,
-      "prova",
+      provaTuru(),
       farklar.length === 0 ? "basarili" : "basarisiz",
       farklar.length === 0 ? "" : "fark-var",
       dosya,
@@ -712,7 +788,7 @@ if [ "$gecersiz" -gt 0 ] || [ "$eksik" -gt 0 ] || [ "$bozuk" -gt 0 ]; then
 fi
 if [ -s "$g/liste" ]; then
   mkdir "$g/indir"
-  RC_BAGLA="$g:/g" rc ${ortam} copy "depo:$KOVA/${ortam}/${site.kodAdi}/dosyalar" /g/indir --files-from /g/liste --no-traverse
+  RC_BAGLA="$g:/g" rc ${ortam} copy "$OKU/${ortam}/${site.kodAdi}/dosyalar" /g/indir --files-from /g/liste --no-traverse
   for a in "\${!ozet[@]}"; do
     age -d -i <(printf '%s\\n' "$anahtar") <"$g/indir/$a.\${en[$a]}.age" >"$g/acik"
     if [ "$(sha256sum <"$g/acik" | cut -d' ' -f1)" != "\${ozet[$a]}" ]; then
@@ -1303,6 +1379,15 @@ export const kayitHatalari = (
       hatalar.push(`${ortam}/${kodAdi}: son dosya yedeği başarısız (${dosya.sebep})`);
     else if (simdi - Date.parse(dosya.zaman) > gecerlilikSiniri)
       hatalar.push(`${ortam}/${kodAdi}: son dosya yedeği 26 saatten eski (${dosya.zaman})`);
+    // İkinci kopya (kart 0380, karar 0226): gece işinde ya da elle (--ikinci), aynı sınırla.
+    const ikinci = kayitlar
+      .filter((k) => k.ortam === ortam && k.site === kodAdi && k.tur === "ikinci")
+      .at(-1);
+    if (!ikinci) hatalar.push(`${ortam}/${kodAdi}: ikinci kopya kaydı yok`);
+    else if (ikinci.sonuc !== "basarili")
+      hatalar.push(`${ortam}/${kodAdi}: son ikinci kopya başarısız (${ikinci.sebep})`);
+    else if (simdi - Date.parse(ikinci.zaman) > gecerlilikSiniri)
+      hatalar.push(`${ortam}/${kodAdi}: son ikinci kopya 26 saatten eski (${ikinci.zaman})`);
   }
   const bilinen = new Set(siteler.map((s) => `${s.ortam}/${s.kodAdi}`));
   const onaylar = new Map<string, number>();
@@ -1348,6 +1433,21 @@ export const konumHatalari = (cikti: string, konum: string): string[] => {
     if (new RegExp(`(^|\\n)gorunuyor ${oteki}`).test(cikti))
       hatalar.push(`kova ${oteki} ucundan da görünüyor`);
   }
+  return hatalar;
+};
+
+// İkinci depo (kart 0380, karar 0226) yalnız AB yetki alanının ucundan görünmeli: R2'de AB kovası genel uçtan
+// bulunamaz. Bu ölçüm kovanın gerçekten AB yetki alanında açıldığını gösterir (yetki alanı sonradan değişmez).
+export const ikinciKonumOlcmeBetigi = (ortam: Ortam): string =>
+  kokBetigi(`if rc ${ortam} lsf --max-depth 1 "ikinci:$IKINCI_KOVA" >/dev/null 2>&1; then echo "gorunuyor eu"; else echo "gorunmuyor eu"; fi
+if rc ${ortam} lsf --max-depth 1 --s3-endpoint "https://$IKINCI_HESAP.r2.cloudflarestorage.com" "ikinci:$IKINCI_KOVA" >/dev/null 2>&1; then echo "gorunuyor genel"; else echo "gorunmuyor genel"; fi`);
+
+export const ikinciKonumHatalari = (cikti: string): string[] => {
+  const satirlar = cikti.split("\n").map((satir) => satir.trim());
+  const hatalar: string[] = [];
+  if (!satirlar.includes("gorunuyor eu")) hatalar.push("ikinci kova AB ucundan görünmüyor");
+  if (!satirlar.includes("gorunmuyor genel"))
+    hatalar.push("ikinci kova genel uçtan da görünüyor (AB yetki alanında değil)");
   return hatalar;
 };
 
@@ -1445,6 +1545,9 @@ export const yedekDenetimi = (ipv4: string, simdi = Date.now()): string[] => {
     const konum = sshKomutu(ipv4, "bash -s", { girdi: konumOlcmeBetigi(ortam) });
     if (konum.status !== 0) hatalar.push("deponun yeri ölçülemedi");
     else hatalar.push(...konumHatalari(konum.stdout, ayar.depo.konum));
+    const ikinciKonum = sshKomutu(ipv4, "bash -s", { girdi: ikinciKonumOlcmeBetigi(ortam) });
+    if (ikinciKonum.status !== 0) hatalar.push("ikinci deponun yeri ölçülemedi");
+    else hatalar.push(...ikinciKonumHatalari(ikinciKonum.stdout));
   }
   return hatalar;
 };

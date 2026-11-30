@@ -51,7 +51,7 @@ const tamam: AcilisGirdisi = {
     sorunlar: [],
     sonGece: { zaman: once(gun / 2), sonuc: "basarili" },
     sonProva: { zaman: once(3 * gun), sonuc: "basarili" },
-    ikinciKopya: true,
+    sonIkinci: { zaman: once(gun / 2), sonuc: "basarili" },
   },
   adresSorunlari: [],
   siteHaritasi: { durum: 200, xml: true },
@@ -184,7 +184,27 @@ describe("açılış kuralları", () => {
       { ...tamam, yedek: { ...tamam.yedek, sonProva: { zaman: once(gun), sonuc: "basarisiz" } } },
       /provası/,
     ],
-    ["yedek", { ...tamam, yedek: { ...tamam.yedek, ikinciKopya: false } }, /ikinci firmada/],
+    ["yedek", { ...tamam, yedek: { ...tamam.yedek, sonIkinci: undefined } }, /ikinci firmadaki/],
+    // Kart 0380: başarısız ve 26 saatten eski ikinci kopya da kırmızıdır.
+    [
+      "yedek",
+      {
+        ...tamam,
+        yedek: { ...tamam.yedek, sonIkinci: { zaman: once(gun / 2), sonuc: "basarisiz" } },
+      },
+      /ikinci firmadaki/,
+    ],
+    [
+      "yedek",
+      {
+        ...tamam,
+        yedek: {
+          ...tamam.yedek,
+          sonIkinci: { zaman: once(27 * 60 * 60 * 1000), sonuc: "basarili" },
+        },
+      },
+      /ikinci firmadaki/,
+    ],
     ["asil-adres", { ...tamam, site: { ...tamam.site, asilAdres: undefined } }, /asıl adres yok/],
     ["asil-adres", { ...tamam, adresSorunlari: ["sertifika 3 gün"] }, /sertifika/],
     ["arama-motoru", { ...tamam, site: { ...tamam.site, aramaMotorlarinaAcik: false } }, /kapalı/],
@@ -240,6 +260,7 @@ describe("açılış kuralları", () => {
         ...tamam.yedek,
         sonGece: { zaman: once(acilisSinirlari.geceYedegiMs), sonuc: "basarili" },
         sonProva: { zaman: once(acilisSinirlari.provaGun * gun), sonuc: "basarili" },
+        sonIkinci: { zaman: once(acilisSinirlari.geceYedegiMs), sonuc: "basarili" },
       },
     };
     expect(kirmizilar(sinirda)).toEqual([]);

@@ -4,8 +4,8 @@ Sitelerin veritabanı ve dosya yedeğinin dosyaları (kart 0024, karar 0037; dos
 
 | Dosya | Ne yapar |
 |---|---|
-| `ayar.json` | Depo, her sitenin açık anahtarı ve saklama süresi (gün). Gizli değildir. |
-| `gece.sh`, `ortak.sh` | Sunucuda çalışan yedek işi (`/srv/altyapi/yedek/`): her sitenin veritabanı, ardından dosyaları. |
+| `ayar.json` | Depo, ikinci kopyanın kovası, her sitenin açık anahtarı ve saklama süresi (gün). Gizli değildir. |
+| `gece.sh`, `ortak.sh` | Sunucuda çalışan yedek işi (`/srv/altyapi/yedek/`): her sitenin veritabanı, ardından dosyaları, en son ikinci kopyası. |
 | `altyapi-yedek.service`, `altyapi-yedek.timer` | Her gece 03:00 (Türkiye saati). |
 
 Değişiklik sunucuya `pnpm yedek-kur` ile gider; kurulum her sitenin dosya yedeğini de hemen alır. `pnpm yedek-denemesi` sunucudaki betikleri kullanır: betik değiştiyse önce `pnpm yedek-kur`. Sonuç kaydı sunucuda `/srv/altyapi/yedek/kayit.jsonl` dosyasındadır, `pnpm yedek-kaydi` gösterir.
@@ -13,6 +13,14 @@ Değişiklik sunucuya `pnpm yedek-kur` ile gider; kurulum her sitenin dosya yede
 ## Dosyalar
 
 Sitenin dosyaları (`/srv/altyapi/dosyalar/<ortam>/<kod adı>`) depoda `<ortam>/<kod adı>/dosyalar/` altında, her biri ayrı şifreli ve kilitli durur. Her gece yalnız yeni dosyalar ve kilidi bitmeye yaklaşanların yeni kopyası gider. Elle: `sudo /srv/altyapi/yedek/gece.sh --dosya <ortam> <kod adı>` ya da `pnpm yedek-al`. Geri yükleme dosyaları kendisi getirir: seçilen yedeğin gösterdiği ama diskte olmayan dosyalar depodan indirilir, diskteki hiçbir dosya silinmez. Diskteki bir dosyanın içeriği kayıtla tutmuyorsa (bozulmuş ya da değiştirilmiş) geri yükleme durur ve adını söyler: o dosyayı inceleyip adını değiştirerek kenara alın (`<ad>.bozuk`), komutu yeniden çalıştırın; yedekteki kopyası gelir. Kaydı olmayan ve kaydı olup diskte olmayan dosyaları sitenin günlük dosya temizliği hata izleme aracına bildirir; kaydı olmayan dosya kendiliğinden silinmez.
+
+## İkinci kopya
+
+Yedeklerin ikinci kopyası Cloudflare R2'de, AB yetki alanındaki `altyapi-yedek-ikinci` kovasındadır (kart 0380, karar 0226). Her gece, sitenin asıl yedeği ve dosya yedeğinden sonra sitenin depodaki klasörü (şifreli veritabanı yedekleri ve dosya kopyaları) olduğu gibi kopyalanır, asıldaki her dosyanın R2'de aynı boyut ve özetle durduğu ölçülür, sonuç kayda `ikinci` türüyle yazılır. Elle: `sudo /srv/altyapi/yedek/gece.sh --ikinci <ortam> <kod adı>`.
+
+Kilit ve silme kovanın kurallarıdır, kodda değil: Cloudflare panelinde **bucket lock** 30 gün (bütün kova), **lifecycle** 31 günde siler. R2 S3'ün nesne kilidi başlıklarını desteklemez; kova kuralı her nesneyi yüklendiği andan 30 gün kilitler. R2 anahtarıyla kopya silinemez (kilit). Sunucu denetimi kovanın yalnız AB ucundan göründüğünü ve her sitenin son ikinci kopyasının 26 saatten yeni olduğunu ölçer.
+
+Asıl depo kaybolursa geri yükleme ve prova `--ikinci` ile R2'den okur: `pnpm yedek-geri-yukle siteler/<kod adı> <ortam> --ikinci`. Geri yüklemeden önce alınan yedek yine asıl depoya yazılır; asıl depo yoksa `--son-yedeksiz` gerekir. R2'nin anahtarları `.env`'de (`IKINCI_DEPO_*`), sunucuda asıl deponun rclone ayarının `[ikinci]` bölümündedir.
 
 ## Açma anahtarları
 

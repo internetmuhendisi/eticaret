@@ -21,6 +21,8 @@ import {
   depoAyariMetni,
   depodaYedekVarBetigi,
   dosyaYedegiBetigi,
+  ikinciDepoAnahtarlari,
+  ikinciDepoAyariMetni,
   kokBetigi,
   kurmaBetigi,
   type YedekAyari,
@@ -52,11 +54,17 @@ try {
   if (!sunucu) throw new Error("sunucu/sunucular.json'da sunucu yok. Önce: pnpm sunucu-kur");
   const ayar = ayariOku();
   const { erisim, gizli } = depoAnahtarlari();
-  const depoAyari = depoAyariMetni(ayar.depo.konum, erisim, gizli);
+  // İkinci kopyanın deposu aynı rclone ayarında, kendi bölümündedir (kart 0380, karar 0226).
+  const ikinci = ikinciDepoAnahtarlari();
+  const depoAyari = `${depoAyariMetni(ayar.depo.konum, erisim, gizli)}\n${ikinciDepoAyariMetni(ikinci.hesap, ikinci.erisim, ikinci.gizli)}`;
   for (const ortam of veritabaniOrtamlari.filter(ortamMi)) {
     siteleriHazirla(sunucu.ipv4, ayar, ortam, yeniler);
     ayariYaz(ayar);
-    const cikti = sunucudaCalistir(sunucu.ipv4, kurmaBetigi(ayar, ortam, depoAyari), 600_000);
+    const cikti = sunucudaCalistir(
+      sunucu.ipv4,
+      kurmaBetigi(ayar, ortam, depoAyari, ikinci.hesap),
+      600_000,
+    );
     if (!cikti.includes("yedek=kuruldu")) throw new Error(`Kurulum bitmedi: ${cikti}`);
     // Kova varsa dokunulmaz. Silme kilidi yalnız kova açılırken etkinleşir; kilidin çalıştığını
     // pnpm yedek-denemesi ölçer, kilitli kovada sürümleme kapatılamaz.

@@ -154,8 +154,8 @@ const calistir = async (klasor: string): Promise<boolean> => {
     ],
     sonGece: sonKayit(yedekKayitlari, kimlik.kodAdi, "gece"),
     sonProva: sonKayit(yedekKayitlari, kimlik.kodAdi, "prova"),
-    // İkinci firmadaki kopya (Cloudflare R2, karar 0224) kart 0380'de kurulur; o zamana kadar yoktur.
-    ikinciKopya: false,
+    // İkinci firmadaki kopya (Cloudflare R2, kart 0380, karar 0226).
+    sonIkinci: sonKayit(yedekKayitlari, kimlik.kodAdi, "ikinci"),
   };
 
   const adresSorunlari: string[] = [];

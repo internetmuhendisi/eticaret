@@ -7,6 +7,23 @@ D="${DOSYA_KOKU:-/srv/altyapi/dosyalar}"
 # shellcheck disable=SC1091
 . "$K/ayar"
 
+# Okunan depo (kart 0380, karar 0226): geri yükleme ve prova DEPO_KAYNAGI=ikinci ile ikinci kopyadan (R2) okur. Yazan
+# işler (gece yedeği) her zaman asıl depoya yazar; ikinci kopya asıldan kopyalanır.
+case "${DEPO_KAYNAGI:-asil}" in
+asil) OKU="depo:$KOVA" ;;
+ikinci)
+  if [ -z "${IKINCI_KOVA:-}" ]; then
+    echo "ikinci depo kurulu değil" >&2
+    exit 1
+  fi
+  OKU="ikinci:$IKINCI_KOVA"
+  ;;
+*)
+  echo "bilinmeyen depo: ${DEPO_KAYNAGI}" >&2
+  exit 1
+  ;;
+esac
+
 # rc <ortam> <rclone argümanları>. RC_BAGLA verilirse o klasör kutuya bağlanır.
 rc() {
   local ortam="$1"
@@ -28,7 +45,7 @@ kayit() {
 # da birkaç kez durur. Çıktı satır başına "<ad> <en yeni kopyanın zamanı>". Liste okunamazsa hata döner.
 depodaki_dosyalar() {
   local liste
-  liste="$(rc "$1" lsf -R --files-only --include 'dosyalar/**' "depo:$KOVA/$1/$2")" || return 1
+  liste="$(rc "$1" lsf -R --files-only --include 'dosyalar/**' "$OKU/$1/$2")" || return 1
   printf '%s\n' "$liste" | awk '
     { sub(/^dosyalar\//, "") }
     match($0, /\.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z\.age$/) {

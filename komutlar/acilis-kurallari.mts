@@ -43,8 +43,8 @@ export type AcilisGirdisi = {
     sorunlar: string[];
     sonGece: YedekKaydiOzeti | undefined;
     sonProva: YedekKaydiOzeti | undefined;
-    // İkinci firmadaki kopya (karar 0224, kart 0380): kurulana kadar yok.
-    ikinciKopya: boolean;
+    // İkinci firmadaki kopyanın son kaydı (karar 0224, kart 0380, karar 0226).
+    sonIkinci: YedekKaydiOzeti | undefined;
   };
   // Asıl adresin dışarıdan ölçümünün sorunları (on-kapi-olcumleri.mts asilAdresiOlc); asıl adres yoksa ölçülmez.
   adresSorunlari: string[];
@@ -178,7 +178,10 @@ export const acilisMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
     yeniMi(yedek.sonProva.zaman, an, acilisSinirlari.provaGun * gunMs)
       ? []
       : [`son ${acilisSinirlari.provaGun} günde başarılı geri yükleme provası yok`]),
-    ...(yedek.ikinciKopya ? [] : ["ikinci firmada kopya kurulmadı (kart 0380)"]),
+    ...(yedek.sonIkinci?.sonuc === "basarili" &&
+    yeniMi(yedek.sonIkinci.zaman, an, acilisSinirlari.geceYedegiMs)
+      ? []
+      : ["ikinci firmadaki kopya başarılı ve 26 saatten yeni değil"]),
   ];
   return [
     madde("site-turu", "site gerçek mağaza", gercek),

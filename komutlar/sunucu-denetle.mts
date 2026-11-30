@@ -97,7 +97,12 @@ import {
   kayitlariOku as yayinKayitlariniOku,
   yayinKutusuTanimi,
 } from "./yayin.mts";
-import { depoAnahtarlari, kayittaYedekSizintisi, yedekDenetimi } from "./yedek.mts";
+import {
+  depoAnahtarlari,
+  ikinciDepoAnahtarlari,
+  kayittaYedekSizintisi,
+  yedekDenetimi,
+} from "./yedek.mts";
 
 // Hızlı taramada bakılan kapılar: gerekenler ve yanlışlıkla açılması en olası olanlar.
 const bilinenKapilar = [
@@ -569,9 +574,11 @@ const denetle = async (kayit: SunucuKaydi, hizli: boolean): Promise<string[]> =>
       sayilar ? `${sayilar[1]} değer, ${sayilar[3]} eşleşme` : arama.stderr.trim(),
     );
     const { erisim, gizli } = depoAnahtarlari();
+    // İkinci kopyanın deposunun anahtarları da (kart 0380, karar 0226); hesap kimliği gizli değildir.
+    const ikinci = ikinciDepoAnahtarlari();
     const sizinti = kayittaYedekSizintisi(
       [gecmis.stdout, izlenen.stdout, kayitsizIcerik].join("\n"),
-      [erisim, gizli],
+      [erisim, gizli, ikinci.erisim, ikinci.gizli],
     );
     olcum(
       gecmis.stdout.length > 0 && sizinti.length === 0,
