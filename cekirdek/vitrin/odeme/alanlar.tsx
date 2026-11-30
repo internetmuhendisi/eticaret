@@ -81,6 +81,7 @@ export const ozelHatalar: Record<string, VitrinMetinAnahtari> = {
   "ulke-teslimat-disi": "vitrin.odeme.hata.ulke",
   "yontem-kapali": "vitrin.odeme.hata.yontemKapali",
   "yontem-ulasilamadi": "vitrin.odeme.hata.yontemUlasilamadi",
+  "metin-degisti": "vitrin.odeme.hata.metinDegisti",
 };
 export const onayAlanlari = new Set([
   "bilgiler.onBilgilendirmeOnayi",

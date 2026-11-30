@@ -284,6 +284,7 @@ describe("Tailwind yalnız tasarım değerlerini tanır", () => {
         .map((ad) => join(kok, "cekirdek/vitrin/blog", ad)),
       // Yasal metin sayfası ve KVKK bilgi satırı (kart 0063).
       join(kok, "cekirdek/vitrin/yasal/yasal-sayfa.tsx"),
+      join(kok, "cekirdek/vitrin/yasal/metin-penceresi.tsx"),
       join(kok, "cekirdek/vitrin/kvkk-bilgisi.tsx"),
     ];
     const onek =

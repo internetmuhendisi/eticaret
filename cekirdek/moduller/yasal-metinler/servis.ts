@@ -12,13 +12,17 @@
 //   h1'inin altında h2 olur ve içindekiler için sırasıyla kimlik alır.
 // - Onay satırı sürümün kimliğini ve onay anında gösterilen dolu metnin kopyasını taşır (onayMetniniKaydet).
 import { createHash } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { siteAdresi } from "../../ayar-semasi/site-adresi.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { adresYazisi } from "../../bolgeler/adres-yazisi.ts";
 import trSablonlari from "../../bolgeler/yasal/tr.json" with { type: "json" };
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
-import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
+import {
+  type MusteriOnayTuru,
+  musteriOnayTurleri,
+  siparisOnayTurKodlari,
+} from "../../kayitlar/musteri-onaylari.ts";
 import {
   type YasalBilgi,
   type YasalMetinKodu,
@@ -133,20 +137,21 @@ export const gecerliYasalSurum = async (
   });
 };
 
-// Onay satırına yazılacaklar (musteri-onaylari.ts). Yasal metne bağlı onayda sürümün kimliği ve onay anında
-// gösterilen dolu metnin kopyası; aynı sürümün aynı dolu hâli bir kez yazılır. Şablonu olmayan ülkede "sablon-yok"
-// ve kopyasız: gerçek mağaza o ülkede açılmaz (yasalMetinDurumu kırmızı), demo sitede kayıt yine yapılır.
-export const sablonYokSurumu = "sablon-yok";
-export const onayMetniniKaydet = async (
+// Dolu metnin özeti (SHA-256): kopyanın tekil anahtarı ve ödeme adımında müşterinin gördüğü metnin karşılaştırması
+// (kart 0369).
+export const yasalMetinOzeti = (html: string): string =>
+  createHash("sha256").update(html).digest("hex");
+
+// Bir yasal metnin geçerli sürümünün dolu hâlini kopya olarak yazar; aynı sürümün aynı dolu hâli bir kez yazılır.
+// Şablonu olmayan ülkede null. Onay satırları (müşterinin ve siparişin onayları) kopyanın kimliğini taşır.
+export const yasalMetinKopyasiniKaydet = async (
   islem: VeritabaniIslemi,
   site: Site,
-  tur: MusteriOnayTuru,
-): Promise<{ metinSurumu: string; metinKopyasi: string | null }> => {
-  const onay: { yasalMetin: YasalMetinKodu } | { metinSurumu: string } = musteriOnayTurleri[tur];
-  if ("metinSurumu" in onay) return { metinSurumu: onay.metinSurumu, metinKopyasi: null };
-  const metin = await yasalMetniOku(islem, site, onay.yasalMetin);
-  if (metin === null) return { metinSurumu: sablonYokSurumu, metinKopyasi: null };
-  const ozet = createHash("sha256").update(metin.html).digest("hex");
+  kod: YasalMetinKodu,
+): Promise<{ surum: string; kopya: string; ozet: string } | null> => {
+  const metin = await yasalMetniOku(islem, site, kod);
+  if (metin === null) return null;
+  const ozet = yasalMetinOzeti(metin.html);
   await islem
     .insert(yasalMetinKopyalari)
     .values({ surum_kimligi: metin.surum.kimlik, ozet, html: metin.html })
@@ -161,7 +166,55 @@ export const onayMetniniKaydet = async (
       ),
     );
   if (kopya === undefined) throw new Error("Yasal metnin kopyası yazılamadı.");
-  return { metinSurumu: metin.surum.kimlik, metinKopyasi: kopya.kimlik };
+  return { surum: metin.surum.kimlik, kopya: kopya.kimlik, ozet };
+};
+
+// Onay satırına yazılacaklar (musteri-onaylari.ts). Yasal metne bağlı onayda sürümün kimliği ve onay anında
+// gösterilen dolu metnin kopyası. Şablonu olmayan ülkede "sablon-yok" ve kopyasız: gerçek mağaza o ülkede açılmaz
+// (yasalMetinDurumu kırmızı), demo sitede kayıt yine yapılır.
+export const sablonYokSurumu = "sablon-yok";
+export const onayMetniniKaydet = async (
+  islem: VeritabaniIslemi,
+  site: Site,
+  tur: MusteriOnayTuru,
+): Promise<{ metinSurumu: string; metinKopyasi: string | null }> => {
+  const onay: { yasalMetin: YasalMetinKodu } | { metinSurumu: string } = musteriOnayTurleri[tur];
+  if ("metinSurumu" in onay) return { metinSurumu: onay.metinSurumu, metinKopyasi: null };
+  const kopya = await yasalMetinKopyasiniKaydet(islem, site, onay.yasalMetin);
+  return kopya === null
+    ? { metinSurumu: sablonYokSurumu, metinKopyasi: null }
+    : { metinSurumu: kopya.surum, metinKopyasi: kopya.kopya };
+};
+
+// Onayların kopyaları, metnin kodu ve sürümün sırasıyla (siparişin ayrıntısı ve e-postası, kart 0369). Bulunmayan
+// kopya listede yoktur.
+export type OnayKopyasi = {
+  kimlik: string;
+  metin: YasalMetinKodu;
+  sira: number;
+  html: string;
+};
+export const onayKopyalari = async (
+  vt: Vt,
+  kopyalar: readonly string[],
+): Promise<Map<string, OnayKopyasi>> => {
+  if (kopyalar.length === 0) return new Map();
+  const satirlar = await vt
+    .select({
+      kimlik: yasalMetinKopyalari.kimlik,
+      metin: yasalMetinSurumleri.metin,
+      sira: yasalMetinSurumleri.sira,
+      html: yasalMetinKopyalari.html,
+    })
+    .from(yasalMetinKopyalari)
+    .innerJoin(
+      yasalMetinSurumleri,
+      eq(yasalMetinSurumleri.kimlik, yasalMetinKopyalari.surum_kimligi),
+    )
+    .where(inArray(yasalMetinKopyalari.kimlik, [...kopyalar]));
+  return new Map(
+    satirlar.map((s) => [s.kimlik, { ...s, metin: s.metin as YasalMetinKodu }] as const),
+  );
 };
 
 // Bir onayın gösterdiği metin: onay anındaki dolu hâli, aynen. Kopyası olmayan (eski) onayda null.
@@ -171,6 +224,42 @@ export const onayinMetni = async (vt: Vt, kopya: string): Promise<string | null>
     .from(yasalMetinKopyalari)
     .where(eq(yasalMetinKopyalari.kimlik, kopya));
   return satir?.html ?? null;
+};
+
+// Siparişin onaylanan metinleri (kart 0369): ön bilgilendirme formu ve mesafeli satış sözleşmesi, onay anındaki dolu
+// hâliyle, metnin sırasıyla. Kopyası olmayan (kart 0369'dan önceki) onay listede yoktur. beyan: metinleri müşteri
+// değil, siparişi panelden giren yönetici iletti (karar 0148).
+export type SiparisSozlesmesi = {
+  metin: YasalMetinKodu;
+  sira: number;
+  html: string;
+  beyan: boolean;
+};
+export const siparisinSozlesmeleri = async (
+  vt: Vt,
+  onaylar: readonly { tur: string; metinKopyasi?: string; beyan?: string }[],
+): Promise<SiparisSozlesmesi[]> => {
+  const secilenler = siparisOnayTurKodlari.flatMap((tur) => {
+    const onay = onaylar.find((o) => o.tur === tur);
+    return onay?.metinKopyasi === undefined ? [] : [onay as typeof onay & { metinKopyasi: string }];
+  });
+  const kopyalar = await onayKopyalari(
+    vt,
+    secilenler.map((onay) => onay.metinKopyasi),
+  );
+  return secilenler.flatMap((onay) => {
+    const kopya = kopyalar.get(onay.metinKopyasi);
+    return kopya === undefined
+      ? []
+      : [
+          {
+            metin: kopya.metin,
+            sira: kopya.sira,
+            html: kopya.html,
+            beyan: onay.beyan !== undefined,
+          },
+        ];
+  });
 };
 
 export type YasalBilgiDegerleri = { [B in YasalBilgi]?: string | undefined };

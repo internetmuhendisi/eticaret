@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { istekSinirlari } from "../../kayitlar/kapi.ts";
 import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
@@ -17,7 +18,7 @@ import { musteriKaydet } from "../../moduller/musteri/servis.ts";
 import { hesapAc } from "../../moduller/oturum/servis.ts";
 import { robotSorusuUret } from "../../moduller/robot-korumasi/servis.ts";
 import { soruyuCoz } from "../../moduller/robot-korumasi/testler/soru-coz.ts";
-import { onayinMetni, sonYasalSurum } from "../../moduller/yasal-metinler/servis.ts";
+import { onayinMetni, sonYasalSurum, yasalMetniOku } from "../../moduller/yasal-metinler/servis.ts";
 import { baglantiyiKapat, type Veritabani } from "../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../veritabani/testler/deneme-sitesi.ts";
 import { musteriCikisUcu } from "../herkese-acik/musteri-cikis.ts";
@@ -165,8 +166,13 @@ describe("kayıt", () => {
         metin_kopyasi: null,
       },
     });
+    // Kayıtta görülen metin (vitrinin /yasal sayfası ve formun bağlantısı) ile kaydedilen kopya birebir aynı (kart 0369).
     const kopya = await onayinMetni(vt, String(satirlar["uyelik-sozlesmesi"]?.metin_kopyasi));
     expect(kopya).toContain("<h2");
+    expect(kopya).toBe((await yasalMetniOku(vt, calisanSite(), "uyelik-sozlesmesi"))?.html);
+    expect(await onayinMetni(vt, String(satirlar["kvkk-aydinlatma"]?.metin_kopyasi))).toBe(
+      (await yasalMetniOku(vt, calisanSite(), "kvkk-aydinlatma"))?.html,
+    );
   });
 
   it("verilen pazarlama izni kaydedilir", async () => {

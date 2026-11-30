@@ -126,6 +126,13 @@ export const uyeOdemeFormuSemasi = z.strictObject({
     .optional(),
 });
 
+const metinOzetiSemasi = z.string().regex(/^[0-9a-f]{64}$/);
+export const gorulenMetinlerSemasi = z.strictObject({
+  "on-bilgilendirme": metinOzetiSemasi.optional(),
+  "mesafeli-satis": metinOzetiSemasi.optional(),
+});
+export type GorulenMetinler = z.output<typeof gorulenMetinlerSemasi>;
+
 // Uçların girdisi: formun üstüne sepetin kalemleri, robot cevabı ve müşterinin bir önceki onayının oturumu (aynı
 // müşteri yeniden basınca kendi ayırması kendisine engel olmasın; o oturum serbest bırakılır).
 const ucEkleri = {
@@ -137,6 +144,10 @@ const ucEkleri = {
   gorulenToplam: z.int().min(0).optional(),
   // Sepette uygulanan kupon (kart 0312): sunucu yeniden doğrular, geçmiyorsa onay durur.
   kupon: kuponKoduSemasi.optional(),
+  // Müşterinin pencerede gördüğü ön bilgilendirme formunun ve mesafeli satış sözleşmesinin özeti (kart 0369; dolu
+  // metnin SHA-256'sı, sayfanın verisinden): sunucunun yazacağı kopyanın özetinden farklıysa onay durur
+  // ("metin-degisti"). Ödeme formu her zaman gönderir; şablonu olmayan ülkede metin yoktur, alan gönderilmez.
+  gorulenMetinler: gorulenMetinlerSemasi.optional(),
 };
 
 export const misafirOdemeGirdisi = misafirOdemeFormuSemasi.extend(ucEkleri);

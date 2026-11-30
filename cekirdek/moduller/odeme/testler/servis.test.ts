@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
-import { musteriOnayTurleri, siparisOnayTurleri } from "../../../kayitlar/musteri-onaylari.ts";
+import { musteriOnayTurleri } from "../../../kayitlar/musteri-onaylari.ts";
 import { odemeOturumuSaklamaSaat } from "../../../kayitlar/odeme.ts";
 import { baglantiyiKapat } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
@@ -27,10 +27,19 @@ import { siteninFiyatServisi } from "../../fiyat/servis.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
 import { musteriAdresleri, musteriler, musteriOnaylari } from "../../musteri/model.ts";
 import { hesapAc } from "../../oturum/servis.ts";
+import { siparisler } from "../../siparis/model.ts";
+import { elleSiparisSemasi } from "../../siparis/semalar.ts";
 import { birimStoklari, stokAyirmalari } from "../../stok/model.ts";
 import { stokServisi } from "../../stok/servis.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
+import { yasalMetniYayinla, yasalSurumGecmisi } from "../../yasal-metinler/panel.ts";
+import {
+  sablonYokSurumu,
+  siparisinSozlesmeleri,
+  yasalMetinOzeti,
+  yasalMetniOku,
+} from "../../yasal-metinler/servis.ts";
 import { odemeOturumlari } from "../model.ts";
 import { odemeBilgileriSemasi } from "../semalar.ts";
 import { type OdemeGirdisi, odemeServisi } from "../servis.ts";
@@ -194,16 +203,20 @@ describe("ödeme oturumu", () => {
       teslimat: { ...teslimat, telefon: "+90 555 000 00 00" },
       fatura: { tur: "bireysel", adresAyni: true },
     });
+    const on = await yasalMetniOku(h.vt, site, "on-bilgilendirme");
+    const mesafeli = await yasalMetniOku(h.vt, site, "mesafeli-satis");
     expect(oturum?.onaylar).toEqual([
       {
         tur: "on-bilgilendirme",
         verildi: true,
-        metinSurumu: siparisOnayTurleri["on-bilgilendirme"].metinSurumu,
+        metinSurumu: on?.surum.kimlik,
+        metinKopyasi: expect.any(String),
       },
       {
         tur: "mesafeli-satis",
         verildi: true,
-        metinSurumu: siparisOnayTurleri["mesafeli-satis"].metinSurumu,
+        metinSurumu: mesafeli?.surum.kimlik,
+        metinKopyasi: expect.any(String),
       },
       { tur: "pazarlama", verildi: false, metinSurumu: musteriOnayTurleri.pazarlama.metinSurumu },
     ]);
@@ -477,6 +490,185 @@ describe("ödeme oturumu", () => {
     expect((await hatasi(ac())).kod).toBe("cakisma");
     expect(await h.oturumlar()).toHaveLength(1);
     expect(await h.ayirmalar()).toHaveLength(1);
+  });
+});
+
+describe("ön bilgilendirme ve mesafeli satış (kart 0369)", () => {
+  const gorulenler = async (vt: Parameters<typeof yasalMetniOku>[0]) => ({
+    "on-bilgilendirme": yasalMetinOzeti(
+      (await yasalMetniOku(vt, site, "on-bilgilendirme"))?.html ?? "",
+    ),
+    "mesafeli-satis": yasalMetinOzeti(
+      (await yasalMetniOku(vt, site, "mesafeli-satis"))?.html ?? "",
+    ),
+  });
+
+  it("görülen metin kaydedilen kopyayla aynıdır; metin değişince yeni sipariş yeni sürümle, eski sipariş eski metinle", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    const ilk = await servis.siparisVer(
+      h.vt,
+      {
+        kim: misafir("ilk@ornek.test"),
+        bilgiler: bilgiler(),
+        kalemler: [{ birim, adet: 1 }],
+        gorulenMetinler: await gorulenler(h.vt),
+      },
+      oturumSuresi,
+    );
+    const siparisi = async (numara: string) => {
+      const [satir] = await h.vt.select().from(siparisler).where(eq(siparisler.numara, numara));
+      if (satir === undefined) throw new Error("Sipariş yok.");
+      return satir;
+    };
+    const eski = await yasalMetniOku(h.vt, site, "mesafeli-satis");
+    const ilkSozlesmeler = await siparisinSozlesmeleri(
+      h.vt,
+      (await siparisi(ilk.siparis.numara)).onaylar,
+    );
+    expect(ilkSozlesmeler.map(({ metin, sira, beyan }) => ({ metin, sira, beyan }))).toEqual([
+      { metin: "on-bilgilendirme", sira: 1, beyan: false },
+      { metin: "mesafeli-satis", sira: 1, beyan: false },
+    ]);
+    expect(ilkSozlesmeler[1]?.html).toBe(eski?.html);
+
+    // Mağaza sahibi mesafeli satış sözleşmesini değiştirir.
+    await yasalMetniYayinla(h.vt, site, yonetici(), {
+      kod: "mesafeli-satis",
+      gorulen: eski?.surum.kimlik ?? "",
+      sablon: "<h3>Yeni sözleşme</h3><p>Satıcı {saticiUnvani}.</p>",
+    });
+    const yeni = await yasalMetniOku(h.vt, site, "mesafeli-satis");
+    expect(yeni?.surum.sira).toBe(2);
+    const ikinci = await servis.siparisVer(
+      h.vt,
+      {
+        kim: misafir("ikinci@ornek.test"),
+        bilgiler: bilgiler(),
+        kalemler: [{ birim, adet: 1 }],
+        gorulenMetinler: await gorulenler(h.vt),
+      },
+      oturumSuresi,
+    );
+    const ikinciSozlesmeler = await siparisinSozlesmeleri(
+      h.vt,
+      (await siparisi(ikinci.siparis.numara)).onaylar,
+    );
+    expect(ikinciSozlesmeler[1]).toMatchObject({
+      metin: "mesafeli-satis",
+      sira: 2,
+      html: yeni?.html,
+    });
+    expect(ikinciSozlesmeler[1]?.html).toContain("Yeni sözleşme");
+    // Eski sipariş eski metni gösterir; mağaza bilgisi sonradan değişse de onay anındaki hâliyle.
+    await h.ayarla({ iletisimEpostasi: "yeni-adres@ornek.test" });
+    const yeniden = await siparisinSozlesmeleri(h.vt, (await siparisi(ilk.siparis.numara)).onaylar);
+    expect(yeniden).toEqual(ilkSozlesmeler);
+    expect(yeniden[1]?.html).not.toContain("Yeni sözleşme");
+    // Panelin sürüm geçmişi her sürümle verilmiş siparişi sayar.
+    const gecmis = await yasalSurumGecmisi(h.vt, site, "mesafeli-satis");
+    expect(gecmis.map((s) => [s.sira, s.onaySayisi])).toEqual([
+      [2, 1],
+      [1, 1],
+    ]);
+  });
+
+  it("görülen metin geçerli kopyadan farklıysa ya da eksikse onay durur, hiçbir şey yazılmaz", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    const gorulen = await gorulenler(h.vt);
+    const girdi = (gorulenMetinler: OdemeGirdisi["gorulenMetinler"]) => ({
+      kim: misafir(),
+      bilgiler: bilgiler(),
+      kalemler: [{ birim, adet: 1 }],
+      gorulenMetinler,
+    });
+    // Pencere açıldıktan sonra mağaza bilgisi değişti: metnin sürümü aynı, dolu hâli farklı.
+    await h.ayarla({ iletisimTelefonu: "+90 312 000 00 01" });
+    expect(await hatasi(servis.siparisVer(h.vt, girdi(gorulen), oturumSuresi))).toEqual({
+      kod: "is-kurali",
+      ayrinti: [
+        { alan: "bilgiler.onBilgilendirmeOnayi", kod: "metin-degisti" },
+        { alan: "bilgiler.mesafeliSatisOnayi", kod: "metin-degisti" },
+      ],
+    });
+    // Yalnız biri gönderildi: öteki metin görülmedi sayılır.
+    const guncel = await gorulenler(h.vt);
+    expect(
+      await hatasi(
+        servis.siparisVer(
+          h.vt,
+          girdi({ "on-bilgilendirme": guncel["on-bilgilendirme"] }),
+          oturumSuresi,
+        ),
+      ),
+    ).toEqual({
+      kod: "is-kurali",
+      ayrinti: [{ alan: "bilgiler.mesafeliSatisOnayi", kod: "metin-degisti" }],
+    });
+    expect(await h.oturumlar()).toEqual([]);
+    expect(await h.ayirmalar()).toEqual([]);
+    expect(await h.vt.select().from(siparisler)).toEqual([]);
+    // Güncel metinlerle geçer.
+    await servis.siparisVer(h.vt, girdi(guncel), oturumSuresi);
+    expect(await h.vt.select().from(siparisler)).toHaveLength(1);
+  });
+
+  it("elle siparişte yöneticinin beyanı geçerli sürümle ve kopyayla yazılır", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    const yonetim = randomUUID();
+    const { numara } = await servis.elleSiparisVer(
+      h.vt,
+      yonetim,
+      elleSiparisSemasi.parse({
+        musteri: { tur: "misafir", eposta: "elle@ornek.test" },
+        kalemler: [{ birim, adet: 1 }],
+        bilgiler: {
+          odemeYontemi: { yontem: "havale" },
+          teslimat,
+          fatura: { tur: "bireysel", adresAyni: true },
+          metinlerIletildi: true,
+        },
+        musteriyeEposta: false,
+      }),
+    );
+    const [satir] = await h.vt.select().from(siparisler).where(eq(siparisler.numara, numara));
+    const on = await yasalMetniOku(h.vt, site, "on-bilgilendirme");
+    expect(satir?.onaylar[0]).toMatchObject({
+      tur: "on-bilgilendirme",
+      metinSurumu: on?.surum.kimlik,
+      beyan: yonetim,
+    });
+    const sozlesmeler = await siparisinSozlesmeleri(h.vt, satir?.onaylar ?? []);
+    expect(sozlesmeler.map((s) => [s.metin, s.beyan])).toEqual([
+      ["on-bilgilendirme", true],
+      ["mesafeli-satis", true],
+    ]);
+    expect(sozlesmeler[0]?.html).toBe(on?.html);
+    // Yöneticinin beyanı müşterinin onayı sayılmaz: sürüm geçmişinin onay sayısına girmez.
+    expect((await yasalSurumGecmisi(h.vt, site, "on-bilgilendirme"))[0]?.onaySayisi).toBe(0);
+  });
+
+  it("şablonu olmayan ülkede onay sablon-yok sürümüyle, kopyasız yazılır", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    const sablonsuz: Site = {
+      ...site,
+      ayarlar: { ...site.ayarlar, satisUlkeleri: ["XX", ...site.ayarlar.satisUlkeleri] },
+    };
+    expect(await yasalMetniOku(h.vt, sablonsuz, "mesafeli-satis")).toBeNull();
+    const sonuc = await odemeServisi(sablonsuz).odemeOturumuAc(
+      h.vt,
+      { kim: misafir(), bilgiler: bilgiler(), kalemler: [{ birim, adet: 1 }], gorulenMetinler: {} },
+      oturumSuresi,
+    );
+    const [oturum] = await h.oturumlar();
+    expect(oturum?.kimlik).toBe(sonuc.oturum);
+    expect(oturum?.onaylar.slice(0, 2)).toEqual([
+      { tur: "on-bilgilendirme", verildi: true, metinSurumu: sablonYokSurumu },
+      { tur: "mesafeli-satis", verildi: true, metinSurumu: sablonYokSurumu },
+    ]);
   });
 });
 

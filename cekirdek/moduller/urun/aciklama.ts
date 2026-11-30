@@ -124,3 +124,18 @@ export const bicimliMetninDuzYazisi = (html: string): string =>
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (harf) => harfKarsiliklari[harf] ?? harf)
     .replace(/\s+/g, " ")
     .trim();
+
+// Temizlenmiş biçimli metnin satırlı düz yazısı (kart 0369): e-postanın düz metin karşılığı (yasal metinler). Başlık,
+// paragraf ve madde ayrı satırdır, madde "- " ile başlar; kaçırılmış harfler geri çevrilir.
+export const bicimliMetninSatirlari = (html: string): string =>
+  sanitizeHtml(
+    html
+      .replace(/<li\b[^>]*>/gi, "$&- ")
+      .replace(/<\/(p|h[1-6]|li|blockquote)>|<br\s*\/?>/gi, "$&\n"),
+    { allowedTags: [], allowedAttributes: {} },
+  )
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (harf) => harfKarsiliklari[harf] ?? harf)
+    .split("\n")
+    .map((satir) => satir.replace(/\s+/g, " ").trim())
+    .filter((satir) => satir !== "")
+    .join("\n");

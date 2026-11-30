@@ -39,6 +39,10 @@ import type { HesapSiparisi, OncekiIade } from "../../moduller/siparis/iade-hesa
 import { calisanDisaAktarmaServisi } from "../../moduller/siparis/isler";
 import type { Siparis, SiparisKalemi } from "../../moduller/siparis/model";
 import { siparisYonetimi } from "../../moduller/siparis/yonetim";
+import {
+  type SiparisSozlesmesi,
+  siparisinSozlesmeleri,
+} from "../../moduller/yasal-metinler/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import type { BolgeUlkesi } from "../../vitrin/odeme/alanlar";
 import { teslimatUlkeleri } from "../../vitrin/odeme/ulkeler";
@@ -266,6 +270,9 @@ export type SiparisAyrintisiVerisi = {
     tarihYazisi: string;
     dosya: { kimlik: string; boyut: string } | null;
   } | null;
+  // Müşterinin onayladığı (ya da elle siparişte yöneticinin iletildiğini beyan ettiği) metinler, onay anındaki hâliyle
+  // (kart 0369). Kart 0369'dan önceki siparişte boştur.
+  sozlesmeler: (SiparisSozlesmesi & { siraYazisi: string })[];
   // Faturayı ekleyip değiştirebilir mi (siparis.yonet); dosya eklenebilir mi (kişisel bilgisi silinmemiş sipariş).
   faturaDuzenlenebilir: boolean;
   faturaDosyasiEklenebilir: boolean;
@@ -467,9 +474,10 @@ export const siparisAyrintisiVerisi = async (
     // En yeni önce; aynı anda yazılan geçiş ve notta geçiş önce gelir.
     .sort((x, y) => y.an - x.an || (x.tur === y.tur ? 0 : x.tur === "gecis" ? -1 : 1))
     .map(({ an: _an, ...satir }) => satir);
-  const [{ kargoFirmalari, iadeKargosu }, faturaBelgesi] = await Promise.all([
+  const [{ kargoFirmalari, iadeKargosu }, faturaBelgesi, sozlesmeler] = await Promise.all([
     siparisAyarlari(site).oku(vt),
     siparisFaturaServisi(site).oku(vt, siparis.kimlik),
+    siparisinSozlesmeleri(vt, siparis.onaylar),
   ]);
   // İade penceresi en eski onaylı ve iadesi yapılmamış talebe bağlanır (sırayla kapanır).
   const onayliTalep = ayrinti.talepler.find(
@@ -644,6 +652,10 @@ export const siparisAyrintisiVerisi = async (
         iadeYapildi: talep.iadeYapildi,
       }))
       .reverse(),
+    sozlesmeler: sozlesmeler.map((sozlesme) => ({
+      ...sozlesme,
+      siraYazisi: b.sayi(sozlesme.sira),
+    })),
     faturaBelgesi: faturaBelgesiVerisi(faturaBelgesi, b),
     bugun: takvimGunu(new Date(), site.ayarlar.saatDilimi),
     faturaDuzenlenebilir: yetkili("siparis.yonet"),

@@ -42,6 +42,7 @@ import { siparisServisi } from "../../moduller/siparis/servis";
 import { siparisYonetimi } from "../../moduller/siparis/yonetim";
 import { stokServisi } from "../../moduller/stok/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
+import { yasalMetniOku } from "../../moduller/yasal-metinler/servis";
 import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import { siparisTakibiAdresi } from "../../vitrin/adresler";
 import { ozetOdaktaOlmali } from "./form-hatasi";
@@ -878,6 +879,47 @@ test("sipariş ayrıntısı: teslimat ve fatura bilgileri klavyeyle düzeltilir;
   await page.reload();
   await sayfaHazir(page);
   await expect(duzelt).toHaveCount(0);
+  expect(hatalar).toEqual([]);
+});
+
+test("sipariş ayrıntısı: onaylanan ön bilgilendirme formu pencerede onay anındaki hâliyle okunur (kart 0369)", async ({
+  page,
+}) => {
+  const hatalar = konsoluDinle(page, { haric: (m) => m.includes("401") });
+  const numara = await siparisAc(
+    { yontem: "kapida-odeme", secenek: "nakit" },
+    `sozlesme-${randomUUID().slice(0, 8)}@ornek.test`,
+  );
+  const on = await yasalMetniOku(vt, calisanSite(), "on-bilgilendirme");
+  if (on === null) throw new Error("Sitenin ön bilgilendirme formu yok.");
+  await ayriBaglanti(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await paneleGir(page, yoneticiAc());
+  await page.goto(`/yonetim/siparisler/ayrinti?numara=${numara}`);
+  await sayfaHazir(page);
+  const bolum = page
+    .getByRole("heading", { level: 2, name: metin("yonetim.siparis.sozlesmeler.baslik") })
+    .locator("..");
+  await expect(bolum).toContainText(metin("yonetim.siparis.sozlesmeler.musteri"));
+  const ac = bolum.getByRole("button", {
+    name: doldur(metin("vitrin.siparis.sozlesmeAc"), {
+      baslik: on.baslik,
+      sira: String(on.surum.sira),
+    }),
+  });
+  await ac.focus();
+  await page.keyboard.press("Enter");
+  const pencere = page.getByRole("dialog", { name: on.baslik });
+  await expect(pencere).toBeVisible();
+  expect(await pencere.locator('[data-slot="bicimli-metin"]').innerHTML()).toBe(on.html);
+  await ikiRenkUcGenislik(page, "onaylanan metin penceresi");
+  await pencere
+    .getByRole("button", { name: metin("ortak.parca.kapat") })
+    .last()
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(pencere).toBeHidden();
+  await expect(ac).toBeFocused();
   expect(hatalar).toEqual([]);
 });
 

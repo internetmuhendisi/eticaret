@@ -42,6 +42,8 @@ import { stokServisi } from "../../stok/servis.ts";
 import { urunBirimleri } from "../../urun/model.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
+import { yasalMetniYayinla } from "../../yasal-metinler/panel.ts";
+import { siparisinSozlesmeleri, yasalMetniOku } from "../../yasal-metinler/servis.ts";
 import { siparisEpostaIcerikleri } from "../eposta-icerigi.ts";
 import { siparisEpostasiYaz } from "../epostalar.ts";
 import { siparisFaturaServisi } from "../fatura.ts";
@@ -511,6 +513,13 @@ describe("olaylar", () => {
     const gonderilmeyen = await elle(false, yeniAdres());
     expect(await sablonlari(h.vt, gonderilen.numara)).toEqual(["siparis-alindi"]);
     expect(await sablonlari(h.vt, gonderilmeyen.numara)).toEqual([]);
+    // Metinleri müşteri onaylamadı, yönetici iletti: e-posta "kabul ettiğiniz" demez, metinleri yine taşır (kart 0369).
+    const { metin } = await sonEposta(h.vt, gonderilen.numara, "siparis-alindi");
+    expect(metin).toContain(
+      "Siparişinize ait ön bilgilendirme formu ve mesafeli satış sözleşmesi aşağıdadır.",
+    );
+    expect(metin).not.toContain("kabul ettiğiniz");
+    expect(metin).toContain("Mesafeli satış sözleşmesi (sürüm 1)");
     // Sonraki olaylar elle siparişte de e-posta gönderir.
     await yonetim.islemYap(h.vt, yonetici(), {
       numara: gonderilmeyen.numara,
@@ -624,6 +633,39 @@ describe("içerik", () => {
     expect(metin).toContain("Atatürk Bulvarı No: 10");
   });
 
+  it("sipariş alındı: onaylanan ön bilgilendirme formu ve mesafeli satış sözleşmesi onay anındaki hâliyle (kart 0369)", async () => {
+    const h = await hazirla();
+    const birim = await h.urunAc();
+    const numara = await ver(h.vt, [{ birim, adet: 1 }], kapida);
+    const s = await siparisi(h.vt, numara);
+    const [on, mesafeli] = await siparisinSozlesmeleri(h.vt, s.onaylar);
+    expect([on?.metin, mesafeli?.metin]).toEqual(["on-bilgilendirme", "mesafeli-satis"]);
+    // Metin sipariş verildikten sonra değişse de kuyruktaki e-posta onay anındaki metni taşır.
+    const eski = await yasalMetniOku(h.vt, site, "mesafeli-satis");
+    await yasalMetniYayinla(h.vt, site, yonetici(), {
+      kod: "mesafeli-satis",
+      gorulen: eski?.surum.kimlik ?? "",
+      sablon: "<h3>Sonradan yazılan</h3><p>Yeni metin.</p>",
+    });
+    const { metin, html } = await sonEposta(h.vt, numara, "siparis-alindi");
+    expect(metin).toContain(
+      "Siparişi onaylarken kabul ettiğiniz ön bilgilendirme formu ve mesafeli satış sözleşmesi aşağıdadır.",
+    );
+    expect(metin).toContain("Ön bilgilendirme formu (sürüm 1)");
+    expect(metin).toContain("Mesafeli satış sözleşmesi (sürüm 1)");
+    expect(html).not.toContain("Sonradan yazılan");
+    // Düz metinde başlık, paragraf ve madde ayrı satırdadır; maddeler "- " ile.
+    for (const satir of (mesafeli?.html ?? "").match(/<h2[^>]*>([^<]+)<\/h2>/g) ?? []) {
+      const baslik = satir.replace(/<[^>]+>/g, "");
+      expect(metin).toContain(`\n${baslik}\n`);
+    }
+    expect(metin).toMatch(/\n- [^\n]+/);
+    // HTML'de satır içi stil, kimlik ve betik yok.
+    expect(html).toMatch(/<h2 style="[^"]+">/);
+    expect(html).not.toMatch(/id="bolum-/);
+    expect(html).not.toContain("<script");
+  });
+
   it("kuponlu sipariş alındı: kupon satırı ara toplamın altında; ara toplam, kupon ve toplam siparişin kaydıyla aynı (kart 0312)", async () => {
     const h = await hazirla();
     const birim = await h.urunAc("Kuponlu kupa");
@@ -699,8 +741,10 @@ describe("içerik", () => {
     expect(metin).not.toContain("Yeni Ad Kupa");
     expect(metin).toContain("Yeni Ticaret A.Ş. · Yeni Sokak No: 9");
     expect(metin).toContain("+90 312 999 99 99");
-    expect(metin).not.toContain("Deneme Ticaret");
+    expect(metin).not.toContain("Deneme Ticaret A.Ş. · ");
     expect(html).toContain("Yeni Dükkân");
+    // Onaylanan sözleşme ise onay anındaki mağaza bilgileriyle gider (kart 0369).
+    expect(metin).toContain("Deneme Ticaret A.Ş. (Deneme Dükkanı)");
   });
 
   it("üyenin bağlantısı hesaptaki ayrıntı; kargo e-postası firma, takip numarası ve takip adresiyle", async () => {

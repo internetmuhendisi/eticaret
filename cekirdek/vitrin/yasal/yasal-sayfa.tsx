@@ -17,6 +17,7 @@ import { adresAdindanYasalMetin, yasalMetniOku } from "../../moduller/yasal-meti
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import { vitrinAdresleri, yasalAdresi } from "../adresler";
 import type { AdresParametreleri } from "../kayit-sayfasi";
+import { YasalMetinGovdesi } from "./metin-penceresi";
 
 // İçindekilerin gösterildiği en az bölüm sayısı (taslak: kısa metinde içindekiler yok).
 const icindekilerEnAzBolum = 4;
@@ -73,12 +74,7 @@ export async function YasalSayfa({ parametreler }: { parametreler: AdresParametr
             tarih: siteninBicimleyicisi(calisanSite().ayarlar).uzunTarih(yasal.surum.zaman),
           })}
         </p>
-        <div
-          data-slot="bicimli-metin"
-          className="bicimli-metin text-govde wrap-anywhere"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: metin aciklamayiTemizle'den geçmiştir (karar 0108).
-          dangerouslySetInnerHTML={{ __html: yasal.html }}
-        />
+        <YasalMetinGovdesi html={yasal.html} />
       </article>
     </main>
   );

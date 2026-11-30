@@ -38,6 +38,7 @@ import {
 } from "../../kayitlar/siparis.ts";
 import type { Veritabani } from "../../veritabani/baglanti.ts";
 import type { Fatura, Teslimat } from "../odeme/semalar.ts";
+import { type SiparisSozlesmesi, siparisinSozlesmeleri } from "../yasal-metinler/servis.ts";
 import { musteriIptalEdebilirMi, talepEdilebilirAdetler } from "./iade-talebi.ts";
 import {
   type Siparis,
@@ -136,6 +137,9 @@ export type MusteriSiparisi = {
   // Mağazanın kestiği fatura (kart 0268, karar 0170): numara, takvim günü ve PDF'i var mı; hem hesapta hem takipte
   // görünür (karar 0157). Yoksa null.
   faturaBelgesi: { numara: string; tarih: string; dosya: boolean } | null;
+  // Müşterinin onayladığı ön bilgilendirme formu ve mesafeli satış sözleşmesi, onay anındaki hâliyle (kart 0369);
+  // hesapta ve takipte görünür (metinde kişisel bilgi yoktur).
+  sozlesmeler: SiparisSozlesmesi[];
   eposta: string | null;
   kalemler: MusteriSiparisKalemi[];
   // Durum geçmişi, eskiden yeniye: zaman, yeni durum ve neden (cekirdek/kayitlar/siparis.ts).
@@ -352,6 +356,7 @@ const musteriHali = async (
             tarih: siparis.fatura_tarihi,
             dosya: siparis.fatura_dosyasi !== null,
           },
+    sozlesmeler: await siparisinSozlesmeleri(vt, siparis.onaylar),
     eposta: kisalt || siparis.eposta === "" ? null : siparis.eposta,
     kalemler: kalemler.map((kalem) => ({
       sira: kalem.sira,

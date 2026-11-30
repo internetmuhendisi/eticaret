@@ -16,6 +16,7 @@ import type {
 import type { VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { epostaGirdisi } from "../eposta/semalar.ts";
 import { epostaGonder } from "../eposta/servis.ts";
+import { siparisinSozlesmeleri } from "../yasal-metinler/servis.ts";
 import type { SiparisEpostaKalemi, SiparisEpostaVerisi } from "./eposta-icerigi.ts";
 import { siparisIadeleri, siparisIadeTalepleri, siparisKalemleri, siparisler } from "./model.ts";
 
@@ -137,6 +138,20 @@ export const siparisEpostasiYaz = async (
     ...(ek.not === undefined ? {} : { not: ek.not }),
     ...(ek.fatura === undefined ? {} : { fatura: ek.fatura }),
   };
+  // Sipariş alındı e-postası müşterinin onayladığı ön bilgilendirme formunu ve mesafeli satış sözleşmesini onay
+  // anındaki hâliyle taşır (kart 0369, kullanıcı kararı: kalıcı veri saklayıcısı e-postanın kendisidir). Kopyası
+  // olmayan (kart 0369'dan önceki ya da şablonu olmayan ülkedeki) onay yazılmaz.
+  if (g.sablon === "siparis-alindi") {
+    const sozlesmeler = await siparisinSozlesmeleri(islem, s.onaylar);
+    if (sozlesmeler.length > 0) {
+      veri.sozlesmeler = sozlesmeler.map(({ metin, sira, html, beyan }) => ({
+        metin,
+        sira,
+        html,
+        ...(beyan ? { beyan: true } : {}),
+      }));
+    }
+  }
   if (ek.iade !== undefined) {
     const [iade] = await islem
       .select()

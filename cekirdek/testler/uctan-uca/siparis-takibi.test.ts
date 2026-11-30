@@ -2,7 +2,8 @@
 // - Üye Siparişlerim'de yalnız kendi siparişlerini en yeni önce görür; ayrıntıyı klavyeyle açar: başlık numaradır,
 //   ilerleme şeridinde bulunduğu adım işaretlidir, mağazanın müşteriye notu görünür, iç not görünmez. Ödeme bekleyen
 //   havalede banka hesapları görünür. Başka müşterinin siparişinin adresi bulunamadıdır (404). Liste ve ayrıntı iki
-//   renkte ve üç genişlikte taramadan geçer, yana kaymaz; konsolda hata yok.
+//   renkte ve üç genişlikte taramadan geçer, yana kaymaz; konsolda hata yok. Onaylanan mesafeli satış sözleşmesi
+//   ayrıntıda klavyeyle açılan pencerede onay anındaki hâliyle okunur, pencere taramadan geçer (kart 0369).
 // - Üye olmayan sipariş alındı sayfasındaki bağlantıyla (numara adreste) takip sayfasına gelir: sayfa arama
 //   motorlarına kapalı, numara dolu. Boş gönderimde iki alanın hatası ve odak numarada; bozuk numara alanın hatası;
 //   eşleşmeyen e-posta tek uyarı ve odak uyarıda. Doğru e-postayla sipariş kısaltılmış adresle görünür (sokak adresi
@@ -24,6 +25,7 @@ import { hesapAc } from "../../moduller/oturum/servis";
 import { siparisYonetimi } from "../../moduller/siparis/yonetim";
 import { stokServisi } from "../../moduller/stok/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
+import { yasalMetniOku } from "../../moduller/yasal-metinler/servis";
 import { baglan, type Veritabani, veritabaniAdresi } from "../../veritabani/baglanti";
 import { hesapSiparisiAdresi, siparisTakibiAdresi, vitrinAdresleri } from "../../vitrin/adresler";
 import { gizliGeciyor } from "../gizli-deger";
@@ -196,6 +198,26 @@ test("üye siparişlerini ve ayrıntısını görür; başkasının siparişi bu
     menu.getByRole("link", { name: metin("vitrin.hesap.siparisler.baslik") }),
   ).toHaveAttribute("aria-current", "true");
   await ikiRenkUcGenislik(page, "sipariş ayrıntısı");
+
+  // Onaylanan mesafeli satış sözleşmesi onay anındaki hâliyle pencerede okunur (kart 0369).
+  const mesafeli = await yasalMetniOku(vt, calisanSite(), "mesafeli-satis");
+  if (mesafeli === null) throw new Error("Sitenin mesafeli satış sözleşmesi yok.");
+  const sozlesmeAc = page.getByRole("button", {
+    name: doldur(metin("vitrin.siparis.sozlesmeAc"), {
+      baslik: mesafeli.baslik,
+      sira: String(mesafeli.surum.sira),
+    }),
+  });
+  await sozlesmeAc.focus();
+  await page.keyboard.press("Enter");
+  const sozlesme = page.getByRole("dialog", { name: mesafeli.baslik });
+  await expect(sozlesme).toBeVisible();
+  expect(await sozlesme.locator('[data-slot="bicimli-metin"]').innerHTML()).toBe(mesafeli.html);
+  await tara(page, "onaylanan sözleşme");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(sozlesme).toBeHidden();
+  await expect(sozlesmeAc).toBeFocused();
 
   // Ödeme bekleyen havalede banka hesapları ve bildirim bağlantısı.
   await page.goto(hesapSiparisiAdresi(bekleyen));

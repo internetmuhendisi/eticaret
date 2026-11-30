@@ -34,6 +34,7 @@ import type { MusteriSiparisi } from "../../moduller/siparis/musteri";
 import { SatirGorseli } from "../sepet/satir-parcalari";
 import { SepetOzeti } from "../sepet/sepet-ozeti";
 import { yorumBolumuKimligi } from "../urun-sayfasi/yorumlar";
+import { YasalMetinPenceresi } from "../yasal/metin-penceresi";
 import {
   adresSatiri,
   faturaSatiri,
@@ -592,6 +593,34 @@ export function SiparisAyrintisi({
                   {metin("vitrin.siparis.fatura.indir")}
                 </Baglanti>
               ) : null}
+            </Bolum>
+          )}
+          {siparis.sozlesmeler.length === 0 ? null : (
+            <Bolum kimlik="siparis-sozlesmeleri" baslik={metin("vitrin.siparis.sozlesmeler")}>
+              <ul className="flex flex-col gap-1">
+                {siparis.sozlesmeler.map((sozlesme) => {
+                  const baslik = metin(`vitrin.yasal.metin.${sozlesme.metin}`);
+                  return (
+                    <li key={sozlesme.metin}>
+                      <YasalMetinPenceresi
+                        tetikleyici={doldur(metin("vitrin.siparis.sozlesmeAc"), {
+                          baslik,
+                          sira: bicim.sayi(sozlesme.sira),
+                        })}
+                        baslik={baslik}
+                        surum={doldur(metin("vitrin.yasal.surumKisa"), {
+                          sira: bicim.sayi(sozlesme.sira),
+                        })}
+                        html={sozlesme.html}
+                        yoksa=""
+                        kapat={metin("ortak.parca.kapat")}
+                        kapatEtiketi={metin("ortak.parca.kapat")}
+                        metinEtiketi={metin("vitrin.yasal.metinBolgesi")}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
             </Bolum>
           )}
           <IadeVeIptal siparis={siparis} bicim={bicim} yol={yol} talepAdresi={talepAdresi} />

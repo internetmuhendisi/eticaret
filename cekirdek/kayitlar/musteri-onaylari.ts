@@ -12,11 +12,15 @@ export const musteriOnayTurleri = {
 } as const satisfies Record<string, { yasalMetin: string } | { metinSurumu: string }>;
 export type MusteriOnayTuru = keyof typeof musteriOnayTurleri;
 
-// Siparişin onayları (kart 0213, karar 0140): müşteri ödeme adımında ön bilgilendirme formunu ve mesafeli satış
-// sözleşmesini onaylar. Onay hesaba değil ödeme oturumuna (sonra siparişe, kart 0214) metin sürümüyle yazılır: üye
-// olmayan müşterinin de siparişi vardır. Metinler bugün siparişin bilgileriyle dolan yer tutucu şablondur (kart 0063).
+// Siparişin onayları (kart 0213, karar 0140; kart 0369): müşteri ödeme adımında ön bilgilendirme formunu ve mesafeli
+// satış sözleşmesini onaylar. Onay hesaba değil ödeme oturumuna (sonra siparişe, kart 0214) yazılır: üye olmayan
+// müşterinin de siparişi vardır. Satır yasal metnin sürümünün kimliğini ve onay anında gösterilen, mağaza bilgileriyle
+// dolu metnin kopyasını taşır (onayMetniniKaydet ile aynı yol); siparişe özgü bilgiler (alıcı, ürünler, tutarlar)
+// kopyaya girmez, siparişin saklanan verisinden okunur. Kart 0369'dan önceki siparişlerde sürüm "taslak-1"dir, kopya
+// yoktur.
 export const siparisOnayTurleri = {
-  "on-bilgilendirme": { metinSurumu: "taslak-1" },
-  "mesafeli-satis": { metinSurumu: "taslak-1" },
-} as const satisfies Record<string, { metinSurumu: string }>;
+  "on-bilgilendirme": { yasalMetin: "on-bilgilendirme" },
+  "mesafeli-satis": { yasalMetin: "mesafeli-satis" },
+} as const satisfies Record<string, { yasalMetin: string }>;
 export type SiparisOnayTuru = keyof typeof siparisOnayTurleri;
+export const siparisOnayTurKodlari = Object.keys(siparisOnayTurleri) as SiparisOnayTuru[];

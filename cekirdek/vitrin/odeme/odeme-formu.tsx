@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 // Ödeme adımı (kart 0213, karar 0140; kart 0211'in taslağı, karar 0132): tek sayfa. Solda iletişim, teslimat adresi,
 // fatura bilgisi ve sipariş notu alt alta; sağda sipariş özeti, onaylar ve "Siparişi onayla". Telefonda özet en üstte
 // kapalı durur (toplamı görünür), onaylar ve düğme formun sonundadır. Ödeme yöntemi dördüncü bölümdür (kart 0214):
@@ -40,20 +41,22 @@ import { BosHal } from "../../../bilesenler/parcalar/bos-hal";
 import { Dugme } from "../../../bilesenler/parcalar/dugme";
 import { IskeletGorunum } from "../../../bilesenler/parcalar/iskelet";
 import { OnayKutusu } from "../../../bilesenler/parcalar/onay-kutusu";
-import {
-  Pencere,
-  PencereBasligi,
-  PencereIcerigi,
-  PencereTetikleyici,
-  PencereUstu,
-} from "../../../bilesenler/parcalar/pencere";
 import { SecenekGrubu } from "../../../bilesenler/parcalar/secenek-grubu";
+import {
+  Tablo,
+  TabloBasHucresi,
+  TabloGovdesi,
+  TabloHucresi,
+  TabloSatiri,
+  TabloUstu,
+} from "../../../bilesenler/parcalar/tablo";
 import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { UzunMetinAlani } from "../../../bilesenler/parcalar/uzun-metin-alani";
 import { adresSatiri } from "../../bolgeler/adres-satiri";
 import { kapiyaIstek } from "../../kapi/istemci";
 import { type KuponRedNedeni, kuponRedNedenleri } from "../../kayitlar/kampanya";
 import { hataKodlari } from "../../kayitlar/kapi";
+import { type SiparisOnayTuru, siparisOnayTurKodlari } from "../../kayitlar/musteri-onaylari";
 import type { OdemeDonusSonucu } from "../../kayitlar/odeme";
 import { doldur } from "../../metinler/doldur";
 import type { VitrinMetinAnahtari } from "../../metinler/istemci-metni";
@@ -73,6 +76,7 @@ import { adetDegistir, siparisKalemleriniCikar, useSepet, useSepetGorunumu } fro
 import { SatirGorseli, satirAdi } from "../sepet/satir-parcalari";
 import { kuponNedeni, SepetOzeti } from "../sepet/sepet-ozeti";
 import type { SepetGorunumu } from "../sepet/veri";
+import { YasalMetinPenceresi } from "../yasal/metin-penceresi";
 import {
   type Adres,
   AdresAlanlari,
@@ -106,6 +110,14 @@ export type OdemeYontemiSatiri = {
   secim: OdemeYontemiSecimi;
 };
 
+export type OdemeSozlesmesi = {
+  baslik: string;
+  // "Sürüm 2 · 30 Kasım 2026".
+  surum: string;
+  html: string;
+  ozet: string;
+};
+
 export type OdemeSayfasiVerisi = {
   uyeOlmadanAlisveris: boolean;
   // Sitede kullanılabilen ödeme yöntemleri, mağaza sahibinin sırasıyla; havalenin iptal süresi (gün).
@@ -114,9 +126,9 @@ export type OdemeSayfasiVerisi = {
   telefonZorunlu: boolean;
   // Sitenin teslimat ülkeleri, il ve ilçe listeleriyle.
   ulkeler: readonly BolgeUlkesi[];
-  // Ön bilgilendirme formu ve mesafeli satış sözleşmesinin satıcı satırları ve teslim süresi (yer tutucu metin).
-  satici: readonly string[];
-  teslimMetni: string;
+  // Ön bilgilendirme formu ve mesafeli satış sözleşmesi (kart 0369): geçerli sürüm mağaza bilgileriyle dolu ve
+  // özeti. Şablonu olmayan ülkede metin yoktur.
+  sozlesmeler: Partial<Record<SiparisOnayTuru, OdemeSozlesmesi>>;
   sinirlar: { not: number; sifreEnKisa: number };
   // Sunucu ödeme sayfasının çerezinde kalem görmedi (karar 0136): boş hâl sepet bilinmeden çizilir.
   cerezdeBos: boolean;
@@ -199,15 +211,17 @@ function Ozet({ gorunum }: { gorunum: SepetGorunumu }) {
   );
 }
 
-// Ön bilgilendirme formu ve mesafeli satış sözleşmesi: yer tutucu şablon, siparişin bilgileriyle (kart 0063).
+// Ön bilgilendirme formu ve mesafeli satış sözleşmesi (kart 0369; taslak: "Vitrin: ödeme, pencere"): yasal metnin
+// geçerli sürümü mağaza bilgileriyle dolu, altında siparişin bilgileri (ürünler, tutarlar, vergi, kargo, alıcı ve
+// ödeme yöntemi). Satıcı bilgileri ve teslim süresi metnin içindedir. Onay bu metnin özetiyle gider.
 function SozlesmePenceresi({
-  baslik,
+  tur,
   veri,
   alici,
   gorunum,
   yontem,
 }: {
-  baslik: string;
+  tur: SiparisOnayTuru;
   veri: OdemeSayfasiVerisi;
   alici: readonly string[];
   gorunum: SepetGorunumu | undefined;
@@ -215,72 +229,80 @@ function SozlesmePenceresi({
   yontem: string | undefined;
 }) {
   const metin = useMetin();
-  // Tetikleyiciyle açılır: kapanınca odak açan düğmeye döner.
+  const sozlesme = veri.sozlesmeler[tur];
+  const baslik = sozlesme?.baslik ?? metin(sozlesmeBasliklari[tur]);
   return (
-    <Pencere>
-      <PencereTetikleyici asChild>
-        <Dugme tur="baglanti" className="self-start">
-          {doldur(metin("vitrin.odeme.metniOku"), { metin: baslik })}
-        </Dugme>
-      </PencereTetikleyici>
-      <PencereIcerigi
-        kapatEtiketi={metin("ortak.parca.kapat")}
-        genislik="orta"
-        aria-describedby={undefined}
-      >
-        <PencereUstu>
-          <PencereBasligi>{baslik}</PencereBasligi>
-        </PencereUstu>
-        <div className="flex flex-col gap-4">
-          <Uyari tur="bilgi">{metin("vitrin.yasal.taslak")}</Uyari>
-          <section className="flex flex-col gap-1">
-            <h3 className="font-kalin">{metin("vitrin.odeme.sozlesme.satici")}</h3>
-            {veri.satici.map((satir) => (
-              <p key={satir}>{satir}</p>
-            ))}
-          </section>
-          <section className="flex flex-col gap-1">
-            <h3 className="font-kalin">{metin("vitrin.odeme.sozlesme.alici")}</h3>
-            {alici.length === 0 ? (
-              <p>{metin("vitrin.odeme.sozlesme.bilinmiyor")}</p>
-            ) : (
-              alici.map((satir) => <p key={satir}>{satir}</p>)
-            )}
-          </section>
+    <YasalMetinPenceresi
+      tetikleyici={doldur(metin("vitrin.odeme.metniOku"), { metin: baslik })}
+      baslik={baslik}
+      surum={sozlesme?.surum}
+      html={sozlesme?.html}
+      yoksa={metin("vitrin.odeme.sozlesme.yok")}
+      kapat={metin("ortak.parca.kapat")}
+      kapatEtiketi={metin("ortak.parca.kapat")}
+      metinEtiketi={metin("vitrin.yasal.metinBolgesi")}
+      ek={
+        <section aria-labelledby={`sozlesme-ozeti-${tur}`} className="flex flex-col gap-3">
+          <h2
+            id={`sozlesme-ozeti-${tur}`}
+            className="font-baslik text-baslik-4 font-baslik-kalinligi"
+          >
+            {metin("vitrin.odeme.sozlesme.ozet")}
+          </h2>
           {gorunum === undefined ? null : (
-            <section className="flex flex-col gap-1">
-              <h3 className="font-kalin">{metin("vitrin.odeme.sozlesme.urunler")}</h3>
-              <ul className="flex flex-col gap-1">
-                {gorunum.satirlar
-                  .filter((satir) => satir.satilabilir)
-                  .map((satir) => (
-                    <li key={satir.birim}>
-                      {doldur(metin("vitrin.odeme.sozlesme.urunSatiri"), {
-                        urun: satirAdi(metin, satir),
-                        adet: String(satir.adet),
-                        tutar: satir.yaziliTutar ?? "",
-                      })}
-                    </li>
-                  ))}
-              </ul>
-              <p className="font-kalin">
-                {doldur(metin("vitrin.odeme.sozlesme.toplam"), { toplam: gorunum.yazili.toplam })}
-              </p>
-            </section>
+            <>
+              <Tablo aria-label={metin("vitrin.odeme.sozlesme.urunler")}>
+                <TabloUstu>
+                  <TabloSatiri>
+                    <TabloBasHucresi scope="col">
+                      {metin("vitrin.odeme.sozlesme.urun")}
+                    </TabloBasHucresi>
+                    <TabloBasHucresi scope="col">
+                      {metin("vitrin.odeme.sozlesme.adet")}
+                    </TabloBasHucresi>
+                    <TabloBasHucresi scope="col" className="text-right">
+                      {metin("vitrin.odeme.sozlesme.tutar")}
+                    </TabloBasHucresi>
+                  </TabloSatiri>
+                </TabloUstu>
+                <TabloGovdesi>
+                  {gorunum.satirlar
+                    .filter((satir) => satir.satilabilir)
+                    .map((satir) => (
+                      <TabloSatiri key={satir.birim}>
+                        <TabloHucresi>{satirAdi(metin, satir)}</TabloHucresi>
+                        <TabloHucresi>{String(satir.adet)}</TabloHucresi>
+                        <TabloHucresi className="text-right whitespace-nowrap">
+                          {satir.yaziliTutar}
+                        </TabloHucresi>
+                      </TabloSatiri>
+                    ))}
+                </TabloGovdesi>
+              </Tablo>
+              <SepetOzeti gorunum={gorunum} />
+            </>
           )}
+          <p className="text-soluk-yazi">
+            {doldur(metin("vitrin.odeme.sozlesme.alici"), {
+              alici:
+                alici.length === 0 ? metin("vitrin.odeme.sozlesme.aliciYok") : alici.join(", "),
+            })}
+          </p>
           {yontem === undefined ? null : (
-            <p>{doldur(metin("vitrin.odeme.sozlesme.odemeYontemi"), { yontem })}</p>
+            <p className="text-soluk-yazi">
+              {doldur(metin("vitrin.odeme.sozlesme.odemeYontemi"), { yontem })}
+            </p>
           )}
-          <p>{veri.teslimMetni}</p>
-          <section className="flex flex-col gap-1">
-            <h3 className="font-kalin">{metin("vitrin.odeme.sozlesme.iade")}</h3>
-            <p>{metin("vitrin.odeme.sozlesme.bilinmiyor")}</p>
-          </section>
-        </div>
-      </PencereIcerigi>
-    </Pencere>
+        </section>
+      }
+    />
   );
 }
+
+const sozlesmeBasliklari: Record<SiparisOnayTuru, VitrinMetinAnahtari> = {
+  "on-bilgilendirme": "vitrin.yasal.metin.on-bilgilendirme",
+  "mesafeli-satis": "vitrin.yasal.metin.mesafeli-satis",
+};
 
 type GenelHata =
   | "sepet-degisti"
@@ -380,6 +402,7 @@ const formAdresi = ({ adres }: Teslimat): Adres => ({
 });
 
 export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
+  const yonlendirici = useRouter();
   const metin = useMetin();
   const hesap = useHesapDurumu();
   const sepet = useSepet();
@@ -687,6 +710,13 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
         // Kupon yalnız sepette uygulandıysa gider (kart 0312); sunucu yeniden doğrular.
         ...(durum.gorunum.kupon?.durum === "uygulandi" ? { kupon: durum.gorunum.kupon.kod } : {}),
         ...(onceki === undefined ? {} : { onceki }),
+        // Pencerede okunan metinler (kart 0369): sunucunun yazacağı kopyadan farklıysa onay durur.
+        gorulenMetinler: Object.fromEntries(
+          siparisOnayTurKodlari.flatMap((tur) => {
+            const sozlesme = veri.sozlesmeler[tur];
+            return sozlesme === undefined ? [] : [[tur, sozlesme.ozet]];
+          }),
+        ),
       });
       const zarf = (await yanit.json().catch(() => undefined)) as
         | {
@@ -736,6 +766,30 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
       const ayrinti = zarf?.hata?.ayrinti ?? [];
       if (yanit.status === hataKodlari["oturum-yok"]) {
         window.location.assign(girisAdresiDonuslu(vitrinAdresleri.odeme));
+        return;
+      }
+      // Metin ya da mağaza bilgisi pencere açıldıktan sonra değişti (kart 0369): onay kutuları boşalır, sayfa yeni
+      // metni alır, müşteri okuyup yeniden onaylar.
+      const degisenMetinler = ayrinti.filter(({ kod }) => kod === "metin-degisti");
+      if (degisenMetinler.length > 0) {
+        setOnaylar((eski) => ({
+          ...eski,
+          ...(degisenMetinler.some(({ alan }) => alan === "bilgiler.onBilgilendirmeOnayi")
+            ? { on: false }
+            : {}),
+          ...(degisenMetinler.some(({ alan }) => alan === "bilgiler.mesafeliSatisOnayi")
+            ? { mesafeli: false }
+            : {}),
+        }));
+        setHatalar(
+          Object.fromEntries(
+            degisenMetinler.map(({ alan, kod }) => [
+              alan,
+              hataMetni(metin, alan, kod, veri.sinirlar.sifreEnKisa),
+            ]),
+          ),
+        );
+        yonlendirici.refresh();
         return;
       }
       const kuponNedeniSunucu = kuponHatasiNedeni(ayrinti);
@@ -1270,7 +1324,7 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
               ek={
                 <span onFocusCapture={aliciyiOku} onPointerDownCapture={aliciyiOku}>
                   <SozlesmePenceresi
-                    baslik={metin("vitrin.odeme.sozlesme.onBilgilendirme")}
+                    tur="on-bilgilendirme"
                     veri={veri}
                     alici={alici}
                     gorunum={gorunum}
@@ -1287,7 +1341,7 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
               ek={
                 <span onFocusCapture={aliciyiOku} onPointerDownCapture={aliciyiOku}>
                   <SozlesmePenceresi
-                    baslik={metin("vitrin.odeme.sozlesme.mesafeliSatis")}
+                    tur="mesafeli-satis"
                     veri={veri}
                     alici={alici}
                     gorunum={gorunum}

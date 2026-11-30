@@ -15,7 +15,9 @@
 // - Boş gönderimde hatalar alanların altında ve üstte özetlenir, odak özete gider, özetteki bağlantı alana götürür;
 //   hatalı form iki renkte ve üç genişlikte taramadan geçer, yana kaymaz.
 // - Dolu form iki renkte ve üç genişlikte taramadan geçer, yana kaymaz; konsolda hata yok.
-// - Ön bilgilendirme formu pencerede siparişin bilgileriyle açılır, Escape kapatır, odak bağlantıya döner.
+// - Ön bilgilendirme formu pencerede yasal metnin geçerli sürümüyle (sürüm satırı, metnin kendisi) ve siparişin
+//   bilgileriyle açılır, Escape kapatır, odak bağlantıya döner; verilen siparişin onayları o sürümü ve pencerede
+//   görülen metnin kopyasını taşır (kart 0369).
 // - Üye müşteri iletişim bölümünün bağlantısıyla girer, ödeme sayfasına döner; e-postası hesabındandır. Defteri boşken
 //   "Adreslerime kaydet" işaretli gelir (kaldırılınca kaydedilmez), son siparişinin teslimat adresi önerilir, "Bu adresi
 //   kullan" alanları doldurur; kaydedilen adres sonraki ödemede seçili ve dolu gelir, öneri görünmez, "Yeni adres"
@@ -29,7 +31,7 @@ import { calisanSite } from "../../ayar-semasi/calisan-site";
 import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri";
 import { sepetDepoAnahtari } from "../../kayitlar/sepet";
 import { doldur } from "../../metinler/doldur";
-import { metin } from "../../metinler/site-metni";
+import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
 import { epostaKayitlari } from "../../moduller/eposta/model";
 import { calisanSiteninFiyatServisi } from "../../moduller/fiyat/servis";
 import { siteninServisi } from "../../moduller/magaza-ayarlari/servis";
@@ -40,6 +42,7 @@ import { havaleBildirimleri, siparisler } from "../../moduller/siparis/model";
 import { birimStoklari, stokAyirmalari } from "../../moduller/stok/model";
 import { stokServisi } from "../../moduller/stok/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
+import { siparisinSozlesmeleri, yasalMetniOku } from "../../moduller/yasal-metinler/servis";
 import { baglan, type Veritabani, veritabaniAdresi } from "../../veritabani/baglanti";
 import { siparisTakibiAdresi, vitrinAdresleri } from "../../vitrin/adresler";
 import { konsoluDinle } from "./konsol";
@@ -288,6 +291,17 @@ test("üye olmayan müşteri formu klavyeyle doldurur, kapıda nakit seçer; sip
     adres: { il: "TR-06", postaKodu: "06420" },
   });
   expect(kayit.onaylar.find((o) => o.tur === "pazarlama")?.verildi).toBe(false);
+  // Onaylar yasal metnin geçerli sürümüyle ve pencerede görülen dolu metnin kopyasıyla yazıldı (kart 0369).
+  const site = calisanSite();
+  const sozlesmeler = await siparisinSozlesmeleri(vt, kayit.onaylar);
+  expect(sozlesmeler.map((s) => s.metin)).toEqual(["on-bilgilendirme", "mesafeli-satis"]);
+  for (const sozlesme of sozlesmeler) {
+    const gecerli = await yasalMetniOku(vt, site, sozlesme.metin);
+    expect(kayit.onaylar.find((o) => o.tur === sozlesme.metin)?.metinSurumu).toBe(
+      gecerli?.surum.kimlik,
+    );
+    expect(sozlesme.html).toBe(gecerli?.html);
+  }
   // Stok düştü, ayırma siparişe geçti, sepet boşaldı.
   expect(await stok(birim)).toBe(onceki - 1);
   expect(
@@ -532,27 +546,45 @@ test("özet gelene kadar Siparişi onayla basılamaz ve nedenini söyler; özet 
   await expect(dugme).toHaveAttribute("aria-disabled", "true");
 });
 
-test("ön bilgilendirme formu pencerede siparişin bilgileriyle açılır, Escape kapatır", async ({
+test("ön bilgilendirme formu pencerede geçerli sürümüyle ve siparişin bilgileriyle açılır, Escape kapatır", async ({
   page,
 }) => {
+  const site = calisanSite();
+  const yasal = await yasalMetniOku(vt, site, "on-bilgilendirme");
+  if (yasal === null) throw new Error("Sitenin ön bilgilendirme formu yok.");
+  const bicim = siteninBicimleyicisi(site.ayarlar);
   await sepetiKur(page);
   await odemeyiAc(page);
   await alan(page, metin("vitrin.odeme.ad")).fill("Deniz");
   await alan(page, metin("vitrin.odeme.soyad")).fill("Yılmaz");
   const ac = page.getByRole("button", {
-    name: doldur(metin("vitrin.odeme.metniOku"), {
-      metin: metin("vitrin.odeme.sozlesme.onBilgilendirme"),
-    }),
+    name: doldur(metin("vitrin.odeme.metniOku"), { metin: yasal.baslik }),
   });
   await ac.focus();
   await page.keyboard.press("Enter");
-  const pencere = page.getByRole("dialog", {
-    name: metin("vitrin.odeme.sozlesme.onBilgilendirme"),
-  });
+  const pencere = page.getByRole("dialog", { name: yasal.baslik });
   await expect(pencere).toBeVisible();
-  await expect(pencere.getByText("Deniz Yılmaz")).toBeVisible();
-  await expect(pencere.getByText(`Ödeme deneme ${ek}`, { exact: false })).toBeVisible();
-  await expect(pencere.getByText(metin("vitrin.yasal.taslak"))).toBeVisible();
+  // Yürürlükteki sürüm ve metnin kendisi (mağaza bilgileriyle dolu, bölüm başlıklarıyla).
+  await expect(
+    pencere.getByText(
+      doldur(metin("vitrin.yasal.surum"), {
+        sira: bicim.sayi(yasal.surum.sira),
+        tarih: bicim.uzunTarih(yasal.surum.zaman),
+      }),
+    ),
+  ).toBeVisible();
+  for (const { baslik } of yasal.basliklar) {
+    await expect(pencere.getByRole("heading", { name: baslik, exact: true })).toBeVisible();
+  }
+  const metninHtmli = await pencere.locator('[data-slot="bicimli-metin"]').innerHTML();
+  expect(metninHtmli).toBe(yasal.html);
+  // Siparişin bilgileri: ürünler tablosu, alıcı.
+  await expect(
+    pencere
+      .getByRole("table", { name: metin("vitrin.odeme.sozlesme.urunler") })
+      .getByText(`Ödeme deneme ${ek}`, { exact: false }),
+  ).toBeVisible();
+  await expect(pencere.getByText("Deniz Yılmaz", { exact: false })).toBeVisible();
   await tara(page, "sözleşme penceresi");
   // Odak açılışta kapat düğmesindedir ve ipucu açıktır: ilk Escape ipucunu, ikincisi pencereyi kapatır (kart 0103).
   await page.keyboard.press("Escape");

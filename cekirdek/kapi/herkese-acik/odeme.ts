@@ -20,7 +20,17 @@ export const odemeUcu = ucTanimla({
   izin: herkeseAcik,
   sinir: "siki",
   isle: async (
-    { robotCevabi, eposta, hesap, bilgiler, kalemler, onceki, gorulenToplam, kupon },
+    {
+      robotCevabi,
+      eposta,
+      hesap,
+      bilgiler,
+      kalemler,
+      onceki,
+      gorulenToplam,
+      kupon,
+      gorulenMetinler,
+    },
     istek,
     yanit,
   ) => {
@@ -36,6 +46,7 @@ export const odemeUcu = ucTanimla({
         kalemler,
         onceki,
         gorulenToplam,
+        gorulenMetinler,
         kupon,
         ip: istemciAdresi(istek),
       },

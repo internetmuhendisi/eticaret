@@ -89,6 +89,10 @@ export type SiparisEpostaVerisi = {
   iadeSonu?: string;
   // Faturanın numarası, tarihi (günün öğlesi, ISO: sitenin saat diliminde aynı gün) ve dosyası var mı (kart 0268).
   fatura?: { numara: string; tarih: string; dosya: boolean };
+  // Sipariş alındı e-postasında müşterinin onayladığı metinler, onay anındaki dolu hâliyle (kart 0369): metnin kodu,
+  // sürümün sırası ve temizlenmiş HTML.
+  // beyan: sipariş panelden girildi, metinleri müşteri değil yönetici iletti (karar 0148).
+  sozlesmeler?: { metin: string; sira: number; html: string; beyan?: true }[];
 };
 
 const yontemAdlari: Record<string, MetinAnahtari> = {
@@ -374,9 +378,45 @@ const siparisAlindi: IcerikUretici = (veri, b) => {
           ]),
       ...teslimatBilgisi(b, v.teslimat),
       ...siparisDugmesi(b, v),
+      ...sozlesmeBloklari(b, v),
     ],
     ek,
   );
+};
+
+// Onaylanan metinlerin bloğu (kart 0369): kısa açıklama ve her metin kendi belgesiyle.
+const sozlesmeBaslikAnahtarlari: Record<string, MetinAnahtari> = {
+  "on-bilgilendirme": "vitrin.yasal.metin.on-bilgilendirme",
+  "mesafeli-satis": "vitrin.yasal.metin.mesafeli-satis",
+};
+const sozlesmeBloklari = (b: IcerikBaglami, v: SiparisEpostaVerisi): EpostaBlogu[] => {
+  const sozlesmeler = (v.sozlesmeler ?? []).flatMap((sozlesme) => {
+    const anahtar = sozlesmeBaslikAnahtarlari[sozlesme.metin];
+    return anahtar === undefined ? [] : [{ ...sozlesme, anahtar }];
+  });
+  if (sozlesmeler.length === 0) return [];
+  return [
+    {
+      tur: "paragraf",
+      // Panelden girilen siparişte müşteri metinleri onaylamadı: yalnız iletilir.
+      metin: b.satir(
+        sozlesmeler.some((sozlesme) => sozlesme.beyan === true)
+          ? "eposta.siparisAlindi.sozlesmelerIletildi"
+          : "eposta.siparisAlindi.sozlesmeler",
+      ),
+      soluk: true,
+    },
+    ...sozlesmeler.map(
+      (sozlesme): EpostaBlogu => ({
+        tur: "belge",
+        baslik: b.satir("eposta.siparisAlindi.sozlesmeBasligi", {
+          baslik: b.satir(sozlesme.anahtar),
+          sira: b.bicim.sayi(sozlesme.sira),
+        }),
+        html: sozlesme.html,
+      }),
+    ),
+  ];
 };
 
 const havaleOnaylandi: IcerikUretici = (veri, b) => {

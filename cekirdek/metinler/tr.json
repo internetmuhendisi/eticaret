@@ -1763,6 +1763,11 @@
           "vergiBolgesi": "Bu adres siparişin vergisini değiştirir. Siparişi iptal edip yenisini girin."
         },
         "oncekiAdres": "Önceki: {adres}"
+      },
+      "sozlesmeler": {
+        "baslik": "Onaylanan metinler",
+        "musteri": "Müşteri ödeme adımında onayladı. Metin onay anındaki hâliyle saklanır.",
+        "beyan": "Sipariş panelden girildi: yönetici metinlerin müşteriye iletildiğini beyan etti."
       }
     },
     "siparisFisi": {
@@ -4321,7 +4326,6 @@
       "kvkkBaglanti": "KVKK aydınlatma metnini oku (yeni sekmede açılır)"
     },
     "yasal": {
-      "taslak": "Bu metin taslak bir yer tutucudur. Mağaza açılmadan önce hukukçu tarafından kontrol edilen metin buraya gelecek.",
       "metin": {
         "mesafeli-satis": "Mesafeli satış sözleşmesi",
         "on-bilgilendirme": "Ön bilgilendirme formu",
@@ -4364,7 +4368,10 @@
         "vimeo": "Vimeo"
       },
       "sonGuncelleme": "Son güncelleme: {tarih}",
-      "icindekiler": "Bu sayfada"
+      "icindekiler": "Bu sayfada",
+      "surum": "Sürüm {sira} · {tarih}",
+      "surumKisa": "Sürüm {sira}",
+      "metinBolgesi": "Metin"
     },
     "fiyat": {
       "vergiDahil": "{vergi} dahil",
@@ -4967,21 +4974,19 @@
         "yontem": "Bir ödeme yöntemi seçin.",
         "yontemKapali": "Bu ödeme yöntemi artık kullanılamıyor. Sayfayı yenileyip başka bir yöntem seçin.",
         "yontemUlasilamadi": "Kartla ödeme şu an başlatılamadı. Biraz sonra yeniden deneyin ya da başka bir ödeme yöntemi seçin.",
-        "kupon": "Sipariş onaylanmadı. Kuponu kaldırmak ya da sepeti değiştirmek için sepete dönün."
+        "kupon": "Sipariş onaylanmadı. Kuponu kaldırmak ya da sepeti değiştirmek için sepete dönün.",
+        "metinDegisti": "Metin siz okurken güncellendi. Yeni metni okuyup yeniden onaylayın."
       },
       "sozlesme": {
-        "onBilgilendirme": "Ön bilgilendirme formu",
-        "mesafeliSatis": "Mesafeli satış sözleşmesi",
-        "satici": "Satıcı",
-        "alici": "Alıcı",
-        "urunler": "Ürünler",
-        "urunSatiri": "{urun}, {adet} adet: {tutar}",
-        "toplam": "Toplam: {toplam}",
-        "teslim": "Sipariş {gun} iş günü içinde kargoya verilir.",
-        "teslimAyniGun": "Sipariş aynı gün kargoya verilir.",
-        "iade": "Cayma hakkı ve iade koşulları",
-        "bilinmiyor": "Henüz yazılmadı",
-        "odemeYontemi": "Ödeme yöntemi: {yontem}"
+        "ozet": "Sipariş özeti",
+        "urunler": "Siparişin ürünleri",
+        "urun": "Ürün",
+        "adet": "Adet",
+        "tutar": "Tutar",
+        "alici": "Alıcı: {alici}",
+        "aliciYok": "teslimat bilgilerini doldurunca yazılır",
+        "odemeYontemi": "Ödeme yöntemi: {yontem}",
+        "yok": "Bu metin henüz hazır değil."
       },
       "yontemYok": "Bu mağaza şu an sipariş alamıyor: açık bir ödeme yöntemi yok. Lütfen daha sonra yeniden deneyin.",
       "siparisAlindi": "Siparişiniz alındı, sipariş sayfası açılıyor.",
@@ -5155,7 +5160,9 @@
         "numara": "Fatura numarası",
         "tarih": "Fatura tarihi",
         "indir": "Faturayı indir (PDF)"
-      }
+      },
+      "sozlesmeler": "Sözleşmeler",
+      "sozlesmeAc": "{baslik} (sürüm {sira})"
     },
     "siparisTakibi": {
       "baslik": "Sipariş takibi",
@@ -5298,7 +5305,10 @@
       "havaleTalimati": "Aşağıdaki hesaplardan birine {tutar} gönderin. Açıklamaya {numara} yazın. Bu süre içinde ödenmeyen sipariş iptal olur.",
       "bildir": "Ödemeyi yaptım, bildir",
       "kapida": "Merhaba {ad}, {numara} numaralı siparişinizi aldık. Ödemeyi teslimatta kuryeye yapacaksınız: {secenek}.",
-      "odendi": "Merhaba {ad}, {numara} numaralı siparişinizi aldık, ödemeniz alındı. Siparişinizi hazırlıyoruz, kargoya verince yeniden yazacağız."
+      "odendi": "Merhaba {ad}, {numara} numaralı siparişinizi aldık, ödemeniz alındı. Siparişinizi hazırlıyoruz, kargoya verince yeniden yazacağız.",
+      "sozlesmeler": "Siparişi onaylarken kabul ettiğiniz ön bilgilendirme formu ve mesafeli satış sözleşmesi aşağıdadır. Bu e-postayı saklayın.",
+      "sozlesmeBasligi": "{baslik} (sürüm {sira})",
+      "sozlesmelerIletildi": "Siparişinize ait ön bilgilendirme formu ve mesafeli satış sözleşmesi aşağıdadır. Bu e-postayı saklayın."
     },
     "havaleOnaylandi": {
       "konu": "Ödemeniz alındı: {numara}",

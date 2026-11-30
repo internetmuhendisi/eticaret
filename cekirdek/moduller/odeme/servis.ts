@@ -34,7 +34,12 @@ import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { eklentiliMi, eklentiliOdemeyiBaslat } from "../../eklentiler/odeme-yontemleri.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
-import { musteriOnayTurleri, siparisOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
+import {
+  musteriOnayTurleri,
+  type SiparisOnayTuru,
+  siparisOnayTurKodlari,
+  siparisOnayTurleri,
+} from "../../kayitlar/musteri-onaylari.ts";
 import { odemeBaslatilamadi } from "../../kayitlar/odeme.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { type KuponKisisi, kuponServisi } from "../kampanya/servis.ts";
@@ -49,10 +54,16 @@ import { siparisler } from "../siparis/model.ts";
 import type { ElleSiparisGirdisi } from "../siparis/semalar.ts";
 import { siparisServisi } from "../siparis/servis.ts";
 import { stokServisi } from "../stok/servis.ts";
+import { sablonYokSurumu, yasalMetinKopyasiniKaydet } from "../yasal-metinler/servis.ts";
 import { oturumunAyirmalariniBirak } from "./ayirma.ts";
 import { type OturumOnayi, odemeOturumlari } from "./model.ts";
 import { bolge, faturaAdresi } from "./oturum-hesabi.ts";
-import type { MisafirOdemeFormu, OdemeBilgileri, OdemeYontemiSecimi } from "./semalar.ts";
+import type {
+  GorulenMetinler,
+  MisafirOdemeFormu,
+  OdemeBilgileri,
+  OdemeYontemiSecimi,
+} from "./semalar.ts";
 import { teslimatKuraliHatasi } from "./teslimat-kurallari.ts";
 import { yontemKullanilabilirMi } from "./yontemler.ts";
 
@@ -70,6 +81,8 @@ export type OdemeGirdisi = {
   gorulenToplam?: number | undefined;
   // Sepette uygulanan kuponun kodu (kart 0312).
   kupon?: string | undefined;
+  // Müşterinin pencerede gördüğü sözleşme metinlerinin özeti (kart 0369): yalnız karşılaştırılır.
+  gorulenMetinler?: GorulenMetinler | undefined;
   // Müşterinin adresi: eklentili yöntemde ödeme kuruluşuna gider (sahtecilik denetimi).
   ip?: string | undefined;
 };
@@ -103,6 +116,12 @@ export type OnaySonucu =
   | (OdemeSonucu & { tur: "yonlendir"; adres: string });
 
 const stok = stokServisi();
+
+// Siparişin onay türünün ödeme bilgilerindeki alanı.
+const onayAlanlari = {
+  "on-bilgilendirme": "onBilgilendirmeOnayi",
+  "mesafeli-satis": "mesafeliSatisOnayi",
+} as const satisfies Record<SiparisOnayTuru, keyof OdemeBilgileri>;
 
 const dogrulama = (alan: string, kod: string) => new BilinenHata("dogrulama", [{ alan, kod }]);
 
@@ -233,19 +252,32 @@ export const odemeServisi = (site: Site) => {
 
       // Panelden: metinlerin iletildiği yöneticinin beyanıdır (kullanıcı kararı, karar 0148).
       const beyan = panel === undefined ? {} : { beyan: panel.yonetici };
+      // Ön bilgilendirme ve mesafeli satış yasal metnin geçerli sürümüyle ve dolu metnin kopyasıyla yazılır (kart 0369).
+      // Müşterinin gördüğü metnin özeti verildiyse kopyanınkiyle aynı olmalı: metin ya da mağaza bilgisi arada
+      // değiştiyse onay durur, müşteri yeni metni okuyup yeniden onaylar.
+      const siparisOnaylari: OturumOnayi[] = [];
+      const degisenler: { alan: string; kod: string }[] = [];
+      for (const tur of siparisOnayTurKodlari) {
+        const kopya = await yasalMetinKopyasiniKaydet(
+          islem,
+          site,
+          siparisOnayTurleri[tur].yasalMetin,
+        );
+        const gorulen = girdi.gorulenMetinler?.[tur];
+        if (girdi.gorulenMetinler !== undefined && gorulen !== kopya?.ozet) {
+          degisenler.push({ alan: `bilgiler.${onayAlanlari[tur]}`, kod: "metin-degisti" });
+        }
+        siparisOnaylari.push({
+          tur,
+          verildi: girdi.bilgiler[onayAlanlari[tur]],
+          metinSurumu: kopya?.surum ?? sablonYokSurumu,
+          ...(kopya === null ? {} : { metinKopyasi: kopya.kopya }),
+          ...beyan,
+        });
+      }
+      if (degisenler.length > 0) throw new BilinenHata("is-kurali", degisenler);
       const onaylar: OturumOnayi[] = [
-        {
-          tur: "on-bilgilendirme",
-          verildi: girdi.bilgiler.onBilgilendirmeOnayi,
-          metinSurumu: siparisOnayTurleri["on-bilgilendirme"].metinSurumu,
-          ...beyan,
-        },
-        {
-          tur: "mesafeli-satis",
-          verildi: girdi.bilgiler.mesafeliSatisOnayi,
-          metinSurumu: siparisOnayTurleri["mesafeli-satis"].metinSurumu,
-          ...beyan,
-        },
+        ...siparisOnaylari,
         {
           tur: "pazarlama",
           verildi: girdi.bilgiler.pazarlamaIzni,

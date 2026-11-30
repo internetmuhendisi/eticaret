@@ -10,6 +10,7 @@ import { sinif } from "../../../bilesenler/parcalar/sinif";
 import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { doldur } from "../../metinler/doldur";
 import { metin } from "../../metinler/site-metni";
+import { YasalMetinPenceresi } from "../../vitrin/yasal/metin-penceresi";
 import { Bilgi, Bolum, Satir } from "../ayrinti-parcalari";
 import { AdresDuzeltme } from "./adres-duzeltme";
 import { DurumRozeti } from "./durum-rozeti";
@@ -350,6 +351,42 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
             />
           ) : null}
         </Bolum>
+        {veri.sozlesmeler.length === 0 ? null : (
+          <Bolum baslik={metin("yonetim.siparis.sozlesmeler.baslik")} kimlik="siparis-sozlesmeleri">
+            <p className="text-kucuk text-soluk-yazi">
+              {metin(
+                veri.sozlesmeler.some((sozlesme) => sozlesme.beyan)
+                  ? "yonetim.siparis.sozlesmeler.beyan"
+                  : "yonetim.siparis.sozlesmeler.musteri",
+              )}
+            </p>
+            <ul className="flex flex-col gap-1">
+              {veri.sozlesmeler.map((sozlesme) => {
+                const baslik = metin(`vitrin.yasal.metin.${sozlesme.metin}`);
+                const surum = doldur(metin("vitrin.yasal.surumKisa"), {
+                  sira: sozlesme.siraYazisi,
+                });
+                return (
+                  <li key={sozlesme.metin}>
+                    <YasalMetinPenceresi
+                      tetikleyici={doldur(metin("vitrin.siparis.sozlesmeAc"), {
+                        baslik,
+                        sira: sozlesme.siraYazisi,
+                      })}
+                      baslik={baslik}
+                      surum={surum}
+                      html={sozlesme.html}
+                      yoksa=""
+                      kapat={metin("ortak.parca.kapat")}
+                      kapatEtiketi={metin("ortak.parca.kapat")}
+                      metinEtiketi={metin("vitrin.yasal.metinBolgesi")}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </Bolum>
+        )}
         {veri.kargo === null ? null : (
           <Bolum baslik={metin("yonetim.siparis.kargoBilgisi.baslik")} kimlik="siparis-kargosu">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-orta bg-yuzey px-4 py-3">

@@ -6,12 +6,15 @@
 // Renkler ve yazı tipi sitenin açık temasından gelir (gorunus.ts); e-posta sitenin koyu temasını almaz, e-posta
 // programının yaptığı kadar koyulaşır (karar 0145). Ölçüler tasarım değerlerinin ölçeğindendir, e-posta programları
 // rem'i her yerde tanımadığı için piksele çevrilir. Stil satır içidir: e-posta programları <style>'ı silebilir.
+import sanitizeHtml from "sanitize-html";
 import { sabitDegerler } from "../../../bilesenler/tasarim-degerleri/degerler.ts";
 import { type EpostaSablonu, epostaAyari } from "../../kayitlar/eposta.ts";
 import type { Bicimleyici } from "../../metinler/bicimleyici.ts";
 import { doldur } from "../../metinler/doldur.ts";
 import { type Dil, type MetinAnahtari, metinOkuyucu } from "../../metinler/metin.ts";
 import { siparisEpostaIcerikleri } from "../siparis/eposta-icerigi.ts";
+import { aciklamaEtiketleri, bicimliMetninSatirlari } from "../urun/aciklama.ts";
+import { aciklamaBaglantiSemalari } from "../urun/aciklama-baglantisi.ts";
 import { yoneticiEpostaIcerikleri } from "../yonetici-bildirimi/eposta-icerigi.ts";
 import { type EpostaGorunusu, varsayilanEpostaGorunusu } from "./gorunus.ts";
 import {
@@ -39,7 +42,10 @@ export type EpostaBlogu =
     }
   | { tur: "dugme"; dugme: EpostaDugmesi }
   // Başlıklı küçük bilgi (teslimat adresi).
-  | { tur: "bilgi"; baslik: string; satirlar: string[] };
+  | { tur: "bilgi"; baslik: string; satirlar: string[] }
+  // Biçimli belge (kart 0369): müşterinin onayladığı yasal metnin kopyası. HTML aciklamayiTemizle'den geçmiştir;
+  // çizilirken aynı izinli etiketlerle yeniden temizlenir ve satır içi stil alır.
+  | { tur: "belge"; baslik: string; html: string };
 
 export type EpostaGovdesi = {
   konu: string;
@@ -192,6 +198,12 @@ const stilKur = (g: EpostaGorunusu) => {
     dugmeKabi: `margin:0 0 ${bosluk("4")};`,
     altBilgi: `padding:${bosluk("4")} ${bosluk("6")};border-top:${bosluk("px")} solid ${r.kenar};background:${r.yuzey};color:${r["soluk-yazi"]};font-size:${piksel(g.yaziBoylari.kucuk.boy)};`,
     altSatir: `margin:0 0 ${bosluk("1")};`,
+    belge: `margin:0 0 ${bosluk("4")};padding:${bosluk("4")};border:${bosluk("px")} solid ${r.kenar};border-radius:${g.kose};`,
+    belgeBaslik: `margin:0 0 ${bosluk("3")};font-family:${g.baslikYaziTipi};font-weight:${g.kalinliklar.baslik};font-size:${piksel(g.yaziBoylari.orta.boy)};`,
+    belgeAraBaslik: `margin:${bosluk("3")} 0 ${bosluk("1")};font-weight:${g.kalinliklar.kalin};font-size:${piksel(g.yaziBoylari.govde.boy)};`,
+    belgeParagraf: `margin:0 0 ${bosluk("2")};`,
+    belgeListe: `margin:0 0 ${bosluk("2")};padding-left:${bosluk("5")};`,
+    belgeMadde: `margin:0 0 ${bosluk("1")};`,
     // Telefonda (tablet genişliğinin altında) dış boşluk ve çerçeve yok, iç boşluk dar (taslak, kart 0240). <style>'ı
     // silen e-posta programında satır içi değerler kalır.
     telefon: `@media (max-width:${piksel(sabitDegerler.kirilmaNoktalari.tablet)}){.e-govde{padding:0 !important}.e-kap{border:0 !important;border-radius:0 !important}.e-ic{padding-left:${bosluk("4")} !important;padding-right:${bosluk("4")} !important}}`,
@@ -201,6 +213,37 @@ type Stiller = ReturnType<typeof stilKur>;
 
 const dugmeHtml = (s: Stiller, d: EpostaDugmesi): string =>
   `<p style="${s.dugmeKabi}"><a href="${htmlKacir(d.adres)}" style="${d.birincil ? s.birincilDugme : s.dugme}">${htmlKacir(d.metin)}</a></p>`;
+
+// Belgenin HTML'i: izinli etiketler (ürün açıklamasının listesi ve yasal metnin h2'si) satır içi stille; kimlikler ve
+// öteki özellikler düşer, bağlantı yalnız izinli şemayla adresini taşır.
+const belgeHtml = (s: Stiller, html: string): string => {
+  const stiller: Record<string, string> = {
+    h2: s.belgeAraBaslik,
+    h3: s.belgeAraBaslik,
+    h4: s.belgeAraBaslik,
+    p: s.belgeParagraf,
+    ul: s.belgeListe,
+    ol: s.belgeListe,
+    li: s.belgeMadde,
+  };
+  return sanitizeHtml(html, {
+    allowedTags: [...aciklamaEtiketleri, "h2"],
+    allowedAttributes: {
+      a: ["href"],
+      ...Object.fromEntries(Object.keys(stiller).map((etiket) => [etiket, ["style"]])),
+    },
+    allowedSchemes: [...aciklamaBaglantiSemalari],
+    allowedSchemesAppliedToAttributes: ["href"],
+    allowProtocolRelative: false,
+    disallowedTagsMode: "discard",
+    transformTags: Object.fromEntries(
+      Object.entries(stiller).map(([etiket, stil]) => [
+        etiket,
+        () => ({ tagName: etiket, attribs: { style: stil } }),
+      ]),
+    ),
+  });
+};
 
 const blokHtml = (s: Stiller, b: EpostaBlogu): string => {
   switch (b.tur) {
@@ -246,6 +289,8 @@ const blokHtml = (s: Stiller, b: EpostaBlogu): string => {
       return `<p style="${s.paragraf}"><strong>${htmlKacir(b.baslik)}</strong>${b.satirlar
         .map((satir) => `<br>${htmlKacir(satir)}`)
         .join("")}</p>`;
+    case "belge":
+      return `<div style="${s.belge}"><p style="${s.belgeBaslik}">${htmlKacir(b.baslik)}</p>${belgeHtml(s, b.html)}</div>`;
   }
 };
 
@@ -269,6 +314,8 @@ const blokMetni = (b: EpostaBlogu): string[] => {
       return [`${b.dugme.metin}: ${b.dugme.adres}`];
     case "bilgi":
       return [[b.baslik, ...b.satirlar].join("\n")];
+    case "belge":
+      return [[b.baslik, bicimliMetninSatirlari(b.html)].join("\n")];
   }
 };
 

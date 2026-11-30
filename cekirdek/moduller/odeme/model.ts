@@ -31,7 +31,15 @@ import type { Fatura, Teslimat } from "./semalar.ts";
 
 // beyan: onayı müşteri değil yönetici beyan etti (panelden elle sipariş, kart 0236, karar 0148): metinlerin müşteriye
 // iletildiğini işaretleyen yöneticinin kimliği. Müşterinin kendi onayı sayılmaz.
-export type OturumOnayi = { tur: string; verildi: boolean; metinSurumu: string; beyan?: string };
+// metinKopyasi: yasal metne bağlı onayda müşterinin onay anında gördüğü dolu metnin kopyası (yasal_metin_kopyalari,
+// kart 0369); kart 0369'dan önceki onaylarda ve şablonu olmayan ülkede yoktur.
+export type OturumOnayi = {
+  tur: string;
+  verildi: boolean;
+  metinSurumu: string;
+  metinKopyasi?: string;
+  beyan?: string;
+};
 
 export const odemeOturumlari = pgTable(
   "odeme_oturumlari",

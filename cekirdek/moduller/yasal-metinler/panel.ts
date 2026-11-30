@@ -1,7 +1,7 @@
 // Panelin yasal metinler işlemleri (kart 0368, karar 0217): liste, bir metnin ayrıntısı, yeni sürümü yayınlamak,
 // şablona dönmek, sürüm geçmişi ve eski bir sürümü okumak. Yazan işlemler metnin kilidini alır ve ekranın gördüğü
 // sürümü ister: arada yayın olduysa "cakisma", hiçbir şey yazılmaz. Değişiklik kaydına metin ve not girmez.
-import { and, asc, count, desc, eq, gt, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
@@ -18,6 +18,7 @@ import { degisiklikKayitlari } from "../degisiklik-kaydi/model.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { yoneticiler } from "../ekip/model.ts";
 import { musteriOnaylari } from "../musteri/model.ts";
+import { siparisler } from "../siparis/model.ts";
 import { aciklamayiTemizle } from "../urun/aciklama.ts";
 import { isaretHatalari } from "./isaretler.ts";
 import { yasalMetinSurumleri } from "./model.ts";
@@ -273,7 +274,9 @@ export type YasalSurumSatiri = {
   onaySayisi: number;
 };
 
-// Sürüm geçmişi en yeni önce. Onay sayısı o sürüme verilen müşteri onaylarıdır (siparişin onayları kart 0369).
+// Sürüm geçmişi en yeni önce. Onay sayısı o sürüme verilen müşteri onayları ve o sürümle verilmiş siparişlerdir
+// (ön bilgilendirme ve mesafeli satış, kart 0369; siparişe dönmemiş ödeme oturumu ve panelden girilen siparişte
+// yöneticinin beyanı sayılmaz).
 export const yasalSurumGecmisi = async (
   vt: Veritabani,
   site: Site,
@@ -287,7 +290,7 @@ export const yasalSurumGecmisi = async (
     .orderBy(desc(yasalMetinSurumleri.sira));
   const kimlikler = surumler.map((s) => s.kimlik);
   if (kimlikler.length === 0) return [];
-  const [yayinlayanlar, onaylar] = await Promise.all([
+  const [yayinlayanlar, onaylar, siparisOnaylari] = await Promise.all([
     vt
       .select({ kayit: degisiklikKayitlari.kayit_kimligi, eposta: yoneticiler.eposta })
       .from(degisiklikKayitlari)
@@ -303,6 +306,15 @@ export const yasalSurumGecmisi = async (
       .from(musteriOnaylari)
       .where(inArray(musteriOnaylari.metin_surumu, kimlikler))
       .groupBy(musteriOnaylari.metin_surumu),
+    vt.execute<{ surum: string; sayi: number }>(
+      sql`select onay->>'metinSurumu' as surum, count(*)::int as sayi
+        from ${siparisler}, jsonb_array_elements(${siparisler.onaylar}) as onay
+        where (onay->>'verildi')::boolean and not onay ? 'beyan' and onay->>'metinSurumu' in (${sql.join(
+          kimlikler.map((k) => sql`${k}`),
+          sql`, `,
+        )})
+        group by 1`,
+    ),
   ]);
   return surumler.map((s) => ({
     kimlik: s.kimlik,
@@ -312,7 +324,9 @@ export const yasalSurumGecmisi = async (
     zaman: s.zaman,
     not: s.not,
     yayinlayan: yayinlayanlar.find((y) => y.kayit === s.kimlik)?.eposta ?? null,
-    onaySayisi: onaylar.find((o) => o.surum === s.kimlik)?.sayi ?? 0,
+    onaySayisi:
+      (onaylar.find((o) => o.surum === s.kimlik)?.sayi ?? 0) +
+      (siparisOnaylari.rows.find((o) => o.surum === s.kimlik)?.sayi ?? 0),
   }));
 };
 

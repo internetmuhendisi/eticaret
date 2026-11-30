@@ -26,7 +26,7 @@ Her sorunun yanında bugünkü davranış ve cevaba göre neyin değişeceği ya
 
 11. **Düğme ve cümle.** "Siparişi onayla" düğmesi ve altındaki "Siparişi onaylayınca ödeme yükümlülüğü doğar." cümlesi mevzuata uygun mu (kart 0211, karar 0132)?
 12. **Ön bilgilendirme formu.** Onay kutusuyla mı, yalnız gösterilerek mi alınır? Bugün: onay kutusuyla, pencerede siparişin bilgileriyle (karar 0215).
-13. **Kalıcı veri saklayıcısı.** Sözleşmenin ve ön bilgilendirme formunun müşteriye kalıcı veri saklayıcısıyla iletilmesi için sipariş alındı e-postasında metnin kendisi mi, bağlantısı mı olmalı?
+13. **Kalıcı veri saklayıcısı.** Sözleşmenin ve ön bilgilendirme formunun müşteriye kalıcı veri saklayıcısıyla iletilmesi için sipariş alındı e-postasında metnin kendisi mi, bağlantısı mı olmalı? Bugün (karar 0218): sipariş alındı e-postası iki metnin tamamını, müşterinin onayladığı hâliyle taşır; metinler ayrıca siparişin ayrıntısında (hesapta ve takipte) okunur. Siparişe özgü bilgiler (ürünler, tutarlar, teslimat) aynı e-postanın üst kısmındadır, metnin içine yazılmaz. Değişirse: e-postanın içeriği (`cekirdek/moduller/siparis/eposta-icerigi.ts`) değişir.
 
 ## Çerezler ve dış hizmetler (kart 0370)
 

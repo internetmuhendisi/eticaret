@@ -28,6 +28,7 @@ import { hesapAc } from "../../oturum/servis.ts";
 import { stokServisi } from "../../stok/servis.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
+import { yasalMetniOku } from "../../yasal-metinler/servis.ts";
 import { iadeServisi } from "../iade.ts";
 import { havaleIptalTaramasi } from "../iptal.ts";
 import { siparisIadeleri, siparisler, siparisTakipErisimleri } from "../model.ts";
@@ -424,6 +425,28 @@ describe("ayrıntı", () => {
     });
     expect(sonra?.toplam).toBe(once?.toplam);
     expect(sonra?.vergiDokumu).toEqual(once?.vergiDokumu);
+  });
+});
+
+describe("onaylanan metinler (kart 0369)", () => {
+  it("hesapta ve takipte ön bilgilendirme formu ve mesafeli satış sözleşmesi onay anındaki hâliyle", async () => {
+    const h = await hazirla();
+    const { birim } = await h.urunAc();
+    const a = await h.musteriAc();
+    const numara = await ver(h.vt, [{ birim, adet: 1 }], { musteri: a });
+    const on = await yasalMetniOku(h.vt, site, "on-bilgilendirme");
+    const ayrinti = await musteri.ayrinti(h.vt, a, numara, kurallar);
+    expect(ayrinti?.sozlesmeler.map(({ metin, sira, beyan }) => ({ metin, sira, beyan }))).toEqual([
+      { metin: "on-bilgilendirme", sira: on?.surum.sira, beyan: false },
+      { metin: "mesafeli-satis", sira: 1, beyan: false },
+    ]);
+    expect(ayrinti?.sozlesmeler[0]?.html).toBe(on?.html);
+    const eposta = (await h.vt.select().from(siparisler).where(eq(siparisler.numara, numara)))[0]
+      ?.eposta;
+    const { anahtar } = await musteri.takipBaslat(h.vt, { numara, eposta: eposta ?? "" });
+    expect((await musteri.takipleOku(h.vt, anahtar, kurallar))?.sozlesmeler).toEqual(
+      ayrinti?.sozlesmeler,
+    );
   });
 });
 
