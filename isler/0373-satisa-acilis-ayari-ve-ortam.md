@@ -26,4 +26,4 @@ Bölüm: Açılış (on yedinci bölüm).
 
 ## Durum
 
-yapılacak
+bitti
