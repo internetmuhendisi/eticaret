@@ -16,6 +16,7 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0368 bitmiş olmalı (metin sür
 
 - Kart 0368'den not (karar 0217): onay geçmişinde eski onayın metni `onayinMetni` ile onayın kopyasından aynen okunur (kart 0368'den önceki onaylarda kopya yoktur); sürüm sırası `yasal_metin_surumleri`'nden.
 - Yasal kartlar bitince yapılacak tek yayında (kullanıcı kararı, 2026-11-30), Toprak Atölye'de: satıcı bilgileri (uydurma) ve alt kısım menüsüne altı yasal bağlantı panelden girilir (kart 0063); mağaza sahibi bir yasal metni panelden değiştirip yayınlar, vitrinde yeni metin görünür, o metinle verilmiş eski onay eski metni gösterir (kart 0368'in "Bitti sayılır" maddesi, kart kullanıcı kararıyla bu deneme beklenmeden kapandı); deneme metni sonra şablona döndürülür.
+- Aynı tek yayında (kullanıcı kararı, 2026-11-30: kart bu deneme beklenmeden kapandı): mağaza sahibi Toprak Atölye'de bir müşterinin ayrıntısında "Onaylar" bölümünü açar; izin geçmişi (verildi, geri alındı, yeri, siparişi) ve ticari ileti metni değişmişse eski sürümün eski metni görünür.
 
 ## Sınırlar
 
@@ -29,4 +30,4 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0368 bitmiş olmalı (metin sür
 
 ## Durum
 
-yapılacak
+bitti
