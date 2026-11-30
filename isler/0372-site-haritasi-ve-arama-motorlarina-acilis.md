@@ -25,6 +25,8 @@ Bölüm: Açılış (on yedinci bölüm).
 - Site haritası ve `robots.txt` kuralları testte, bozulunca kırmızı.
 - Açık ve kapalı ayar yerel ortamda ölçüldü.
 
+  Not (2026-11-30, kullanıcı kararı): yerel ortam denemesi (`aramaMotoruOlc`) bilgisayarda çalıştırılmadı, çünkü ortak yerel kutuları kapatır. Ölçüm kontrol hattının yerel ortam denemesine bırakıldı, ilk sonuç bu gönderimin hattında görülür. Açık ve kapalı ayar geliştirme sunucusunda gerçek istekle bir kez ölçüldü (karar 0222).
+
 ## Durum
 
-yapılacak
+bitti
