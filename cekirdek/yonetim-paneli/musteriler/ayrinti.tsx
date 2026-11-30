@@ -1,5 +1,5 @@
 // Müşteri ayrıntısı (kart 0271, karar 0173; taslak planlar/tasarim-yonu/panel.html "Müşteri ayrıntısı"): sipariş sayısı,
-// toplam ve ortalama; solda siparişleri (ayrıntıya bağlantılı) ve mağazanın notları, sağda hesap ve adresler.
+// toplam ve ortalama; solda siparişleri (ayrıntıya bağlantılı), onayları (kart 0371) ve mağazanın notları, sağda hesap ve adresler.
 // Masaüstünde iki sütun, daha darda tek sütun. Adresler yalnız görünür, müşteri değiştirir. Sunucuda çizilir; notlar
 // tarayıcıda (ekleme ve silme).
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
@@ -21,6 +21,7 @@ import { siparisAyrintisiAdresi } from "../adresler";
 import { Bilgi, Bolum } from "../ayrinti-parcalari";
 import { DurumRozeti } from "../siparisler/durum-rozeti";
 import { MusteriNotlari } from "./notlar";
+import { MusteriOnaylari } from "./onaylar";
 import type { MusteriAyrintisiVerisi } from "./veri";
 
 function Sayi({ ad, deger }: { ad: string; deger: string }) {
@@ -113,6 +114,13 @@ export function MusteriAyrintisi({
               </p>
             ) : null}
           </Bolum>
+          <Bolum baslik={metin("yonetim.musteri.onaylar.baslik")} kimlik="musteri-onaylari">
+            <MusteriOnaylari
+              onaylar={veri.onaylar}
+              metinler={veri.onayMetinleri}
+              kesildi={veri.onayKesildi}
+            />
+          </Bolum>
           <Bolum baslik={metin("yonetim.musteri.notlar.baslik")} kimlik="musteri-notlari">
             <MusteriNotlari
               musteri={veri.kimlik}
@@ -138,7 +146,11 @@ export function MusteriAyrintisi({
                   ? doldur(metin("yonetim.musteri.hesap.kampanyaVar"), {
                       tarih: veri.kampanya.zaman ?? "",
                     })
-                  : metin("yonetim.musteri.hesap.kampanyaYok")}
+                  : veri.kampanya.geriAlindi && veri.kampanya.zaman !== null
+                    ? doldur(metin("yonetim.musteri.hesap.kampanyaYokGeriAlindi"), {
+                        tarih: veri.kampanya.zaman,
+                      })
+                    : metin("yonetim.musteri.hesap.kampanyaYok")}
               </Bilgi>
               {veri.uyelikSurumu === null ? null : (
                 <Bilgi ad={metin("yonetim.musteri.hesap.uyelik")}>

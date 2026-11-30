@@ -44,7 +44,7 @@ import { stokServisi } from "../../moduller/stok/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
 import { siparisinSozlesmeleri, yasalMetniOku } from "../../moduller/yasal-metinler/servis";
 import { baglan, type Veritabani, veritabaniAdresi } from "../../veritabani/baglanti";
-import { siparisTakibiAdresi, vitrinAdresleri } from "../../vitrin/adresler";
+import { siparisTakibiAdresi, vitrinAdresleri, yasalAdresi } from "../../vitrin/adresler";
 import { konsoluDinle } from "./konsol";
 import { sayfaHazir } from "./sayfa-hazir";
 import { tara } from "./tarama";
@@ -273,6 +273,29 @@ test("üye olmayan müşteri formu klavyeyle doldurur, kapıda nakit seçer; sip
   });
   await expect(nakit).toBeChecked();
   await onaylariVer(page);
+  // Ticari ileti izni hesapsız alışverişte sorulmaz; hesap açılacaksa sorulur, metninin sayfasına bağlantısıyla
+  // (kullanıcı kararı, karar 0220).
+  const izin = page.getByRole("checkbox", {
+    name: doldur(metin("vitrin.kayit.pazarlamaIzni"), { onay: metin("vitrin.onay.pazarlama") }),
+    exact: true,
+  });
+  const izinMetni = page.getByRole("link", {
+    name: metin("vitrin.onay.pazarlamaBaglanti"),
+    exact: true,
+  });
+  await expect(izin).toHaveCount(0);
+  await expect(izinMetni).toHaveCount(0);
+  const hesapAcKutusu = page.getByRole("checkbox", {
+    name: metin("vitrin.odeme.hesapAc"),
+    exact: true,
+  });
+  await hesapAcKutusu.focus();
+  await page.keyboard.press("Space");
+  await expect(izin).toBeVisible();
+  await expect(izinMetni).toHaveAttribute("href", yasalAdresi("ticari-ileti"));
+  await hesapAcKutusu.focus();
+  await page.keyboard.press("Space");
+  await expect(izin).toHaveCount(0);
   await ikiRenkUcGenislik(page, "dolu form");
   await onayla(page);
   await basariBekle(page);
@@ -290,7 +313,8 @@ test("üye olmayan müşteri formu klavyeyle doldurur, kapıda nakit seçer; sip
     telefon: "+90 555 000 00 00",
     adres: { il: "TR-06", postaKodu: "06420" },
   });
-  expect(kayit.onaylar.find((o) => o.tur === "pazarlama")?.verildi).toBe(false);
+  // Hesapsız alışverişte ticari ileti izni sorulmaz, siparişin onaylarında da yoktur (kart 0371, karar 0220).
+  expect(kayit.onaylar.find((o) => o.tur === "pazarlama")).toBeUndefined();
   // Onaylar yasal metnin geçerli sürümüyle ve pencerede görülen dolu metnin kopyasıyla yazıldı (kart 0369).
   const site = calisanSite();
   const sozlesmeler = await siparisinSozlesmeleri(vt, kayit.onaylar);

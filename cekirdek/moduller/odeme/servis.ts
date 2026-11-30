@@ -29,13 +29,13 @@
 //   hesabı, üye olmayanın e-postası). Geçmiyorsa onay durur: "kupon-gecmedi" ve neden, müşteri sepete dönüp kuponu
 //   kaldırır. Kuponun kullanımı oturumla aynı işlemde, stok ayırmasıyla aynı süreyle ayrılır (kuponun kilidiyle;
 //   sınır arada dolduysa "cakisma"). Ayırma siparişe bağlanır; ödeme başarısız olunca ya da oturum silinince gider.
+import { randomUUID } from "node:crypto";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { eklentiliMi, eklentiliOdemeyiBaslat } from "../../eklentiler/odeme-yontemleri.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import {
-  musteriOnayTurleri,
   type SiparisOnayTuru,
   siparisOnayTurKodlari,
   siparisOnayTurleri,
@@ -46,7 +46,7 @@ import { type KuponKisisi, kuponServisi } from "../kampanya/servis.ts";
 import { siteninMagazaAyarlari } from "../magaza-ayarlari/servis.ts";
 import { adresServisi } from "../musteri/adres.ts";
 import { musteriOnaylari } from "../musteri/model.ts";
-import { musteriHesabi, musteriHesabiAc } from "../musteri/servis.ts";
+import { musteriHesabi, musteriHesabiAc, pazarlamaIzniVarMi } from "../musteri/servis.ts";
 import type { Anahtarlar } from "../oturum/servis.ts";
 import { sepetiHesapla } from "../sepet/hesap.ts";
 import type { SepetKalemi } from "../sepet/semalar.ts";
@@ -54,7 +54,11 @@ import { siparisler } from "../siparis/model.ts";
 import type { ElleSiparisGirdisi } from "../siparis/semalar.ts";
 import { siparisServisi } from "../siparis/servis.ts";
 import { stokServisi } from "../stok/servis.ts";
-import { sablonYokSurumu, yasalMetinKopyasiniKaydet } from "../yasal-metinler/servis.ts";
+import {
+  onayMetniniKaydet,
+  sablonYokSurumu,
+  yasalMetinKopyasiniKaydet,
+} from "../yasal-metinler/servis.ts";
 import { oturumunAyirmalariniBirak } from "./ayirma.ts";
 import { type OturumOnayi, odemeOturumlari } from "./model.ts";
 import { bolge, faturaAdresi } from "./oturum-hesabi.ts";
@@ -211,6 +215,14 @@ export const odemeServisi = (site: Site) => {
       let musteri = sahip;
       let eposta: string;
       let anahtarlar: Anahtarlar | undefined;
+      // Oturumun kimliği önceden üretilir: ödemede verilen ticari ileti izni oturuma bağlanır, sipariş numarası
+      // panelde oradan bulunur (kart 0371, karar 0220).
+      const oturumKimligi = randomUUID();
+      // Ticari ileti izni yalnız üyenin hesabına yazılır (giriş yapmış ya da ödemede hesap açan): hesapsız
+      // alışverişte kutu görünmez, gelen izin yok sayılır, siparişin onaylarına da yazılmaz (kullanıcı kararı, karar
+      // 0220). Panelden girilen siparişte izin müşteriye sorulmaz, yazılmaz.
+      const izinSorulur = panel === undefined && (girdi.kim.tur === "uye" || girdi.kim.hesap.ac);
+      const pazarlamaIzni = girdi.bilgiler.pazarlamaIzni && izinSorulur;
       if (girdi.kim.tur === "uye") {
         const hesabi = await musteriHesabi(islem, girdi.kim.musteri);
         // Panelde seçilen üyenin hesabı silinmişse alanın hatası (yöneticinin oturumu düşmedi).
@@ -227,12 +239,17 @@ export const odemeServisi = (site: Site) => {
             teslimat: girdi.bilgiler.teslimat,
           });
         }
-        if (girdi.bilgiler.pazarlamaIzni) {
+        // İzin zaten verilmişse yeni satır yazılmaz (Hesabım'la aynı kural): satırlar birikmesin, tarih kaymasın.
+        if (pazarlamaIzni && !(await pazarlamaIzniVarMi(islem, girdi.kim.musteri))) {
+          const { metinSurumu, metinKopyasi } = await onayMetniniKaydet(islem, site, "pazarlama");
           await islem.insert(musteriOnaylari).values({
             musteri_kimligi: girdi.kim.musteri,
             tur: "pazarlama",
             verildi: true,
-            metin_surumu: musteriOnayTurleri.pazarlama.metinSurumu,
+            metin_surumu: metinSurumu,
+            metin_kopyasi: metinKopyasi,
+            kaynak: "odeme",
+            odeme_oturumu: oturumKimligi,
           });
         }
       } else {
@@ -241,9 +258,10 @@ export const odemeServisi = (site: Site) => {
           const { sifre, uyelikOnayi } = girdi.kim.hesap;
           const acilan = await musteriHesabiAc(
             islem,
-            { eposta, sifre, uyelikOnayi, pazarlamaIzni: girdi.bilgiler.pazarlamaIzni },
+            { eposta, sifre, uyelikOnayi, pazarlamaIzni },
             oturumSuresiSaniye,
             site,
+            { kaynak: "odeme", odemeOturumu: oturumKimligi },
           );
           anahtarlar = acilan.anahtarlar;
           musteri = acilan.musteri;
@@ -276,14 +294,18 @@ export const odemeServisi = (site: Site) => {
         });
       }
       if (degisenler.length > 0) throw new BilinenHata("is-kurali", degisenler);
-      const onaylar: OturumOnayi[] = [
-        ...siparisOnaylari,
-        {
+      const onaylar: OturumOnayi[] = [...siparisOnaylari];
+      if (izinSorulur) {
+        const pazarlamaMetni = await onayMetniniKaydet(islem, site, "pazarlama");
+        onaylar.push({
           tur: "pazarlama",
-          verildi: girdi.bilgiler.pazarlamaIzni,
-          metinSurumu: musteriOnayTurleri.pazarlama.metinSurumu,
-        },
-      ];
+          verildi: pazarlamaIzni,
+          metinSurumu: pazarlamaMetni.metinSurumu,
+          ...(pazarlamaMetni.metinKopyasi === null
+            ? {}
+            : { metinKopyasi: pazarlamaMetni.metinKopyasi }),
+        });
+      }
       // Süre veritabanının saatiyle: ayırmanın süresi dolmuş mu sorusu da onun saatiyle sorulur.
       const sure = await islem.execute<{ bitis: string }>(
         sql`select (now() + make_interval(mins => ${ayarlar.stokAyirmaSuresi})) as bitis`,
@@ -293,6 +315,7 @@ export const odemeServisi = (site: Site) => {
       const [yazilan] = await islem
         .insert(odemeOturumlari)
         .values({
+          kimlik: oturumKimligi,
           musteri_kimligi: musteri ?? null,
           eposta,
           teslimat: girdi.bilgiler.teslimat,

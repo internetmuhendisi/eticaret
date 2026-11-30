@@ -274,6 +274,8 @@ describe("Tailwind yalnız tasarım değerlerini tanır", () => {
         .map((ad) => join(kok, "cekirdek/vitrin/hesap", ad)),
       join(kok, "cekirdek/vitrin/giris-formu.tsx"),
       join(kok, "cekirdek/vitrin/kayit-formu.tsx"),
+      join(kok, "cekirdek/vitrin/ticari-ileti-kutusu.tsx"),
+      join(kok, "cekirdek/yonetim-paneli/musteriler/onaylar.tsx"),
       // Sipariş alındı, havale bildirimi, sipariş ayrıntısı ve takibi (kartlar 0214, 0238).
       ...readdirSync(join(kok, "cekirdek/vitrin/siparis"))
         .filter((ad) => ad.endsWith(".tsx"))

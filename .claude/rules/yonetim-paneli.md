@@ -139,6 +139,7 @@ paths:
 - Ekranlar `cekirdek/yonetim-paneli/musteriler/` klasöründe, menüde "Satış" altındadır: Müşteriler (liste motoruyla, `liste-tanimi.ts`) ve Müşteri ayrıntısı (alt sayfa, `?kimlik=`). Görmek `musteri.gor`, not `musteri.not`, şifre sıfırlama bağlantısı `musteri.sifre-sifirlama` ister; görevlide yok.
 - Servis `musteriYonetimi` (`cekirdek/moduller/musteri/yonetim.ts`): yalnız üyeler; ad, sipariş sayısı, toplam (iptal ve tamamlanan iade düşülerek) ve kampanya izni tek sorguda. Panelin şemaları `panel-semalari.ts`'tedir, vitrinin müşteri şemalarına yazılmaz.
 - Notlar `MusteriNotlari` ile (`notlar.tsx`): ekleme ortak form yapısıyla, silme onay penceresiyle; not düzenlenmez, müşteriye gitmez, değişiklik kaydına metni girmez. Şifre sıfırlama `sifreSifirlamaIste` ile gider, sonucu söylenir (sınır doluysa).
+- Müşteri ayrıntısının "Onaylar" bölümü `MusteriOnaylari`'dır (`onaylar.tsx`, kart 0371, karar 0220): hesabın onay satırları ve siparişlerinin onayları servisin `ayrinti`'sinden (`onaylar`, `onayMetinleri`) gelir, ekran süzmez. Her onay metni bir kez gelir, satır kopyanın kimliğiyle başvurur; sürüm `YasalMetinPenceresi` ile onay anındaki metni açar.
 - Ayrıntı ekranlarının bölüm, satır ve bilgi parçaları `ayrinti-parcalari.tsx`'tedir (sipariş ve müşteri ayrıntısı). Sipariş ayrıntısında üye müşterinin adı, izni olana müşteri ayrıntısına bağlantıdır (`musteri.ayrintiAdresi`).
 
 ## Ödeme yöntemleri ve banka hesapları (karar 0141)

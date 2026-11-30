@@ -76,6 +76,7 @@ import { adetDegistir, siparisKalemleriniCikar, useSepet, useSepetGorunumu } fro
 import { SatirGorseli, satirAdi } from "../sepet/satir-parcalari";
 import { kuponNedeni, SepetOzeti } from "../sepet/sepet-ozeti";
 import type { SepetGorunumu } from "../sepet/veri";
+import { TicariIletiKutusu } from "../ticari-ileti-kutusu";
 import { YasalMetinPenceresi } from "../yasal/metin-penceresi";
 import {
   type Adres,
@@ -588,6 +589,7 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
   };
 
   const uye = hesap.tur === "girisli";
+  const izinSorulur = uye || hesapAc;
   // "Adreslerime kaydet" defteri boş müşteride ya da "Yeni adres" seçiliyken görünür.
   const kaydetGorunur =
     uye && kayitli !== null && (kayitli.length === 0 || secilenAdres === yeniAdres);
@@ -656,7 +658,8 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
       not: deger("bilgiler.not"),
       onBilgilendirmeOnayi: onaylar.on,
       mesafeliSatisOnayi: onaylar.mesafeli,
-      pazarlamaIzni: onaylar.pazarlama,
+      // Ticari ileti izni yalnız üyenin hesabına yazılır: kutu hesapsız alışverişte görünmez (karar 0220).
+      pazarlamaIzni: izinSorulur && onaylar.pazarlama,
     };
     const girdi = uye
       ? uyeOdemeFormuSemasi.safeParse({
@@ -1350,14 +1353,15 @@ export function OdemeFormu({ veri }: { veri: OdemeSayfasiVerisi }) {
                 </span>
               }
             />
-            {/* Pazarlama onayının metni bütün formlarda tektir (vitrin.onay.pazarlama, kart 0112). */}
-            <OnayKutusu
-              etiket={doldur(metin("vitrin.kayit.pazarlamaIzni"), {
-                onay: metin("vitrin.onay.pazarlama"),
-              })}
-              checked={onaylar.pazarlama}
-              onCheckedChange={(deger) => setOnaylar({ ...onaylar, pazarlama: deger === true })}
-            />
+            {/* Ticari ileti izni yalnız üyeye ve hesap açana sorulur: izin hesabın izinlerine yazılır, Hesabım'dan geri
+                alınır (kullanıcı kararı, karar 0220). Metni bütün formlarda tektir (TicariIletiKutusu). */}
+            {izinSorulur ? (
+              <TicariIletiKutusu
+                istegeBagli
+                checked={onaylar.pazarlama}
+                onCheckedChange={(deger) => setOnaylar({ ...onaylar, pazarlama: deger === true })}
+              />
+            ) : null}
             <KvkkBilgisi />
             {bekliyor ? <p role="status">{metin("vitrin.odeme.gonderiliyor")}</p> : null}
             <GonderDugmesi

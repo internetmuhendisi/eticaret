@@ -225,11 +225,8 @@ describe("sipariş", () => {
       toplam: 2 * 11_800 + 5_900,
     });
     expect(kayit?.teslimat.ad).toBe("Deniz");
-    expect(kayit?.onaylar.map((onay) => onay.tur)).toEqual([
-      "on-bilgilendirme",
-      "mesafeli-satis",
-      "pazarlama",
-    ]);
+    // Hesapsız alışverişte ticari ileti izni sorulmaz, siparişin onaylarına yazılmaz (kart 0371, karar 0220).
+    expect(kayit?.onaylar.map((onay) => onay.tur)).toEqual(["on-bilgilendirme", "mesafeli-satis"]);
     expect(kayit?.vergi_toplami).toBeGreaterThan(0);
     expect(kayit?.vergi_dokumu.every((satir) => satir.ad !== undefined)).toBe(true);
     // Havalenin son anı veritabanının saatiyle şimdi artı üç gün.

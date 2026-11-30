@@ -2695,11 +2695,12 @@
         "baslik": "Hesap",
         "eposta": "E-posta",
         "kayit": "Kayıt tarihi",
-        "kampanya": "Kampanya izni",
+        "kampanya": "Ticari ileti izni",
         "kampanyaVar": "Var · {tarih}",
         "kampanyaYok": "Yok",
         "uyelik": "Üyelik onayı",
-        "uyelikSurumu": "Onaylanan sürüm: {surum}"
+        "uyelikSurumu": "Onaylanan sürüm: {surum}",
+        "kampanyaYokGeriAlindi": "Yok · {tarih} tarihinde geri aldı"
       },
       "adresler": {
         "baslik": "Adresleri",
@@ -2719,6 +2720,35 @@
         "bulunamadi": "Müşteri bulunamadı. Sayfa yenilendi.",
         "genel": "Bağlantı gönderilemedi. Biraz sonra yeniden deneyin.",
         "panelSiniri": "Kısa sürede çok fazla istek gönderdiniz. Bir dakika sonra yeniden deneyin."
+      },
+      "onaylar": {
+        "baslik": "Onaylar",
+        "tablo": "Müşterinin onayları, en yeni sonda",
+        "bolge": "Onaylar tablosu",
+        "metin": "Metin",
+        "surum": "Sürüm",
+        "durum": "Durum",
+        "yer": {
+          "kayit": "Kayıt",
+          "odeme": "Ödeme",
+          "hesabim": "Hesabım",
+          "panel": "Panel",
+          "yok": "Bilinmiyor"
+        },
+        "tarih": "Tarih",
+        "surumNo": "Sürüm {sira}",
+        "eskiSurum": "Eski sürüm",
+        "surumAc": "{metin}, sürüm {sira} metnini oku",
+        "pencereSurum": "Sürüm {sira} · {tarih} · {yer}",
+        "verildi": "Verildi",
+        "geriAlindi": "Geri alındı",
+        "verilmedi": "Verilmedi",
+        "bilgilendirildi": "Bilgilendirildi",
+        "yerSiparis": "{yer} · {numara}",
+        "bos": "Bu müşterinin kayıtlı onayı yok.",
+        "kesildi": "En yeni {sayi} onay gösteriliyor.",
+        "metinYok": "Bu onayın metni saklanmadı.",
+        "nerede": "Nerede"
       }
     },
     "yorumlar": {
@@ -4311,7 +4341,9 @@
         "izinAciklama": "İzni istediğiniz zaman geri alabilirsiniz; sipariş e-postaları her durumda gelir.",
         "izinVerildi": "Kampanya izniniz kaydedildi.",
         "izinGeriAlindi": "Kampanya izniniz geri alındı.",
-        "izinHata": "İzniniz şu an kaydedilemedi. Biraz sonra yeniden deneyin."
+        "izinHata": "İzniniz şu an kaydedilemedi. Biraz sonra yeniden deneyin.",
+        "izinVerildiZamani": "İzni {tarih} tarihinde verdiniz. İstediğiniz zaman geri alabilirsiniz; sipariş e-postaları her durumda gelir.",
+        "izinGeriAlindiZamani": "İzni {tarih} tarihinde geri aldınız. Sipariş e-postaları her durumda gelir."
       },
       "yararlar": {
         "hesabinYokMu": "Hesabınız yok mu?",
@@ -4700,7 +4732,8 @@
       "favoridenCikar": "Favorilerden çıkar: {urun}"
     },
     "onay": {
-      "pazarlama": "Kampanya ve duyurular için bana e-posta gönderilsin."
+      "pazarlama": "Ticari ileti göndermenize izin veriyorum.",
+      "pazarlamaBaglanti": "Ticari ileti izni metnini oku (yeni sekmede açılır)"
     },
     "sayfa": {
       "anasayfa": "Ana sayfa"

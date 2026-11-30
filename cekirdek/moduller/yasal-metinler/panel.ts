@@ -5,6 +5,7 @@ import { and, asc, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
+import { siparisOnayTurKodlari } from "../../kayitlar/musteri-onaylari.ts";
 import {
   type YasalBilgi,
   type YasalMetinKodu,
@@ -304,15 +305,23 @@ export const yasalSurumGecmisi = async (
     vt
       .select({ surum: musteriOnaylari.metin_surumu, sayi: count() })
       .from(musteriOnaylari)
-      .where(inArray(musteriOnaylari.metin_surumu, kimlikler))
+      // Yalnız verilen onay sayılır: ticari ileti izninde "verilmedi" ve "geri alındı" satırları da vardır (kart 0371).
+      .where(
+        and(inArray(musteriOnaylari.metin_surumu, kimlikler), eq(musteriOnaylari.verildi, true)),
+      )
       .groupBy(musteriOnaylari.metin_surumu),
     vt.execute<{ surum: string; sayi: number }>(
       sql`select onay->>'metinSurumu' as surum, count(*)::int as sayi
         from ${siparisler}, jsonb_array_elements(${siparisler.onaylar}) as onay
-        where (onay->>'verildi')::boolean and not onay ? 'beyan' and onay->>'metinSurumu' in (${sql.join(
-          kimlikler.map((k) => sql`${k}`),
-          sql`, `,
-        )})
+        where (onay->>'verildi')::boolean and not onay ? 'beyan'
+          and onay->>'tur' in (${sql.join(
+            siparisOnayTurKodlari.map((tur) => sql`${tur}`),
+            sql`, `,
+          )})
+          and onay->>'metinSurumu' in (${sql.join(
+            kimlikler.map((k) => sql`${k}`),
+            sql`, `,
+          )})
         group by 1`,
     ),
   ]);

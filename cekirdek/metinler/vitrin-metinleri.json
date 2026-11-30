@@ -154,7 +154,9 @@
           "izinAciklama": "İzni istediğiniz zaman geri alabilirsiniz; sipariş e-postaları her durumda gelir.",
           "izinVerildi": "Kampanya izniniz kaydedildi.",
           "izinGeriAlindi": "Kampanya izniniz geri alındı.",
-          "izinHata": "İzniniz şu an kaydedilemedi. Biraz sonra yeniden deneyin."
+          "izinHata": "İzniniz şu an kaydedilemedi. Biraz sonra yeniden deneyin.",
+          "izinVerildiZamani": "İzni {tarih} tarihinde verdiniz. İstediğiniz zaman geri alabilirsiniz; sipariş e-postaları her durumda gelir.",
+          "izinGeriAlindiZamani": "İzni {tarih} tarihinde geri aldınız. Sipariş e-postaları her durumda gelir."
         },
         "yararlar": {
           "hesabinYokMu": "Hesabınız yok mu?",
@@ -543,7 +545,8 @@
         "favoridenCikar": "Favorilerden çıkar: {urun}"
       },
       "onay": {
-        "pazarlama": "Kampanya ve duyurular için bana e-posta gönderilsin."
+        "pazarlama": "Ticari ileti göndermenize izin veriyorum.",
+        "pazarlamaBaglanti": "Ticari ileti izni metnini oku (yeni sekmede açılır)"
       },
       "sayfa": {
         "anasayfa": "Ana sayfa"

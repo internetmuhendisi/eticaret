@@ -180,9 +180,7 @@ export const onayMetniniKaydet = async (
   site: Site,
   tur: MusteriOnayTuru,
 ): Promise<{ metinSurumu: string; metinKopyasi: string | null }> => {
-  const onay: { yasalMetin: YasalMetinKodu } | { metinSurumu: string } = musteriOnayTurleri[tur];
-  if ("metinSurumu" in onay) return { metinSurumu: onay.metinSurumu, metinKopyasi: null };
-  const kopya = await yasalMetinKopyasiniKaydet(islem, site, onay.yasalMetin);
+  const kopya = await yasalMetinKopyasiniKaydet(islem, site, musteriOnayTurleri[tur].yasalMetin);
   return kopya === null
     ? { metinSurumu: sablonYokSurumu, metinKopyasi: null }
     : { metinSurumu: kopya.surum, metinKopyasi: kopya.kopya };

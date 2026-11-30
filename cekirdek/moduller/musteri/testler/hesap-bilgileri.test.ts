@@ -15,6 +15,7 @@ import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
 import { epostaKayitlari } from "../../eposta/model.ts";
 import { girisYap, oturumAc, oturumuDogrula } from "../../oturum/servis.ts";
+import { onayinMetni, sonYasalSurum, yasalMetniOku } from "../../yasal-metinler/servis.ts";
 import { musteriler, musteriOnaylari, musteriSifreSifirlamalari } from "../model.ts";
 import {
   hesapBilgileri,
@@ -66,17 +67,68 @@ const hatasi = (vaat: Promise<unknown>) =>
 describe("kampanya izni", () => {
   it("kayıttaki izin okunur; verilir ve geri alınır, aynı hâle satır yazılmaz", async () => {
     const { kimlik, eposta } = await musteriAc(false);
-    expect(await hesapBilgileri(vt, kimlik)).toEqual({ eposta, pazarlamaIzni: false });
-    await pazarlamaIzniniDegistir(vt, kimlik, true);
-    expect((await hesapBilgileri(vt, kimlik))?.pazarlamaIzni).toBe(true);
-    await pazarlamaIzniniDegistir(vt, kimlik, true);
-    await pazarlamaIzniniDegistir(vt, kimlik, false);
-    expect((await hesapBilgileri(vt, kimlik))?.pazarlamaIzni).toBe(false);
-    await pazarlamaIzniniDegistir(vt, kimlik, false);
+    // Kayıtta işaretlenmemiş izin geri alınmış sayılmaz (kart 0371: Hesabım "geri aldınız" yazmaz).
+    expect(await hesapBilgileri(vt, kimlik)).toEqual({
+      eposta,
+      pazarlamaIzni: false,
+      pazarlamaZamani: expect.any(Date),
+      pazarlamaGeriAlindi: false,
+    });
+    await pazarlamaIzniniDegistir(vt, kimlik, true, site);
+    expect(await hesapBilgileri(vt, kimlik)).toMatchObject({
+      pazarlamaIzni: true,
+      pazarlamaGeriAlindi: false,
+    });
+    await pazarlamaIzniniDegistir(vt, kimlik, true, site);
+    await pazarlamaIzniniDegistir(vt, kimlik, false, site);
+    expect(await hesapBilgileri(vt, kimlik)).toMatchObject({
+      pazarlamaIzni: false,
+      pazarlamaGeriAlindi: true,
+    });
+    await pazarlamaIzniniDegistir(vt, kimlik, false, site);
     expect((await pazarlamaSatirlari(kimlik)).map(({ verildi }) => verildi)).toEqual(
       expect.arrayContaining([false, true, false]),
     );
     expect(await pazarlamaSatirlari(kimlik)).toHaveLength(3);
+    // Hesabım'ın satırları ticari ileti metninin geçerli sürümüyle, kopyasıyla ve yeriyle (kart 0371, karar 0220).
+    const ticari = await sonYasalSurum(vt, "ticari-ileti");
+    const satirlar = await vt
+      .select({
+        verildi: musteriOnaylari.verildi,
+        surum: musteriOnaylari.metin_surumu,
+        kopya: musteriOnaylari.metin_kopyasi,
+        kaynak: musteriOnaylari.kaynak,
+        oturum: musteriOnaylari.odeme_oturumu,
+      })
+      .from(musteriOnaylari)
+      .where(and(eq(musteriOnaylari.musteri_kimligi, kimlik), eq(musteriOnaylari.tur, "pazarlama")))
+      .orderBy(musteriOnaylari.zaman);
+    expect(satirlar).toEqual([
+      {
+        verildi: false,
+        surum: ticari?.kimlik,
+        kopya: expect.any(String),
+        kaynak: "kayit",
+        oturum: null,
+      },
+      {
+        verildi: true,
+        surum: ticari?.kimlik,
+        kopya: expect.any(String),
+        kaynak: "hesabim",
+        oturum: null,
+      },
+      {
+        verildi: false,
+        surum: ticari?.kimlik,
+        kopya: expect.any(String),
+        kaynak: "hesabim",
+        oturum: null,
+      },
+    ]);
+    expect(await onayinMetni(vt, String(satirlar[1]?.kopya))).toBe(
+      (await yasalMetniOku(vt, site, "ticari-ileti"))?.html,
+    );
   });
 
   it("açık duran değişikliğin arkasındaki değişiklik kilitte bekler ve aynı hâli ikinci kez yazmaz", async () => {
@@ -95,7 +147,7 @@ describe("kampanya izni", () => {
         verildi: true,
         metin_surumu: "taslak-1",
       });
-      ikinci = pazarlamaIzniniDegistir(vt, kimlik, true);
+      ikinci = pazarlamaIzniniDegistir(vt, kimlik, true, site);
       await kilitBekleyeniGor(vt);
     });
     await ikinci;

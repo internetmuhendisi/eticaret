@@ -26,4 +26,7 @@ export const musteriPanelSinirlari = {
   ayrintiSiparis: 20,
   // Ayrıntıda gösterilen en yeni not sayısı.
   ayrintiNot: 100,
+  // Ayrıntıda gösterilen en yeni onay satırı sayısı, her kaynaktan ayrı (kart 0371; hesabın onayları ve siparişlerin
+  // onayları).
+  ayrintiOnay: 100,
 } as const;

@@ -1,0 +1,3 @@
+-- Geri dönüş: geri alınabilir. Yalnız denetim değişir: yeri boş onay satırı da ödeme oturumu taşıyamaz (0077'deki denetim boş yeri geçiriyordu). Eski kod bu alanları yazmaz.
+ALTER TABLE "musteri_onaylari" DROP CONSTRAINT "musteri_onaylari_odeme_oturumu";--> statement-breakpoint
+ALTER TABLE "musteri_onaylari" ADD CONSTRAINT "musteri_onaylari_odeme_oturumu" CHECK ("musteri_onaylari"."odeme_oturumu" is null or "musteri_onaylari"."kaynak" is not distinct from 'odeme');

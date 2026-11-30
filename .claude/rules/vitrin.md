@@ -207,6 +207,7 @@ paths:
 - Gerçek mağazanın metinlerinde zorunlu bilgi eksikse `yasalMetinDurumu` kırmızıdır; açılış kontrolü onu çağırır.
 - Geçerli metin veritabanındaki son sürümdür (`yasal_metin_surumleri`, karar 0217); sürümü olmayan metnin şablonu ilk okumada bir kez yazılır, çekirdeğin yeni şablonu siteye kendiliğinden geçmez. Yasal metne bağlı onay `onayMetniniKaydet` ile sürümün kimliğini ve dolu metnin kopyasını yazar; eski onayın metni `onayinMetni` ile okunur.
 - KVKK aydınlatma metni formlarda onay kutusu değil `KvkkBilgisi` satırıdır (karar 0215).
+- Ticari ileti izninin kutusu her formda `TicariIletiKutusu`'dur (`cekirdek/vitrin/ticari-ileti-kutusu.tsx`, karar 0220): metni tek (`vitrin.onay.pazarlama`), altında metnin sayfasına bağlantı. İzin "ticari-ileti" metnine bağlı onaydır, yeri (kayıt, ödeme, Hesabım) satıra yazılır. Ödemede kutu yalnız üyeye ve hesap açana görünür, sunucu hesapsız alışverişte gelen izni yok sayar.
 - Ödeme adımının ön bilgilendirme ve mesafeli satış penceresi yasal metnin geçerli sürümünü mağaza bilgileriyle dolu ve altında siparişin bilgileriyle gösterir (`YasalMetinPenceresi`, `cekirdek/vitrin/yasal/metin-penceresi.tsx`, karar 0218); form metnin özetini (`yasalMetinOzeti`) `gorulenMetinler` ile gönderir, sunucu kopyanın özetiyle karşılaştırır (`metin-degisti`). Siparişin onaylanan metinleri yalnız `siparisinSozlesmeleri` ile okunur: sipariş alındı e-postası (`belge` bloğu) ve ayrıntı (hesap, takip, panel) onu kullanır. Dolu yasal metin her yerde `YasalMetinGovdesi` ile çizilir.
 
 ## Çerez bandı ve ölçüm kodları (karar 0219)

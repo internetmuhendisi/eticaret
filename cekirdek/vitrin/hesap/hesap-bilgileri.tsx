@@ -2,11 +2,11 @@
 // Hesap bilgileri (kart 0237; Canlı Çarşı taslağı, kullanıcı kararı: bu kartta yalnız şifre ve kampanya izni). E-posta
 // yalnız görünür, değiştirilmez. Şifre formu Kaydet düğmesiyle gider; kampanya izni tek alanlı düzenlemedir, kutu
 // değişince kaydedilir (.claude/rules/formlar.md). Sonuç bildirimle söylenir; izin kaydedilemezse kutu eski hâline döner.
+import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Form, GonderDugmesi } from "../../../bilesenler/form/form";
 import { bildirimGoster } from "../../../bilesenler/parcalar/bildirim";
 import { Kart } from "../../../bilesenler/parcalar/kart";
-import { OnayKutusu } from "../../../bilesenler/parcalar/onay-kutusu";
 import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { kapiyaIstek } from "../../kapi/istemci";
 import { hataKodlari } from "../../kayitlar/kapi";
@@ -15,6 +15,7 @@ import { useMetin } from "../../metinler/istemci-metni";
 import { sifreDegistirSemasi } from "../../moduller/musteri/semalar";
 import { girisAdresiDonuslu, vitrinAdresleri } from "../adresler";
 import { type AlanKimlikleri, type HataHaritasi, MetinAlani } from "../odeme/alanlar";
+import { TicariIletiKutusu } from "../ticari-ileti-kutusu";
 
 const uclar = {
   izin: "/kapi/musteri/pazarlama-izni",
@@ -134,6 +135,7 @@ function SifreFormu({ sifreEnKisa }: { sifreEnKisa: number }) {
 
 function KampanyaIzni({ ilk }: { ilk: boolean }) {
   const metin = useMetin();
+  const router = useRouter();
   const [verildi, setVerildi] = useState(ilk);
   // İstek sürerken gelen basış yok sayılır. Kutu kapatılmaz: kapatılan kutu klavye odağını kaybederdi (tarayıcı
   // testinin bulgusu).
@@ -157,6 +159,8 @@ function KampanyaIzni({ ilk }: { ilk: boolean }) {
             yeni ? "vitrin.hesap.bilgiler.izinVerildi" : "vitrin.hesap.bilgiler.izinGeriAlindi",
           ),
         );
+        // Kutunun altındaki "izni ... tarihinde verdiniz" satırı sunucudan yenilenir.
+        router.refresh();
         return;
       }
       if (yanit.status === hataKodlari["oturum-yok"]) girise();
@@ -171,8 +175,7 @@ function KampanyaIzni({ ilk }: { ilk: boolean }) {
   };
 
   return (
-    <OnayKutusu
-      etiket={metin("vitrin.onay.pazarlama")}
+    <TicariIletiKutusu
       checked={verildi}
       onCheckedChange={(deger) => void degistir(deger === true)}
     />
@@ -182,10 +185,13 @@ function KampanyaIzni({ ilk }: { ilk: boolean }) {
 export function HesapBilgileri({
   eposta,
   pazarlamaIzni,
+  izinZamani,
   sifreEnKisa,
 }: {
   eposta: string;
   pazarlamaIzni: boolean;
+  // İznin verildiği ya da geri alındığı gün (sitenin biçimiyle); hiç verilmemişse null.
+  izinZamani: string | null;
   sifreEnKisa: number;
 }) {
   const metin = useMetin();
@@ -214,7 +220,18 @@ export function HesapBilgileri({
           {metin("vitrin.hesap.bilgiler.izinBaslik")}
         </h2>
         <KampanyaIzni ilk={pazarlamaIzni} />
-        <p className="text-kucuk text-soluk-yazi">{metin("vitrin.hesap.bilgiler.izinAciklama")}</p>
+        <p className="text-kucuk text-soluk-yazi">
+          {izinZamani === null
+            ? metin("vitrin.hesap.bilgiler.izinAciklama")
+            : doldur(
+                metin(
+                  pazarlamaIzni
+                    ? "vitrin.hesap.bilgiler.izinVerildiZamani"
+                    : "vitrin.hesap.bilgiler.izinGeriAlindiZamani",
+                ),
+                { tarih: izinZamani },
+              )}
+        </p>
       </Kart>
     </div>
   );

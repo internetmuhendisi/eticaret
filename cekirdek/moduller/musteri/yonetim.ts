@@ -7,6 +7,9 @@
 // - Kampanya izni: müşterinin en yeni pazarlama onayı satırı (satırlar değişmez, karar 0051).
 // - Liste, sayılar ve süzgeçler tek sorguda: her müşteri için ayrı sorgu atılmaz.
 // - Not metni ve e-posta değişiklik kaydına yazılmaz; kayda yalnız müşterinin ve notun kimliği girer.
+// - Onay geçmişi (kart 0371, karar 0220): hesabın onay satırları (kayıt, ödeme, Hesabım) ve siparişlerinin ön
+//   bilgilendirme ve mesafeli satış onayları, metnin sürümü ve onay anındaki metniyle. Satırlar değişmez; her
+//   kaynaktan en yeni ayrintiOnay satır, eskiden yeniye.
 import {
   and,
   asc,
@@ -26,19 +29,28 @@ import { alias } from "drizzle-orm/pg-core";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
-import type { MusteriOnayTuru } from "../../kayitlar/musteri-onaylari.ts";
+import {
+  type MusteriOnayKaynagi,
+  type MusteriOnayTuru,
+  musteriOnayTurleri,
+  siparisOnayTurKodlari,
+  siparisOnayTurleri,
+} from "../../kayitlar/musteri-onaylari.ts";
 import type { MusteriListesiSiralamasi } from "../../kayitlar/musteri-paneli.ts";
 import { musteriPanelSinirlari } from "../../kayitlar/musteri-paneli.ts";
 import type { SiparisDurumu } from "../../kayitlar/siparis.ts";
+import type { YasalMetinKodu } from "../../kayitlar/yasal-metinler.ts";
 import { aramaAnahtari, aramaAnahtariSql } from "../../metinler/arama-anahtari.ts";
 import { gunEkle, gununBasi } from "../../metinler/bicimleyici.ts";
 import type { Veritabani } from "../../veritabani/baglanti.ts";
 import { vitrinAdresleri } from "../../vitrin/adresler.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { yoneticiler } from "../ekip/model.ts";
+import { odemeOturumlari } from "../odeme/model.ts";
 import { type SifreSifirlamaSonucu, sifreSifirlamaIste } from "../oturum/sifre-sifirlama.ts";
 import { siparisIadeleri, siparisler } from "../siparis/model.ts";
 import { yasalMetinSurumleri } from "../yasal-metinler/model.ts";
+import { onayKopyalari } from "../yasal-metinler/servis.ts";
 import { adresServisi } from "./adres.ts";
 import { musteriAdresleri, musteriler, musteriNotlari, musteriOnaylari } from "./model.ts";
 import type {
@@ -74,12 +86,135 @@ export type MusteriListesi = {
   sayfaBoyu: number;
 };
 
+// Onay geçmişinin satırı. yer: onayın verildiği yer; "panel" siparişi panelden giren yöneticinin beyanıdır (karar
+// 0148); kart 0371'den önceki hesap satırlarında null. sira: yasal metnin sürüm sırası (eski satırda null). kopya:
+// onay anındaki dolu metnin kimliği (metinler'de; kart 0368'den önceki satırda null). bilgilendirme: KVKK aydınlatma
+// metni onay değil bilgilendirmedir (karar 0215).
+export type OnayGecmisiSatiri = {
+  metin: YasalMetinKodu;
+  sira: number | null;
+  verildi: boolean;
+  oncedenVerilmis: boolean;
+  bilgilendirme: boolean;
+  yer: MusteriOnayKaynagi | "panel" | null;
+  siparis: string | null;
+  zaman: Date;
+  kopya: string | null;
+};
+
 export type MusteriAyrintisi = MusteriSatiri & {
   kampanyaZamani: Date | null;
+  onaylar: OnayGecmisiSatiri[];
+  // Onaylardan biri sınırda kesildiyse true (hesabın ya da siparişlerin daha eski onayları var).
+  onayKesildi: boolean;
+  // Onay kopyalarının metni (kopya kimliğiyle); her kopya bir kez.
+  onayMetinleri: Record<string, string>;
   uyelikSurumu: string | null;
   siparisler: { numara: string; zaman: Date; durum: SiparisDurumu; toplam: number }[];
   adresler: Awaited<ReturnType<ReturnType<typeof adresServisi>["adresListesi"]>>;
   notlar: { kimlik: string; zaman: Date; metin: string; yazan: NotYazani }[];
+};
+
+// Onay geçmişi (kart 0371): hesabın onay satırları ve siparişlerinin onayları, her kaynaktan en yeni ayrintiOnay satır
+// (çok siparişli müşteride izin geçmişi sipariş onaylarının arkasında kaybolmasın), eskiden yeniye. Hesabın satırı
+// ödemedeyse siparişin numarası satırın ödeme oturumundan bulunur (siparişe dönmemiş ödemede numara yoktur).
+// Siparişin onayının anı ödeme oturumunun açıldığı andır (onay oradadır; kartla ödemede sipariş saatler sonra
+// kurulabilir); siparişe dönen oturum silinmez (siparişin bağı). oncedenVerilmis: aynı türün
+// daha eski bir satırı verilmiş mi (görünen pencereden bağımsız, veritabanından). Aynı anda yazılan satırlar
+// türlerin kayıttaki sırasıyla.
+const turSirasi = [...Object.keys(musteriOnayTurleri), ...siparisOnayTurKodlari];
+const onayGecmisi = async (
+  vt: Veritabani,
+  kimlik: string,
+): Promise<{ satirlar: OnayGecmisiSatiri[]; kesildi: boolean }> => {
+  const sinir = musteriPanelSinirlari.ayrintiOnay;
+  const odemeSiparisi = alias(siparisler, "onay_siparisi");
+  const [hesabin, siparislerin] = await Promise.all([
+    vt
+      .select({
+        tur: musteriOnaylari.tur,
+        verildi: musteriOnaylari.verildi,
+        sira: yasalMetinSurumleri.sira,
+        kaynak: musteriOnaylari.kaynak,
+        siparis: odemeSiparisi.numara,
+        zaman: musteriOnaylari.zaman,
+        kopya: musteriOnaylari.metin_kopyasi,
+        oncedenVerilmis: sql<boolean>`exists (select 1 from musteri_onaylari onceki
+          where onceki.musteri_kimligi = ${musteriOnaylari.musteri_kimligi} and onceki.tur = ${musteriOnaylari.tur}
+            and onceki.verildi
+            and (onceki.zaman, onceki.kimlik) < (${musteriOnaylari.zaman}, ${musteriOnaylari.kimlik}))`,
+      })
+      .from(musteriOnaylari)
+      .leftJoin(
+        yasalMetinSurumleri,
+        sql`${yasalMetinSurumleri.kimlik}::text = ${musteriOnaylari.metin_surumu}`,
+      )
+      .leftJoin(odemeSiparisi, eq(odemeSiparisi.oturum_kimligi, musteriOnaylari.odeme_oturumu))
+      .where(eq(musteriOnaylari.musteri_kimligi, kimlik))
+      .orderBy(desc(musteriOnaylari.zaman), desc(musteriOnaylari.kimlik))
+      .limit(sinir + 1),
+    vt.execute<{
+      tur: string;
+      verildi: boolean;
+      sira: number | null;
+      beyan: boolean;
+      siparis: string;
+      zaman: string;
+      kopya: string | null;
+    }>(
+      sql`select onay->>'tur' as tur, (onay->>'verildi')::boolean as verildi, ${yasalMetinSurumleri.sira} as sira,
+          onay ? 'beyan' as beyan, ${siparisler.numara} as siparis,
+          ${odemeOturumlari.olusturma_zamani} as zaman,
+          onay->>'metinKopyasi' as kopya
+        from ${siparisler}
+        cross join jsonb_array_elements(${siparisler.onaylar}) as onay
+        join ${odemeOturumlari} on ${odemeOturumlari.kimlik} = ${siparisler.oturum_kimligi}
+        left join ${yasalMetinSurumleri} on ${yasalMetinSurumleri.kimlik}::text = onay->>'metinSurumu'
+        where ${siparisler.musteri_kimligi} = ${kimlik}
+          and onay->>'tur' in (${sql.join(
+            siparisOnayTurKodlari.map((tur) => sql`${tur}`),
+            sql`, `,
+          )})
+        order by ${siparisler.olusturma_zamani} desc, ${siparisler.kimlik} desc
+        limit ${sinir + 1}`,
+    ),
+  ]);
+  const satirlar: (OnayGecmisiSatiri & { tur: string })[] = [
+    ...hesabin.slice(0, sinir).map((s) => ({
+      tur: s.tur,
+      metin: musteriOnayTurleri[s.tur as MusteriOnayTuru].yasalMetin,
+      sira: s.sira,
+      verildi: s.verildi,
+      oncedenVerilmis: s.oncedenVerilmis,
+      bilgilendirme: s.tur === "kvkk-aydinlatma",
+      yer: s.kaynak as MusteriOnayKaynagi | null,
+      siparis: s.siparis,
+      zaman: s.zaman,
+      kopya: s.kopya,
+    })),
+    ...siparislerin.rows.slice(0, sinir).map((s) => ({
+      tur: s.tur,
+      metin: siparisOnayTurleri[s.tur as keyof typeof siparisOnayTurleri].yasalMetin,
+      sira: s.sira === null ? null : Number(s.sira),
+      verildi: s.verildi,
+      oncedenVerilmis: false,
+      bilgilendirme: false,
+      yer: s.beyan ? ("panel" as const) : ("odeme" as const),
+      siparis: s.siparis,
+      zaman: new Date(s.zaman),
+      kopya: s.kopya,
+    })),
+  ];
+  return {
+    satirlar: satirlar
+      .sort(
+        (a, b) =>
+          a.zaman.getTime() - b.zaman.getTime() ||
+          turSirasi.indexOf(a.tur) - turSirasi.indexOf(b.tur),
+      )
+      .map(({ tur: _tur, ...satir }) => satir),
+    kesildi: hesabin.length > sinir || siparislerin.rows.length > sinir,
+  };
 };
 
 const listeSiralari = (
@@ -339,8 +474,16 @@ export const musteriYonetimi = (site: Site) => {
       .where(eq(musteriNotlari.musteri_kimligi, kimlik))
       .orderBy(desc(musteriNotlari.zaman), desc(musteriNotlari.kimlik))
       .limit(musteriPanelSinirlari.ayrintiNot);
+    const { satirlar: onaylar, kesildi: onayKesildi } = await onayGecmisi(vt, kimlik);
+    const kopyalar = await onayKopyalari(
+      vt,
+      onaylar.flatMap((onay) => (onay.kopya === null ? [] : [onay.kopya])),
+    );
     return {
       ...satir,
+      onaylar,
+      onayKesildi,
+      onayMetinleri: Object.fromEntries([...kopyalar].map(([k, kopya]) => [k, kopya.html])),
       uyelikSurumu: uyelikOnayi?.surum ?? null,
       siparisler: siparisSatirlari.map((s) => ({ ...s, durum: s.durum as SiparisDurumu })),
       adresler: await adresServisi(site).adresListesi(vt, kimlik),

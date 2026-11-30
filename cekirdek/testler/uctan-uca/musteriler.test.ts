@@ -7,6 +7,9 @@
 // - Sipariş ayrıntısında üye müşterinin adı müşteri ayrıntısına bağlantıdır; hesap silinince değildir.
 // - Silinmiş hesabın ayrıntısı bulunamadı (404).
 // - Liste, ayrıntı ve onay penceresi iki renkte ve üç genişlikte taramadan geçer, yana kaymaz; konsolda hata yok.
+// - Müşterinin onayları (kart 0371): ticari ileti izni kayıtta verilir, Hesabım'dan geri alınır, metin yeni sürümle
+//   yayınlanır, ödemede yeniden verilir; tabloda üç satır durumu, yeri ve siparişiyle; eski sürüm klavyeyle eski metni,
+//   yeni sürüm yeni metni açar; pencere ve bölüm iki renkte ve üç genişlikte taranır.
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
@@ -18,17 +21,20 @@ import { metin } from "../../metinler/site-metni";
 import { epostaKayitlari } from "../../moduller/eposta/model";
 import { calisanSiteninFiyatServisi } from "../../moduller/fiyat/servis";
 import { musteriler } from "../../moduller/musteri/model";
-import { musteriHesabiAc } from "../../moduller/musteri/servis";
+import { musteriHesabiAc, pazarlamaIzniniDegistir } from "../../moduller/musteri/servis";
 import { odemeBilgileriSemasi } from "../../moduller/odeme/semalar";
 import { odemeServisi } from "../../moduller/odeme/servis";
 import { stokServisi } from "../../moduller/stok/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
+import { yasalMetniSablonaDondur, yasalMetniYayinla } from "../../moduller/yasal-metinler/panel";
+import { gecerliYasalSurum } from "../../moduller/yasal-metinler/servis";
 import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import {
   musteriAyrintisiAdresi,
   musterilerAdresi,
   siparisAyrintisiAdresi,
 } from "../../yonetim-paneli/adresler";
+import { duzenKilidiniAl } from "./duzen-kilidi";
 import { konsoluDinle } from "./konsol";
 import { sayfaHazir } from "./sayfa-hazir";
 import { tara } from "./tarama";
@@ -65,7 +71,10 @@ const ikiRenkUcGenislik = async (page: Page, ne: string) => {
 };
 
 // Testin kendi müşterisi ve siparişi: adı her çalışmada ayrı (paylaşılan veritabanında başka teste karışmaz).
-const musteriVeSiparisAc = async () => {
+// siparistenOnce: hesap açıldıktan sonra, siparişten önce (onay geçmişi testi izni geri alır, metni değiştirir).
+const musteriVeSiparisAc = async (
+  secenek: { siparistenOnce?: (musteri: string) => Promise<void>; siparisteIzin?: boolean } = {},
+) => {
   const ek = randomBytes(4)
     .toString("hex")
     .replace(/[0-9]/g, (r) => "abcdefghij"[Number(r)] ?? "a");
@@ -101,6 +110,7 @@ const musteriVeSiparisAc = async () => {
     sebep: "sayim",
   });
   const soyad = `Çağlar${ek}`;
+  await secenek.siparistenOnce?.(musteri);
   const sonuc = await odemeServisi(calisanSite()).siparisVer(
     vt,
     {
@@ -122,7 +132,7 @@ const musteriVeSiparisAc = async () => {
         fatura: { tur: "bireysel", adresAyni: true },
         onBilgilendirmeOnayi: true,
         mesafeliSatisOnayi: true,
-        pazarlamaIzni: false,
+        pazarlamaIzni: secenek.siparisteIzin ?? false,
       }),
       kalemler: [{ birim, adet: 1 }],
     },
@@ -255,4 +265,116 @@ test("müşteriler: menüden klavyeyle, Türkçe harfsiz arama, ayrıntı, not e
   await expect(page.getByText(m.ad).first()).toBeVisible();
   await expect(page.getByRole("link", { name: m.ad })).toHaveCount(0);
   expect(hatalar.filter((h) => !h.includes("404"))).toEqual([]);
+});
+
+// Ticari ileti metnini şablona döndürür (yarıda kalan eski çalışmanın değişikliği de).
+const ticariIletiyiSablonaDondur = async () => {
+  const son = await gecerliYasalSurum(vt, calisanSite(), "ticari-ileti");
+  if (son === undefined || son.kaynak === "sablon") return;
+  await yasalMetniSablonaDondur(vt, calisanSite(), yapan, {
+    kod: "ticari-ileti",
+    gorulen: son.kimlik,
+  });
+};
+
+test("müşterinin onayları: izin geçmişi sürümüyle, yeriyle ve siparişiyle; sürüme basınca o günkü metin (kart 0371)", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  // Ticari ileti metni değişir: vitrinin yasal sayfalarını okuyan testlerle aynı kilit (yasal metinler testi gibi).
+  const kilidiBirak = await duzenKilidiniAl(vt);
+  try {
+    const hatalar = konsoluDinle(page);
+    await ticariIletiyiSablonaDondur();
+    const isaret = `Yeni ticari ileti metni ${randomUUID().slice(0, 6)}`;
+    // Kayıtta izin verildi, Hesabım'dan geri alındı; metin yeni sürümle yayınlandı; ödemede yeniden verildi.
+    const m = await musteriVeSiparisAc({
+      siparisteIzin: true,
+      siparistenOnce: async (musteri) => {
+        await pazarlamaIzniniDegistir(vt, musteri, false);
+        const son = await gecerliYasalSurum(vt, calisanSite(), "ticari-ileti");
+        await yasalMetniYayinla(vt, calisanSite(), yapan, {
+          kod: "ticari-ileti",
+          gorulen: son?.kimlik ?? "",
+          sablon: `<p>${isaret}: {saticiUnvani}.</p>`,
+        });
+      },
+    });
+    const ilkSira = (await gecerliYasalSurum(vt, calisanSite(), "ticari-ileti"))?.sira ?? 0;
+    await ayriBaglanti(page);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await paneleGir(page, yoneticiAc());
+    await page.goto(musteriAyrintisiAdresi(m.musteri));
+    await sayfaHazir(page);
+
+    const bolum = page.getByRole("region", { name: metin("yonetim.musteri.onaylar.bolge") });
+    const ad = metin("vitrin.yasal.metin.ticari-ileti");
+    const satirlar = bolum.getByRole("row").filter({ hasText: ad });
+    await expect(satirlar).toHaveCount(3);
+    await expect(satirlar.nth(0)).toContainText(metin("yonetim.musteri.onaylar.verildi"));
+    await expect(satirlar.nth(0)).toContainText(metin("yonetim.musteri.onaylar.yer.kayit"));
+    await expect(satirlar.nth(1)).toContainText(metin("yonetim.musteri.onaylar.geriAlindi"));
+    await expect(satirlar.nth(1)).toContainText(metin("yonetim.musteri.onaylar.yer.hesabim"));
+    await expect(satirlar.nth(2)).toContainText(metin("yonetim.musteri.onaylar.verildi"));
+    // Ödemedeki izin siparişin numarasıyla, siparişin ayrıntısına bağlantıdır.
+    await expect(satirlar.nth(2).getByRole("link", { name: new RegExp(m.numara) })).toHaveAttribute(
+      "href",
+      siparisAyrintisiAdresi(m.numara),
+    );
+
+    // Eski sürüm klavyeyle açılır: onay anındaki metin, yeni metin değil; Escape odağı düğmeye verir.
+    const eskiSurum = page.getByRole("button", {
+      name: doldur(metin("yonetim.musteri.onaylar.surumAc"), {
+        metin: ad,
+        sira: String(ilkSira - 1),
+      }),
+    });
+    await eskiSurum.first().focus();
+    await page.keyboard.press("Enter");
+    const pencere = page.getByRole("dialog", { name: ad });
+    await expect(pencere).toBeVisible();
+    await expect(pencere).not.toContainText(isaret);
+    await expect(pencere).toContainText(
+      doldur(metin("yonetim.musteri.onaylar.surumNo"), { sira: String(ilkSira - 1) }),
+    );
+    await ikiRenkUcGenislik(page, "onay metni penceresi");
+    await page.keyboard.press("Escape");
+    await expect(pencere).toBeHidden();
+    await expect(eskiSurum.first()).toBeFocused();
+    // Yeni sürüm yeni metni gösterir.
+    await page
+      .getByRole("button", {
+        name: doldur(metin("yonetim.musteri.onaylar.surumAc"), {
+          metin: ad,
+          sira: String(ilkSira),
+        }),
+      })
+      .click();
+    await expect(pencere).toContainText(isaret);
+    await page.keyboard.press("Escape");
+    await expect(pencere).toBeHidden();
+    // Telefonda her onay bir kart: tablo yok, kartlar ekrana sığar, sürüm aynı pencereyi açar.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const kartlar = page.getByRole("list", { name: metin("yonetim.musteri.onaylar.tablo") });
+    await expect(bolum).toBeHidden();
+    await expect(kartlar.getByRole("listitem").filter({ hasText: ad })).toHaveCount(3);
+    expect(await kartlar.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await kartlar
+      .getByRole("button", {
+        name: doldur(metin("yonetim.musteri.onaylar.surumAc"), {
+          metin: ad,
+          sira: String(ilkSira),
+        }),
+      })
+      .click();
+    await expect(pencere).toContainText(isaret);
+    await page.keyboard.press("Escape");
+    await expect(pencere).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await ikiRenkUcGenislik(page, "müşterinin onayları");
+    expect(hatalar).toEqual([]);
+  } finally {
+    await ticariIletiyiSablonaDondur();
+    await kilidiBirak();
+  }
 });

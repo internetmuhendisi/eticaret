@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { istekSinirlari } from "../../kayitlar/kapi.ts";
-import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
+import type { MusteriOnayTuru } from "../../kayitlar/musteri-onaylari.ts";
 import { girisDenemeSiniri, oturumCerezAdlari } from "../../kayitlar/oturum.ts";
 import { epostaGondericisi } from "../../moduller/eposta/gonderici.ts";
 import { epostaKaydiniGonder } from "../../moduller/eposta/gonderim.ts";
@@ -144,9 +144,10 @@ describe("kayıt", () => {
     expect((await kayit(girdi)).status).toBe(200);
     // Üyelik ve KVKK satırları metnin geçerli sürümünün kimliğini ve onay anında gösterilen dolu metnin kopyasını
     // yazar (kart 0368); KVKK bilgilendirmedir, her zaman verildi.
-    const [uyelik, kvkk] = await Promise.all([
+    const [uyelik, kvkk, ticari] = await Promise.all([
       sonYasalSurum(vt, "uyelik-sozlesmesi"),
       sonYasalSurum(vt, "kvkk-aydinlatma"),
+      sonYasalSurum(vt, "ticari-ileti"),
     ]);
     const satirlar = await onaylar(girdi.eposta);
     expect(satirlar).toEqual({
@@ -160,10 +161,11 @@ describe("kayıt", () => {
         metin_surumu: kvkk?.kimlik,
         metin_kopyasi: expect.any(String),
       },
+      // Ticari ileti izni de metnine bağlıdır (kart 0371): verilmese de onay anındaki sürüm ve metin kalır.
       pazarlama: {
         verildi: false,
-        metin_surumu: musteriOnayTurleri.pazarlama.metinSurumu,
-        metin_kopyasi: null,
+        metin_surumu: ticari?.kimlik,
+        metin_kopyasi: expect.any(String),
       },
     });
     // Kayıtta görülen metin (vitrinin /yasal sayfası ve formun bağlantısı) ile kaydedilen kopya birebir aynı (kart 0369).

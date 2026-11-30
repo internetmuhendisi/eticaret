@@ -44,9 +44,25 @@ export const musteriOnaylari = pgTable(
     // Onay anında gösterilen, mağaza bilgileriyle dolu yasal metin (kart 0368, karar 0217). Yasal metne bağlı
     // olmayan onayda ve kart 0368'den önceki satırlarda boştur.
     metin_kopyasi: uuid().references(() => yasalMetinKopyalari.kimlik),
+    // Onayın verildiği yer (kart 0371, karar 0220; musteriOnayKaynaklari). Kart 0371'den önceki satırlarda boştur.
+    kaynak: text(),
+    // Ödemede verilen onayın ödeme oturumu: siparişin numarası siparişin oturumundan bulunur. Bağ yoktur: ödeme
+    // oturumu saklama süresi dolunca silinir, onay satırı kalır.
+    odeme_oturumu: uuid(),
     zaman: zaman().notNull().defaultNow(),
   },
-  (tablo) => [index("musteri_onaylari_musteri_tur").on(tablo.musteri_kimligi, tablo.tur)],
+  (tablo) => [
+    index("musteri_onaylari_musteri_tur").on(tablo.musteri_kimligi, tablo.tur),
+    check(
+      "musteri_onaylari_kaynak",
+      sql`${tablo.kaynak} is null or ${tablo.kaynak} in ('kayit', 'odeme', 'hesabim')`,
+    ),
+    check(
+      "musteri_onaylari_odeme_oturumu",
+      // Yeri boş satır da ödeme oturumu taşımaz: boş karşılaştırma denetimi geçirirdi (kart 0371'in testi).
+      sql`${tablo.odeme_oturumu} is null or ${tablo.kaynak} is not distinct from 'odeme'`,
+    ),
+  ],
 );
 
 export const musteriAdresleri = pgTable(

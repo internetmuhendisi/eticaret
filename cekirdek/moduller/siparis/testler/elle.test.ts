@@ -383,7 +383,7 @@ describe("elle sipariş", () => {
     expect(siparis.onaylar).toEqual([
       expect.objectContaining({ tur: "on-bilgilendirme", verildi: true, beyan: yonetici }),
       expect.objectContaining({ tur: "mesafeli-satis", verildi: true, beyan: yonetici }),
-      expect.objectContaining({ tur: "pazarlama", verildi: false }),
+      // Ticari ileti izni panelden girilen siparişte müşteriye sorulmaz, yazılmaz (kart 0371, karar 0220).
     ]);
     // Vitrin siparişinin onayında beyan yoktur (müşterinin kendi onayı).
     const vitrin = await oku(h.vt, await ver(h.vt, [{ birim, adet: 1 }], havale));
@@ -523,6 +523,10 @@ describe("elle sipariş", () => {
       musteri_kimligi: hesapKimligi,
       eposta: "uye-elle@ornek.test",
     });
+    // Üye seçilse de ticari ileti izni panelden girilen siparişte sorulmaz, yazılmaz (kart 0371, karar 0220).
+    expect(
+      (await oku(h.vt, uye.numara)).onaylar.find((onay) => onay.tur === "pazarlama"),
+    ).toBeUndefined();
     await h.vt
       .update(musteriler)
       .set({ silinme_zamani: sql`now()` })

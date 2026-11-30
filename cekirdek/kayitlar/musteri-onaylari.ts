@@ -2,15 +2,22 @@
 // Satır hangi metnin hangi sürümüne onay verildiğini gösterir. Yasal metne bağlı onay sürümün kimliğini ve onay anında
 // gösterilen dolu metnin kopyasını taşır (kart 0368, karar 0217; onayMetniniKaydet,
 // cekirdek/moduller/yasal-metinler/servis.ts): metin panelden ya da şablondan yeni sürüm alınca satırlar o sürüme
-// bağlanır. Bağlı olmayan onayın sürümü burada artırılır. KVKK aydınlatma metni onay değil bilgilendirmedir
+// bağlanır. KVKK aydınlatma metni onay değil bilgilendirmedir
 // (karar 0215): satır kayıtta her zaman "verildi" yazılır, müşterinin hangi sürümle bilgilendirildiğini gösterir.
-// Pazarlama izninin metni kendi kartında yasal metne bağlanır (kart 0371).
+// Pazarlama izni (ticari ileti) kart 0371'den beri "ticari-ileti" metnine bağlıdır (karar 0220); ondan önceki satırların
+// sürümü "taslak-1"dir, kopyası yoktur.
 export const musteriOnayTurleri = {
   "uyelik-sozlesmesi": { yasalMetin: "uyelik-sozlesmesi" },
   "kvkk-aydinlatma": { yasalMetin: "kvkk-aydinlatma" },
-  pazarlama: { metinSurumu: "taslak-1" },
-} as const satisfies Record<string, { yasalMetin: string } | { metinSurumu: string }>;
+  pazarlama: { yasalMetin: "ticari-ileti" },
+} as const satisfies Record<string, { yasalMetin: string }>;
 export type MusteriOnayTuru = keyof typeof musteriOnayTurleri;
+
+// Onayın verildiği ya da geri alındığı yer (kart 0371, karar 0220): kayıt formu, ödeme adımı (hesap açılan ya da
+// giriş yapmış üyenin ödemesi; satır ödeme oturumuna bağlanır, sipariş numarası oradan bulunur), Hesabım. Kart
+// 0371'den önceki satırlarda yer yoktur. Veritabanındaki denetim bu listeyle aynıdır (test).
+export const musteriOnayKaynaklari = ["kayit", "odeme", "hesabim"] as const;
+export type MusteriOnayKaynagi = (typeof musteriOnayKaynaklari)[number];
 
 // Siparişin onayları (kart 0213, karar 0140; kart 0369): müşteri ödeme adımında ön bilgilendirme formunu ve mesafeli
 // satış sözleşmesini onaylar. Onay hesaba değil ödeme oturumuna (sonra siparişe, kart 0214) yazılır: üye olmayan

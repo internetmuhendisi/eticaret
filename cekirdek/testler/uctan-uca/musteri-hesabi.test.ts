@@ -6,7 +6,7 @@ import { oturumCerezAdlari, sifreSiniri } from "../../kayitlar/oturum";
 import { doldur } from "../../metinler/doldur";
 import type { MetinAnahtari } from "../../metinler/metin";
 import { metin } from "../../metinler/site-metni";
-import { hesapIlkSayfasi, vitrinAdresleri } from "../../vitrin/adresler";
+import { hesapIlkSayfasi, vitrinAdresleri, yasalAdresi } from "../../vitrin/adresler";
 import { hesapDurumuUcu } from "../../vitrin/hesap-durumu";
 import { basilmayanNoktalar } from "./basilan-alan";
 import { gelistirmedeDe } from "./gelistirme-etiketleri";
@@ -241,6 +241,15 @@ test("kayıt formu yalnız klavyeyle doldurulur ve gönderilir", async ({ page }
   ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(pazarlamaKutusu(page)).toBeFocused();
+  // Ticari ileti izninin metnine bağlantı (kart 0371), yeni sekmede.
+  await page.keyboard.press("Tab");
+  const ticariIleti = page.getByRole("link", {
+    name: metin("vitrin.onay.pazarlamaBaglanti"),
+    exact: true,
+  });
+  await expect(ticariIleti).toBeFocused();
+  await expect(ticariIleti).toHaveAttribute("href", yasalAdresi("ticari-ileti"));
+  await expect(ticariIleti).toHaveAttribute("target", "_blank");
   await page.keyboard.press("Tab");
   await expect(kvkkBaglantisi(page)).toBeFocused();
   await page.keyboard.press("Tab");

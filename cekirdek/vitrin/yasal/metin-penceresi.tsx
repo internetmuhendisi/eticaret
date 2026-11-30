@@ -29,6 +29,7 @@ export function YasalMetinGovdesi({ html }: { html: string }) {
 
 export function YasalMetinPenceresi({
   tetikleyici,
+  tetikleyiciEtiketi,
   baslik,
   surum,
   html,
@@ -40,6 +41,8 @@ export function YasalMetinPenceresi({
 }: {
   // Pencereyi açan bağlantı görünümlü düğmenin yazısı.
   tetikleyici: string;
+  // Yazı tek başına yetmiyorsa (tablodaki "Sürüm 2") düğmenin ekran okuyucu adı; yazıyı içerir.
+  tetikleyiciEtiketi?: string;
   baslik: string;
   // "Sürüm 2 · 30 Kasım 2026"; metin yoksa verilmez.
   surum?: string | undefined;
@@ -57,7 +60,11 @@ export function YasalMetinPenceresi({
   return (
     <Pencere>
       <PencereTetikleyici asChild>
-        <Dugme tur="baglanti" className="self-start text-left">
+        <Dugme
+          tur="baglanti"
+          className="self-start text-left"
+          {...(tetikleyiciEtiketi === undefined ? {} : { "aria-label": tetikleyiciEtiketi })}
+        >
           {tetikleyici}
         </Dugme>
       </PencereTetikleyici>

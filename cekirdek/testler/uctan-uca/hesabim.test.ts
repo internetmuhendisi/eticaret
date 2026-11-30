@@ -19,6 +19,7 @@ import { calisanSite } from "../../ayar-semasi/calisan-site";
 import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri";
 import { musteriAdresiSinirlari } from "../../kayitlar/musteri-adresleri";
 import { doldur } from "../../metinler/doldur";
+import type { MetinAnahtari } from "../../metinler/metin";
 import { metin } from "../../metinler/site-metni";
 import { favoriServisi } from "../../moduller/favori/servis";
 import { calisanSiteninFiyatServisi } from "../../moduller/fiyat/servis";
@@ -28,7 +29,7 @@ import { musteriAdresleri, musteriOnaylari } from "../../moduller/musteri/model"
 import { hesapAc } from "../../moduller/oturum/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
 import { baglan, type Veritabani, veritabaniAdresi } from "../../veritabani/baglanti";
-import { hesapIlkSayfasi, vitrinAdresleri } from "../../vitrin/adresler";
+import { hesapIlkSayfasi, vitrinAdresleri, yasalAdresi } from "../../vitrin/adresler";
 import { hesapDurumuUcu } from "../../vitrin/hesap-durumu";
 import { konsoluDinle } from "./konsol";
 import { sayfaHazir } from "./sayfa-hazir";
@@ -354,9 +355,19 @@ test("hesap bilgileri: şifre değiştirme ve kampanya izni; taramadan geçer", 
   await expect(page.getByText(metin("vitrin.hesap.bilgiler.izinVerildi"))).toBeVisible();
   await expect(izin).toBeChecked();
   await expect(izin).toBeEnabled();
+  // Kutunun altında iznin ne zaman verildiği (kart 0371), metninin sayfasına bağlantı.
+  const zamanSatiri = (anahtar: MetinAnahtari) =>
+    page.getByText(new RegExp(metin(anahtar).split("{tarih}")[1]?.replace(/[.;]/g, "\\$&") ?? ""));
+  await expect(zamanSatiri("vitrin.hesap.bilgiler.izinVerildiZamani")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: metin("vitrin.onay.pazarlamaBaglanti"), exact: true }),
+  ).toHaveAttribute("href", yasalAdresi("ticari-ileti"));
+  // Odak kutuda kalır (sayfa yenilenince kutu yeniden kurulmaz).
+  await expect(izin).toBeFocused();
   await page.keyboard.press("Space");
   await expect(page.getByText(metin("vitrin.hesap.bilgiler.izinGeriAlindi"))).toBeVisible();
   await expect(izin).not.toBeChecked();
+  await expect(zamanSatiri("vitrin.hesap.bilgiler.izinGeriAlindiZamani")).toBeVisible();
   const onaylar = await vt
     .select({ verildi: musteriOnaylari.verildi })
     .from(musteriOnaylari)

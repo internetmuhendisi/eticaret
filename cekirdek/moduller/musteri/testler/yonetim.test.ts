@@ -18,12 +18,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
+import { musteriOnayKaynaklari } from "../../../kayitlar/musteri-onaylari.ts";
 import { musteriPanelSinirlari } from "../../../kayitlar/musteri-paneli.ts";
 import { baglantiyiKapat, type Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { epostaKayitlari } from "../../eposta/model.ts";
 import { siteninFiyatServisi } from "../../fiyat/servis.ts";
+import { odemeOturumlari } from "../../odeme/model.ts";
 import { type OdemeYontemiSecimi, odemeBilgileriSemasi } from "../../odeme/semalar.ts";
 import { type OdemeGirdisi, odemeServisi } from "../../odeme/servis.ts";
 import { denemeleriSil } from "../../oturum/deneme-siniri.ts";
@@ -34,9 +36,11 @@ import { siparisYonetimi } from "../../siparis/yonetim.ts";
 import { stokServisi } from "../../stok/servis.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
+import { yasalMetniYayinla, yasalSurumGecmisi } from "../../yasal-metinler/panel.ts";
+import { yasalMetniOku } from "../../yasal-metinler/servis.ts";
 import { adresServisi } from "../adres.ts";
 import { adresFormuSemasi } from "../adres-semalari.ts";
-import { musteriler, musteriNotlari } from "../model.ts";
+import { musteriler, musteriNotlari, musteriOnaylari } from "../model.ts";
 import { musteriListesiSemasi } from "../panel-semalari.ts";
 import { hesapBilgileri, musteriHesabiAc, pazarlamaIzniniDegistir } from "../servis.ts";
 import { musteriYonetimi } from "../yonetim.ts";
@@ -133,7 +137,13 @@ const hazirla = async (ad = "musteri-yonetimi") => {
     );
   const ver = async (
     adet: number,
-    ek: { musteri?: string; eposta?: string; ad?: string; soyad?: string } = {},
+    ek: {
+      musteri?: string;
+      eposta?: string;
+      ad?: string;
+      soyad?: string;
+      pazarlamaIzni?: boolean;
+    } = {},
   ) => {
     const kim: OdemeGirdisi["kim"] =
       ek.musteri === undefined
@@ -157,7 +167,7 @@ const hazirla = async (ad = "musteri-yonetimi") => {
       fatura: { tur: "bireysel", adresAyni: true },
       onBilgilendirmeOnayi: true,
       mesafeliSatisOnayi: true,
-      pazarlamaIzni: false,
+      pazarlamaIzni: ek.pazarlamaIzni ?? false,
     });
     const sonuc = await odemeServisi(site).siparisVer(
       vt,
@@ -535,5 +545,251 @@ describe("müşteri ayrıntısı ve notlar", () => {
     expect(await hatasi(yonetim.notEkle(ikinci.vt, yonetici(), { musteri: a, metin: "x" }))).toBe(
       "bulunamadi",
     );
+  });
+});
+
+describe("onay geçmişi (kart 0371, karar 0220)", () => {
+  it("hesabın ve siparişlerin onayları eskiden yeniye, sürümü, yeri, siparişi ve onay anındaki metniyle", async () => {
+    const h = await hazirla("musteri-onaylari");
+    const musteri = await h.musteriAc(`onay-${randomUUID().slice(0, 8)}@ornek.test`, true);
+    const kayitTicari = await yasalMetniOku(h.vt, site, "ticari-ileti");
+    // Hesabım'dan geri alınır; ticari ileti metni yeni sürümle yayınlanır, izin yeniden verilir.
+    await pazarlamaIzniniDegistir(h.vt, musteri, false, site);
+    await yasalMetniYayinla(h.vt, site, yonetici(), {
+      kod: "ticari-ileti",
+      gorulen: kayitTicari?.surum.kimlik ?? "",
+      sablon: "<p>Yeni ticari ileti metni: {saticiUnvani}.</p>",
+    });
+    const yeniTicari = await yasalMetniOku(h.vt, site, "ticari-ileti");
+    expect(yeniTicari?.surum.sira).toBe(2);
+    // Ödemede izin verilir: satır siparişin numarasıyla görünür.
+    const numara = await h.ver(1, { musteri, pazarlamaIzni: true });
+    // Panelden girilen siparişin onayı yöneticinin beyanıdır (karar 0148): yeri "panel".
+    const beyanli = await h.ver(1, { musteri });
+    await h.vt.execute(
+      sql`update siparisler set onaylar = (select jsonb_agg(o || '{"beyan":"yonetici"}'::jsonb) from jsonb_array_elements(onaylar) o) where numara = ${beyanli}`,
+    );
+
+    const ayrinti = await yonetim.ayrinti(h.vt, musteri);
+    const satirlar = (ayrinti?.onaylar ?? []).map((o) => ({
+      metin: o.metin,
+      sira: o.sira,
+      verildi: o.verildi,
+      bilgilendirme: o.bilgilendirme,
+      yer: o.yer,
+      siparis: o.siparis,
+    }));
+    expect(satirlar).toEqual([
+      {
+        metin: "uyelik-sozlesmesi",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "kayit",
+        siparis: null,
+      },
+      {
+        metin: "kvkk-aydinlatma",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: true,
+        yer: "kayit",
+        siparis: null,
+      },
+      {
+        metin: "ticari-ileti",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "kayit",
+        siparis: null,
+      },
+      {
+        metin: "ticari-ileti",
+        sira: 1,
+        verildi: false,
+        bilgilendirme: false,
+        yer: "hesabim",
+        siparis: null,
+      },
+      {
+        metin: "ticari-ileti",
+        sira: 2,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "odeme",
+        siparis: numara,
+      },
+      {
+        metin: "on-bilgilendirme",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "odeme",
+        siparis: numara,
+      },
+      {
+        metin: "mesafeli-satis",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "odeme",
+        siparis: numara,
+      },
+      {
+        metin: "on-bilgilendirme",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "panel",
+        siparis: beyanli,
+      },
+      {
+        metin: "mesafeli-satis",
+        sira: 1,
+        verildi: true,
+        bilgilendirme: false,
+        yer: "panel",
+        siparis: beyanli,
+      },
+    ]);
+    // Eski onay eski metni, yeni onay yeni metni gösterir; her metin bir kez gelir.
+    const onaylar = ayrinti?.onaylar ?? [];
+    const metni = (sira: number) => ayrinti?.onayMetinleri[onaylar[sira]?.kopya ?? ""];
+    expect(metni(2)).toBe(kayitTicari?.html);
+    expect(metni(4)).toBe(yeniTicari?.html);
+    expect(metni(4)).toContain("Yeni ticari ileti metni");
+    expect(metni(2)).not.toContain("Yeni ticari ileti metni");
+    expect(Object.keys(ayrinti?.onayMetinleri ?? {})).toHaveLength(
+      new Set(onaylar.map((o) => o.kopya)).size,
+    );
+    // Sürüm geçmişinin onay sayısı yalnız verilen izni sayar (geri alma sayılmaz) ve ödemedeki izni bir kez sayar
+    // (siparişin onaylarında da durur).
+    const gecmis = await yasalSurumGecmisi(h.vt, site, "ticari-ileti");
+    expect(gecmis.map((s) => [s.sira, s.onaySayisi])).toEqual([
+      [2, 1],
+      [1, 1],
+    ]);
+  });
+
+  it("kart 0371'den önceki onay satırı yersiz ve metinsiz görünür; başka müşterinin onayları gelmez", async () => {
+    const h = await hazirla("musteri-onaylari-eski");
+    const musteri = await h.musteriAc(`eski-${randomUUID().slice(0, 8)}@ornek.test`);
+    const baska = await h.musteriAc(`baska-${randomUUID().slice(0, 8)}@ornek.test`, true);
+    // Başka müşterinin siparişinin onayları bu müşterinin geçmişine girmez.
+    await h.ver(1, { musteri: baska });
+    // Kayıtta verilmeyen izinden sonra yine "verilmedi": önceki satır verilmemişti, geri alma değildir.
+    await h.vt.insert(musteriOnaylari).values({
+      musteri_kimligi: musteri,
+      tur: "pazarlama",
+      verildi: false,
+      metin_surumu: "taslak-1",
+      zaman: new Date(Date.now() + 1000),
+    });
+    await h.vt.insert(musteriOnaylari).values({
+      musteri_kimligi: musteri,
+      tur: "pazarlama",
+      verildi: true,
+      metin_surumu: "taslak-1",
+      zaman: new Date(Date.now() + 2000),
+    });
+    const onaylar = (await yonetim.ayrinti(h.vt, musteri))?.onaylar ?? [];
+    expect(onaylar).toHaveLength(5);
+    expect(onaylar[3]).toMatchObject({ verildi: false, oncedenVerilmis: false });
+    expect(onaylar.at(-1)).toMatchObject({
+      metin: "ticari-ileti",
+      sira: null,
+      verildi: true,
+      yer: null,
+      siparis: null,
+      kopya: null,
+    });
+    expect((await yonetim.ayrinti(h.vt, baska))?.onaylar).toHaveLength(5);
+  });
+
+  it("iki kaynağın ayrı sınırı: çok satırda izin geçmişi kaybolmaz, geri alma pencere dışındaki satırdan bilinir", async () => {
+    const h = await hazirla("musteri-onaylari-sinir");
+    const musteri = await h.musteriAc(`sinir-${randomUUID().slice(0, 8)}@ornek.test`, true);
+    const numara = await h.ver(1, { musteri });
+    const sinir = musteriPanelSinirlari.ayrintiOnay;
+    // Kayıttaki "verildi"den sonra sınır kadar "verilmedi" satırı: en eski "verildi" pencerenin dışında kalır.
+    await h.vt.insert(musteriOnaylari).values(
+      Array.from({ length: sinir }, (_, sira) => ({
+        musteri_kimligi: musteri,
+        tur: "pazarlama",
+        verildi: false,
+        metin_surumu: "taslak-1",
+        kaynak: "hesabim",
+        zaman: new Date(Date.now() + 1000 * (sira + 1)),
+      })),
+    );
+    const ayrinti = await yonetim.ayrinti(h.vt, musteri);
+    const onaylar = ayrinti?.onaylar ?? [];
+    expect(ayrinti?.onayKesildi).toBe(true);
+    const hesabin = onaylar.filter((o) => o.yer === "hesabim");
+    expect(hesabin).toHaveLength(sinir);
+    // Pencerede "verildi" satırı yok ama izin daha önce verilmişti: hepsi geri alma sayılır.
+    expect(hesabin.every((o) => !o.verildi && o.oncedenVerilmis)).toBe(true);
+    // Siparişin onayları hesabın satırlarının arkasında kaybolmaz.
+    expect(onaylar.filter((o) => o.siparis === numara)).toHaveLength(2);
+  });
+
+  it("siparişin onayının anı ödeme oturumunun anıdır, siparişin kurulduğu an değil", async () => {
+    const h = await hazirla("musteri-onaylari-an");
+    const musteri = await h.musteriAc(`an-${randomUUID().slice(0, 8)}@ornek.test`);
+    const numara = await h.ver(1, { musteri });
+    // Kartla ödemede sipariş saatler sonra kurulabilir: siparişin anı oturumdan üç saat sonra.
+    await h.vt.execute(
+      sql`update siparisler set olusturma_zamani = olusturma_zamani + interval '3 hours' where numara = ${numara}`,
+    );
+    const [satir] = await h.vt
+      .select({ oturum: siparisler.oturum_kimligi, zaman: siparisler.olusturma_zamani })
+      .from(siparisler)
+      .where(eq(siparisler.numara, numara));
+    const [oturum] = await h.vt
+      .select({ zaman: odemeOturumlari.olusturma_zamani })
+      .from(odemeOturumlari)
+      .where(eq(odemeOturumlari.kimlik, satir?.oturum ?? ""));
+    const siparisOnayi = async () =>
+      (await yonetim.ayrinti(h.vt, musteri))?.onaylar.find((o) => o.siparis === numara)?.zaman;
+    expect(await siparisOnayi()).toEqual(oturum?.zaman);
+    expect(await siparisOnayi()).not.toEqual(satir?.zaman);
+  });
+
+  it("veritabanının yer denetimi kayıtla aynıdır; ödeme oturumu yalnız ödemedeki onayda", async () => {
+    const h = await hazirla("musteri-onaylari-denetim");
+    const musteri = await h.musteriAc(`denetim-${randomUUID().slice(0, 8)}@ornek.test`);
+    const yaz = (kaynak: string | null, oturum: string | null) =>
+      h.vt
+        .insert(musteriOnaylari)
+        .values({
+          musteri_kimligi: musteri,
+          tur: "pazarlama",
+          verildi: true,
+          metin_surumu: "taslak-1",
+          kaynak,
+          odeme_oturumu: oturum,
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+    for (const kaynak of musteriOnayKaynaklari) expect(await yaz(kaynak, null)).toBe(true);
+    expect(await yaz("panel", null)).toBe(false);
+    expect(await yaz("odeme", randomUUID())).toBe(true);
+    expect(await yaz("hesabim", randomUUID())).toBe(false);
+    expect(await yaz(null, randomUUID())).toBe(false);
+  });
+
+  it("müşteri listesinin izin süzgeci en yeni onayı kullanır: geri alınan izin 'yok'tur", async () => {
+    const h = await hazirla("musteri-onaylari-suzgec");
+    const geriAlan = await h.musteriAc(`geri-${randomUUID().slice(0, 8)}@ornek.test`, true);
+    const veren = await h.musteriAc(`veren-${randomUUID().slice(0, 8)}@ornek.test`);
+    await pazarlamaIzniniDegistir(h.vt, geriAlan, false, site);
+    await pazarlamaIzniniDegistir(h.vt, veren, true, site);
+    const kimlikler = async (kampanya: "var" | "yok") =>
+      (await listele(h.vt, { kampanya: [kampanya] })).satirlar.map((s) => s.kimlik);
+    expect(await kimlikler("var")).toEqual([veren]);
+    expect(await kimlikler("yok")).toEqual([geriAlan]);
   });
 });

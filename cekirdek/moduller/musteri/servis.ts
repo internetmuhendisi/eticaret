@@ -6,7 +6,7 @@ import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { gunluk } from "../../izleme/gunluk.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
-import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
+import type { MusteriOnayKaynagi, MusteriOnayTuru } from "../../kayitlar/musteri-onaylari.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { epostaGonder } from "../eposta/servis.ts";
 import { sinirliSifreDogrula } from "../oturum/giris.ts";
@@ -34,6 +34,15 @@ export const musteriKaydet = (
     return anahtarlar;
   });
 
+// Onayın verildiği yer (kart 0371, karar 0220): ödemede verilen onay ödeme oturumuna bağlanır.
+export type OnayYeri =
+  | { kaynak: Exclude<MusteriOnayKaynagi, "odeme"> }
+  | { kaynak: "odeme"; odemeOturumu: string };
+const onayYeriAlanlari = (yer: OnayYeri) => ({
+  kaynak: yer.kaynak,
+  odeme_oturumu: yer.kaynak === "odeme" ? yer.odemeOturumu : null,
+});
+
 // Onayların sürümü ve metnin kopyası sitenin yasal metninden (onayMetniniKaydet); KVKK satırı bilgilendirmedir, her
 // zaman "verildi".
 // Çağıranın işleminde hesap, onaylar, hoş geldin e-postası ve oturum (ödemede hesap açma da kullanır, kart 0213).
@@ -42,6 +51,7 @@ export const musteriHesabiAc = async (
   girdi: z.output<typeof kayitFormuSemasi>,
   oturumSuresiSaniye: number,
   site: Site = calisanSite(),
+  yer: OnayYeri = { kaynak: "kayit" },
 ): Promise<{ anahtarlar: Anahtarlar; musteri: string }> => {
   const { eposta, sifre, pazarlamaIzni } = girdi;
   const { hesapKimligi } = await hesapAc(islem, "musteri", { eposta, sifre });
@@ -60,6 +70,7 @@ export const musteriHesabiAc = async (
       verildi,
       metin_surumu: metinSurumu,
       metin_kopyasi: metinKopyasi,
+      ...onayYeriAlanlari(yer),
     });
   }
   await islem.insert(musteriOnaylari).values(satirlar);
@@ -81,37 +92,73 @@ export const musteriGirisi = async (
   );
 };
 
-// Hesap bilgileri ekranı (kart 0237): e-posta ve kampanya izninin bugünkü hâli (en yeni onay satırı).
+// Hesap bilgileri ekranı (kart 0237): e-posta ve kampanya izninin bugünkü hâli (en yeni onay satırı) ve o satırın
+// zamanı (kart 0371: "izni ... verdiniz / geri aldınız"; hiç satır yoksa null).
 export const hesapBilgileri = async (
   vt: Veritabani,
   hesapKimligi: string,
-): Promise<{ eposta: string; pazarlamaIzni: boolean } | null> => {
+): Promise<{
+  eposta: string;
+  pazarlamaIzni: boolean;
+  pazarlamaZamani: Date | null;
+  // İzin bir kez verilmiş ve şu an yok: "geri aldınız" (kayıtta işaretlenmemiş izin geri alınmış sayılmaz).
+  pazarlamaGeriAlindi: boolean;
+} | null> => {
   const hesap = await musteriHesabi(vt, hesapKimligi);
   if (hesap === null) return null;
-  return { eposta: hesap.eposta, pazarlamaIzni: await pazarlamaIzniVarMi(vt, hesapKimligi) };
+  const son = await sonPazarlamaOnayi(vt, hesapKimligi);
+  const verilmis =
+    son?.verildi === false
+      ? (
+          await vt
+            .select({ kimlik: musteriOnaylari.kimlik })
+            .from(musteriOnaylari)
+            .where(
+              and(
+                eq(musteriOnaylari.musteri_kimligi, hesapKimligi),
+                eq(musteriOnaylari.tur, "pazarlama"),
+                eq(musteriOnaylari.verildi, true),
+              ),
+            )
+            .limit(1)
+        ).length > 0
+      : false;
+  return {
+    eposta: hesap.eposta,
+    pazarlamaIzni: son?.verildi === true,
+    pazarlamaZamani: son?.zaman ?? null,
+    pazarlamaGeriAlindi: verilmis,
+  };
 };
 
-const pazarlamaIzniVarMi = async (
+export const pazarlamaIzniVarMi = async (
   vt: Veritabani | VeritabaniIslemi,
   hesapKimligi: string,
-): Promise<boolean> => {
+): Promise<boolean> => (await sonPazarlamaOnayi(vt, hesapKimligi))?.verildi === true;
+
+const sonPazarlamaOnayi = async (
+  vt: Veritabani | VeritabaniIslemi,
+  hesapKimligi: string,
+): Promise<{ verildi: boolean; zaman: Date } | undefined> => {
   const [son] = await vt
-    .select({ verildi: musteriOnaylari.verildi })
+    .select({ verildi: musteriOnaylari.verildi, zaman: musteriOnaylari.zaman })
     .from(musteriOnaylari)
     .where(
       and(eq(musteriOnaylari.musteri_kimligi, hesapKimligi), eq(musteriOnaylari.tur, "pazarlama")),
     )
     .orderBy(desc(musteriOnaylari.zaman), desc(musteriOnaylari.kimlik))
     .limit(1);
-  return son?.verildi === true;
+  return son;
 };
 
 // Kampanya iznini verir ya da geri alır: onaylar değiştirilemez, yeni satır yazılır (karar 0051). İzin zaten
-// istenen hâldeyse satır yazılmaz. Müşterinin satırı kilitlenir: aynı anda iki değişiklik sırayla yazılır.
+// istenen hâldeyse satır yazılmaz. Müşterinin satırı kilitlenir: aynı anda iki değişiklik sırayla yazılır. Satır
+// ticari ileti metninin geçerli sürümünü ve kopyasını taşır, yeri Hesabım'dır (kart 0371, karar 0220).
 export const pazarlamaIzniniDegistir = (
   vt: Veritabani,
   hesapKimligi: string,
   verildi: boolean,
+  site: Site = calisanSite(),
 ): Promise<void> =>
   vt.transaction(async (islem) => {
     await islem
@@ -120,11 +167,14 @@ export const pazarlamaIzniniDegistir = (
       .where(eq(musteriler.kimlik, hesapKimligi))
       .for("update");
     if ((await pazarlamaIzniVarMi(islem, hesapKimligi)) === verildi) return;
+    const { metinSurumu, metinKopyasi } = await onayMetniniKaydet(islem, site, "pazarlama");
     await islem.insert(musteriOnaylari).values({
       musteri_kimligi: hesapKimligi,
       tur: "pazarlama",
       verildi,
-      metin_surumu: musteriOnayTurleri.pazarlama.metinSurumu,
+      metin_surumu: metinSurumu,
+      metin_kopyasi: metinKopyasi,
+      ...onayYeriAlanlari({ kaynak: "hesabim" }),
     });
   });
 

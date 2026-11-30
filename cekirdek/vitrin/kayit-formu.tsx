@@ -16,6 +16,7 @@ import { useRobotluGonderim } from "../moduller/robot-korumasi/istemci";
 import { vitrinAdresleri } from "./adresler";
 import { KvkkBilgisi } from "./kvkk-bilgisi";
 import { stil } from "./stil";
+import { TicariIletiKutusu } from "./ticari-ileti-kutusu";
 
 const kayitUcu = "/kapi/herkese-acik/musteri-kayit";
 
@@ -134,13 +135,8 @@ export function KayitFormu({ donus = vitrinAdresleri.anasayfa }: { donus?: strin
             </Baglanti>
           }
         />
-        {/* Pazarlama onayının metni bütün formlarda tektir (vitrin.onay.pazarlama; bülten kaydı, kart 0112). */}
-        <OnayKutusu
-          name="pazarlamaIzni"
-          etiket={doldur(metin("vitrin.kayit.pazarlamaIzni"), {
-            onay: metin("vitrin.onay.pazarlama"),
-          })}
-        />
+        {/* Ticari ileti izninin kutusu bütün formlarda tektir (TicariIletiKutusu, kart 0371). */}
+        <TicariIletiKutusu name="pazarlamaIzni" istegeBagli />
         <KvkkBilgisi />
         {bekliyor ? <p role="status">{metin("vitrin.kayit.gonderiliyor")}</p> : null}
         <GonderDugmesi>{metin("vitrin.kayit.gonder")}</GonderDugmesi>

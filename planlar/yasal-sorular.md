@@ -36,7 +36,7 @@ Her sorunun yanında bugünkü davranış ve cevaba göre neyin değişeceği ya
 
 ## Ticari ileti (kart 0371)
 
-17. **Üye olmayanın izni.** Ödemede verilen ticari ileti izni siparişin onaylarında (ödeme oturumu) metnin sürümüyle durur; müşterinin hesabının izinlerine yalnız üyede yazılır, üye olmayanın izni geri alınacak bir yerde değildir. Üye olmayanın izni nereye yazılmalı ve nasıl geri alınmalı? İleti Yönetim Sistemi'ne (İYS) kayıt gerekir mi?
+17. **Üye olmayanın izni.** Bugün (kart 0371, karar 0220): ödemede ticari ileti izni kutusu yalnız giriş yapmış üyeye ve hesap açana görünür; izin hesabın izinlerine metnin sürümü, onay anındaki metni ve ödeme oturumuyla yazılır, Hesabım'dan geri alınır. Hesapsız alışverişte izin alınmaz. Üye olmayandan da izin alınmalı mı; alınacaksa nereye yazılmalı ve nasıl geri alınmalı (e-postadaki bağlantı)? İleti Yönetim Sistemi'ne (İYS) kayıt gerekir mi? Değişirse: kutu üye olmayana da açılır, izin siparişe ve geri alma yoluna bağlanır.
 
 ## Kişisel verinin saklanması
 

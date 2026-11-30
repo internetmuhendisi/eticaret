@@ -178,11 +178,11 @@ describe("metnin dolması", () => {
       onayMetniniKaydet(islem, site, "uyelik-sozlesmesi"),
     );
     expect(tekrar.metinKopyasi).toBe(onay.metinKopyasi);
-    // Pazarlama izni yasal metne bağlı değil (kart 0371'e kadar): kayıttaki sürüm, kopyasız.
-    expect(await dolu.transaction((islem) => onayMetniniKaydet(islem, site, "pazarlama"))).toEqual({
-      metinSurumu: "taslak-1",
-      metinKopyasi: null,
-    });
+    // Pazarlama izni ticari ileti metnine bağlıdır (kart 0371): sürümü ve dolu metni.
+    const ticari = await dolu.transaction((islem) => onayMetniniKaydet(islem, site, "pazarlama"));
+    const ticariMetni = await yasalMetniOku(dolu, site, "ticari-ileti");
+    expect(ticari.metinSurumu).toBe(ticariMetni?.surum.kimlik);
+    expect(await onayinMetni(dolu, ticari.metinKopyasi ?? "")).toBe(ticariMetni?.html);
   });
 
   it("adres adından metin; bilinmeyen ad yok", () => {

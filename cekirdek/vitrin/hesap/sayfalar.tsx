@@ -9,7 +9,7 @@ import { yazilanIslevler } from "../../kayitlar/islevler";
 import { musteriAdresiSinirlari } from "../../kayitlar/musteri-adresleri";
 import { sifreSiniri } from "../../kayitlar/oturum";
 import type { MetinAnahtari } from "../../metinler/metin";
-import { metin } from "../../metinler/site-metni";
+import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
 import { favoriServisi } from "../../moduller/favori/servis";
 import { sayfaBasligi } from "../../moduller/gorunurluk/sayfa-bilgisi";
 import { siteninMagazaAyarlari } from "../../moduller/magaza-ayarlari/servis";
@@ -118,6 +118,12 @@ export async function HesapBilgileriSayfasi() {
       <HesapBilgileri
         eposta={bilgiler?.eposta ?? oturum.eposta}
         pazarlamaIzni={bilgiler?.pazarlamaIzni ?? false}
+        izinZamani={
+          bilgiler?.pazarlamaZamani == null ||
+          (!bilgiler.pazarlamaIzni && !bilgiler.pazarlamaGeriAlindi)
+            ? null
+            : siteninBicimleyicisi(calisanSite().ayarlar).uzunTarih(bilgiler.pazarlamaZamani)
+        }
         sifreEnKisa={sifreSiniri.enKisa}
       />
     </HesapCercevesi>

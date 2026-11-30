@@ -18,7 +18,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
-import { musteriOnayTurleri } from "../../../kayitlar/musteri-onaylari.ts";
 import { odemeOturumuSaklamaSaat } from "../../../kayitlar/odeme.ts";
 import { baglantiyiKapat } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
@@ -218,7 +217,7 @@ describe("ödeme oturumu", () => {
         metinSurumu: mesafeli?.surum.kimlik,
         metinKopyasi: expect.any(String),
       },
-      { tur: "pazarlama", verildi: false, metinSurumu: musteriOnayTurleri.pazarlama.metinSurumu },
+      // Ticari ileti izni hesapsız alışverişte sorulmaz, siparişin onaylarına da yazılmaz (kart 0371, karar 0220).
     ]);
     expect(sonuc.anahtarlar).toBeUndefined();
     // Ayırma oturumun bitişine kadar, varsayılan 15 dakika (veritabanının saatiyle).
@@ -442,13 +441,56 @@ describe("ödeme oturumu", () => {
       );
     const onaylar = () =>
       h.vt
-        .select({ tur: musteriOnaylari.tur, verildi: musteriOnaylari.verildi })
+        .select({
+          tur: musteriOnaylari.tur,
+          verildi: musteriOnaylari.verildi,
+          surum: musteriOnaylari.metin_surumu,
+          kopya: musteriOnaylari.metin_kopyasi,
+          kaynak: musteriOnaylari.kaynak,
+          oturum: musteriOnaylari.odeme_oturumu,
+        })
         .from(musteriOnaylari)
         .where(eq(musteriOnaylari.musteri_kimligi, musteri));
     await ac(false);
     expect(await onaylar()).toEqual([]);
-    await ac(true);
-    expect(await onaylar()).toEqual([{ tur: "pazarlama", verildi: true }]);
+    const ikinci = await ac(true);
+    // Ticari ileti metninin sürümüyle ve kopyasıyla, yeri ödeme ve ödeme oturumu (kart 0371, karar 0220).
+    const ticari = await yasalMetniOku(h.vt, site, "ticari-ileti");
+    expect(await onaylar()).toEqual([
+      {
+        tur: "pazarlama",
+        verildi: true,
+        surum: ticari?.surum.kimlik,
+        kopya: expect.any(String),
+        kaynak: "odeme",
+        oturum: ikinci.oturum,
+      },
+    ]);
+    // İzni zaten verilmiş üyenin sonraki ödemesi yeni satır yazmaz (Hesabım'la aynı kural); siparişin onayında durur.
+    const ucuncu = await ac(true);
+    expect(await onaylar()).toHaveLength(1);
+    const [ucuncuOturum] = (await h.oturumlar()).filter((o) => o.kimlik === ucuncu.oturum);
+    expect(ucuncuOturum?.onaylar.find((onay) => onay.tur === "pazarlama")).toMatchObject({
+      verildi: true,
+      metinSurumu: ticari?.surum.kimlik,
+    });
+  });
+
+  it("hesapsız alışverişte ticari ileti izni yok sayılır: kutu görünmez, izin hiçbir yere yazılmaz (karar 0220)", async () => {
+    const h = await hazirla();
+    const a = await h.urunAc();
+    const eposta = `misafir-${randomUUID().slice(0, 8)}@ornek.test`;
+    const sonuc = await servis.odemeOturumuAc(
+      h.vt,
+      {
+        kim: { tur: "misafir", eposta, hesap: { ac: false } },
+        bilgiler: bilgiler({ pazarlamaIzni: true }),
+        kalemler: [{ birim: a, adet: 1 }],
+      },
+      oturumSuresi,
+    );
+    const [oturum] = (await h.oturumlar()).filter((o) => o.kimlik === sonuc.oturum);
+    expect(oturum?.onaylar.find((onay) => onay.tur === "pazarlama")).toBeUndefined();
   });
 
   it("ödemede hesap açılır: onaylar, oturum ve ödeme oturumu birlikte; kayıtlı e-posta hiçbir şey yazmaz", async () => {
@@ -478,13 +520,20 @@ describe("ödeme oturumu", () => {
     const [oturum] = await h.oturumlar();
     expect(oturum?.musteri_kimligi).toBe(hesap?.kimlik);
     const onaylar = await h.vt
-      .select({ tur: musteriOnaylari.tur, verildi: musteriOnaylari.verildi })
+      .select({
+        tur: musteriOnaylari.tur,
+        verildi: musteriOnaylari.verildi,
+        kaynak: musteriOnaylari.kaynak,
+        oturum: musteriOnaylari.odeme_oturumu,
+      })
       .from(musteriOnaylari)
       .where(eq(musteriOnaylari.musteri_kimligi, hesap?.kimlik ?? ""));
+    // Ödemede açılan hesabın onaylarının yeri ödeme, ödeme oturumuna bağlı (kart 0371).
+    const yer = { kaynak: "odeme", oturum: sonuc.oturum };
     expect(onaylar.toSorted((x, y) => x.tur.localeCompare(y.tur))).toEqual([
-      { tur: "kvkk-aydinlatma", verildi: true },
-      { tur: "pazarlama", verildi: true },
-      { tur: "uyelik-sozlesmesi", verildi: true },
+      { tur: "kvkk-aydinlatma", verildi: true, ...yer },
+      { tur: "pazarlama", verildi: true, ...yer },
+      { tur: "uyelik-sozlesmesi", verildi: true, ...yer },
     ]);
     // Aynı e-postayla ikinci kez hesap açılmaz; ne oturum ne ayırma kalır.
     expect((await hatasi(ac())).kod).toBe("cakisma");

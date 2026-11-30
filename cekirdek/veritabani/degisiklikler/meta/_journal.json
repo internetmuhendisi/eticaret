@@ -540,6 +540,20 @@
       "when": 1795998116990,
       "tag": "0076_yasal-metin-surumleri",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796019952324,
+      "tag": "0077_onay-kaynagi",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796020592309,
+      "tag": "0078_onay-kaynagi-denetimi",
+      "breakpoints": true
     }
   ]
 }
