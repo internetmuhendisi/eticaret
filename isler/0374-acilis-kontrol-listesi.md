@@ -33,8 +33,10 @@ Bölüm: Açılış (on yedinci bölüm). 0060, 0063, 0368, 0372 ve 0373'ün öl
 ## Bitti sayılır
 
 - Toprak Atölye'de bugün çalıştırılınca eksik maddeleri kırmızı gösteriyor; 0375'in sonunda hepsi yeşil.
+
+  Not (2026-11-30, kullanıcı kararı): 2026-11-30'da Toprak Atölye'de 13 maddenin 11'i kırmızı (yedisi canlıdaki 0.83.0 sitedeki ölçümü bilmediği için "ölçülemedi"). "Hepsi yeşil" ölçümü kart 0375'in bitti sayılır listesindedir ("`pnpm acilis-kontrolu` Toprak Atölye'de yeşil").
 - Kurallar testte, bozuk örnekler kırmızı.
 
 ## Durum
 
-yapılacak
+bitti
