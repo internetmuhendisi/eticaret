@@ -34,9 +34,9 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0367 (taslak ve kararlar) ve 006
 - **Panel.** Ayarlar altında Yasal metinler (liste), metnin ekranı (biçimli metin alanında bilgi kutuları ve "Bilgi ekle", sağda mağaza bilgileri ve şablon kartı, hukukçu uyarısı, boş zorunlu bilgi uyarısı) ve sürüm geçmişi ("Oku" penceresi). Kütüphanenin `BicimliMetinAlani`'na isteğe bağlı `bilgiler` eklendi. Vitrinin yasal sayfasının tarihi geçerli sürümün yayın tarihi.
 - **Testler.** Servis, uç, jsdom ve tarayıcı testleri; 21 bozma kırmızı; bağımsız kontrolün bulguları düzeltildi (ayrıntı `kurallari-koruyan-kontroller.md`). Bütün birim takımı 5174/5174 (bulgulardan önce).
 - **Taslakla karşılaştırma.** `planlar/tasarim-yonu/yasal.html` ile bilgisayar ve telefonda görüntüyle bir kez: liste, metnin ekranı, sürüm geçmişi ve okuma penceresi taslağa uydu; ayrılanlar karar 0217'de (geçmişin sayfa yolu, listede kalem düğmesi yok). Testte yok.
-- **Bitti sayılır.** Panelden değiştirip yayınlama, vitrinde yeni metin ve eski onayın eski metni testte (Örnek Mağaza). Toprak Atölye'de deneme, yasal kartlardan sonraki tek yayında yapılır (kullanıcı kararı); eski onayın metni ekranda kart 0371'in onay geçmişinde görünür.
+- **Bitti sayılır.** Panelden değiştirip yayınlama, vitrinde yeni metin ve eski onayın eski metni testte (Örnek Mağaza). Toprak Atölye'de deneme, yasal kartlardan sonraki tek yayında yapılır; kart kullanıcı kararıyla (2026-11-30) denemeyi beklemeden kapandı, deneme kart 0371'in yayın notunda; eski onayın metni ekranda kart 0371'in onay geçmişinde görünür.
 - **Açılan kart.** 0376: ayar formlarında sayfa açılınca odak kaydet çubuğunun yazısına gidiyor (ortak parçanın var olan sorunu).
 
 ## Durum
 
-yapılacak
+bitti
