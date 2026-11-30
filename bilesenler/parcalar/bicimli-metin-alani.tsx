@@ -13,6 +13,13 @@ import StarterKit from "@tiptap/starter-kit";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { panelIkonlari } from "../ikonlar/panel-sozlugu.ts";
 import { type IkonBileseni, ikonlar } from "../ikonlar/sozluk.ts";
+import {
+  AcilirMenu,
+  AcilirMenuIcerigi,
+  AcilirMenuOgesi,
+  AcilirMenuTetikleyici,
+} from "./acilir-menu.tsx";
+import { bilgiKutusu, kosulluParca } from "./bicimli-metin-bilgileri.ts";
 import { Dugme, IkonDugmesi } from "./dugme.tsx";
 import { GirisAlani } from "./giris-alani.tsx";
 import { sinif } from "./sinif.ts";
@@ -43,6 +50,15 @@ const araclar: readonly { kod: Arac; ikon: IkonBileseni }[] = [
   { kod: "baglanti", ikon: ikonlar["dis-baglanti"] },
 ];
 
+// Metne konabilen bilgiler (kart 0368): verilirse araç çubuğunun sonunda "Bilgi ekle" menüsü olur, bilgi metinde kesik
+// çerçeveli tek parça kutu, koşullu parça noktalı altı çizili yazıdır (bicimli-metin-bilgileri.ts).
+export type BicimliMetinBilgileri = {
+  ogeler: readonly { ad: string; etiket: string }[];
+  ekleEtiketi: string;
+};
+
+const EkleIkonu = ikonlar.ekle;
+
 // Boş belge Tiptap'ta "<p></p>"dir: alanın değeri boş metindir.
 const bosMu = (html: string) => html === "" || html === "<p></p>";
 
@@ -53,6 +69,7 @@ export function BicimliMetinAlani({
   onDegerDegisti,
   metinler,
   baglantiGecerliMi,
+  bilgiler,
   disabled = false,
   className,
   ...aria
@@ -65,6 +82,7 @@ export function BicimliMetinAlani({
   metinler: BicimliMetinMetinleri;
   // Bağlantı adresinin kuralı: kullanan sayfanın (temizlik kuralıyla aynı olmalı).
   baglantiGecerliMi: (adres: string) => boolean;
+  bilgiler?: BicimliMetinBilgileri;
   disabled?: boolean;
   className?: string;
   "aria-invalid"?: true;
@@ -78,6 +96,7 @@ export function BicimliMetinAlani({
   const [adres, setAdres] = useState("");
   const [adresHatasi, setAdresHatasi] = useState(false);
   const sonDeger = useRef(deger);
+  const bilgiSecildi = useRef(false);
 
   // Bağlantı satırı açılınca odak adres alanına geçer (araç çubuğunun ipucu odağı düğmede tutmasın).
   useEffect(() => {
@@ -105,6 +124,12 @@ export function BicimliMetinAlani({
           HTMLAttributes: { rel: "nofollow noopener noreferrer", target: null },
         },
       }),
+      ...(bilgiler === undefined
+        ? []
+        : [
+            bilgiKutusu((ad) => bilgiler.ogeler.find((oge) => oge.ad === ad)?.etiket ?? ad),
+            kosulluParca,
+          ]),
     ],
     content: deger,
     editorProps: {
@@ -222,7 +247,8 @@ export function BicimliMetinAlani({
 
   // Araç çubuğu: ok tuşları düğmeler arasında gezer, Home ve End uçlara gider (tek sekme durağı).
   const cubukTusu = (olay: KeyboardEvent<HTMLDivElement>) => {
-    const son = araclar.length - 1;
+    // "Bilgi ekle" menüsü varsa araç çubuğunun son düğmesidir.
+    const son = araclar.length - (bilgiler === undefined ? 1 : 0);
     const yeni =
       olay.key === "ArrowRight"
         ? etkinArac === son
@@ -266,6 +292,48 @@ export function BicimliMetinAlani({
             className={durum?.[kod] === true ? "bg-zemin" : undefined}
           />
         ))}
+        {bilgiler === undefined ? null : (
+          <AcilirMenu>
+            <AcilirMenuTetikleyici asChild>
+              <Dugme
+                tur="sade"
+                tabIndex={etkinArac === araclar.length ? 0 : -1}
+                disabled={disabled || editor === null}
+                onFocus={() => setEtkinArac(araclar.length)}
+              >
+                <EkleIkonu aria-hidden="true" />
+                {bilgiler.ekleEtiketi}
+              </Dugme>
+            </AcilirMenuTetikleyici>
+            <AcilirMenuIcerigi
+              align="start"
+              // Seçilen bilgi imlecin yerine girer, odak yazıya döner.
+              onCloseAutoFocus={(olay) => {
+                // Bilgi seçilince odak yazıya döner; Escape ile kapanınca düğmede kalır.
+                if (!bilgiSecildi.current) return;
+                bilgiSecildi.current = false;
+                olay.preventDefault();
+                editor?.commands.focus();
+              }}
+            >
+              {bilgiler.ogeler.map((oge) => (
+                <AcilirMenuOgesi
+                  key={oge.ad}
+                  onSelect={() => {
+                    bilgiSecildi.current = true;
+                    editor
+                      ?.chain()
+                      .focus()
+                      .insertContent({ type: "bilgi", attrs: { ad: oge.ad } })
+                      .run();
+                  }}
+                >
+                  {oge.etiket}
+                </AcilirMenuOgesi>
+              ))}
+            </AcilirMenuIcerigi>
+          </AcilirMenu>
+        )}
       </div>
       <EditorContent editor={editor} />
       {baglantiAcik ? (

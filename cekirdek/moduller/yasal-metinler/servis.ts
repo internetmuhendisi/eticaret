@@ -1,20 +1,23 @@
-// Yasal metinler (kart 0063, karar 0215, karar 0216). Metin ülkenin şablonundan (cekirdek/bolgeler/yasal/<ülke>.json)
-// gelir ve mağaza bilgileriyle, satıcı bilgileriyle ve ayarlarla dolar. Şablon hukukçu onayından geçmemiş örnektir:
-// doğruluğu mağaza sahibinin hukukçusuna bağlıdır. Mağaza sahibinin metni düzenlemesi ve sürümlerin veritabanında
-// saklanması kart 0368'dedir.
+// Yasal metinler (kart 0063, 0368; karar 0215, 0216, 0217). Metin bilgi işaretleriyle saklanır ve gösterilirken
+// mağaza bilgileriyle, satıcı bilgileriyle ve ayarlarla dolar. Şablon hukukçu onayından geçmemiş örnektir:
+// doğruluğu mağaza sahibinin hukukçusuna bağlıdır.
 //
 // Kurallar:
-// - Şablonda {bilgi} bilginin değeriyle (HTML'e kaçırılarak) dolar. Zorunlu bilgi boşsa yerinde köşeli parantezli adı
-//   görünür ve metin eksik sayılır; {?bilgi}...{/} parçası bilgi boşsa hiç görünmez. Kayıtta olmayan bilgi adı hatadır.
-// - Dolmuş metin vitrinin biçimli metin temizliğinden (aciklamayiTemizle) geçer. Şablonun bölüm başlıkları (h3)
-//   sayfanın h1'inin altında h2 olur ve içindekiler için sırasıyla kimlik alır.
-// - Metnin sürümü şablonun son sürümüdür ("<ülke>-<sürüm>"); onay kaydı bu sürümü yazar. Şablonun içeriği değişince
-//   sürüm artar (testler/sablon.test.ts özeti karşılaştırır).
-
+// - Geçerli metin veritabanındaki son sürümdür (yasal_metin_surumleri, model.ts). Bir metnin hiç sürümü yoksa ülkenin
+//   şablonu (cekirdek/bolgeler/yasal/<ülke>.json) ilk okumada bir kez sürüm 1 olarak yazılır. Çekirdekteki şablon
+//   sonradan değişirse siteye kendiliğinden geçmez: panel söyler, mağaza sahibi "Şablona dön" ile alır.
+// - {bilgi} bilginin değeriyle (HTML'e kaçırılarak) dolar. Zorunlu bilgi boşsa yerinde köşeli parantezli adı görünür
+//   ve metin eksik sayılır; {?bilgi}...{/} parçası bilgi boşsa hiç görünmez. Kayıtta olmayan bilgi adı hatadır.
+// - Dolmuş metin vitrinin biçimli metin temizliğinden (aciklamayiTemizle) geçer. Bölüm başlıkları (h3) sayfanın
+//   h1'inin altında h2 olur ve içindekiler için sırasıyla kimlik alır.
+// - Onay satırı sürümün kimliğini ve onay anında gösterilen dolu metnin kopyasını taşır (onayMetniniKaydet).
+import { createHash } from "node:crypto";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { siteAdresi } from "../../ayar-semasi/site-adresi.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { adresYazisi } from "../../bolgeler/adres-yazisi.ts";
 import trSablonlari from "../../bolgeler/yasal/tr.json" with { type: "json" };
+import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
 import {
   type YasalBilgi,
@@ -26,10 +29,13 @@ import {
 import { doldur } from "../../metinler/doldur.ts";
 import { type MetinAnahtari, metinOkuyucu } from "../../metinler/metin.ts";
 import { siteninBicimleyicisi } from "../../metinler/site-metni.ts";
-import type { Veritabani } from "../../veritabani/baglanti.ts";
+import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
+import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { htmlKacir } from "../eposta/sablon.ts";
-import { magazaninAdi, siteninMagazaAyarlari } from "../magaza-ayarlari/servis.ts";
+import { siteninServisi } from "../magaza-ayarlari/servis.ts";
 import { aciklamayiTemizle, bicimliMetninDuzYazisi } from "../urun/aciklama.ts";
+import { yasalBilgiMi } from "./isaretler.ts";
+import { yasalMetinKopyalari, yasalMetinSurumleri } from "./model.ts";
 
 type SablonSurumu = { surum: number; tarih: string; ozet: string };
 export type YasalSablon = { surumler: SablonSurumu[]; html: string };
@@ -55,8 +61,8 @@ const sonSurum = (sablon: YasalSablon): SablonSurumu => {
   return son;
 };
 
-// Metnin sürümü: "<ülke>-<şablonun sürümü>". Şablon yoksa undefined.
-export const yasalMetinSurumu = (site: Site, kod: YasalMetinKodu): string | undefined => {
+// Şablonun sürümünün adı: "<ülke>-<sürüm>" ("tr-1"). Şablon yoksa undefined.
+export const sablonSurumuAdi = (site: Site, kod: YasalMetinKodu): string | undefined => {
   const sablon = yasalSablonu(site, kod);
   const ulke = sablonUlkesi(site);
   return sablon === undefined || ulke === undefined
@@ -64,20 +70,112 @@ export const yasalMetinSurumu = (site: Site, kod: YasalMetinKodu): string | unde
     : `${ulke.toLowerCase()}-${sonSurum(sablon).surum}`;
 };
 
-// Onay satırına yazılan sürüm (musteri-onaylari.ts). Şablonu olmayan ülkede "sablon-yok": gerçek mağaza o ülkede
-// açılmaz (yasalMetinDurumu kırmızı), demo sitede kayıt yine yapılır ve satır şablonsuz olduğunu söyler.
+type Vt = Veritabani | VeritabaniIslemi;
+export type YasalMetinSurumu = typeof yasalMetinSurumleri.$inferSelect;
+
+// Bir metnin sürümleri aynı anda yazılmasın: başlangıç sürümü, yayın ve şablona dönüş aynı kilidi alır.
+export const yasalMetinKilidiAl = (islem: VeritabaniIslemi, kod: YasalMetinKodu) =>
+  islem.execute(sql`select pg_advisory_xact_lock(hashtext(${`yasal-metin:${kod}`}))`);
+
+export const sonYasalSurum = async (
+  vt: Vt,
+  kod: YasalMetinKodu,
+): Promise<YasalMetinSurumu | undefined> => {
+  const [satir] = await vt
+    .select()
+    .from(yasalMetinSurumleri)
+    .where(eq(yasalMetinSurumleri.metin, kod))
+    .orderBy(desc(yasalMetinSurumleri.sira))
+    .limit(1);
+  return satir;
+};
+
+const baslangicYazari: DegisikligiYapan = { tur: "sistem", ad: "yasal-metin-baslangic" };
+
+// Kilit alınmış işlemin içinde: metnin sürümü yoksa ülkenin şablonunu sürüm 1 olarak yazar. Şablon yoksa undefined.
+export const baslangicliSonSurum = async (
+  islem: VeritabaniIslemi,
+  site: Site,
+  kod: YasalMetinKodu,
+): Promise<YasalMetinSurumu | undefined> => {
+  const son = await sonYasalSurum(islem, kod);
+  if (son !== undefined) return son;
+  const sablon = yasalSablonu(site, kod);
+  const ad = sablonSurumuAdi(site, kod);
+  if (sablon === undefined || ad === undefined) return undefined;
+  const [yazilan] = await islem
+    .insert(yasalMetinSurumleri)
+    .values({ metin: kod, sira: 1, sablon: sablon.html, kaynak: "sablon", sablon_surumu: ad })
+    .returning();
+  if (yazilan === undefined) throw new Error("Yasal metnin ilk sürümü yazılamadı.");
+  await degisikligiKaydet(islem, {
+    kim: baslangicYazari,
+    islem: "yasal-metin.baslangic",
+    kayit: { tur: "yasal-metin", kimlik: yazilan.kimlik },
+    eski: null,
+    yeni: { metin: kod, sira: 1, kaynak: "sablon", sablonSurumu: ad },
+  });
+  return yazilan;
+};
+
+// Metnin geçerli sürümü. Sürüm yoksa şablon bir kez yazılır; şablonu olmayan ülkede undefined.
+export const gecerliYasalSurum = async (
+  vt: Vt,
+  site: Site,
+  kod: YasalMetinKodu,
+): Promise<YasalMetinSurumu | undefined> => {
+  const son = await sonYasalSurum(vt, kod);
+  if (son !== undefined) return son;
+  if (yasalSablonu(site, kod) === undefined) return undefined;
+  return vt.transaction(async (islem) => {
+    await yasalMetinKilidiAl(islem, kod);
+    return baslangicliSonSurum(islem, site, kod);
+  });
+};
+
+// Onay satırına yazılacaklar (musteri-onaylari.ts). Yasal metne bağlı onayda sürümün kimliği ve onay anında
+// gösterilen dolu metnin kopyası; aynı sürümün aynı dolu hâli bir kez yazılır. Şablonu olmayan ülkede "sablon-yok"
+// ve kopyasız: gerçek mağaza o ülkede açılmaz (yasalMetinDurumu kırmızı), demo sitede kayıt yine yapılır.
 export const sablonYokSurumu = "sablon-yok";
-export const onayMetniSurumu = (site: Site, tur: MusteriOnayTuru): string => {
+export const onayMetniniKaydet = async (
+  islem: VeritabaniIslemi,
+  site: Site,
+  tur: MusteriOnayTuru,
+): Promise<{ metinSurumu: string; metinKopyasi: string | null }> => {
   const onay: { yasalMetin: YasalMetinKodu } | { metinSurumu: string } = musteriOnayTurleri[tur];
-  return "metinSurumu" in onay
-    ? onay.metinSurumu
-    : (yasalMetinSurumu(site, onay.yasalMetin) ?? sablonYokSurumu);
+  if ("metinSurumu" in onay) return { metinSurumu: onay.metinSurumu, metinKopyasi: null };
+  const metin = await yasalMetniOku(islem, site, onay.yasalMetin);
+  if (metin === null) return { metinSurumu: sablonYokSurumu, metinKopyasi: null };
+  const ozet = createHash("sha256").update(metin.html).digest("hex");
+  await islem
+    .insert(yasalMetinKopyalari)
+    .values({ surum_kimligi: metin.surum.kimlik, ozet, html: metin.html })
+    .onConflictDoNothing({ target: [yasalMetinKopyalari.surum_kimligi, yasalMetinKopyalari.ozet] });
+  const [kopya] = await islem
+    .select({ kimlik: yasalMetinKopyalari.kimlik })
+    .from(yasalMetinKopyalari)
+    .where(
+      and(
+        eq(yasalMetinKopyalari.surum_kimligi, metin.surum.kimlik),
+        eq(yasalMetinKopyalari.ozet, ozet),
+      ),
+    );
+  if (kopya === undefined) throw new Error("Yasal metnin kopyası yazılamadı.");
+  return { metinSurumu: metin.surum.kimlik, metinKopyasi: kopya.kimlik };
+};
+
+// Bir onayın gösterdiği metin: onay anındaki dolu hâli, aynen. Kopyası olmayan (eski) onayda null.
+export const onayinMetni = async (vt: Vt, kopya: string): Promise<string | null> => {
+  const [satir] = await vt
+    .select({ html: yasalMetinKopyalari.html })
+    .from(yasalMetinKopyalari)
+    .where(eq(yasalMetinKopyalari.kimlik, kopya));
+  return satir?.html ?? null;
 };
 
 export type YasalBilgiDegerleri = { [B in YasalBilgi]?: string | undefined };
 
 const yasalBilgiKodlari = Object.keys(yasalBilgiler) as YasalBilgi[];
-const bilgiAdiMi = (ad: string): ad is YasalBilgi => Object.hasOwn(yasalBilgiler, ad);
 const kosulluParca = /\{\?([a-zA-Z]+)\}([\s\S]*?)\{\/\}/g;
 const bilgiParcasi = /\{([a-zA-Z]+)\}/g;
 
@@ -89,7 +187,7 @@ export const yasalMetniDoldur = (
 ): { html: string; basliklar: { kimlik: string; baslik: string }[]; eksikler: YasalBilgi[] } => {
   const eksikler = new Set<YasalBilgi>();
   const bilgi = (ad: string): YasalBilgi => {
-    if (!bilgiAdiMi(ad)) throw new Error(`Yasal metin şablonunda kayıtta olmayan bilgi: ${ad}.`);
+    if (!yasalBilgiMi(ad)) throw new Error(`Yasal metin şablonunda kayıtta olmayan bilgi: ${ad}.`);
     return ad;
   };
   const dolu = (ad: YasalBilgi) => (degerler[ad] ?? "").trim() !== "";
@@ -116,16 +214,12 @@ export const yasalMetniDoldur = (
 };
 
 // Bilgilerin değerleri: mağaza ayarlarından, satıcı bilgilerinden ve site ayarlarından, sitenin diliyle biçimlenmiş.
-export const yasalBilgileriOku = async (
-  vt: Veritabani,
-  site: Site,
-): Promise<YasalBilgiDegerleri> => {
+export const yasalBilgileriOku = async (vt: Vt, site: Site): Promise<YasalBilgiDegerleri> => {
   const metin = metinOkuyucu(site.ayarlar.dil);
   const bicim = siteninBicimleyicisi(site.ayarlar);
-  const [ayarlar, ad] = await Promise.all([
-    siteninMagazaAyarlari(vt, site),
-    magazaninAdi(vt, site),
-  ]);
+  // Kayıt işleminin içinden de okunur: mağaza adı ayardan, yoksa kimlikten (magazaninAdi ile aynı kural).
+  const ayarlar = await siteninServisi(site).oku(vt);
+  const ad = ayarlar.magazaAdi ?? site.kimlik.gorunenAd;
   const satici = ayarlar.saticiBilgileri;
   const gun = (sayi: number, anahtar: MetinAnahtari) =>
     doldur(metin(anahtar), { gun: bicim.sayi(sayi) });
@@ -165,35 +259,35 @@ export type YasalMetin = {
   baslik: string;
   html: string;
   basliklar: { kimlik: string; baslik: string }[];
-  surum: string;
-  tarih: string;
+  surum: YasalMetinSurumu;
   eksikler: YasalBilgi[];
 };
 
 export const yasalMetinBasligi = (site: Site, kod: YasalMetinKodu): string =>
   metinOkuyucu(site.ayarlar.dil)(`vitrin.yasal.metin.${kod}`);
 
-// Bir metin, sitenin bilgileriyle dolu. Şablonu olmayan ülkede null.
+// Bilginin panelde ve metinde boşken görünen adı.
+export const yasalBilgiAdi = (site: Site, bilgi: YasalBilgi): string =>
+  metinOkuyucu(site.ayarlar.dil)(`vitrin.yasal.bilgi.${bilgi}`);
+
+// Bir sürümün metni, sitenin bugünkü bilgileriyle dolu.
+export const yasalSurumuDoldur = (
+  site: Site,
+  surum: YasalMetinSurumu,
+  degerler: YasalBilgiDegerleri,
+) => yasalMetniDoldur(surum.sablon, degerler, (b) => yasalBilgiAdi(site, b));
+
+// Bir metnin geçerli sürümü, sitenin bilgileriyle dolu. Şablonu olmayan ülkede ve sürümü yoksa null.
 export const yasalMetniOku = async (
-  vt: Veritabani,
+  vt: Vt,
   site: Site,
   kod: YasalMetinKodu,
   degerler?: YasalBilgiDegerleri,
 ): Promise<YasalMetin | null> => {
-  const sablon = yasalSablonu(site, kod);
-  const surum = yasalMetinSurumu(site, kod);
-  if (sablon === undefined || surum === undefined) return null;
-  const metin = metinOkuyucu(site.ayarlar.dil);
-  const dolu = yasalMetniDoldur(sablon.html, degerler ?? (await yasalBilgileriOku(vt, site)), (b) =>
-    metin(`vitrin.yasal.bilgi.${b}`),
-  );
-  return {
-    kod,
-    baslik: yasalMetinBasligi(site, kod),
-    surum,
-    tarih: sonSurum(sablon).tarih,
-    ...dolu,
-  };
+  const surum = await gecerliYasalSurum(vt, site, kod);
+  if (surum === undefined) return null;
+  const dolu = yasalSurumuDoldur(site, surum, degerler ?? (await yasalBilgileriOku(vt, site)));
+  return { kod, baslik: yasalMetinBasligi(site, kod), surum, ...dolu };
 };
 
 // Vitrinin adres adından metnin kodu.
@@ -208,7 +302,7 @@ export type YasalMetinDurumu = {
   eksikBilgiler: YasalBilgi[];
   kirmizi: boolean;
 };
-export const yasalMetinDurumu = async (vt: Veritabani, site: Site): Promise<YasalMetinDurumu> => {
+export const yasalMetinDurumu = async (vt: Vt, site: Site): Promise<YasalMetinDurumu> => {
   const degerler = await yasalBilgileriOku(vt, site);
   const metinler = await Promise.all(
     yasalMetinKodlari.map(async (kod) => {

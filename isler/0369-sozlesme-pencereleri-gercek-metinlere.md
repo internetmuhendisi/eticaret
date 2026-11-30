@@ -15,6 +15,8 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0063 ve 0368 bitmiş olmalı.
 - Siparişin ayrıntısında (panel ve müşteri) onaylanan metin okunabilir.
 - Gerçek veritabanıyla testler; ödeme adımının tarayıcı testi pencerede gerçek metni ve doğru sürümü ölçer; taslakla karşılaştırma.
 
+- Kart 0368'den not (karar 0217): siparişin onayları yasal metnin sürümünün kimliğini ve mağaza bilgileriyle dolu metnin kopyasını `onayMetniniKaydet`'in yolundan yazar (`yasal_metin_kopyalari`); siparişe özgü bilgiler (alıcı, ürünler, tutarlar) kopyaya girmez, siparişin saklanan verisinden okunurken eklenir. Ödeme oturumunun onaylarında kopyanın alanı açılır.
+
 ## Sınırlar
 
 - Ödeme adımının düzeni değişmez (karar 0132).

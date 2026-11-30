@@ -34,7 +34,6 @@ import { siparisYonetimi } from "../../siparis/yonetim.ts";
 import { stokServisi } from "../../stok/servis.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
-import { onayMetniSurumu } from "../../yasal-metinler/servis.ts";
 import { adresServisi } from "../adres.ts";
 import { adresFormuSemasi } from "../adres-semalari.ts";
 import { musteriler, musteriNotlari } from "../model.ts";
@@ -378,7 +377,7 @@ describe("müşteri ayrıntısı ve notlar", () => {
       siparisSayisi: 1,
       toplam: await h.siparisToplami(numara),
       kampanyaIzni: true,
-      uyelikSurumu: onayMetniSurumu(site, "uyelik-sozlesmesi"),
+      uyelikSurumu: "1",
       siparisler: [{ numara, durum: "odeme-bekleniyor" }],
       adresler: [],
     });

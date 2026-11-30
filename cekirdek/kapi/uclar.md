@@ -1045,6 +1045,34 @@ Formun metinleriyle örnek siparişin e-postası yöneticinin kendi adresine, ku
 - Başarılı (200): `{ "basarili": true, "veri": {} }`.
 - Hatalar: `dogrulama` (`eposta-metni` ucunun alan kodları), `is-kurali` (`eposta-gidemez`: gönderici ya da gönderen adresi yok), `oturum-yok`, `yetki`, `istek-siniri`.
 
+### POST /kapi/yonetici/yasal-metin-yayinla
+
+Yasal metnin yeni sürümü (kart 0368, karar 0217). Metin bilgi işaretleriyle gelir (`{bilgi}`, `{?bilgi}...{/}`), biçimli metin temizliğinden geçer, gösterilirken mağaza bilgileriyle dolar. Ekranın gördüğü sürüm son sürüm değilse hiçbir şey yazılmaz. Metin son sürümle aynıysa (not değişse de) yeni sürüm yazılmaz, `degisiklik-yok` döner. Sürüm vitrinde ve kayıtta (ödemede açılan hesap dahil) hemen geçerlidir; siparişin onayları kart 0369'da bağlanır. Eski onaylar kendi metnini gösterir. Kayda metin ve not girmez (`yasal-metin.yayinlandi`).
+
+- İzin: `yasal-metin.degistir`. Sınır: `genel`.
+- Girdi: `{ "kod", "gorulen", "sablon", "not"? }`: `kod` metnin kodu (`yasalMetinler`, `cekirdek/kayitlar/yasal-metinler.ts`), `gorulen` ekranın gördüğü sürümün kimliği (`yasalMetinYayinSemasi`, `cekirdek/moduller/yasal-metinler/semalar.ts`).
+- Servis: `yasalMetniYayinla` (`cekirdek/moduller/yasal-metinler/panel.ts`).
+- Başarılı (200): `{ "basarili": true, "veri": { "kimlik", "sira" } }`.
+- Hatalar: `dogrulama` (`sablon` boşsa `too_small`, sınırı aşarsa `too_big`, kayıtta olmayan bilgi `bilgi-bilinmiyor` ve `bilgi`, kapanmamış ya da iç içe koşullu parça `kosul-bozuk`, bloktan taşan koşullu parça `kosul-bloktan-tasiyor`, etiketin içindeki (bağlantı adresi) işaret `isaret-etikette`, son sürümle aynı metin `degisiklik-yok`; `not` sınırı aşarsa `too_big`), `cakisma` (arada başka sürüm), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/yasal-metin-sablona-don
+
+Ülkenin bugünkü şablonu yeni sürüm olarak yayınlanır (kart 0368). Metin zaten bugünkü şablonsa hiçbir şey yazılmaz. Kayda `yasal-metin.sablona-donuldu` girer.
+
+- İzin: `yasal-metin.degistir`. Sınır: `genel`.
+- Girdi: `{ "kod", "gorulen", "not"? }` (`yasalMetinSablonaDonusSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "kimlik", "sira" } }`.
+- Hatalar: `dogrulama`, `cakisma`, `bulunamadi` (sitenin ülkesinin şablonu yok), `oturum-yok`, `yetki`.
+
+### GET /kapi/yonetici/yasal-metin-surumu
+
+Yasal metnin bir sürümü, sitenin bugünkü bilgileriyle dolu, geçerli olduğu aralıkla (kart 0368). Müşterinin onay anında gördüğü dolu metin onayın kopyasındadır.
+
+- İzin: `yasal-metin.gor`. Sınır: `genel`.
+- Girdi (sorgu): `kod`, `kimlik` (`yasalSurumOkumaSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "sira", "html", "baslangic", "bitis" } }` (`bitis` sonraki sürümün zamanı, son sürümde null).
+- Hatalar: `dogrulama`, `bulunamadi` (başka metnin ya da olmayan sürüm), `oturum-yok`, `yetki`.
+
 ### POST /kapi/yonetici/kargo-ayarlari
 
 Kargo ayarlarını birlikte değiştirir (kart 0212, karar 0135). Tutarlar sitenin para biçimiyle yazılı gelir, sunucuda kuruşa çevrilir. Değişen her ayar değişiklik kaydına girer (`magaza-ayari.degisti`); aynı kalan girmez.

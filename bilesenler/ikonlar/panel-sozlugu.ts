@@ -18,9 +18,11 @@ import {
   EyeIcon,
   EyeOffIcon,
   FileIcon,
+  FileTextIcon,
   FolderTreeIcon,
   GalleryHorizontalIcon,
   Heading3Icon,
+  HistoryIcon,
   HouseIcon,
   ItalicIcon,
   KeyRoundIcon,
@@ -93,6 +95,9 @@ export const panelIkonlari = {
   bildirim: BellIcon,
   // Sabit sayfalar (kart 0273): menüdeki sayfa ve boş hâli.
   sayfa: FileIcon,
+  // Yasal metinler ve sürüm geçmişi (kart 0368).
+  yasal: FileTextIcon,
+  "surum-gecmisi": HistoryIcon,
   // Dosya yükleme düğmesi (kart 0094) ve biçimli metin alanının araç çubuğu (kart 0263): yalnız panelde kullanılan
   // kütüphane parçaları.
   yukle: UploadIcon,

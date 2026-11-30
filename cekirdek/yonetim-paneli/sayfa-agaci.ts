@@ -22,6 +22,7 @@ import {
   temaAdresi,
   temaAyarlariAdresi,
   vergiEkraniAdresi,
+  yasalMetinlerAdresi,
   yorumlarAdresi,
 } from "./adresler";
 
@@ -444,6 +445,37 @@ export const panelSayfalari = [
     ikon: "magaza",
     izin: "magaza-ayarlari.gor",
     grup: "ayarlar",
+  },
+  // Yasal metinler (kart 0368, karar 0217): liste, bir metnin ekranı (?kod=) ve sürüm geçmişi (?kod=). Yalnız mağaza
+  // sahibinde (yasal-metin.gor, kullanıcı kararı).
+  {
+    kod: "yasal-metinler",
+    adres: yasalMetinlerAdresi,
+    ad: "yonetim.sayfa.yasalMetinler.ad",
+    aciklama: "yonetim.sayfa.yasalMetinler.aciklama",
+    ikon: "yasal",
+    izin: "yasal-metin.gor",
+    grup: "ayarlar",
+  },
+  {
+    kod: "yasal-metin",
+    adres: `${yasalMetinlerAdresi}/metin`,
+    ad: "yonetim.sayfa.yasalMetin.ad",
+    aciklama: "yonetim.sayfa.yasalMetin.aciklama",
+    ikon: "yasal",
+    izin: "yasal-metin.gor",
+    grup: "ayarlar",
+    ust: "yasal-metinler",
+  },
+  {
+    kod: "yasal-metin-surumleri",
+    adres: `${yasalMetinlerAdresi}/surumler`,
+    ad: "yonetim.sayfa.yasalMetinSurumleri.ad",
+    aciklama: "yonetim.sayfa.yasalMetinSurumleri.aciklama",
+    ikon: "surum-gecmisi",
+    izin: "yasal-metin.gor",
+    grup: "ayarlar",
+    ust: "yasal-metinler",
   },
   // Sipariş ayarları (kart 0234): kargo firmaları; mağaza ayarıdır, yalnız mağaza sahibinin izinleriyle.
   {

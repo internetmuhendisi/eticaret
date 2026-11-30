@@ -12,6 +12,7 @@ import { magazaninAdi } from "../../moduller/magaza-ayarlari/servis";
 import { yasalMetniOku } from "../../moduller/yasal-metinler/servis";
 import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import { vitrinAdresleri, yasalAdresi } from "../../vitrin/adresler";
+import { duzenKilidiniAl } from "./duzen-kilidi";
 import { konsoluDinle } from "./konsol";
 import { sayfaHazir } from "./sayfa-hazir";
 import { tara } from "./tarama";
@@ -31,30 +32,37 @@ test("her yasal metin kendi adresinde başlık, sekme başlığı, sayfa yolu ve
   page,
 }) => {
   const vt = baglan(veritabaniAdresi());
-  const site = calisanSite();
-  const [magaza, metinler] = await Promise.all([
-    magazaninAdi(vt, site),
-    Promise.all(yasalMetinKodlari.map((kod) => yasalMetniOku(vt, site, kod))),
-  ]).finally(() => vt.$client.end());
-  const hatalar = konsoluDinle(page, { haric: (ileti) => ileti.includes("401") });
-  for (const yasal of metinler) {
-    if (yasal === null) throw new Error("Sitenin ülkesinin yasal metin şablonu yok.");
-    const yanit = await page.goto(yasalAdresi(yasal.kod));
-    await sayfaHazir(page);
-    expect(yanit?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(yasal.baslik);
-    await expect(page).toHaveTitle(
-      doldur(metin("vitrin.sayfaBilgisi.kalip"), { baslik: yasal.baslik, magaza }),
-    );
-    const yol = page.getByRole("navigation", { name: metin("ortak.parca.sayfaYolu") });
-    await expect(yol.getByRole("link")).toHaveText([metin("vitrin.sayfa.anasayfa")]);
-    await expect(yol.locator('[aria-current="page"]')).toHaveText(yasal.baslik);
-    // Metnin bölüm başlıkları h2, sırasıyla (alt kısmın başlıkları sayılmaz).
-    await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText(
-      yasal.basliklar.map((b) => b.baslik),
-    );
+  // Panelin yasal metin testi metni değiştirir (kart 0368): metinler okunup sayfalar açılırken değişmesin.
+  const kilidiBirak = await duzenKilidiniAl(vt);
+  try {
+    const site = calisanSite();
+    const [magaza, metinler] = await Promise.all([
+      magazaninAdi(vt, site),
+      Promise.all(yasalMetinKodlari.map((kod) => yasalMetniOku(vt, site, kod))),
+    ]);
+    const hatalar = konsoluDinle(page, { haric: (ileti) => ileti.includes("401") });
+    for (const yasal of metinler) {
+      if (yasal === null) throw new Error("Sitenin ülkesinin yasal metin şablonu yok.");
+      const yanit = await page.goto(yasalAdresi(yasal.kod));
+      await sayfaHazir(page);
+      expect(yanit?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(yasal.baslik);
+      await expect(page).toHaveTitle(
+        doldur(metin("vitrin.sayfaBilgisi.kalip"), { baslik: yasal.baslik, magaza }),
+      );
+      const yol = page.getByRole("navigation", { name: metin("ortak.parca.sayfaYolu") });
+      await expect(yol.getByRole("link")).toHaveText([metin("vitrin.sayfa.anasayfa")]);
+      await expect(yol.locator('[aria-current="page"]')).toHaveText(yasal.baslik);
+      // Metnin bölüm başlıkları h2, sırasıyla (alt kısmın başlıkları sayılmaz).
+      await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText(
+        yasal.basliklar.map((b) => b.baslik),
+      );
+    }
+    expect(hatalar).toEqual([]);
+  } finally {
+    await kilidiBirak();
+    await vt.$client.end();
   }
-  expect(hatalar).toEqual([]);
 });
 
 test("uzun metinde içindekiler yalnız masaüstünde; bağlantı klavyeyle bölüme götürür", async ({

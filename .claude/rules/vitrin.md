@@ -205,6 +205,7 @@ paths:
 - Yasal metin yalnız `cekirdek/moduller/yasal-metinler/servis.ts` ile okunur (`yasalMetniOku`): ülkenin şablonu (`cekirdek/bolgeler/yasal/<ülke>.json`) mağaza ve site ayarlarıyla dolar, değerler kaçırılır, sonuç `aciklamayiTemizle`'den geçer. Metinlerin listesi, adres adları ve bilgiler `cekirdek/kayitlar/yasal-metinler.ts` kaydındadır. Şablon hukukçu onayından geçmemiştir (`planlar/yasal-sorular.md`).
 - Sayfa `app/(vitrin)/yasal/[adresAdi]/`, çizimi `cekirdek/vitrin/yasal/yasal-sayfa.tsx`; adres `yasalAdresi(kod)` ile kurulur. Metne bağlantı veren yer (kayıt, ödeme, bülten, alt kısım) adresi buradan alır.
 - Gerçek mağazanın metinlerinde zorunlu bilgi eksikse `yasalMetinDurumu` kırmızıdır; açılış kontrolü onu çağırır.
+- Geçerli metin veritabanındaki son sürümdür (`yasal_metin_surumleri`, karar 0217); sürümü olmayan metnin şablonu ilk okumada bir kez yazılır, çekirdeğin yeni şablonu siteye kendiliğinden geçmez. Yasal metne bağlı onay `onayMetniniKaydet` ile sürümün kimliğini ve dolu metnin kopyasını yazar; eski onayın metni `onayinMetni` ile okunur.
 - KVKK aydınlatma metni formlarda onay kutusu değil `KvkkBilgisi` satırıdır (karar 0215).
 
 ## Tema demosu (karar 0127)

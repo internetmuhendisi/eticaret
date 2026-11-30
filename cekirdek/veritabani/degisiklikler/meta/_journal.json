@@ -533,6 +533,13 @@
       "when": 1795935017534,
       "tag": "0075_davet-adi",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795998116990,
+      "tag": "0076_yasal-metin-surumleri",
+      "breakpoints": true
     }
   ]
 }

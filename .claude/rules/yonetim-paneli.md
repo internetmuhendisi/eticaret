@@ -214,3 +214,10 @@ paths:
 - Veri sunucuda `demolarEkraniVerisi` ile kurulur; kurallar demo servisindedir (`cekirdek/moduller/demo/servis.ts`), ekran yeniden yazmaz. İstek gönderilince ekran `demoSonucuAdresi(kimlik)` adresine geçer: o içe aktarma sürerken ilerleme (aşama ve görsel sayısı), bitince sonuç ya da hata; iş sürerken sayfa iki saniyede bir yenilenir. Bitiş bildirimi (panelde, e-postasız) aynı adrese bağlanır.
 - Kartın ve "Önizlemeye bak"ın görselleri `demo-gorseli` ucundandır (paketin tanımındaki `onizleme` ve `gezinti`). Geri dönüş onay penceresiyle sorulur ve ekranın gördüğü son içe aktarmayı gönderir.
 - Yalnız panelde görünen bildirim `yalnizPanelBildirimTanimlari`'na yazılır (`cekirdek/kayitlar/yonetici-bildirimi.ts`); e-postalı bildirimlerin kaydına, kuyruğuna ve ayar anahtarlarına girmez.
+
+## Yasal metinler (karar 0217)
+
+- Ekranlar `cekirdek/yonetim-paneli/yasal-metinler/` klasöründe, menüde "Ayarlar" altında Mağaza bilgileri'nden sonradır: Yasal metinler (kısa liste, liste motoruna girmez), metnin ekranı (`metin?kod=`) ve sürüm geçmişi (`surumler?kod=`). Görmek `yasal-metin.gor`, değiştirmek `yasal-metin.degistir`; yalnız mağaza sahibinde (kullanıcı kararı).
+- Kurallar `cekirdek/moduller/yasal-metinler/panel.ts`'tedir. Metin sunucuda bilgi işaretleriyle saklanır; ekran onu `isaretlerdenDuzenleyiciye` ile kutulara çevirir, gönderirken `duzenleyicidenIsaretlere` ile geri çevirir (`isaretler.ts`). Yayın ve şablona dönüş ekranın gördüğü sürümü (`gorulen`) gönderir, arada yayın olduysa çakışır.
+- Ekranın başında "hukukçu onayından geçmemiş şablon" uyarısı, boş zorunlu bilgi varsa adlarıyla tehlike uyarısı durur. Sürüm geçmişinin "Oku"su `yasal-metin-surumu` ucundan sürümü bugünkü bilgilerle dolu pencerede gösterir.
+

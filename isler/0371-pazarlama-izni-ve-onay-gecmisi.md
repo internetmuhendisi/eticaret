@@ -14,6 +14,8 @@ Bölüm: Açılış (on yedinci bölüm). Önce 0368 bitmiş olmalı (metin sür
 - Üye olmayan müşterinin ödemedeki izni: nereye yazıldığı ve geri alma yolu hukukçu sorusu olarak 0063'e yazılır; bugünkü davranış (yalnız üyeye yazılır) değişecekse karar kaydı.
 - Gerçek veritabanıyla testler; taslakla karşılaştırma.
 
+- Kart 0368'den not (karar 0217): onay geçmişinde eski onayın metni `onayinMetni` ile onayın kopyasından aynen okunur (kart 0368'den önceki onaylarda kopya yoktur); sürüm sırası `yasal_metin_surumleri`'nden.
+
 ## Sınırlar
 
 - Pazarlama e-postası gönderilmez; doğrulanmamış adres kuralı (kart 0064) ve İleti Yönetim Sistemi bağlantısı toplu e-posta işiyle gelir.

@@ -12,7 +12,7 @@ import { epostaGonder } from "../eposta/servis.ts";
 import { sinirliSifreDogrula } from "../oturum/giris.ts";
 import { type Anahtarlar, hesapAc, oturumAc, sifreDegismediyse } from "../oturum/servis.ts";
 import { sifreOzetle } from "../oturum/sifre.ts";
-import { onayMetniSurumu } from "../yasal-metinler/servis.ts";
+import { onayMetniniKaydet } from "../yasal-metinler/servis.ts";
 import {
   musteriler,
   musteriOnaylari,
@@ -34,7 +34,8 @@ export const musteriKaydet = (
     return anahtarlar;
   });
 
-// Onayların sürümü sitenin yasal metninden (onayMetniSurumu); KVKK satırı bilgilendirmedir, her zaman "verildi".
+// Onayların sürümü ve metnin kopyası sitenin yasal metninden (onayMetniniKaydet); KVKK satırı bilgilendirmedir, her
+// zaman "verildi".
 // Çağıranın işleminde hesap, onaylar, hoş geldin e-postası ve oturum (ödemede hesap açma da kullanır, kart 0213).
 export const musteriHesabiAc = async (
   islem: VeritabaniIslemi,
@@ -49,14 +50,19 @@ export const musteriHesabiAc = async (
     "kvkk-aydinlatma": true,
     pazarlama: pazarlamaIzni,
   };
-  await islem.insert(musteriOnaylari).values(
-    Object.entries(verilenler).map(([tur, verildi]) => ({
+  // Onay satırı metnin sürümünü ve onay anında gösterilen dolu metnin kopyasını taşır (kart 0368).
+  const satirlar = [];
+  for (const [tur, verildi] of Object.entries(verilenler) as [MusteriOnayTuru, boolean][]) {
+    const { metinSurumu, metinKopyasi } = await onayMetniniKaydet(islem, site, tur);
+    satirlar.push({
       musteri_kimligi: hesapKimligi,
       tur,
       verildi,
-      metin_surumu: onayMetniSurumu(site, tur as MusteriOnayTuru),
-    })),
-  );
+      metin_surumu: metinSurumu,
+      metin_kopyasi: metinKopyasi,
+    });
+  }
+  await islem.insert(musteriOnaylari).values(satirlar);
   await epostaGonder(islem, { kime: eposta, sablon: "hos-geldin" });
   const anahtarlar = await oturumAc(islem, "musteri", hesapKimligi, oturumSuresiSaniye);
   gunluk.bilgi("Müşteri hesabı açıldı.", { hesapTuru: "musteri", eposta });

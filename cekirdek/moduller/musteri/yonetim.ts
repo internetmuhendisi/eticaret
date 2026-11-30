@@ -38,6 +38,7 @@ import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { yoneticiler } from "../ekip/model.ts";
 import { type SifreSifirlamaSonucu, sifreSifirlamaIste } from "../oturum/sifre-sifirlama.ts";
 import { siparisIadeleri, siparisler } from "../siparis/model.ts";
+import { yasalMetinSurumleri } from "../yasal-metinler/model.ts";
 import { adresServisi } from "./adres.ts";
 import { musteriAdresleri, musteriler, musteriNotlari, musteriOnaylari } from "./model.ts";
 import type {
@@ -299,9 +300,16 @@ export const musteriYonetimi = (site: Site) => {
       and(eq(musteriler.kimlik, kimlik), isNull(musteriler.silinme_zamani)),
     );
     if (satir === undefined) return null;
+    // Onaylanan sürüm: yasal metnin sürümüyse sırası (kart 0368), değilse satırdaki ad (eski onaylar).
     const [uyelikOnayi] = await vt
-      .select({ surum: musteriOnaylari.metin_surumu })
+      .select({
+        surum: sql<string>`coalesce(${yasalMetinSurumleri.sira}::text, ${musteriOnaylari.metin_surumu})`,
+      })
       .from(musteriOnaylari)
+      .leftJoin(
+        yasalMetinSurumleri,
+        sql`${yasalMetinSurumleri.kimlik}::text = ${musteriOnaylari.metin_surumu}`,
+      )
       .where(and(eq(musteriOnaylari.musteri_kimligi, kimlik), eq(musteriOnaylari.tur, uyelik)))
       .orderBy(desc(musteriOnaylari.zaman), desc(musteriOnaylari.kimlik))
       .limit(1);

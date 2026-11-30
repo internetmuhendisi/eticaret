@@ -12,7 +12,8 @@ import { magazaBilgileriniDegistir } from "../../magaza-ayarlari/bilgiler.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
 import {
   adresAdindanYasalMetin,
-  onayMetniSurumu,
+  onayinMetni,
+  onayMetniniKaydet,
   sablonYokSurumu,
   yasalBilgileriOku,
   yasalMetinDurumu,
@@ -53,14 +54,17 @@ const bilgiler = {
 
 let bos: Veritabani;
 let dolu: Veritabani;
+let sablonsuzVt: Veritabani;
 const silinecekler: (() => Promise<void>)[] = [];
 beforeAll(async () => {
   vi.stubEnv("SITE_ADRESI", "");
   const a = await denemeSitesiAc("yasal-bos");
   const b = await denemeSitesiAc("yasal-dolu");
+  const c = await denemeSitesiAc("yasal-sablonsuz");
   bos = a.vt;
   dolu = b.vt;
-  silinecekler.push(a.sil, b.sil);
+  sablonsuzVt = c.vt;
+  silinecekler.push(a.sil, b.sil, c.sil);
   await magazaBilgileriniDegistir(dolu, site, yonetici(), bilgiler);
 }, 60_000);
 afterAll(async () => {
@@ -99,11 +103,15 @@ describe("eksik bilgi denetimi", () => {
   });
 
   it("şablonu olmayan ülkede metin yok, gerçek mağazada kırmızı, onayın sürümü şablonsuz olduğunu söyler", async () => {
-    const durum = await yasalMetinDurumu(dolu, sablonsuz);
+    const durum = await yasalMetinDurumu(sablonsuzVt, sablonsuz);
     expect(durum.metinler.every((m) => m.sablonYok)).toBe(true);
     expect(durum.kirmizi).toBe(true);
-    expect(await yasalMetniOku(dolu, sablonsuz, "kvkk-aydinlatma")).toBeNull();
-    expect(onayMetniSurumu(sablonsuz, "uyelik-sozlesmesi")).toBe(sablonYokSurumu);
+    expect(await yasalMetniOku(sablonsuzVt, sablonsuz, "kvkk-aydinlatma")).toBeNull();
+    expect(
+      await sablonsuzVt.transaction((islem) =>
+        onayMetniniKaydet(islem, sablonsuz, "uyelik-sozlesmesi"),
+      ),
+    ).toEqual({ metinSurumu: sablonYokSurumu, metinKopyasi: null });
   });
 });
 
@@ -150,15 +158,31 @@ describe("metnin dolması", () => {
     expect(videosuzMetin?.eksikler).toEqual([]);
   });
 
-  it("sürüm ve tarih şablonun son sürümünden; onay satırının sürümü aynı", async () => {
-    const metin = await yasalMetniOku(dolu, site, "uyelik-sozlesmesi");
+  it("ilk okumada şablon bir kez sürüm 1 olarak yazılır; onay satırı sürümün kimliğini ve dolu metnin kopyasını alır", async () => {
+    const ilk = await yasalMetniOku(dolu, site, "uyelik-sozlesmesi");
+    const ikinci = await yasalMetniOku(dolu, site, "uyelik-sozlesmesi");
     const son = trSablonlari["uyelik-sozlesmesi"].surumler.at(-1);
-    expect(metin?.surum).toBe(`tr-${son?.surum}`);
-    expect(metin?.tarih).toBe(son?.tarih);
-    expect(onayMetniSurumu(site, "uyelik-sozlesmesi")).toBe(metin?.surum);
-    expect(onayMetniSurumu(site, "kvkk-aydinlatma")).toBe(
-      `tr-${trSablonlari["kvkk-aydinlatma"].surumler.at(-1)?.surum}`,
+    expect(ilk?.surum).toMatchObject({
+      sira: 1,
+      kaynak: "sablon",
+      sablon_surumu: `tr-${son?.surum}`,
+    });
+    expect(ikinci?.surum.kimlik).toBe(ilk?.surum.kimlik);
+    const onay = await dolu.transaction((islem) =>
+      onayMetniniKaydet(islem, site, "uyelik-sozlesmesi"),
     );
+    expect(onay.metinSurumu).toBe(ilk?.surum.kimlik);
+    expect(await onayinMetni(dolu, onay.metinKopyasi ?? "")).toBe(ilk?.html);
+    // Aynı dolu metin ikinci kez yazılmaz.
+    const tekrar = await dolu.transaction((islem) =>
+      onayMetniniKaydet(islem, site, "uyelik-sozlesmesi"),
+    );
+    expect(tekrar.metinKopyasi).toBe(onay.metinKopyasi);
+    // Pazarlama izni yasal metne bağlı değil (kart 0371'e kadar): kayıttaki sürüm, kopyasız.
+    expect(await dolu.transaction((islem) => onayMetniniKaydet(islem, site, "pazarlama"))).toEqual({
+      metinSurumu: "taslak-1",
+      metinKopyasi: null,
+    });
   });
 
   it("adres adından metin; bilinmeyen ad yok", () => {

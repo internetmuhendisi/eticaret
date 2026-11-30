@@ -144,6 +144,11 @@ export const degisiklikIslemleri = [
   // adı girer.
   "eposta-metni.degisti",
   "eposta-metni.varsayilana-dondu",
+  // Yasal metnin sürümü (kart 0368, karar 0217): ilk okumada şablondan yazılan sürüm 1, mağaza sahibinin yayını ve
+  // şablona dönüş. Kayıt kimliği sürümün kimliğidir; değerlerde metnin kodu, sıra ve kaynak yazar; metin ve not yazmaz.
+  "yasal-metin.baslangic",
+  "yasal-metin.yayinlandi",
+  "yasal-metin.sablona-donuldu",
   // Mağazanın müşteri hakkındaki notu (kart 0271, karar 0173): metni kayda yazılmaz.
   "musteri-notu.eklendi",
   "musteri-notu.silindi",
@@ -229,6 +234,8 @@ export const degisiklikKayitTurleri = [
   "rapor-indirme",
   // Kart 0279: e-posta metninin birimi (eposta_metinleri satırı).
   "eposta-metni",
+  // Kart 0368: yasal metnin sürümü.
+  "yasal-metin",
 ] as const;
 export type DegisiklikKayitTuru = (typeof degisiklikKayitTurleri)[number];
 

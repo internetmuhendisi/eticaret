@@ -374,6 +374,18 @@
       "epostaMetni": {
         "ad": "E-posta metni",
         "aciklama": "Konu, giriş ve kapanış metni değişir; tablo, tutarlar, kargo kutusu, düğmeler ve yasal alt bilgi değişmez."
+      },
+      "yasalMetinler": {
+        "ad": "Yasal metinler",
+        "aciklama": "Mağazanızın sözleşmeleri ve bilgilendirme metinleri. Vitrinde kendi sayfalarında, ödemede ve kayıtta görünür; mağaza bilgileriniz metne kendiliğinden yazılır."
+      },
+      "yasalMetin": {
+        "ad": "Yasal metin",
+        "aciklama": "Metni değiştirip yeni sürümü yayınlayın."
+      },
+      "yasalMetinSurumleri": {
+        "ad": "Sürüm geçmişi",
+        "aciklama": "Her sürüm değişmeden saklanır; o sürüme verilen onaylar o metni gösterir."
       }
     },
     "eylem": {
@@ -407,7 +419,8 @@
       "kuponAc": "Kuponu aç",
       "urunKopyala": "Kopyala",
       "urunlerExcel": "Excel",
-      "disaAktar": "Dışa aktar"
+      "disaAktar": "Dışa aktar",
+      "surumGecmisi": "Sürüm geçmişi"
     },
     "rol": {
       "magaza-sahibi": "Mağaza sahibi",
@@ -3101,6 +3114,10 @@
       "demo": {
         "gor": "Demoları ve demo içe aktarmalarını görür",
         "ice-aktar": "Demo içe aktarır, önceki hâline döner"
+      },
+      "yasal-metin": {
+        "gor": "Yasal metinleri ve sürüm geçmişini görür",
+        "degistir": "Yasal metinleri değiştirir ve yeni sürümü yayınlar"
       }
     },
     "izinGrubu": {
@@ -3125,7 +3142,8 @@
       "magaza-ayarlari": "Mağaza ayarları",
       "vergi": "Vergi",
       "ekip": "Ekip",
-      "demo": "Demolar"
+      "demo": "Demolar",
+      "yasal-metin": "Yasal metinler"
     },
     "ekip": {
       "kullanicilar": "Kullanıcılar",
@@ -4076,6 +4094,100 @@
         "yarimKaldi": "İçe aktarma yarıda kaldı ve durduruldu. Hiçbir şey değişmedi; yeniden deneyebilirsiniz.",
         "beklenmeyen": "Beklenmeyen bir sorun oldu. Hiçbir şey değişmedi: ana sayfanız, menüleriniz ve ürünleriniz önceki hâlinde. Sorun kaydedildi; yeniden deneyebilirsiniz."
       }
+    },
+    "yasalMetin": {
+      "hukukcuBaslik": "Bu metinler hukukçu onayından geçmemiş şablondur.",
+      "hukukcu": "Satışa açılmadan önce hukukçunuza okutun ve gerekirse burada düzeltin.",
+      "kaynak": {
+        "sablon": "Şablon",
+        "magaza": "Değiştirildi"
+      },
+      "surum": "Sürüm {sira}",
+      "duzenle": "{ad}: düzenle",
+      "kullanim": {
+        "mesafeli-satis": "Ödemede, her siparişte onaylanır",
+        "on-bilgilendirme": "Ödemede, her siparişte onaylanır",
+        "kvkk-aydinlatma": "Kayıtta ve ödemede bilgi satırı",
+        "cerez-politikasi": "Onay alınmaz",
+        "iade-kosullari": "Onay alınmaz",
+        "uyelik-sozlesmesi": "Kayıtta onaylanır",
+        "ticari-ileti": "Kayıtta ve ödemede, isteğe bağlı"
+      },
+      "eksikRozet": "Boş bilgi var",
+      "yeniSablonRozet": "Şablonun yeni sürümü var",
+      "eksikBaslik": "Metinde boş kalan bilgi var:",
+      "eksik": "{bilgiler}. Mağaza bilgilerinden girmeden yayınlarsanız metinde bu yerler köşeli parantez içinde adıyla görünür.",
+      "magazaBilgileriniAc": "Mağaza bilgilerini aç",
+      "bolumMetin": "Metin",
+      "metin": "Metin",
+      "bilgiEkle": "Bilgi ekle",
+      "kutuAciklamasi": "Kesik çerçeveli kutular mağaza bilgileridir; siz yazmazsınız, her yayında güncel değerle dolar. Noktalı altı çizili yazı, bilgisi boşsa metinde görünmez.",
+      "not": "Sürüm notu",
+      "notAciklamasi": "Sürüm geçmişinde görünür, müşteriye gösterilmez.",
+      "bolumBilgiler": "Mağaza bilgilerinden",
+      "bilgilerAciklamasi": "Metne \"Bilgi ekle\" ile konan alanlar her yayında mağaza bilgilerinden dolar.",
+      "bos": "Boş",
+      "bosZorunlu": "Boş · metinde köşeli parantezle görünür",
+      "bolumSablon": "Şablon",
+      "sablonAyni": "Metin ülkenin şablonuyla aynı.",
+      "sablonDegisti": "Metin şablondan değiştirildi (sürüm {sira}).",
+      "sablonYeni": "Şablonun yeni sürümü var. Almak için şablona dönün: metniniz yeni sürümde kalmaz, eski sürümde saklanır.",
+      "sablonaDon": "Şablona dön",
+      "sablonaDonAciklamasi": "Şablona dönmek yeni bir sürüm yayınlar; eski sürümler ve onayları kalır.",
+      "sablonOnayBaslik": "Şablona dönülsün mü?",
+      "sablonOnayAciklama": "Metin ülkenin bugünkü şablonuyla yeni sürüm olarak yayınlanır ve hemen geçerli olur. Kaydedilmemiş değişikliğiniz kaybolur.",
+      "yayinla": "Yeni sürümü yayınla",
+      "yayinlandi": "Yeni sürüm yayınlandı.",
+      "sablonaDonuldu": "Şablona dönüldü, yeni sürüm yayınlandı.",
+      "altBaslik": "Sürüm {sira} · yayında · {tarih} · {kullanim}",
+      "hata": {
+        "cakisma": "Bu metnin yeni bir sürümü siz düzenlerken yayınlandı. Sayfayı yenileyip yeniden deneyin.",
+        "bos": "Metin boş olamaz.",
+        "uzun": "Metin çok uzun.",
+        "bilgiBilinmiyor": "Metinde tanınmayan bilgi var: {bilgi}. Bilgiyi \"Bilgi ekle\" ile koyun.",
+        "kosulBozuk": "Boşsa görünmeyen parça bozulmuş. Şablona dönüp yeniden düzenleyin.",
+        "kosulTasiyor": "Boşsa görünmeyen parça birden çok paragrafa yayılmış. Tek paragrafta bırakın.",
+        "notUzun": "Not en çok {sinir} karakter olabilir.",
+        "genel": "Metin yayınlanamadı. Biraz sonra yeniden deneyin.",
+        "degisiklikYok": "Metin son sürümle aynı. Yayınlamak için metni değiştirin.",
+        "isaretEtikette": "Bilgi bağlantı adresinin içinde kullanılamaz. Bilgiyi yazının içine koyun."
+      },
+      "gecmis": {
+        "yayinda": "Yayında",
+        "sablonKurulum": "Şablon (kurulum)",
+        "sablon": "Şablon {surum}",
+        "onay": "{sayi} onay",
+        "oku": "Oku",
+        "okuEtiketi": "Sürüm {sira} metnini oku",
+        "pencereBaslik": "{ad} · sürüm {sira}",
+        "aralik": "{baslangic} – {bitis}",
+        "aralikSon": "{baslangic} – bugün",
+        "bugunkuBilgiler": "Bugünkü mağaza bilgileriyle gösterilir; müşterinin onay anında gördüğü metin onayın kaydında aynen durur.",
+        "okunamadi": "Sürüm okunamadı. Biraz sonra yeniden deneyin.",
+        "liste": "Sürümler",
+        "kapat": "Kapat",
+        "yonetici": "Kapatılmış hesap"
+      },
+      "bilgi": {
+        "magazaAdi": "Mağaza adı",
+        "saticiUnvani": "Satıcının unvanı",
+        "saticiAdresi": "Satıcının adresi",
+        "telefon": "Telefon",
+        "eposta": "E-posta",
+        "vergiDairesi": "Vergi dairesi",
+        "vergiNumarasi": "Vergi numarası",
+        "mersisNumarasi": "MERSİS numarası",
+        "ticaretSicilNumarasi": "Ticaret sicil numarası",
+        "kepAdresi": "KEP adresi",
+        "siteAdresi": "Sitenin adresi",
+        "kargoyaVermeSuresi": "Kargoya verme süresi",
+        "iadeTalebiSuresi": "İade süresi",
+        "iadeKargosu": "İade kargosunu ödeyen",
+        "videoSiteleri": "Video siteleri",
+        "saklamaSuresi": "Kişisel veri saklama süresi"
+      },
+      "bosIstegeBagli": "Boş · metinde görünmez",
+      "gecmisAltBaslik": "{ad}. {aciklama}"
     }
   },
   "vitrin": {
@@ -5640,7 +5752,14 @@
       "sekmeBaglantilari": "Örnek sayfanın bölümleri",
       "sekmeBirinci": "Siparişler",
       "sekmeIkinci": "İadeler",
-      "sekmeUcuncu": "Notlar"
+      "sekmeUcuncu": "Notlar",
+      "bilgiliMetin": "Sözleşme metni",
+      "bilgiliMetinDegeri": "<p>Satıcı: <span data-bilgi=\"unvan\">Unvan</span>, telefon <span data-bilgi=\"telefon\">Telefon</span>.<span data-kosul=\"kep\"> KEP adresi: <span data-bilgi=\"kep\">KEP adresi</span>.</span></p>",
+      "bilgiliMetinAciklama": "Kesik çerçeveli kutu bilgidir; noktalı altı çizili yazı, bilgisi boşsa görünmez.",
+      "bilgiUnvan": "Unvan",
+      "bilgiTelefon": "Telefon",
+      "bilgiKep": "KEP adresi",
+      "bilgiEkle": "Bilgi ekle"
     },
     "bolum": {
       "ad": "Deneme bölümü",

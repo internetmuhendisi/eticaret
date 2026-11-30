@@ -1,5 +1,5 @@
 "use client";
-// Biçimli metin alanının örneği (kart 0263): dolu alan ve hatalı alan. Metinleri panelin biçimli metin metinleridir.
+// Biçimli metin alanının örneği (kart 0263): dolu alan, hatalı alan ve bilgi kutulu alan (kart 0368). Metinleri panelin biçimli metin metinleridir.
 import { useState } from "react";
 import { FormAlani } from "../../../bilesenler/form/form-alani";
 import {
@@ -16,6 +16,7 @@ export function BicimliMetinAlaniOrnegi() {
   const metin = usePanelMetni();
   const [dolu, setDolu] = useState(m("urunAciklamasiDegeri"));
   const [hatali, setHatali] = useState("");
+  const [bilgili, setBilgili] = useState(m("bilgiliMetinDegeri"));
   const metinler = (alan: string): BicimliMetinMetinleri => ({
     aracCubugu: doldur(metin("yonetim.bicimliMetin.aracCubugu"), { alan }),
     kalin: metin("yonetim.bicimliMetin.kalin"),
@@ -52,6 +53,26 @@ export function BicimliMetinAlaniOrnegi() {
             onDegerDegisti={setHatali}
             baglantiGecerliMi={aciklamaBaglantisiGecerliMi}
             metinler={metinler(m("urunAciklamasi"))}
+          />
+        )}
+      </FormAlani>
+      <FormAlani etiket={m("bilgiliMetin")} aciklama={m("bilgiliMetinAciklama")}>
+        {(alan) => (
+          <BicimliMetinAlani
+            {...alan}
+            etiket={m("bilgiliMetin")}
+            deger={bilgili}
+            onDegerDegisti={setBilgili}
+            baglantiGecerliMi={aciklamaBaglantisiGecerliMi}
+            metinler={metinler(m("bilgiliMetin"))}
+            bilgiler={{
+              ogeler: [
+                { ad: "unvan", etiket: m("bilgiUnvan") },
+                { ad: "telefon", etiket: m("bilgiTelefon") },
+                { ad: "kep", etiket: m("bilgiKep") },
+              ],
+              ekleEtiketi: m("bilgiEkle"),
+            }}
           />
         )}
       </FormAlani>

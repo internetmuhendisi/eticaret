@@ -249,6 +249,8 @@ describe("gruplar (kart 0301)", () => {
     expect(kodlar("satis")).toEqual(["siparisler", "musteriler", "kuponlar"]);
     expect(kodlar("ayarlar")).toEqual([
       "magaza-bilgileri",
+      // Kart 0368: yasal metinler, mağaza bilgilerinin altında (karar 0215).
+      "yasal-metinler",
       "siparis-ayarlari",
       "odeme-yontemleri",
       "banka-hesaplari",

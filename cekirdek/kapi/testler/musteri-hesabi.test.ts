@@ -4,7 +4,6 @@ import { randomBytes } from "node:crypto";
 import { resolve } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { istekSinirlari } from "../../kayitlar/kapi.ts";
 import { type MusteriOnayTuru, musteriOnayTurleri } from "../../kayitlar/musteri-onaylari.ts";
@@ -12,12 +11,13 @@ import { girisDenemeSiniri, oturumCerezAdlari } from "../../kayitlar/oturum.ts";
 import { epostaGondericisi } from "../../moduller/eposta/gonderici.ts";
 import { epostaKaydiniGonder } from "../../moduller/eposta/gonderim.ts";
 import { epostaKayitlari } from "../../moduller/eposta/model.ts";
+import { siteninServisi } from "../../moduller/magaza-ayarlari/servis.ts";
 import { musteriler, musteriOnaylari, musteriOturumlari } from "../../moduller/musteri/model.ts";
 import { musteriKaydet } from "../../moduller/musteri/servis.ts";
 import { hesapAc } from "../../moduller/oturum/servis.ts";
 import { robotSorusuUret } from "../../moduller/robot-korumasi/servis.ts";
 import { soruyuCoz } from "../../moduller/robot-korumasi/testler/soru-coz.ts";
-import { onayMetniSurumu } from "../../moduller/yasal-metinler/servis.ts";
+import { onayinMetni, sonYasalSurum } from "../../moduller/yasal-metinler/servis.ts";
 import { baglantiyiKapat, type Veritabani } from "../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../veritabani/testler/deneme-sitesi.ts";
 import { musteriCikisUcu } from "../herkese-acik/musteri-cikis.ts";
@@ -79,6 +79,7 @@ const onaylar = async (eposta: string) => {
       tur: musteriOnaylari.tur,
       verildi: musteriOnaylari.verildi,
       metin_surumu: musteriOnaylari.metin_surumu,
+      metin_kopyasi: musteriOnaylari.metin_kopyasi,
     })
     .from(musteriOnaylari)
     .innerJoin(musteriler, eq(musteriler.kimlik, musteriOnaylari.musteri_kimligi))
@@ -140,19 +141,32 @@ describe("kayıt", () => {
 
     const girdi = await gecerliGirdi();
     expect((await kayit(girdi)).status).toBe(200);
-    // Üyelik ve KVKK satırları metnin şablonunun sürümünü yazar (kart 0063); KVKK bilgilendirmedir, her zaman verildi.
-    expect(onayMetniSurumu(calisanSite(), "uyelik-sozlesmesi")).toMatch(/^tr-\d+$/);
-    expect(await onaylar(girdi.eposta)).toEqual({
+    // Üyelik ve KVKK satırları metnin geçerli sürümünün kimliğini ve onay anında gösterilen dolu metnin kopyasını
+    // yazar (kart 0368); KVKK bilgilendirmedir, her zaman verildi.
+    const [uyelik, kvkk] = await Promise.all([
+      sonYasalSurum(vt, "uyelik-sozlesmesi"),
+      sonYasalSurum(vt, "kvkk-aydinlatma"),
+    ]);
+    const satirlar = await onaylar(girdi.eposta);
+    expect(satirlar).toEqual({
       "uyelik-sozlesmesi": {
         verildi: true,
-        metin_surumu: onayMetniSurumu(calisanSite(), "uyelik-sozlesmesi"),
+        metin_surumu: uyelik?.kimlik,
+        metin_kopyasi: expect.any(String),
       },
       "kvkk-aydinlatma": {
         verildi: true,
-        metin_surumu: onayMetniSurumu(calisanSite(), "kvkk-aydinlatma"),
+        metin_surumu: kvkk?.kimlik,
+        metin_kopyasi: expect.any(String),
       },
-      pazarlama: { verildi: false, metin_surumu: musteriOnayTurleri.pazarlama.metinSurumu },
+      pazarlama: {
+        verildi: false,
+        metin_surumu: musteriOnayTurleri.pazarlama.metinSurumu,
+        metin_kopyasi: null,
+      },
     });
+    const kopya = await onayinMetni(vt, String(satirlar["uyelik-sozlesmesi"]?.metin_kopyasi));
+    expect(kopya).toContain("<h2");
   });
 
   it("verilen pazarlama izni kaydedilir", async () => {
@@ -333,6 +347,13 @@ describe("hoş geldin e-postası", () => {
   } as unknown as Site;
 
   it("kayıttan sonra kuyruğa girer ve yerel posta kutusuna düşer", async () => {
+    // Kayıt yasal metni doldururken mağaza ayarlarını okur ve başlangıç değerlerini yazar (kart 0368): ad ayara
+    // açıkça yazılır, kimliktekinden farklı ki kimlikten okunursa yakalansın.
+    await siteninServisi(site).degistir(
+      vt,
+      { tur: "sistem", ad: "test" },
+      { magazaAdi: "Ayardaki <Mağaza>" },
+    );
     const girdi = await gecerliGirdi();
     expect((await kayit(girdi)).status).toBe(200);
     const [kayitSatiri] = await vt

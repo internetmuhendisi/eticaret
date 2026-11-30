@@ -21,6 +21,7 @@ import { sql } from "drizzle-orm";
 import { boolean, check, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
 import { hesapTablosu, oturumTablosu, sifreSifirlamaTablosu } from "../oturum/model.ts";
+import { yasalMetinKopyalari } from "../yasal-metinler/model.ts";
 
 export const musteriler = hesapTablosu("musteriler");
 export const musteriOturumlari = oturumTablosu("musteri_oturumlari", () => musteriler.kimlik);
@@ -40,6 +41,9 @@ export const musteriOnaylari = pgTable(
     tur: text().notNull(),
     verildi: boolean().notNull(),
     metin_surumu: text().notNull(),
+    // Onay anında gösterilen, mağaza bilgileriyle dolu yasal metin (kart 0368, karar 0217). Yasal metne bağlı
+    // olmayan onayda ve kart 0368'den önceki satırlarda boştur.
+    metin_kopyasi: uuid().references(() => yasalMetinKopyalari.kimlik),
     zaman: zaman().notNull().defaultNow(),
   },
   (tablo) => [index("musteri_onaylari_musteri_tur").on(tablo.musteri_kimligi, tablo.tur)],

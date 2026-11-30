@@ -40,3 +40,11 @@ export const yasalBilgiler = {
   saklamaSuresi: { zorunlu: true },
 } as const satisfies Record<string, { zorunlu: boolean }>;
 export type YasalBilgi = keyof typeof yasalBilgiler;
+
+// Bir sürümün kaynağı (kart 0368, karar 0217): ülkenin şablonundan alınmış ya da mağaza sahibinin yazdığı metin.
+export const yasalMetinKaynaklari = ["sablon", "magaza"] as const;
+export type YasalMetinKaynagi = (typeof yasalMetinKaynaklari)[number];
+// Sürüm notunun en çok uzunluğu.
+export const yasalSurumNotuSiniri = 200;
+// Mağaza sahibinin metninin en çok uzunluğu (şablonun HTML'i, karakter).
+export const yasalMetinSiniri = 60_000;

@@ -10,9 +10,8 @@ import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { SayfaBasligi } from "../../../bilesenler/parcalar/sayfa-basligi";
 import { SayfaYolu } from "../../../bilesenler/parcalar/sayfa-yolu";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
-import { takvimGunuYazisi } from "../../metinler/bicimleyici";
 import { doldur } from "../../metinler/doldur";
-import { metin } from "../../metinler/site-metni";
+import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
 import { bulunamadiSayfaBilgisi, sayfaBasligi } from "../../moduller/gorunurluk/sayfa-bilgisi";
 import { adresAdindanYasalMetin, yasalMetniOku } from "../../moduller/yasal-metinler/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
@@ -71,7 +70,7 @@ export async function YasalSayfa({ parametreler }: { parametreler: AdresParametr
         <SayfaBasligi baslik={yasal.baslik} />
         <p className="text-kucuk text-soluk-yazi">
           {doldur(metin("vitrin.yasal.sonGuncelleme"), {
-            tarih: takvimGunuYazisi(calisanSite().ayarlar.dil, yasal.tarih, "uzun"),
+            tarih: siteninBicimleyicisi(calisanSite().ayarlar).uzunTarih(yasal.surum.zaman),
           })}
         </p>
         <div

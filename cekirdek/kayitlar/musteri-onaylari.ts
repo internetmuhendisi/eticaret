@@ -1,7 +1,8 @@
 // Müşterinin kayıtta verdiği onayların tek kaydı (kart 0033, karar 0051, .claude/rules/guvenlik.md).
-// Satır hangi metnin hangi sürümüne onay verildiğini gösterir. Yasal metne bağlı onayın sürümü o metnin şablonundan
-// gelir (kart 0063, karar 0216; onayMetniSurumu, cekirdek/moduller/yasal-metinler/servis.ts): şablon değişince sürüm
-// kendiliğinden artar. Bağlı olmayan onayın sürümü burada artırılır. KVKK aydınlatma metni onay değil bilgilendirmedir
+// Satır hangi metnin hangi sürümüne onay verildiğini gösterir. Yasal metne bağlı onay sürümün kimliğini ve onay anında
+// gösterilen dolu metnin kopyasını taşır (kart 0368, karar 0217; onayMetniniKaydet,
+// cekirdek/moduller/yasal-metinler/servis.ts): metin panelden ya da şablondan yeni sürüm alınca satırlar o sürüme
+// bağlanır. Bağlı olmayan onayın sürümü burada artırılır. KVKK aydınlatma metni onay değil bilgilendirmedir
 // (karar 0215): satır kayıtta her zaman "verildi" yazılır, müşterinin hangi sürümle bilgilendirildiğini gösterir.
 // Pazarlama izninin metni kendi kartında yasal metne bağlanır (kart 0371).
 export const musteriOnayTurleri = {

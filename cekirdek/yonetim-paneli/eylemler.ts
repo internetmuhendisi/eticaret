@@ -26,6 +26,8 @@ export const panelEylemleri = {
   // Ürünler (kart 0263): listenin "Ürün ekle"si ve ürün ekranının "Vitrinde gör"ü.
   "urun-ekle": { ikon: "ekle", ad: "yonetim.eylem.urunEkle" },
   "vitrinde-gor": { ikon: "yeni-sekme", ad: "yonetim.eylem.vitrindeGor" },
+  // Yasal metnin sürüm geçmişi (kart 0368).
+  "surum-gecmisi": { ikon: "surum-gecmisi", ad: "yonetim.eylem.surumGecmisi" },
   // Ürün kopyalama (kart 0320): ürün ekranının ve listenin satır menüsünün "Kopyala"sı.
   "urun-kopyala": { ikon: "kopyala", ad: "yonetim.eylem.urunKopyala" },
   // Siparişleri dışa aktarma (kart 0316): listenin komut çubuğunda ve toplu çubuğunda.

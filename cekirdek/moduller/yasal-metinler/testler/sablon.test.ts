@@ -9,6 +9,11 @@ import {
 } from "../../../kayitlar/yasal-metinler.ts";
 import { takvimGunuMu } from "../../../metinler/bicimleyici.ts";
 import { aciklamayiTemizle } from "../../urun/aciklama.ts";
+import {
+  duzenleyicidenIsaretlere,
+  isaretHatalari,
+  isaretlerdenDuzenleyiciye,
+} from "../isaretler.ts";
 import { yasalMetniDoldur, yasalSablonlar } from "../servis.ts";
 
 const etiket = (bilgi: YasalBilgi) => `etiket-${bilgi}`;
@@ -62,6 +67,14 @@ describe.each(Object.entries(yasalSablonlar))("%s şablonları", (_ulke, sablonl
       expect(dolu.eksikler).toEqual([]);
     },
   );
+
+  // Şablona dönüş ve düzenleyici aynı denetimden geçer (kart 0368): koşullu parça tek bloğun içindedir.
+  it.each(yasalMetinKodlari)("%s: işaretleri panelin denetiminden geçer", (kod) => {
+    expect(isaretHatalari(sablonlar[kod].html)).toEqual([]);
+    expect(duzenleyicidenIsaretlere(isaretlerdenDuzenleyiciye(sablonlar[kod].html, etiket))).toBe(
+      sablonlar[kod].html,
+    );
+  });
 
   it("her zorunlu bilgi en az bir metinde geçer", () => {
     const hepsi = Object.values(sablonlar)
@@ -157,5 +170,11 @@ describe("yasalMetniDoldur", () => {
     const adlar = yasalMetinKodlari.map((k) => yasalMetinler[k].adresAdi);
     expect(new Set(adlar).size).toBe(adlar.length);
     for (const ad of adlar) expect(ad).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+  });
+  it("koşullu parçanın içindeki satır sonu serbest, etiketteki işaret reddedilir", () => {
+    expect(isaretHatalari("<p>{?telefon}Tel:<br>{telefon}{/}</p>")).toEqual([]);
+    expect(isaretHatalari('<p><a href="{siteAdresi}">x</a></p>')).toEqual([
+      { kod: "isaret-etikette" },
+    ]);
   });
 });

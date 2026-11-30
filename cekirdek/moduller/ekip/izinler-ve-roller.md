@@ -75,6 +75,8 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `urun.sil` | yonetici | tumu | Ürün siler (silinmiş olarak işaretler). |
 | `vergi.gor` | yonetici | tumu | Vergi sınıflarını ve oran tablosunu görür. |
 | `vergi.degistir` | yonetici | tumu | Vergi sınıflarını ve oranlarını ekler, değiştirir ve siler. |
+| `yasal-metin.gor` | yonetici | tumu | Yasal metinleri, mağaza bilgilerinden dolan alanları ve sürüm geçmişini görür (kart 0368; yalnız mağaza sahibinde, kullanıcı kararı). |
+| `yasal-metin.degistir` | yonetici | tumu | Yasal metni değiştirip yeni sürüm yayınlar ya da şablona döner (kart 0368). |
 | `yorum.kendi.yaz` | musteri | kendi | Müşteri kendi adına ürüne yorum yazar, yazıp yazamayacağını sorar. |
 | `yorum.gor` | yonetici | tumu | Ürün yorumlarını, onay bekleyen ve reddedilenler dahil, görür. |
 | `yorum.onayla` | yonetici | tumu | Yorumu yayınlar ya da reddeder, ana sayfada gösterilmesini işaretler. |
