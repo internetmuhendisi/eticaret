@@ -36,6 +36,28 @@ Bölüm: Dış dünyaya bağlanmak (on sekizinci bölüm). Bölümün ilk işi.
 - Taslak sayfa hatası, yana kayma ve axe taraması (WCAG 2.2 AA) olmadan açılıyor. Basılan alanlar gerçek panelle aynı ölçüde.
 - Kullanıcı taslağı onayladı. Ürün kararları bir karar kaydına yazıldı. Önerilen site ayarları `planlar/site-ayarlari.md` tablosuna girdi.
 
+## Sonuç (2026-12-01)
+
+- **Taslak.** `planlar/tasarim-yonu/trendyol.html`. Stiller ve ortak yardımcılar `panel-3.html`'den, liste ve form parçaları `panel.html`'den alındı; o dosyalar değişmedi. Mağaza Örnek Mağaza (kart 0391'in sitesi), ürünler demo1'in kataloğundan. Trendyol'un kategori ağacı, sipariş ve paket numaraları uydurmadır. Trendyol'un markası ve görünüşü kullanılmadı. Altı ekranda 23 hâl:
+  - **Trendyol sayfası** (bağlı, bağlı değil, ulaşılamıyor, ayarlar).
+  - **Eşleştirme** (kategoriler, kategori seçimi, özellik eşleştirme, eksik özellik, Trendyol'da kalkan kategori, markalar).
+  - **Ürünler** (Trendyol sütunu, süzgeci, seçim, gönderme onayı).
+  - **Ürün ekranı** (satışta, reddedildi).
+  - **Siparişler** (liste, kaynak süzgeci, Trendyol siparişi, stok yetmedi).
+  - **Hatalı işler** (liste, silme onayı, boş).
+- **Kararlar (2026-12-01).** Kullanıcı önerilerin hepsini onayladı, karar 0228'e yazıldı. Site ayarları `planlar/site-ayarlari.md`'nin Eklentiler bölümünde: gösterilmeyecek son ürün sayısı, fiyat farkı, sipariş alma sıklığı, yeni ürünlerin kendiliğinden gönderilmesi, markasızların markası, ortam.
+- **Belgeler.** Trendyol'un resmî belgelerinden (developers.trendyol.com) okunan beş bilgi kartları değiştirdi ve karar 0228'in Sonuçları'na yazıldı: imzasız sipariş bildirimi, stok ve fiyat isteğinin 15 dakika kuralı, müşterinin kimlik numarası, deneme ortamının IP izni, User-Agent ve istek sınırı. Kartlar 0385, 0388, 0389 ve 0391 buna göre güncellendi. Gerçek anahtarların nereden alınıp nereye konacağı kart 0385'te yazılı.
+- **Ölçümler.** Her ekran, her hâl, her kararın ve ayarın her değeri, iki temada ve iki genişlikte gerçek tarayıcıda açıldı: 424 ölçüm.
+  - Sayfa hatası, yüklenmeyen görsel, yana kayma ve axe taraması (WCAG 2.2 AA) temiz. İçerikteki her düğme, anahtar ve seçenek en az 44 px.
+  - Ölçüm betiği `sunucu/olusan/taslak-0384.mts`'tir, kayda girmez.
+  - İlk ölçüm dört tür sorun buldu: eksik bir yardımcı (sayfa hatası), toplu işlem çubuğunda 36 px düğmeler, koyu temada bağlantı kontrastı, telefonda taşan süzgeç paneli. Özellik seçimlerinin adı görünen yazıyla uyuşmuyordu. Hepsi düzeldi.
+- **Görüntüler.** Açık temada iki genişlikte gözden geçirilirken beş düzen sorunu bulundu ve düzeltildi:
+  - yapılacaklar listesinin bölünen satırları;
+  - ayarlarda dar sütun;
+  - telefon listelerinde boş sütun;
+  - kategori penceresinde uzayan arama kutusu ve yatay seçenekler;
+  - özellik seçimlerinde ortalı yazı.
+
 ## Durum
 
 yapılacak

@@ -8,7 +8,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0388 bitmiş olmalı.
 
 ## Olmazsa olmazlar
 
-- **Çekme.** Trendyol'un sipariş paketleri zamanlı işle, belirli aralıkla çekilir. Trendyol'un bildirim (webhook) desteği belgede varsa, imzalı ve doğrulanmış bildirim çekmeyi hızlandırır; tek başına güvenilmez.
+- **Çekme.** Trendyol'un sipariş paketleri zamanlı işle, belirli aralıkla çekilir. Trendyol'un sipariş bildirimi (webhook) vardır ama imzalı değildir: kullanıcı adı ve şifre ya da `x-api-key` ile doğrulanır, en az bir kez gelir, hata alırsa beş dakikada bir yeniden gelir (karar 0228). Bildirim yalnız çekmeyi hemen tetikler; siparişin kendisi her zaman Trendyol'dan çekilerek okunur, bildirimin gövdesine güvenilmez.
 - **Tek kez.** Aynı paket iki kez gelse de, aynı anda iki işte işlense de bir kez işlenir. Paket numarasıyla tekil indeks ve kilit, sıra kurularak test edilir.
 - **Stok.** Sipariş stoğu çekirdeğin `stokDus`'uyla, sitenin siparişiyle aynı kilit ve kurallarla düşürür. Stok yetmezse:
   - Sipariş yine panele düşer ama "stok yetmedi" işaretiyle.
@@ -19,7 +19,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0388 bitmiş olmalı.
 - **Kayıt.** Trendyol siparişi çekirdeğin siparişi olarak mı, ayrı kayıt olarak mı tutulur? Bu planda kararlaştırılır.
   - Siparişin kaynağı (site, panel, Trendyol) kayda girer ve listede süzülür.
   - Tutarlar Trendyol'un gönderdiği değerlerle saklanır. Raporlarda kaynağın nasıl sayılacağı planda yazılır.
-- **Kişisel veri.** Trendyol'un verdiği müşteri bilgisi yalnız gerektiği kadar saklanır ve sipariş verisinin saklama süresine uyar. Aydınlatma metnine etkisi `planlar/yasal-sorular.md`'ye yazılır.
+- **Kişisel veri.** Trendyol siparişle müşterinin kimlik numarasını ve e-postasını da verir: kimlik numarası ve e-posta saklanmaz, çünkü müşteriye sitenin e-postası gitmez (karar 0228). Trendyol'un verdiği müşteri bilgisi yalnız gerektiği kadar saklanır ve sipariş verisinin saklama süresine uyar. Aydınlatma metnine etkisi `planlar/yasal-sorular.md`'ye yazılır.
 - **İptal.** Trendyol'da iptal edilen sipariş panelde iptal olur ve yalnız o siparişin düşürdüğü stok geri gelir (iş kuralları).
 - **E-posta.** Trendyol siparişinin müşterisine sitenin e-postalarının gidip gitmeyeceği 0384'ün kararıyla. Yöneticiye yeni sipariş bildirimi gider.
 - **Ekran.** Sipariş listesinde kaynak işareti ve süzgeci, ayrıntıda Trendyol paket numarası ve durumu, taslağa göre (0384), klavyeyle. Ekran görüntüsü taslakla yan yana konur, farklar düzeltilir.

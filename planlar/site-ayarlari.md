@@ -193,3 +193,9 @@ Durum: 2026-10-28 tarihinde kullanıcı onayıyla yazıldı. Aynı gün ilk site
 | Kartla ödeme: ödeme kuruluşunun ortamı | Altyapı sahibi | Deneme | Deneme | `kartlaOdemeOrtami` (`deneme`, `canli`). Canlı ortam gerçek ödeme alır, mağazanın sözleşmesi ve anahtarlarıyla, kullanıcının onayıyla açılır. Anahtarlar gizli bilgidir (`KARTLA_ODEME_ANAHTARI`, `KARTLA_ODEME_GIZLI_ANAHTARI`) (kart 0215, karar 0142) |
 | Kartla ödeme: ürün sayfasında taksit satırı | Mağaza sahibi | Göster | Göster | `kartlaOdemeUrunSayfasindaTaksit`. "Kartla N taksite kadar · Taksit seçenekleri" (karar 0132) |
 | Kartla ödeme: en çok taksit | Mağaza sahibi | 12 | 6 | `kartlaOdemeEnCokTaksit`: 1, 2, 3, 6, 9, 12. 1 yalnız tek çekimdir (kart 0215) |
+| Trendyol: gösterilmeyecek son ürün sayısı | Mağaza sahibi | 1 | 1 | Trendyol'a sitedeki satılabilir stoktan bu kadar eksik gider (0 bütün stok). İki kanaldan aynı anda gelen siparişin son ürünü iki kez satma riskini azaltır (kart 0384, karar 0228) |
+| Trendyol: fiyat farkı | Mağaza sahibi | %0 | %0 | Sitedeki satış ve indirimli fiyata eklenen yüzde; eksi değer Trendyol'da daha ucuz satar, kuruşa yuvarlanır (karar 0228) |
+| Trendyol: siparişleri alma sıklığı | Mağaza sahibi | 5 dakika | 5 dakika | Seçenekler 5, 15 dakika. Trendyol'un sipariş bildirimi açıksa sipariş hemen düşer; tarama kaçanları toplar (karar 0228) |
+| Trendyol: yeni ürünler kendiliğinden gönderilsin | Mağaza sahibi | Kapalı | Kapalı | Açıkken yayına alınan ve eşleştirmesi tamam olan ürün Trendyol'a da gider (karar 0228) |
+| Trendyol: markası olmayan ürünlerin markası | Mağaza sahibi | Boş | Boş | Trendyol her ürüne kendi listesinden marka ister; boşken markasız ürün gönderilemez (karar 0228) |
+| Trendyol: ortam | Altyapı sahibi | Deneme | Deneme | Deneme (yerel sahte Trendyol ya da Trendyol'un deneme ortamı) ya da canlı. Anahtarlar gizli bilgidir, panelde girilmez (kart 0385, karar 0228) |

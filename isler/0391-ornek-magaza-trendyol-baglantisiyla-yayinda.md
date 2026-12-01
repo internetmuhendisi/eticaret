@@ -19,8 +19,8 @@ Bölüm: Dış dünyaya bağlanmak. Bölümün son işi. Önce bu bölümün öt
   - Deneme adresinde tarayıcıyla, telefon ve bilgisayarda gezinti: bağlantı durumu, eşleştirme ekranı, ürün listesinde Trendyol durumu, sipariş süzgeci, hatalı işler.
   - Eklenti açıksa ayrıca sahte Trendyol'la şunlar denenir: ürün gönderme, sitede satış sonrası stoğun gitmesi, Trendyol siparişinin panele düşmesi.
 - **Gerçek hesaba geçiş.** Kullanıcı Trendyol hesabını açınca yapılacak adımlar `planlar/trendyol-baglantisi.md`'de yazılı olur:
-  - anahtarların nereden alınıp hangi gizli dosyaya konacağı;
-  - deneme ortamı için Trendyol'un istediği izinler (ör. sunucunun IP adresinin bildirilmesi; belgeden doğrulanır);
+  - anahtarların nereden alınıp hangi gizli dosyaya konacağı (kart 0385'te yazılı);
+  - deneme ortamı için Trendyol'un istediği izinler: ayrı hesap bilgileri ve sunucunun IP adresinin Trendyol çağrı merkezinden izin listesine eklenmesi (karar 0228); gerçek ortamda IP izni gerekmez;
   - gerçek hesapla ölçülecekler listesi (0385).
 - **Paylaşılan sunucu.** Sunucunun belleği ve işlemcisi başka projelerle paylaşılıyor. Aynı anda yalnız bir ağır test ya da tarayıcı çalışır, sistem yükünü bekleyen döngü kurulmaz.
 

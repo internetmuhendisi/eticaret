@@ -12,6 +12,10 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0387 bitmiş olmalı.
   - İş Trendyol'a birimin o anki satılabilir stoğunu gönderir. Gönderilen değer stokDurumu'nun kuralıyla bulunur: ayrılanlar düşülür, fiyatsız ya da satılamayan birim 0 olur.
   - Gönderilen değerden 0384'te önerilen stok tamponu düşülür.
   - Geri alınan işlem iş bırakmaz.
+- **Belgeden bilinenler (karar 0228).**
+  - Stok ve fiyat isteği sonradan işlenir: sonucu numarasıyla sorulur, kalemin hatası okunur.
+  - Aynı istek 15 dakika içinde tekrarlanamaz. Yeniden deneme aynı içeriği 15 dakikadan önce göndermez.
+  - Bir istekte en çok 1000 kalem gider, kalem başına stok en çok 20.000'dir. Fazlası 20.000 gönderilir ve yazılır.
 - **Toplama.** Aynı birim için art arda gelen değişiklikler tek istekte gider, son değer kazanır. Eski bir değer yenisinin üstüne yazılmaz.
 - **Fiyat.** Fiyat ve indirimli fiyat değişince (panel, toplu düzenleme, Excel, fiyat girişinin çevrilmesi) yeni fiyat Trendyol'a gider. Trendyol fiyatı 0384'ün kararıyla bulunur.
   - Fiyat yazımını dinleyecek bağlantı noktası çekirdekte yoksa kullanıcının onayıyla kurulur.

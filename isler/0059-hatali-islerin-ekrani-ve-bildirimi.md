@@ -6,7 +6,7 @@ Kurallar başarısız işin ayrı listeye düşmesini ve yöneticiye bildirilmes
 
 Önce 0031 ve 0032 bitmiş olmalı.
 
-Bölüm: Dış dünyaya bağlanmak (2026-12-01'de bu bölüme alındı). Trendyol işleri (kart 0385–0390) hakkı bitince bu listeye düşer; kural pazaryeri eşitlemesi için de ayrı liste ve bildirim ister. Ekranın taslağı kart 0384'te çizilir. 0385'ten sonra, 0386'dan önce yapılır.
+Bölüm: Dış dünyaya bağlanmak (2026-12-01'de bu bölüme alındı). Trendyol işleri (kart 0385–0390) hakkı bitince bu listeye düşer; kural pazaryeri eşitlemesi için de ayrı liste ve bildirim ister. Ekranın taslağı kart 0384'te çizildi (`planlar/tasarim-yonu/trendyol.html`). Kararlar (karar 0228): yalnız mağaza sahibi görür (yeni izin, tam yetkili rolde), ekran Ayarlar grubunda, hatalı işler 30 gün saklanır, işin içeriği gösterilmez, yeniden deneme ve silme değişiklik kaydına girer. 0385'ten sonra, 0386'dan önce yapılır.
 
 ## Olmazsa olmazlar
 

@@ -13,6 +13,15 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0384 bitmiş olmalı.
   - Kullanılacak uçlar: kategori ağacı, kategori özellikleri, markalar, ürün oluşturma ve güncelleme, toplu isteğin sonucu, stok ve fiyat güncelleme, sipariş paketleri.
   - Belgede olmayan ya da belirsiz bir davranış uydurulmaz. "Belgede yok" diye işaretlenir, gerçek hesapla ölçülecekler listesine yazılır.
 - **Anahtarlar.** Satıcı numarası, API anahtarı ve gizli anahtar dışarıdan gelen gizli bilgidir. Kayıt `cekirdek/kayitlar/disaridan-gizli-bilgiler.ts`, okuma `disaridanGizliBilgi`. Ayar dosyasına, koda ve günlüğe yazılmaz. Anahtar yokken eklenti "bağlı değil" der ve hiçbir iş göndermez, hata vermez.
+- **Belgeden bilinenler (karar 0228).** Her istek `<Satıcı ID> - SelfIntegration` biçiminde User-Agent ister, yoksa 403 döner. Uç başına 10 saniyede en çok 50 istek gider, aşılırsa 429 döner. Deneme ortamı ayrı hesap bilgileri ve IP izni ister.
+- **Gerçek anahtarların yeri.** Kullanıcının bugün Trendyol hesabı yok; bağlantı yerel sahte Trendyol'la denenir.
+  - **Nereden alınır:** Hesap açılınca üç bilgi Trendyol satıcı panelinde **Hesap Bilgilerim › Entegrasyon Bilgileri** sayfasındadır: satıcı numarası (Satıcı ID), API anahtarı, API gizli anahtarı. Bu sayfayı yalnız hesabın ana kullanıcısı görür.
+  - **Kayıt:** Kayda (`cekirdek/kayitlar/disaridan-gizli-bilgiler.ts`) üç ad eklenir: `TRENDYOL_SATICI_NUMARASI`, `TRENDYOL_API_ANAHTARI`, `TRENDYOL_API_GIZLI_ANAHTARI`.
+  - **Bilgisayarda:** Değerler `.env`'de sitenin satırıyla durur, ör. Örnek Mağaza için `TRENDYOL_API_ANAHTARI_ORNEK_MAGAZA=...`. `.env` kayda girmez.
+  - **Sunucuda:** Her bilgi için bir kez `pnpm sunucu-disaridan-gizli <site klasörü> <deneme|canli> <AD>` çalıştırılır. Değer sitenin gizli bilgi klasörüne 0400 dosya olarak gider, ekranda ve günlükte görünmez.
+  - **Ortam ayarı:** `trendyolOrtami` sitenin ayarıdır. `deneme` Trendyol'un deneme ortamıdır: ayrı hesap bilgileri ister ve sunucunun IP adresi Trendyol çağrı merkezinden izin listesine eklenir. `canli` gerçek ortamdır.
+  - **Son adım:** Eklenti sitenin `eklentiler` ayarında açılır.
+  - **Ne yazılmaz:** Anahtar koda, ayar dosyasına, karta ve sohbete yazılmaz.
 - **Gerçek hesaba geçiş.** Gerçek hesaba geçmek için anahtarları gizli dosyaya koymak ve eklentiyi açmak yeter. Ortamın adresi (deneme ya da gerçek) koda gömülmez. Sahte sunucuya yalnız deneme ortamında yönlenilebilir (kartla ödemenin kuralı).
 - **İstemci.** Trendyol'a özgü her şey tek dosyada durur: `cekirdek/eklentiler/trendyol-baglantisi/trendyol.ts`, eklenti kuralı.
   - Her istek `disServiseIstek` ile gider ve zorunlu zaman aşımı taşır.
