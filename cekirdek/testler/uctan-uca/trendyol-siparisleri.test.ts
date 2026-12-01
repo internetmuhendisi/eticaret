@@ -277,6 +277,9 @@ test("Trendyol siparişi: klavyeyle kaynak süzgeci, rozet ve işaret, ayrıntı
     page.getByText(metin("yonetim.trendyol.siparisIslemi.stokTamamlandi")),
   ).toBeVisible();
   await expect(
+    page.getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik"), exact: true }),
+  ).toBeFocused();
+  await expect(
     page.getByRole("alert").filter({ hasText: metin("yonetim.siparis.stokYetmedi.baslik") }),
   ).toHaveCount(0);
   await expect(kart).toContainText(
@@ -308,6 +311,12 @@ test("Trendyol siparişi: klavyeyle hazırlamaya alma ve onaylı tedarik edileme
   await page.keyboard.press("Enter");
   await expect(page.getByText(metin("yonetim.trendyol.siparisIslemi.hazirlandi"))).toBeVisible();
   await expect(hazirla).toHaveCount(0);
+  // Kalkan düğmenin odağı Trendyol kartının başlığına geçer (gövdeye düşmez).
+  const kartBasligi = page.getByRole("heading", {
+    name: metin("yonetim.trendyol.siparisKarti.baslik"),
+    exact: true,
+  });
+  await expect(kartBasligi).toBeFocused();
   const kart = page
     .getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik"), exact: true })
     .locator("..");
@@ -336,6 +345,7 @@ test("Trendyol siparişi: klavyeyle hazırlamaya alma ve onaylı tedarik edileme
   await expect(
     page.getByText(metin("yonetim.trendyol.siparisIslemi.tedarikBildirildi")),
   ).toBeVisible();
+  await expect(kartBasligi).toBeFocused();
   await expect(page.getByText(metin("ortak.siparisDurumu.iptal")).first()).toBeVisible();
   await expect(tedarik).toHaveCount(0);
   expect(konsol).toEqual([]);

@@ -1994,7 +1994,7 @@ Seçilen ürünlerin Trendyol'a gönderiminin önizlemesi (kart 0387, karar 0232
 
 ### POST /kapi/yonetici/trendyol-siparis-hazirla
 
-Trendyol siparişini hazırlamaya alır (kart 0390, karar 0235): geçmişe "hazırlamaya alındı" yazılır (durum "hazırlanıyor" kalır), Trendyol'a Picking bildirimi kuyruğa girer. İkinci çağrı bir şey yapmaz.
+Trendyol siparişini hazırlamaya alır (kart 0390, karar 0235): geçmişe "hazırlamaya alındı" yazılır (durum "hazırlanıyor" kalır), Trendyol'a Picking bildirimi kuyruğa girer (faturası yazılmış pakette fatura Picking'i kendisi gönderir, ayrı bildirim yazılmaz). İkinci çağrı bir şey yapmaz.
 
 - İzin: `siparis.yonet`. Sınır: `genel`.
 - Girdi: `{ "numara": "<sipariş numarası>" }` (`trendyolSiparisSemasi`).
@@ -2008,11 +2008,11 @@ Trendyol siparişini mağazanın iptaliyle iptal eder (kart 0390): yalnız sipar
 - İzin: `siparis.iade`. Sınır: `genel`.
 - Girdi: `trendyolSiparisSemasi`.
 - Başarılı (200): `{ "basarili": true, "veri": { "numara" } }`.
-- Hatalar: `dogrulama`, `bulunamadi`, `is-kurali` (`gecis-yok`: kargoya verildi), `cakisma` (`durum-degisti`: zaten iptal), `oturum-yok`, `yetki`.
+- Hatalar: `dogrulama`, `bulunamadi`, `is-kurali` (`gecis-yok`: kargoya verildi; `faturalandi`: faturanın bağlantısı Trendyol'a gönderildi ya da yolda, paket Trendyol'da faturalanmıştır), `cakisma` (`durum-degisti`: zaten iptal), `oturum-yok`, `yetki`.
 
 ### POST /kapi/yonetici/trendyol-stok-tamamla
 
-Stoğu yetmemiş Trendyol siparişinin kalemlerini stoktan düşürür ve siparişi hazırlamaya alır (kart 0390, "Stoğu düzeltip hazırla").
+Stoğu yetmemiş Trendyol siparişinin kalemlerini stoktan düşürür ve hazırlanan siparişi hazırlamaya alır (kart 0390, "Stoğu düzeltip hazırla"). Trendyol'da kargoya verilmiş ya da teslim edilmiş siparişte yalnız stok düşer.
 
 - İzin: `siparis.yonet`. Sınır: `genel`.
 - Girdi: `trendyolSiparisSemasi`.

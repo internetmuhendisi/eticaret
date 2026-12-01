@@ -18,7 +18,6 @@ import { izinler } from "../../../kayitlar/izinler.ts";
 import {
   type PanelBildirimTuru,
   panelBildirimTurleri,
-  type YoneticiBildirimi,
 } from "../../../kayitlar/yonetici-bildirimi.ts";
 import { takvimGunuYazisi } from "../../../metinler/bicimleyici.ts";
 import { siteninBicimleyicisi } from "../../../metinler/site-metni.ts";
@@ -628,7 +627,9 @@ describe("kayıt", () => {
           "stok",
           "yeni-siparis",
           "yorum",
-        ] satisfies YoneticiBildirimi[]
+          // Kart 0390: Trendyol'un reddettiği sipariş bildirimi siparişleri görenlere.
+          "trendyol-siparis-ret",
+        ] satisfies PanelBildirimTuru[]
       ).sort(),
     );
   });
@@ -649,6 +650,7 @@ describe("kayıt", () => {
         demo: { ad: "Deneme demosu", durum: "tamamlandi" },
         "hatali-is": { tur: "eposta-gonder" },
         "trendyol-ret": { urun: "Deneme Atkı" },
+        "trendyol-siparis-ret": { tur: "tedarik-edilemedi" },
       };
       const sonuc = panelBildiriminiKur(
         {
