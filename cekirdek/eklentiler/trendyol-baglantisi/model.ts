@@ -408,8 +408,9 @@ export const trendyolSiparisSatirlari = pgTable(
 // Trendyol'a gidecek sipariş bildirimleri (tekrarsız): paket ve tür başına bir satır. Panelin işi siparişi kendi
 // tarafında hemen değiştirir, bildirimi bu satıra yazar ve işi kuyruğa koyar; iş Trendyol'a gönderir. Trendyol'a
 // ulaşılamazsa satır bekler, kuyruk yeniden dener, hakkı bitince hatalı işlere düşer; zamanlı tarama bekleyenleri bulur.
-// - tur: trendyolSiparisBildirimTurleri (hazirla, fatura, tedarik-edilemedi; denetim kayıtla aynı, test).
-// - durum: bekliyor, gonderildi, hata (Trendyol isteği reddetti; nedeni Trendyol'un metniyle).
+// - tur: trendyolSiparisBildirimTurleri (hazirla, fatura, faturalandi, tedarik-edilemedi; denetim kayıtla aynı, test).
+// - durum: trendyolSiparisBildirimDurumlari: bekliyor, gonderiliyor (fatura bağlantısı yoldayken), gonderildi, hata
+//   (Trendyol isteği reddetti; nedeni Trendyol'un metniyle).
 // - surum: bildirim yeniden istenince artar (fatura yeniden yazıldı); iş satırı yalnız okuduğu sürümdeyse bitirir.
 // Aranan alan: durum (bekleyenler, kısmi indeks).
 export const trendyolSiparisBildirimleri = pgTable(
@@ -427,11 +428,11 @@ export const trendyolSiparisBildirimleri = pgTable(
     primaryKey({ columns: [tablo.paket_kimligi, tablo.tur] }),
     check(
       "trendyol_siparis_bildirimleri_tur",
-      sql`${tablo.tur} in ('hazirla', 'fatura', 'tedarik-edilemedi')`,
+      sql`${tablo.tur} in ('hazirla', 'fatura', 'faturalandi', 'tedarik-edilemedi')`,
     ),
     check(
       "trendyol_siparis_bildirimleri_durum",
-      sql`${tablo.durum} in ('bekliyor', 'gonderildi', 'hata')`,
+      sql`${tablo.durum} in ('bekliyor', 'gonderiliyor', 'gonderildi', 'hata')`,
     ),
     index("trendyol_siparis_bildirimleri_bekleyen")
       .on(tablo.istek_zamani)

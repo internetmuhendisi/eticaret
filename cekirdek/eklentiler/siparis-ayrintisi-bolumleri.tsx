@@ -50,6 +50,7 @@ export const siparisAyrintisiEkBolumleri = async (
             key="trendyol"
             numara={veri.numara}
             tedarik={veri.tedarikEdilemediBildirilebilir}
+            hazirlaniyor={veri.hazirlaniyor}
           />,
         );
       }

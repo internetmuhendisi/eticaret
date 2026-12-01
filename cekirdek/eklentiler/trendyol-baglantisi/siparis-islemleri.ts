@@ -28,6 +28,29 @@ export const siparisBildirimiYaz = async (
   await siparisBildiriminiIste(islem);
 };
 
+// Paketin fatura bildiriminin durumu (yoksa undefined). Kilitlenir: iş satırı tutamaz, kanca değiştiremez.
+const faturaBildirimi = async (islem: VeritabaniIslemi, paket: string) =>
+  (
+    await islem
+      .select({ durum: trendyolSiparisBildirimleri.durum })
+      .from(trendyolSiparisBildirimleri)
+      .where(
+        and(
+          eq(trendyolSiparisBildirimleri.paket_kimligi, paket),
+          eq(trendyolSiparisBildirimleri.tur, "fatura"),
+        ),
+      )
+      .for("update")
+  )[0]?.durum;
+
+// Hazırlamaya alınınca Picking bildirilir; faturası yazılmış pakette fatura onu kendisi gönderir (Invoiced'tan sonra
+// giden Picking reddedilirdi).
+const hazirlamaBildir = async (islem: VeritabaniIslemi, paket: string) => {
+  if ((await faturaBildirimi(islem, paket)) === undefined) {
+    await siparisBildirimiYaz(islem, paket, "hazirla");
+  }
+};
+
 export const trendyolSiparisIslemleri = (site: Site) => {
   const kanal = kanalSiparisi(site);
 
@@ -49,7 +72,7 @@ export const trendyolSiparisIslemleri = (site: Site) => {
         kanal: "trendyol",
         kanalNumarasi: paket,
       });
-      if (sonuc === "alindi") await siparisBildirimiYaz(islem, paket, "hazirla");
+      if (sonuc === "alindi") await hazirlamaBildir(islem, paket);
     });
   };
 
@@ -62,6 +85,12 @@ export const trendyolSiparisIslemleri = (site: Site) => {
   ): Promise<void> => {
     const paket = await paketi(vt, numara);
     await vt.transaction(async (islem) => {
+      // Faturası Trendyol'a gitmiş (ya da yolda) paket Trendyol'da faturalanmıştır: buradan iptal edilmez, Trendyol
+      // reddeder ve sipariş sitede iptal olup Trendyol'da açık kalırdı.
+      const fatura = await faturaBildirimi(islem, paket);
+      if (fatura === "gonderiliyor" || fatura === "gonderildi") {
+        throw new BilinenHata("is-kurali", [{ alan: "islem", kod: "faturalandi" }]);
+      }
       const sonuc = await kanal.iptalIslemde(islem, {
         kanal: "trendyol",
         kanalNumarasi: paket,
@@ -77,7 +106,8 @@ export const trendyolSiparisIslemleri = (site: Site) => {
     });
   };
 
-  // Stoğu düzeltip hazırla: stok yetmemiş siparişin kalemleri stoktan düşer ve sipariş hazırlamaya alınır.
+  // Stoğu düzeltip hazırla: stok yetmemiş siparişin kalemleri stoktan düşer; hazırlanan sipariş hazırlamaya alınır.
+  // Kanalda kargoya verilmiş ya da teslim edilmiş siparişte yalnız stok düşer (ürün elden gönderilmiştir).
   const stokuTamamla = async (
     vt: Veritabani,
     kim: DegisikligiYapan,
@@ -91,11 +121,16 @@ export const trendyolSiparisIslemleri = (site: Site) => {
         kanalNumarasi: paket,
         dusukStokEsigi,
       });
+      const [s] = await islem
+        .select({ durum: siparisler.durum })
+        .from(siparisler)
+        .where(and(eq(siparisler.kaynak, "trendyol"), eq(siparisler.kanal_numarasi, paket)));
+      if (s?.durum !== "hazirlaniyor") return;
       const sonuc = await kanal.hazirlamayaAlIslemde(islem, kim, {
         kanal: "trendyol",
         kanalNumarasi: paket,
       });
-      if (sonuc === "alindi") await siparisBildirimiYaz(islem, paket, "hazirla");
+      if (sonuc === "alindi") await hazirlamaBildir(islem, paket);
     });
   };
 

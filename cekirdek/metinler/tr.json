@@ -1650,7 +1650,8 @@
           "cakisma": "Fatura bu arada değişti. Pencereyi kapatıp güncel faturaya bakın, sonra yeniden deneyin.",
           "kanalaGonderildi": "Bu faturanın bağlantısı satış kanalına gönderildi; değiştirilemez ve kaldırılamaz. Düzeltme için satış kanalının panelini kullanın."
         },
-        "musteriKanaldan": "Satış kanalına bağlantı olarak gider, müşteri oradan alır."
+        "musteriKanaldan": "Dosyası eklenirse satış kanalına bağlantı olarak gider; müşteri faturayı oradan alır.",
+        "kanalaGitti": "Faturanın bağlantısı satış kanalına gönderildi; değiştirilemez ve kaldırılamaz. Düzeltme için satış kanalının panelini kullanın."
       },
       "bildirimler": {
         "baslik": "Havale bildirimleri",
@@ -3986,7 +3987,8 @@
           "basarisiz": "Demo içe aktarılamadı: {ad}"
         },
         "hatali-is": "Arka plan işi yapılamadı",
-        "trendyol-ret": "Trendyol ürünü reddetti: {urun}"
+        "trendyol-ret": "Trendyol ürünü reddetti: {urun}",
+        "trendyol-siparis-ret": "Trendyol sipariş bildirimini kabul etmedi: {numara}"
       },
       "stokAlt": {
         "dusuk": "Kalan {miktar}",
@@ -4025,7 +4027,13 @@
       "zilCokOkunmamis": "Bildirimler, {sayi}'dan fazla okunmamış",
       "rozetFazla": "{sayi}+",
       "trendyolRetAlt": "Nedeni ürünün Trendyol bölümünde",
-      "stokYetmedi": "Stok yetmedi"
+      "stokYetmedi": "Stok yetmedi",
+      "trendyolSiparisRetAlt": {
+        "hazirla": "Hazırlamaya alındı bildirimi",
+        "fatura": "Fatura bağlantısı",
+        "faturalandi": "Faturalandı bildirimi",
+        "tedarik-edilemedi": "Tedarik edilemedi bildirimi; sipariş sitede iptal edildi, Trendyol'da açık olabilir"
+      }
     },
     "pano": {
       "selam": {
@@ -4750,17 +4758,19 @@
         "bildirim": {
           "bekliyor": "{ne}: sırada",
           "gonderildi": "{ne}: gönderildi ({zaman})",
-          "hata": "{ne}: Trendyol kabul etmedi"
+          "hata": "{ne}: Trendyol kabul etmedi",
+          "gonderiliyor": "{ne}: gönderiliyor"
         },
         "bildirimTuru": {
           "hazirla": "Hazırlamaya alındı",
           "fatura": "Fatura bağlantısı",
-          "tedarik-edilemedi": "Tedarik edilemedi"
+          "tedarik-edilemedi": "Tedarik edilemedi",
+          "faturalandi": "Faturalandı"
         },
         "trendyolunYaniti": "Trendyol'un yanıtı: {metin}",
         "iadeler": "Trendyol'daki iadeler",
         "iadeSatiri": "İade {kimlik}: {adet} ürün · {durum}",
-        "iadeYapildi": "İade {kimlik}: {adet} ürün · {durum} · sitede iade yapıldı, stok geri kondu"
+        "iadeYapildi": "İade {kimlik}: {adet} ürün · {durum} · sitede iade yapıldı"
       },
       "paketDurumu": {
         "Awaiting": "Ödeme onayı bekleniyor",
@@ -4788,10 +4798,14 @@
         "hata": {
           "stokYetmiyor": "Stok hâlâ yetmiyor. Önce ürünün stoğunu düzeltin.",
           "stokYetmedi": "Bu siparişin stoğu yetmedi; önce \"Stoğu düzeltip hazırla\"yı kullanın.",
-          "durumDegisti": "Siparişin durumu değişti; sayfa yenilendi.",
-          "genel": "İşlem yapılamadı. Sayfayı yenileyip yeniden deneyin."
+          "durumDegisti": "Siparişin durumu değişti. Sayfayı yenileyip yeniden deneyin.",
+          "genel": "İşlem yapılamadı. Sayfayı yenileyip yeniden deneyin.",
+          "faturalandi": "Faturası Trendyol'a gönderilmiş sipariş buradan iptal edilmez. İptal için Trendyol'un panelini kullanın."
         },
-        "stokYetmediAciklama": "\"Tedarik edilemedi\" siparişi iptal eder, Trendyol müşteriye bildirir. Elinizde ürün varsa stoğu düzeltip siparişi hazırlayın."
+        "stokYetmediAciklama": "\"Tedarik edilemedi\" siparişi iptal eder, Trendyol müşteriye bildirir. Elinizde ürün varsa stoğu düzeltip siparişi hazırlayın.",
+        "stokDus": "Stoğu düzelttim, stoktan düş",
+        "stokDustu": "Siparişin ürünleri stoktan düştü.",
+        "stokYetmediKargoda": "Sipariş satış kanalında kargoya verildi. Ürünü gönderdiyseniz stoğu düzeltip stoktan düşün."
       }
     }
   },

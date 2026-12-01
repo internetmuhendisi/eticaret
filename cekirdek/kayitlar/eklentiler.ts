@@ -236,7 +236,20 @@ export const trendyolPaketDurumlari = [
 // Trendyol'a giden sipariş bildirimleri (kart 0390, karar 0235). trendyol_siparis_bildirimleri_tur denetimi bu
 // listeyle aynıdır (servis testi). hazirla: Picking; fatura: fatura bağlantısı ve Invoiced; tedarik-edilemedi:
 // unsupplied.
-export const trendyolSiparisBildirimTurleri = ["hazirla", "fatura", "tedarik-edilemedi"] as const;
+// faturalandi: bağlantı gittikten sonra paketin Invoiced olması, ayrı satır (bağlantıdan bağımsız yeniden denenir).
+export const trendyolSiparisBildirimTurleri = [
+  "hazirla",
+  "fatura",
+  "faturalandi",
+  "tedarik-edilemedi",
+] as const;
+// gonderiliyor: fatura bağlantısı gönderilirken (iş satırı tutar; fatura bu sırada değişmez).
+export const trendyolSiparisBildirimDurumlari = [
+  "bekliyor",
+  "gonderiliyor",
+  "gonderildi",
+  "hata",
+] as const;
 export type TrendyolSiparisBildirimTuru = (typeof trendyolSiparisBildirimTurleri)[number];
 
 // Trendyol paketinin siparişe çevrilemediği nedenler (kart 0389). trendyol_siparisleri_hata denetimi bu listeyle

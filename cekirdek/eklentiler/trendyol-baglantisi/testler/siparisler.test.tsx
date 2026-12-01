@@ -1122,6 +1122,17 @@ const kargolu = (status: string): Partial<SahtePaket> => ({
   cargoProviderName: "Trendyol Express",
   cargoTrackingNumber: 7330000001,
 });
+// Panelin ayrıntısı: fatura düğmeleri kapalı ve nedeni yazıyor mu (kanala gitmiş fatura).
+const islemlerKilitli = async (site_: { baglantiAdresi: string }, numara: string) => {
+  vi.stubEnv("VERITABANI_ADRESI", site_.baglantiAdresi);
+  await baglantiyiKapat();
+  try {
+    const veri = await siparisAyrintisiVerisi(numara, () => true);
+    return veri?.faturaKanalaGitti === true && veri.faturaDuzenlenebilir === false;
+  } finally {
+    await baglantiyiKapat();
+  }
+};
 const pdfKaydet = async (vt: Veritabani) => {
   const sonuc = await belgeKaydet(vt, Buffer.from(`%PDF-1.7\n${randomUUID()}\n%%EOF\n`, "latin1"));
   if (!sonuc.tamam) throw new Error(sonuc.hata);
@@ -1301,8 +1312,10 @@ describe("fatura (kart 0390)", () => {
       { status: "Picking" },
       { status: "Invoiced", params: { invoiceNumber: "ABC2026000000123" } },
     ]);
-    expect(await bildirimler(a.vt, p.id)).toMatchObject([
-      { tur: "fatura", durum: "gonderildi", hata: null },
+    // Bağlantı ve Invoiced ayrı satırlardır: Invoiced bağlantıdan bağımsız yeniden denenir.
+    expect((await bildirimler(a.vt, p.id)).map((x) => [x.tur, x.durum, x.hata]).sort()).toEqual([
+      ["fatura", "gonderildi", null],
+      ["faturalandi", "gonderildi", null],
     ]);
     // Bağlantı faturanın PDF'ini verir; eklenti kapalıyken de. Yanlış belirteç bulunamaz.
     expect((await trendyolFaturaDosyasi(a.vt, site(), belirtec))?.mime).toBe("application/pdf");
@@ -1355,7 +1368,9 @@ describe("fatura (kart 0390)", () => {
     sahte.faturaBaglantilari.set(String(p.id), { invoiceLink: "https://eski" });
     await faturaYaz(a.vt, s.numara, { dosya: await pdfKaydet(a.vt) });
     await bildir(a.vt);
-    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ tur: "fatura", durum: "gonderildi" }]);
+    expect((await bildirimler(a.vt, p.id)).find((x) => x.tur === "fatura")?.durum).toBe(
+      "gonderildi",
+    );
   });
 
   it("Trendyol bildirimi reddederse satır nedeniyle hata olur, iş hataya düşmez; Invoiced'ın reddi bağlantıyı geri almaz", async () => {
@@ -1378,11 +1393,148 @@ describe("fatura (kart 0390)", () => {
       hata: expect.stringContaining("Paket durumu güncellenemez"),
     });
     expect(sahte.faturaBaglantilari.has(String(p.id))).toBe(true);
+    // Invoiced da reddedildi: kendi satırı hata olur; reddedilen her bildirim siparişi görenlere bildirilir.
+    expect(satirlar.find((x) => x.tur === "faturalandi")).toMatchObject({ durum: "hata" });
+    const retler = await a.vt
+      .select({ ozet: panelBildirimleri.ozet, kayit: panelBildirimleri.kayit_kimligi })
+      .from(panelBildirimleri)
+      .where(eq(panelBildirimleri.bildirim, "trendyol-siparis-ret"));
+    expect(new Set(retler.map((x) => (x.ozet as { tur: string }).tur))).toEqual(
+      new Set(["hazirla", "faturalandi"]),
+    );
+    expect(retler.every((x) => x.kayit === s.kimlik)).toBe(true);
     const isler = await a.vt
       .select({ durum: arkaPlanIsleri.durum })
       .from(arkaPlanIsleri)
       .where(eq(arkaPlanIsleri.tur, siparisBildirimiIlani.tur));
     expect(isler.every((x) => x.durum === "bitti")).toBe(true);
+  });
+});
+
+describe("fatura ile iş arasındaki kurallar (kart 0390, bağımsız kontrol)", () => {
+  it("bağlantıdan sonra Invoiced'a ulaşılamazsa satırı bekler, Trendyol açılınca gönderilir", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    p.status = "Picking";
+    p.lastModifiedDate = Date.now();
+    await cek(a.vt);
+    await faturaYaz(a.vt, s.numara);
+    // Bağlantı gider, Invoiced'da Trendyol'a ulaşılamaz (bağlantı kesilir).
+    sahte.kesilecek.add(`${p.id}:Invoiced`);
+    await bildir(a.vt);
+    const satirlar = await bildirimler(a.vt, p.id);
+    expect(satirlar.find((x) => x.tur === "fatura")?.durum).toBe("gonderildi");
+    expect(satirlar.find((x) => x.tur === "faturalandi")?.durum).toBe("bekliyor");
+    sahte.kesilecek.clear();
+    trendyolSureciniSifirla();
+    await a.vt
+      .update(arkaPlanIsleri)
+      .set({ calisma_zamani: sql`now() - interval '1 second'` })
+      .where(eq(arkaPlanIsleri.tur, siparisBildirimiIlani.tur));
+    await bildir(a.vt);
+    expect((await bildirimler(a.vt, p.id)).find((x) => x.tur === "faturalandi")?.durum).toBe(
+      "gonderildi",
+    );
+    expect(sahte.paketBildirimleri.map((x) => x.govde)).toContainEqual({
+      status: "Invoiced",
+      params: { invoiceNumber: "ABC2026000000001" },
+    });
+  });
+
+  it("bağlantı yoldayken (gönderiliyor) fatura değişmez; yarıda kalan satır sonraki işte beklemeye döner", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    const dosya = await pdfKaydet(a.vt);
+    await faturaYaz(a.vt, s.numara, { dosya });
+    await a.vt
+      .update(trendyolSiparisBildirimleri)
+      .set({ durum: "gonderiliyor" })
+      .where(eq(trendyolSiparisBildirimleri.paket_kimligi, String(p.id)));
+    const gorulen = { numara: "ABC2026000000001", tarih: "2026-12-01", dosya };
+    await expect(faturaYaz(a.vt, s.numara, { gorulen })).rejects.toMatchObject({
+      ayrinti: [{ kod: "fatura-kanala-gonderildi" }],
+    });
+    await expect(
+      siparisFaturaServisi(site()).kaldir(a.vt, kim(), { numara: s.numara, gorulen } as never),
+    ).rejects.toMatchObject({ ayrinti: [{ kod: "fatura-kanala-gonderildi" }] });
+    // Panel düğmeleri göstermez, nedeni yazar.
+    expect(await islemlerKilitli(a, s.numara)).toBe(true);
+    // Süreç öldü: sonraki iş satırı beklemeye alıp gönderir (bağlantı Trendyol'da zaten varsa 409, gönderilmiş sayılır).
+    await bildir(a.vt);
+    expect((await bildirimler(a.vt, p.id)).find((x) => x.tur === "fatura")?.durum).toBe(
+      "gonderildi",
+    );
+    expect(sahte.faturaBaglantilari.has(String(p.id))).toBe(true);
+  });
+
+  it("faturası gönderilmiş sipariş buradan iptal edilmez ve hazırlanmaz; Trendyol'un tedarik reddi bildirilir", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    await faturaYaz(a.vt, s.numara);
+    // Fatura yazılınca hazırlama sunulmaz; basılsa da Picking satırı yazılmaz (fatura gönderir).
+    expect(
+      (await trendyolSiparisKartiVerisi(a.vt, site(), s.kimlik, { yonet: true, iade: true }))
+        ?.hazirlanabilir,
+    ).toBe(false);
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    expect((await bildirimler(a.vt, p.id)).map((x) => x.tur)).toEqual(["fatura"]);
+    await bildir(a.vt);
+    expect(
+      (await trendyolSiparisKartiVerisi(a.vt, site(), s.kimlik, { yonet: true, iade: true }))
+        ?.tedarikEdilemediBildirilebilir,
+    ).toBe(false);
+    await expect(islemler().tedarikEdilemedi(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      kod: "is-kurali",
+      ayrinti: [{ kod: "faturalandi" }],
+    });
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("hazirlaniyor");
+    // Faturasız siparişte Trendyol tedarik edilemediyi reddederse siparişi görenlere bildirilir.
+    const ikinci = await kurulmus(a.vt);
+    sahte.bildirimReddi.set(`${ikinci.p.id}:tedarik`, "Paket iptal edilemez");
+    await islemler().tedarikEdilemedi(a.vt, kim(), ikinci.s.numara);
+    await bildir(a.vt);
+    const [ret] = await a.vt
+      .select()
+      .from(panelBildirimleri)
+      .where(
+        and(
+          eq(panelBildirimleri.bildirim, "trendyol-siparis-ret"),
+          eq(panelBildirimleri.kayit_kimligi, ikinci.s.kimlik),
+        ),
+      );
+    expect(ret?.ozet).toEqual({ tur: "tedarik-edilemedi" });
+  });
+
+  it("stoğu yetmemiş sipariş kanalda kargoya geçince uyarı kalır; stok düzeltilince stoktan düşer", async () => {
+    const { u, p, s } = await kurulmus(a.vt, { stok: 0 });
+    Object.assign(p, kargolu("Shipped"));
+    await cek(a.vt);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("kargoda");
+    const liste = await siparisYonetimi(site()).liste(a.vt, {
+      siralama: "en-yeni",
+      sayfa: 1,
+      sayfaBoyu: 50,
+      ara: String(p.id),
+    });
+    expect(liste.satirlar[0]?.stokYetmedi).toBe(true);
+    const kart = await trendyolSiparisKartiVerisi(a.vt, site(), s.kimlik, {
+      yonet: true,
+      iade: true,
+    });
+    expect(kart).toMatchObject({
+      stokTamamlanabilir: true,
+      hazirlaniyor: false,
+      tedarikEdilemediBildirilebilir: false,
+    });
+    await stok().stokDuzelt(a.vt, kim(), u.birim, {
+      gorulenMiktar: 0,
+      yeniMiktar: 2,
+      sebep: "sayim",
+    });
+    await islemler().stokuTamamla(a.vt, kim(), s.numara);
+    expect(await miktar(a.vt, u.birim)).toBe(1);
+    expect(await kanalSiparisi(a.vt, p.id)).toMatchObject({
+      durum: "kargoda",
+      stok_yetmedi: false,
+    });
+    expect(await bildirimler(a.vt, p.id)).toEqual([]);
   });
 });
 

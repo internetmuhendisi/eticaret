@@ -7,6 +7,7 @@ import {
   type TrendyolSiparisBildirimTuru,
   trendyolAyari,
   trendyolPaketDurumlari,
+  type trendyolSiparisBildirimDurumlari,
 } from "../../kayitlar/eklentiler.ts";
 import { siteninBicimleyicisi } from "../../metinler/site-metni.ts";
 import { siparisGecmisi, siparisler } from "../../moduller/siparis/model.ts";
@@ -30,7 +31,7 @@ export type TrendyolSiparisKartiVerisi = {
   // Trendyol'a giden bildirimler: tür, durum (bekliyor, gonderildi, hata), Trendyol'un ret metni ve gönderilme anı.
   bildirimler: {
     tur: TrendyolSiparisBildirimTuru;
-    durum: "bekliyor" | "gonderildi" | "hata";
+    durum: (typeof trendyolSiparisBildirimDurumlari)[number];
     hata: string | null;
     zaman: string | null;
   }[];
@@ -40,6 +41,7 @@ export type TrendyolSiparisKartiVerisi = {
   hazirlanabilir: boolean;
   tedarikEdilemediBildirilebilir: boolean;
   stokTamamlanabilir: boolean;
+  hazirlaniyor: boolean;
 };
 
 export const trendyolSiparisKartiVerisi = async (
@@ -100,9 +102,13 @@ export const trendyolSiparisKartiVerisi = async (
       yapildi: (onceki?.yapildi ?? true) && k.iade_zamani !== null,
     });
   }
+  // Faturası yazılmış pakette fatura Picking'i kendisi gönderir; Trendyol'da faturalanmış paket iptal edilmez.
+  const fatura = bildirimler.find((x) => x.tur === "fatura");
+  const faturalandi = fatura?.durum === "gonderiliyor" || fatura?.durum === "gonderildi";
   const hazirlanmaz =
     satir.siparisDurumu !== "hazirlaniyor" ||
     gecmis.length > 0 ||
+    fatura !== undefined ||
     !["Created", "Awaiting"].includes(satir.durum);
   return {
     numara: satir.numara,
@@ -112,7 +118,7 @@ export const trendyolSiparisKartiVerisi = async (
     guncellenme: b.tarihSaat(satir.guncellenme),
     bildirimler: bildirimler.map((x) => ({
       tur: x.tur as TrendyolSiparisBildirimTuru,
-      durum: x.durum as "bekliyor" | "gonderildi" | "hata",
+      durum: x.durum as TrendyolSiparisKartiVerisi["bildirimler"][number]["durum"],
       hata: x.hata,
       zaman: x.gonderilme_zamani === null ? null : b.tarihSaat(x.gonderilme_zamani),
     })),
@@ -121,8 +127,13 @@ export const trendyolSiparisKartiVerisi = async (
       yapildi: x.yapildi && x.durum === trendyolAyari.iadeKabulDurumu,
     })),
     hazirlanabilir: izinler.yonet && !hazirlanmaz && !satir.stokYetmedi,
-    tedarikEdilemediBildirilebilir: izinler.iade && satir.siparisDurumu === "hazirlaniyor",
+    tedarikEdilemediBildirilebilir:
+      izinler.iade && satir.siparisDurumu === "hazirlaniyor" && !faturalandi,
+    // Kanalda kargoya verilmiş ya da teslim edilmiş siparişin stoğu da düşürülür (yalnız stok, hazırlama yok).
     stokTamamlanabilir:
-      izinler.yonet && satir.siparisDurumu === "hazirlaniyor" && satir.stokYetmedi,
+      izinler.yonet &&
+      satir.stokYetmedi &&
+      ["hazirlaniyor", "kargoda", "teslim-edildi"].includes(satir.siparisDurumu),
+    hazirlaniyor: satir.siparisDurumu === "hazirlaniyor",
   };
 };

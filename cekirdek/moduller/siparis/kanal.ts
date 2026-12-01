@@ -438,7 +438,8 @@ export const kanalSiparisi = (site: Site) => {
     {
       const s = await kilitle(islem, girdi.kanal, girdi.kanalNumarasi);
       if (s === undefined) throw new BilinenHata("bulunamadi");
-      if (!s.stok_yetmedi || s.durum !== "hazirlaniyor") {
+      // Kanalda kargoya verilmiş ya da teslim edilmiş siparişin de stoğu düşer (ürün elden gönderilmiştir).
+      if (!s.stok_yetmedi || !["hazirlaniyor", "kargoda", "teslim-edildi"].includes(s.durum)) {
         throw new BilinenHata("is-kurali", [{ alan: "siparis", kod: "stok-yetmedi-degil" }]);
       }
       const kalemler = await islem

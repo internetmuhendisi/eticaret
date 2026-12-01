@@ -100,6 +100,8 @@ export type SahteTrendyol = {
   paketBildirimleri: { paket: string; tur: "durum" | "tedarik"; govde: unknown }[];
   faturaBaglantilari: Map<string, { invoiceLink: string; invoiceNumber?: string }>;
   bildirimReddi: Map<string, string>;
+  // "<paket>:<durum>" (ya da "<paket>:tedarik"): o isteğin bağlantısı kesilir (Trendyol'a ulaşılamaz).
+  kesilecek: Set<string>;
   // Onaylar: birimler aynı ana kodla aynı içeriği alır.
   onayla: (barkod: string) => void;
   reddet: (barkod: string, neden: string, ayrinti?: string) => void;
@@ -304,6 +306,7 @@ export const sahteTrendyolAc = async (hesap: {
   const paketBildirimleri: SahteTrendyol["paketBildirimleri"] = [];
   const faturaBaglantilari: SahteTrendyol["faturaBaglantilari"] = new Map();
   const bildirimReddi = new Map<string, string>();
+  const kesilecek = new Set<string>();
   let sonIcerik = 900_000;
   const icerikler = new Map<string, number>();
   const veri = {
@@ -679,6 +682,12 @@ export const sahteTrendyolAc = async (hesap: {
     if (istek.method === "PUT" && paketYolu !== null) {
       const paket = decodeURIComponent(paketYolu[1] as string);
       const tur = paketYolu[2] === undefined ? "durum" : "tedarik";
+      const istenen =
+        tur === "durum" ? String((govde as Record<string, unknown> | null)?.["status"]) : "tedarik";
+      if (kesilecek.has(`${paket}:${istenen}`)) {
+        istek.socket.destroy();
+        return;
+      }
       const red = bildirimReddi.get(`${paket}:${tur}`);
       if (red !== undefined) {
         hata400(yanit, red);
@@ -764,6 +773,7 @@ export const sahteTrendyolAc = async (hesap: {
     paketBildirimleri,
     faturaBaglantilari,
     bildirimReddi,
+    kesilecek,
     onayla: (barkod) => {
       const urun = urunler.get(barkod);
       if (urun === undefined) throw new Error(`sahte Trendyol: ürün yok: ${barkod}`);
@@ -806,6 +816,7 @@ export const sahteTrendyolAc = async (hesap: {
       paketBildirimleri.length = 0;
       faturaBaglantilari.clear();
       bildirimReddi.clear();
+      kesilecek.clear();
       icerikler.clear();
       stokGovdeleri.clear();
       sinirPencereleri.clear();

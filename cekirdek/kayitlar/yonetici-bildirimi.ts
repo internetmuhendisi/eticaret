@@ -58,9 +58,12 @@ export const yoneticiBildirimleri = Object.keys(yoneticiBildirimTanimlari) as [
 // her zaman açıktır. izin: yukarıdakiyle aynı anlamda.
 // - demo: demo içe aktarma bitti (tamamlandı ya da içe aktarılamadı); içe aktaran izni olanlara.
 // - trendyol-ret: Trendyol bir ürünü reddetti (kart 0387); Trendyol sayfasını görenlere (yalnız mağaza sahibi).
+// - trendyol-siparis-ret: Trendyol siparişin bildirimini reddetti (kart 0390); siparişleri görenlere.
 export const yalnizPanelBildirimTanimlari = {
   demo: { izin: "demo.ice-aktar" },
   "trendyol-ret": { izin: "trendyol.gor" },
+  // Kart 0390: Trendyol siparişin bildirimini (hazırlama, fatura, tedarik edilemedi) reddetti; siparişleri görenlere.
+  "trendyol-siparis-ret": { izin: "siparis.gor" },
 } as const satisfies Record<string, { izin: GirisIzni<"yonetici"> }>;
 export type YalnizPanelBildirimi = keyof typeof yalnizPanelBildirimTanimlari;
 

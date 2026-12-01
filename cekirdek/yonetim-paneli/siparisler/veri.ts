@@ -4,6 +4,7 @@
 import { inArray, sql } from "drizzle-orm";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
 import { adresYazisi, type YazilacakAdres } from "../../bolgeler/adres-yazisi";
+import { faturaKilitliMi } from "../../eklentiler/fatura-kancalari";
 import { eklentiliMi } from "../../eklentiler/odeme-yontemleri";
 import { belgeSinirlari, yuklenebilenBelgeTurAdlari } from "../../kayitlar/dosya";
 import type { OdemeYontemi } from "../../kayitlar/odeme";
@@ -295,6 +296,8 @@ export type SiparisAyrintisiVerisi = {
   sozlesmeler: (SiparisSozlesmesi & { siraYazisi: string })[];
   // Faturayı ekleyip değiştirebilir mi (siparis.yonet); dosya eklenebilir mi (kişisel bilgisi silinmemiş sipariş).
   faturaDuzenlenebilir: boolean;
+  // Faturası dış satış kanalına gitti (kart 0390): değiştirilemez, düğmeler yok, nedeni yazar.
+  faturaKanalaGitti: boolean;
   faturaDosyasiEklenebilir: boolean;
   // "Faturanız hazır" e-postası bu siparişe gidebilir mi: kişisel bilgisi silinmemiş ve sitenin e-postası gidiyor.
   faturaEpostasiGidebilir: boolean;
@@ -506,15 +509,19 @@ export const siparisAyrintisiVerisi = async (
     (talep) => talep.durum === "onaylandi" && !talep.iadeYapildi,
   );
   const kanal = siparis.kanal_numarasi === null ? null : siparis.kanal_numarasi;
+  const faturaKanalaGitti = await faturaKilitliMi(vt, {
+    kaynak: siparis.kaynak,
+    kanalNumarasi: siparis.kanal_numarasi,
+  });
   return {
     kimlik: siparis.kimlik,
     numara: siparis.numara,
     durum,
     kanal: kanal === null ? null : { kaynak: siparis.kaynak, numara: kanal },
     // İptal edilen siparişte uyarı yoktur (listenin "Bakılması gereken" koşuluyla aynı).
-    stokYetmedi: siparis.stok_yetmedi && durum === "hazirlaniyor",
+    stokYetmedi: siparis.stok_yetmedi && durum !== "iptal",
     stokUrunleri:
-      siparis.stok_yetmedi && durum === "hazirlaniyor" && yetkili("urun.gor")
+      siparis.stok_yetmedi && durum !== "iptal" && yetkili("urun.gor")
         ? await (async () => {
             const stoklar = new Map(
               // Satılabilir stok: süresi dolmamış ödeme ayırmaları düşülür (stokDus'un kuralı).
@@ -723,8 +730,9 @@ export const siparisAyrintisiVerisi = async (
     })),
     faturaBelgesi: faturaBelgesiVerisi(faturaBelgesi, b),
     bugun: takvimGunu(new Date(), site.ayarlar.saatDilimi),
-    // Dış satış kanalının siparişinin faturası da buradan yazılır; Trendyol'a bağlantı olarak gider (kart 0390).
-    faturaDuzenlenebilir: yetkili("siparis.yonet"),
+    // Dış satış kanalının siparişinin faturası da buradan yazılır; kanala gittikten sonra değişmez (kart 0390).
+    faturaDuzenlenebilir: yetkili("siparis.yonet") && !faturaKanalaGitti,
+    faturaKanalaGitti,
     faturaDosyasiEklenebilir: !kisiselSilindi,
     // Dış satış kanalının müşterisine sitenin e-postası gitmez (kart 0389).
     faturaEpostasiGidebilir: kanal === null && !kisiselSilindi && epostaGidebilirMi(site.ayarlar),

@@ -7,7 +7,7 @@ import type { MetinAnahtari } from "../../../metinler/metin";
 import { metin } from "../../../metinler/site-metni";
 import { Bilgi, Bolum } from "../../../yonetim-paneli/ayrinti-parcalari";
 import type { TrendyolPaketDurumu, TrendyolSiparisKartiVerisi } from "../siparis-karti-verisi";
-import { TedarikEdilemediDugmesi } from "./siparis-eylemleri";
+import { KartOdagi, TedarikEdilemediDugmesi } from "./siparis-eylemleri";
 
 export const paketDurumuYazisi = (durum: TrendyolPaketDurumu): string =>
   "bilinen" in durum
@@ -90,6 +90,10 @@ export function TrendyolSiparisKarti({ veri }: { veri: TrendyolSiparisKartiVeris
       <p className="text-kucuk text-soluk-yazi">
         {doldur(metin("yonetim.trendyol.siparisKarti.guncellenme"), { zaman: veri.guncellenme })}
       </p>
+      <KartOdagi
+        hedef="siparis-trendyol"
+        surum={JSON.stringify([veri.hazirlanabilir, veri.stokTamamlanabilir, veri.bildirimler])}
+      />
     </Bolum>
   );
 }

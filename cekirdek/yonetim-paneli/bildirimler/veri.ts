@@ -53,6 +53,7 @@ export const bildirimIkonlari: Record<PanelBildirimTuru, PanelIkonAdi> = {
   demo: "demolar",
   "hatali-is": "uyari",
   "trendyol-ret": "uyari",
+  "trendyol-siparis-ret": "uyari",
 };
 
 const anahtar = (yol: string) => `yonetim.bildirimler.${yol}` as MetinAnahtari;
@@ -182,6 +183,13 @@ export const panelBildiriminiKur = (
         baslik: baslik("trendyol-ret", { urun: satir.ozet.urun }),
         alt: metin("yonetim.bildirimler.trendyolRetAlt"),
         adres: satir.kayit?.tur === "urun" ? urunEkraniAdresi(satir.kayit.kimlik) : urunlerAdresi,
+      };
+    case "trendyol-siparis-ret":
+      return {
+        ...ortak,
+        baslik: baslik("trendyol-siparis-ret", { numara }),
+        alt: metin(anahtar(`trendyolSiparisRetAlt.${satir.ozet.tur}`)),
+        adres: siparisAdresi,
       };
     case "hatali-is":
       return {

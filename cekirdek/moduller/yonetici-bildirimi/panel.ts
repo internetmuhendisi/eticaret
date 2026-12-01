@@ -4,7 +4,9 @@
 // ilgili kaydın kimliği ve kişisel olmayan özet; metin okunurken kayıttan kurulur (sipariş kişisel bilgisi silinince
 // adı da görünmez). Okurken ve okundu yaparken izin yeniden sorulur: izni sonradan alınan yönetici o bildirimleri
 // görmez. Arka plan süreci de yükler (temizlik): içe aktarmalar uzantılıdır.
+
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import type { TrendyolSiparisBildirimTuru } from "../../kayitlar/eklentiler.ts";
 import {
   type PanelBildirimTuru,
   panelBildirimIzni,
@@ -39,6 +41,8 @@ export type PanelBildirimOzeti = {
   demo: { ad: string; durum: "tamamlandi" | "basarisiz" };
   // Kart 0387: reddedilen ürünün adı (kişisel değil); nedeni ürünün Trendyol bölümündedir.
   "trendyol-ret": { urun: string };
+  // Kart 0390: reddedilen bildirimin türü (hazırlama, fatura, faturalandı, tedarik edilemedi); kayıt siparişin kimliği.
+  "trendyol-siparis-ret": { tur: TrendyolSiparisBildirimTuru };
 };
 
 // İlgili kaydı sipariş olan bildirimler.
@@ -48,6 +52,7 @@ const siparisBildirimleri = new Set<PanelBildirimTuru>([
   "iade-talebi",
   "iptal",
   "bekleyen-iade",
+  "trendyol-siparis-ret",
 ]);
 
 // Olayla aynı işlemde: iznine sahip her yöneticiye bir satır. Aynı olay bir yöneticiye ikinci kez yazılmaz.

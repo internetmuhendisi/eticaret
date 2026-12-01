@@ -401,6 +401,11 @@ export function SiparisAyrintisi({
               )}
             </dl>
           )}
+          {veri.faturaKanalaGitti ? (
+            <p className="text-kucuk text-soluk-yazi">
+              {metin("yonetim.siparis.fatura.kanalaGitti")}
+            </p>
+          ) : null}
           {veri.faturaDuzenlenebilir ? (
             <FaturaIslemleri
               numara={veri.numara}

@@ -5,8 +5,8 @@
 //
 // Kanca değişikliği reddedebilir (BilinenHata atar): dış satış kanalına gönderilmiş fatura bağlantısı geri alınamaz,
 // o faturanın değişmesi ve kaldırılması reddedilir. Yeni eklenti kancasını bu listeye ekler; fatura servisi değişmez.
-import type { VeritabaniIslemi } from "../veritabani/baglanti.ts";
-import { trendyolFaturaDegisti } from "./trendyol-baglantisi/kanca.ts";
+import type { Veritabani, VeritabaniIslemi } from "../veritabani/baglanti.ts";
+import { trendyolFaturaDegisti, trendyolFaturasiKilitli } from "./trendyol-baglantisi/kanca.ts";
 
 export type FaturaDegisikligi = {
   siparis: string;
@@ -29,4 +29,14 @@ export const faturaDegisti = async (
   degisiklik: FaturaDegisikligi,
 ): Promise<void> => {
   for (const kanca of faturaDegistiKancalari) await kanca(islem, degisiklik);
+};
+
+// Faturası kanala gitmiş (değiştirilemez) sipariş: panel düzenle ve kaldır düğmelerini göstermez, kanca yine reddeder.
+const faturaKilitliKancalari = [trendyolFaturasiKilitli];
+export const faturaKilitliMi = async (
+  vt: Veritabani,
+  siparis: { kaynak: string; kanalNumarasi: string | null },
+): Promise<boolean> => {
+  for (const kanca of faturaKilitliKancalari) if (await kanca(vt, siparis)) return true;
+  return false;
 };

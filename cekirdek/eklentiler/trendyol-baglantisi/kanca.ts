@@ -3,11 +3,11 @@
 // eşleşmesiz hiçbir ürün gönderilemez); öteki sitelerde tek sorgudur. Panel, vitrin ve stok servisi de bu dosyaya ulaşır:
 // trendyol.ts, servis.ts ve isler.ts'i içe aktarmaz (testler/vitrin-trendyolu-beklemez.test.ts).
 import { randomBytes } from "node:crypto";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { TrendyolStokFiyatTuru } from "../../kayitlar/eklentiler.ts";
 import { urunBirimleri } from "../../moduller/urun/model.ts";
-import type { VeritabaniIslemi } from "../../veritabani/baglanti.ts";
+import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { kimligiDuzelt } from "../../veritabani/kimlik.ts";
 import type { FaturaDegisikligi } from "../fatura-kancalari.ts";
 import { esitlemeyiIste, siparisBildiriminiIste, stokFiyatEsitlemesiniIste } from "./ilanlar.ts";
@@ -72,6 +72,28 @@ export const trendyolFiyatDegisti = (
   birimler: readonly string[],
 ): Promise<void> => stokFiyatIziBirak(islem, birimler, "fiyat");
 
+const faturaKilitliDurumlar: readonly string[] = ["gonderiliyor", "gonderildi"];
+
+// Siparişin faturası Trendyol'a gitti mi (ya da yolda mı): panel düzenleme düğmelerini göstermez (fatura bağlantı
+// noktası, cekirdek/eklentiler/fatura-kancalari.ts).
+export const trendyolFaturasiKilitli = async (
+  vt: Veritabani | VeritabaniIslemi,
+  siparis: { kaynak: string; kanalNumarasi: string | null },
+): Promise<boolean> => {
+  if (siparis.kaynak !== "trendyol" || siparis.kanalNumarasi === null) return false;
+  const [satir] = await vt
+    .select({ durum: trendyolSiparisBildirimleri.durum })
+    .from(trendyolSiparisBildirimleri)
+    .where(
+      and(
+        eq(trendyolSiparisBildirimleri.paket_kimligi, siparis.kanalNumarasi),
+        eq(trendyolSiparisBildirimleri.tur, "fatura"),
+        inArray(trendyolSiparisBildirimleri.durum, [...faturaKilitliDurumlar]),
+      ),
+    );
+  return satir !== undefined;
+};
+
 // Fatura kancası (kart 0390, karar 0235): Trendyol siparişinin faturası (PDF'iyle) yazılınca bağlantısı ve "faturalandı"
 // durumu Trendyol'a bildirilir; bildirim satırı ve iş faturayla aynı işlemde yazılır. Trendyol'a gönderilmiş bağlantı
 // geri alınamaz (belgede silme ucu yok, bağlantı 10 yıl açık kalmalı): o siparişin faturasının değişmesi ve kaldırılması
@@ -92,7 +114,8 @@ export const trendyolFaturaDegisti = async (
       ),
     )
     .for("update");
-  if (bildirim?.durum === "gonderildi") {
+  // Bağlantı yoldayken (iş satırı "gonderiliyor" yaptı) ya da gittikten sonra fatura değişmez.
+  if (bildirim !== undefined && faturaKilitliDurumlar.includes(bildirim.durum)) {
     throw new BilinenHata("is-kurali", [{ alan: "fatura", kod: "fatura-kanala-gonderildi" }]);
   }
   if (degisiklik.fatura === null || degisiklik.fatura.dosya === null) {
@@ -102,7 +125,7 @@ export const trendyolFaturaDegisti = async (
         and(
           eq(trendyolSiparisBildirimleri.paket_kimligi, paket),
           eq(trendyolSiparisBildirimleri.tur, "fatura"),
-          ne(trendyolSiparisBildirimleri.durum, "gonderildi"),
+          eq(trendyolSiparisBildirimleri.durum, "bekliyor"),
         ),
       );
     return;

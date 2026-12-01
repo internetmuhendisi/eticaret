@@ -1,5 +1,5 @@
 {
-  "id": "ff59060a-8dd3-4857-aef9-1f1173704a33",
+  "id": "42c0f3df-2a80-4b0e-a3c1-c06deeb0c614",
   "prevId": "98dcbb5e-2d57-4ce2-be18-cb79e65f6b59",
   "version": "7",
   "dialect": "postgresql",
@@ -9228,7 +9228,7 @@
       "checkConstraints": {
         "panel_bildirimleri_bildirim": {
           "name": "panel_bildirimleri_bildirim",
-          "value": "\"panel_bildirimleri\".\"bildirim\" in ('yeni-siparis', 'havale-bildirimi', 'iade-talebi', 'iptal', 'stok', 'yorum', 'kartla-odeme-uyusmazligi', 'bekleyen-iade', 'hatali-is', 'demo', 'trendyol-ret')"
+          "value": "\"panel_bildirimleri\".\"bildirim\" in ('yeni-siparis', 'havale-bildirimi', 'iade-talebi', 'iptal', 'stok', 'yorum', 'kartla-odeme-uyusmazligi', 'bekleyen-iade', 'hatali-is', 'demo', 'trendyol-ret', 'trendyol-siparis-ret')"
         }
       },
       "isRLSEnabled": false
@@ -11449,11 +11449,11 @@
       "checkConstraints": {
         "trendyol_siparis_bildirimleri_tur": {
           "name": "trendyol_siparis_bildirimleri_tur",
-          "value": "\"trendyol_siparis_bildirimleri\".\"tur\" in ('hazirla', 'fatura', 'tedarik-edilemedi')"
+          "value": "\"trendyol_siparis_bildirimleri\".\"tur\" in ('hazirla', 'fatura', 'faturalandi', 'tedarik-edilemedi')"
         },
         "trendyol_siparis_bildirimleri_durum": {
           "name": "trendyol_siparis_bildirimleri_durum",
-          "value": "\"trendyol_siparis_bildirimleri\".\"durum\" in ('bekliyor', 'gonderildi', 'hata')"
+          "value": "\"trendyol_siparis_bildirimleri\".\"durum\" in ('bekliyor', 'gonderiliyor', 'gonderildi', 'hata')"
         }
       },
       "isRLSEnabled": false
