@@ -53,6 +53,16 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0387 bitmiş olmalı.
 - Taslakla karşılaştırma yapıldı.
 - Bağımsız kontrol yapıldı.
 
+## Notlar (2026-12-01)
+
+- Fiyat kancası kullanıcının onayıyla kuruldu (karar 0233). Stok kancası her stok yazımını da bildirir.
+- Bağımsız kontrolün altı bulgusu düzeldi (karar 0233, kontrol tablosu): kancanın tekil anahtarla sipariş ile paneli kilitlemesi, pencere sınırında kaçan iz, kalıcı retin sonsuza ertelenmesi, ödemede önceki oturumun ayırmasının kancasız silinmesi, ağa çıkmayan isteğin gönderilmiş sayılması, taramanın indirim penceresi. Test üç hata daha buldu (eski değere dönen istek, kesintide hatalı işe düşmeme, ertelenmiş işin yeni satışı bekletmesi).
+- Taslakla karşılaştırma bilgisayar ve telefonda, iki temada görüntüyle yapıldı. Eşitleme kartı taslaktaki gibi etiket ve değer yan yana; taslağın "Siparişler" satırı kart 0389'la, "Çalışıyor" yerine durumlar "Güncel", "Gönderiliyor", "Bekliyor". Taslaktaki sayı kutuları ve "Yapılacaklar" bu kartın işi değil, yapılmadı. Ürünler listesinde Trendyol stoğu taslakta sitenin stok sütununun altında, burada Trendyol sütununun altında (eklenti çekirdeğin stok sütununa yazamaz).
+- Listedeki "Trendyol'da N adet" son gönderilen değerdir; Trendyol kalemi reddettiyse nedeni yanında görünür.
+- Yerelde birim takımı varsayılan işçi sayısıyla kilit tükenmesinden (kart 0378) düştü; sekiz işçiyle 5520/5520. Tarayıcı testleri ayrı kutuda temiz veritabanıyla geçti.
+- Gerçek Trendyol hesabıyla ölçülmedi; varsayımlar karar 0233'te.
+- Ürün kancasında aynı tekil anahtar kalıbı var: kart 0393.
+
 ## Durum
 
 yapılacak

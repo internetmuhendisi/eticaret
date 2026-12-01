@@ -582,6 +582,13 @@
       "when": 1796137100185,
       "tag": "0082_trendyol-urunleri",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796158132721,
+      "tag": "0083_trendyol-stok-fiyat",
+      "breakpoints": true
     }
   ]
 }

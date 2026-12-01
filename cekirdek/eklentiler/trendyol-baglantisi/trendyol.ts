@@ -30,17 +30,20 @@ export class TrendyolHatasi extends Error {
   readonly tur: TrendyolHataTuru;
   readonly uc: string;
   readonly durum: number | undefined;
+  // İstek ağa hiç çıkmadı (az önce ulaşılamadı; kart 0388: gönderilmiş sayılmasın).
+  readonly gonderilmedi: boolean;
   constructor(
     tur: TrendyolHataTuru,
     uc: string,
     mesaj: string,
-    secenekler: { durum?: number; cause?: unknown } = {},
+    secenekler: { durum?: number; cause?: unknown; gonderilmedi?: boolean } = {},
   ) {
     super(`Trendyol ${uc}: ${mesaj}`, { cause: secenekler.cause });
     this.name = "TrendyolHatasi";
     this.tur = tur;
     this.uc = uc;
     this.durum = secenekler.durum;
+    this.gonderilmedi = secenekler.gonderilmedi === true;
   }
 }
 
@@ -144,12 +147,16 @@ const cagir = async <Sema extends z.ZodType>(
 ): Promise<z.output<Sema>> => {
   const adres = trendyolAdresi(ortam);
   if (Date.now() < (kesintiSonlari.get(adres) ?? 0)) {
-    throw new TrendyolHatasi("ulasilamadi", istek.uc, "az önce ulaşılamadı, istek gönderilmedi");
+    throw new TrendyolHatasi("ulasilamadi", istek.uc, "az önce ulaşılamadı, istek gönderilmedi", {
+      gonderilmedi: true,
+    });
   }
   await siraBekle(`${adres} ${istek.uc}`);
   // Sırada beklerken kesinti başlamış olabilir.
   if (Date.now() < (kesintiSonlari.get(adres) ?? 0)) {
-    throw new TrendyolHatasi("ulasilamadi", istek.uc, "az önce ulaşılamadı, istek gönderilmedi");
+    throw new TrendyolHatasi("ulasilamadi", istek.uc, "az önce ulaşılamadı, istek gönderilmedi", {
+      gonderilmedi: true,
+    });
   }
   const govde = istek.govde === undefined ? undefined : JSON.stringify(istek.govde);
   let yanit: DisServisYaniti;

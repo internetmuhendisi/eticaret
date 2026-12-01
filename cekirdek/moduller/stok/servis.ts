@@ -28,7 +28,7 @@
 // İzin kapıda denetlenir (izinler.ts); servis yalnız kimin yaptığını kayda yazar.
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
-import { stokGeldi } from "../../eklentiler/stok-kancalari.ts";
+import { stokDegisti, stokGeldi } from "../../eklentiler/stok-kancalari.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import {
@@ -226,6 +226,7 @@ export const stokServisi = () => {
     }
     await islem.transaction(async (ic) => {
       const sorunlar: Sorun[] = [];
+      const degisenler: string[] = [];
       for (const { birim, adet } of kalemler) {
         const durum = kimlikMi(birim) ? await birimiKilitle(ic, birim) : undefined;
         if (durum === undefined || durum.silinmis) {
@@ -265,6 +266,7 @@ export const stokServisi = () => {
           kaynak: secenekler.kaynak,
           kim,
         });
+        degisenler.push(birim);
         if (secenekler.uyari !== undefined) {
           const tur = stokUyarisiTuru(
             yeni.miktar + adet,
@@ -277,6 +279,8 @@ export const stokServisi = () => {
         }
       }
       if (sorunlar.length > 0) throw new BilinenHata("cakisma", sorunlar);
+      // Değişen birimler eklentilere bildirilir, aynı işlemde (kart 0388).
+      await stokDegisti(ic, degisenler);
     });
   };
 
@@ -293,6 +297,7 @@ export const stokServisi = () => {
     await islem.transaction(async (ic) => {
       const sorunlar: Sorun[] = [];
       const gelenler: string[] = [];
+      const degisenler: string[] = [];
       for (const { birim, adet } of kalemler) {
         const durum = kimlikMi(birim) ? await birimiKilitle(ic, birim) : undefined;
         if (durum === undefined) {
@@ -326,10 +331,13 @@ export const stokServisi = () => {
           kim,
         });
         if (yeni.miktar - adet <= 0 && yeni.miktar > 0) gelenler.push(birim);
+        degisenler.push(birim);
       }
       if (sorunlar.length > 0) throw new BilinenHata("cakisma", sorunlar);
-      // Stoğu sıfırdan yukarı çıkan birimler eklentilere bildirilir, aynı işlemde (karar 0117).
+      // Stoğu sıfırdan yukarı çıkan birimler eklentilere bildirilir, aynı işlemde (karar 0117); değişenlerin hepsi de
+      // (kart 0388).
       await stokGeldi(ic, gelenler);
+      await stokDegisti(ic, degisenler);
     });
   };
 
@@ -389,6 +397,7 @@ export const stokServisi = () => {
       // stok hiç tükenmez: bildirilmez.
       if (durum.takip && mevcut.miktar <= 0 && girdi.yeniMiktar > 0)
         await stokGeldi(islem, [birim]);
+      await stokDegisti(islem, [birim]);
       await degisikligiKaydet(islem, {
         kim,
         islem: "stok.duzeltildi",
@@ -504,6 +513,7 @@ export const stokServisi = () => {
     const kalemler = kalemleriTopla(hamKalemler);
     await islem.transaction(async (ic) => {
       const sorunlar: Sorun[] = [];
+      const ayrilanlar: string[] = [];
       for (const { birim, adet } of kalemler) {
         const durum = kimlikMi(birim) ? await birimiKilitle(ic, birim) : undefined;
         if (durum === undefined || durum.silinmis) {
@@ -536,15 +546,22 @@ export const stokServisi = () => {
           adet,
           bitis_zamani: bitis,
         });
+        ayrilanlar.push(birim);
       }
       if (sorunlar.length > 0) throw new BilinenHata("cakisma", sorunlar);
+      // Ayrılan stok satılabilir stoktan düşer: eklentilere bildirilir (kart 0388).
+      await stokDegisti(ic, ayrilanlar);
     });
   };
 
   // Oturumun ayırmaları serbest kalır (ödeme başarısız oldu, müşteri yeniden onayladı). Süresi dolan ayırma zaten
   // sayılmaz; satırı oturumuyla birlikte silinir.
   const ayirmayiBirak = async (islem: VeritabaniIslemi, oturum: string): Promise<void> => {
-    await islem.delete(stokAyirmalari).where(eq(stokAyirmalari.oturum_kimligi, oturum));
+    const birakilan = await islem
+      .delete(stokAyirmalari)
+      .where(eq(stokAyirmalari.oturum_kimligi, oturum))
+      .returning({ birim: stokAyirmalari.birim_kimligi });
+    await stokDegisti(islem, [...new Set(birakilan.map((b) => b.birim))]);
   };
 
   return {

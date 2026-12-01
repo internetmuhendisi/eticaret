@@ -4384,7 +4384,8 @@
         "trendyol-kategori-tazeleme": "Trendyol kategorilerinin yenilenmesi",
         "trendyol-kategori-ozellikleri": "Trendyol kategori özelliklerinin alınması",
         "trendyol-marka-tazeleme": "Trendyol markalarının yenilenmesi",
-        "trendyol-urun-esitleme": "Trendyol ürünlerinin eşitlenmesi"
+        "trendyol-urun-esitleme": "Trendyol ürünlerinin eşitlenmesi",
+        "trendyol-stok-fiyat-esitleme": "Trendyol stok ve fiyat eşitlemesi"
       },
       "menuSayisi": "({sayi} hatalı iş)",
       "yenidenDenenemez": "Yeniden denenemez"
@@ -4425,6 +4426,24 @@
         "yenile": "Yenile",
         "yenileAdli": "Yenile: {ne}",
         "yenilemeIstendi": "Yenileme sıraya alındı. Birkaç dakika içinde tamamlanır."
+      },
+      "esitleme": {
+        "baslik": "Stok ve fiyat eşitlemesi",
+        "guncel": "Güncel",
+        "siraya": "Gönderiliyor",
+        "bekliyor": "Bekliyor",
+        "stok": "Stok",
+        "fiyat": "Fiyat",
+        "tarama": "Son tarama",
+        "hataliIs": "Hatalı iş",
+        "henuzYok": "Henüz yok",
+        "sonBasarili": "Son gönderim {an}",
+        "bekleyen": "{sayi} değişiklik bekliyor",
+        "taramaSonucu": "{an} · {uyusmazlik} fark bulundu",
+        "hataliIsYok": "Yok",
+        "hataliIsSayisi": "{sayi} iş",
+        "aciklama": "Stok sitede tutulur. Trendyol'a giden stoktan sepette ayrılanlar ve Ayarlar'daki gösterilmeyecek son ürün sayısı düşülür. Fiyata Trendyol fiyat farkı eklenir. Trendyol'daki stok ve fiyat siteye geri yazılmaz.",
+        "ulasilamiyorBekleyen": "Sırada {sayi} stok ve fiyat değişikliği bekliyor; yaklaşık üç saat içinde gönderilemeyen iş Hatalı işler'e düşer ve size bildirilir."
       },
       "veriYok": "Trendyol'un {ne} henüz alınmadı. Hesap bağlanınca birkaç dakika içinde gelir; Durum sekmesinden yenilemeyi de isteyebilirsiniz.",
       "veriYokNe": {
@@ -4604,7 +4623,8 @@
       "urunListesi": {
         "sutun": "Trendyol",
         "suzgec": "Trendyol",
-        "telefonDurum": "Trendyol: {durum}"
+        "telefonDurum": "Trendyol: {durum}",
+        "stok": "Trendyol'da {sayi} adet"
       },
       "gonderim": {
         "baslik": "{sayi} ürün Trendyol'a gönderilsin mi?",

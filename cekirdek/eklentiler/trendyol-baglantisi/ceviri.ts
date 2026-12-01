@@ -7,8 +7,10 @@
 // - Fiyat: birimin geçerli fiyatı (gecerliFiyat) vergi dahil hâliyle, mağazanın vergi bölgesinin oranıyla (Trendyol
 //   tüketici fiyatı ister). Satış fiyatı listPrice, ödenecek tutar (indirimdeyse indirimli) salePrice. Trendyol fiyat
 //   farkı (trendyolFiyatFarki, yüzde) ikisine eklenir, kuruşa yuvarlanır.
-// - Stok: satılabilir birimin stoğundan son N ürün (trendyolGizliStok) düşülür, en az 0, en çok 20.000; takibi
-//   kapalı birim 20.000; satılamayan birim 0 (stokDurumu: fiyatsız ve silinmiş birim satılamaz).
+// - Stok: satılabilir birimin stoğundan süresi dolmamış ayırmalar (sepette ödemede) ve son N ürün (trendyolGizliStok)
+//   düşülür, en az 0, en çok 20.000; takibi kapalı birim 20.000; satılamayan birim 0 (stokDurumu: fiyatsız ve silinmiş
+//   birim satılamaz). Stok ve fiyat yalnız stokVeFiyatlar'ın kuralıyla hesaplanır: ilk gönderim de stok ve fiyat
+//   eşitlemesi de (kart 0388) onu kullanır.
 // - Desi: ölçülerin hacmi (cm³) / 3000 ile ağırlığın kilogramından büyüğü, yukarı yuvarlanır, en az 1.
 // - Vergi oranı: birimin vergi sınıfının mağaza bölgesindeki oranlarının toplamı, tam sayı yüzde (vergisiz ürün 0).
 //
@@ -22,9 +24,11 @@ import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { trendyolAyari } from "../../kayitlar/eklentiler.ts";
 import { urunDurumVitrini } from "../../kayitlar/urun.ts";
+import type { GecerliFiyat } from "../../moduller/fiyat/gecerli.ts";
 import { siteninFiyatServisi } from "../../moduller/fiyat/servis.ts";
 import { siteninMagazaAyarlari } from "../../moduller/magaza-ayarlari/servis.ts";
-import { siteninStokAyarlari, stokDurumlari } from "../../moduller/stok/durum.ts";
+import { type StokDurumu, stokDurumlari } from "../../moduller/stok/durum.ts";
+import { stokServisi } from "../../moduller/stok/servis.ts";
 import { aciklamayiTemizle, bicimliMetninDuzYazisi } from "../../moduller/urun/aciklama.ts";
 import { urunGalerileri } from "../../moduller/urun/galeri.ts";
 import { urunBirimleri, urunler } from "../../moduller/urun/model.ts";
@@ -70,8 +74,129 @@ export type UrunCevirisi = {
 
 const tlye = (kurus: number): number => Math.round(kurus) / 100;
 
+// Birimin Trendyol fiyatı (para biriminin ana birimiyle, vergi dahil, fiyat farkı eklenmiş) ve vergi oranı (yüzde).
+export type TrendyolFiyati = { listPrice: number; salePrice: number; oran: number };
+// Birimin Trendyol'a gidecek stoğu ve fiyatı. fiyat: undefined fiyatsız birim, null vergi oranı bulunamadı ya da tam
+// sayı değil (fiyat gidemez).
+export type TrendyolStokVeFiyati = {
+  urun: string;
+  miktar: number;
+  fiyat: TrendyolFiyati | undefined | null;
+};
+
 export const trendyolCevirisi = (site: Site) => {
   const eslestirme = trendyolEslestirmeServisi(site);
+
+  // Hesabın ortamı: mağaza ayarları, vergi tablosu ve mağazanın vergi bölgesi (bir kez okunur).
+  const hesapOrtami = async (vt: Veritabani) => {
+    const [ayarlar, tablo] = await Promise.all([
+      siteninMagazaAyarlari(vt, site),
+      siteninVergiServisi(site).tabloyuOku(vt, { silinmisSiniflar: true }),
+    ]);
+    return { ayarlar, tablo, magaza: magazaninVergiBolgesi(site, ayarlar.magazaAdresi) };
+  };
+  type HesapOrtami = Awaited<ReturnType<typeof hesapOrtami>>;
+
+  // Vergi dahil tutar ve oran (yüzde); bölge bulunamazsa undefined.
+  const vergili = (
+    o: HesapOrtami,
+    tutar: number,
+    sinif: string | null,
+  ): { tutar: number; oran: number } | undefined => {
+    if (!o.ayarlar.vergiAcik || sinif === null) return { tutar, oran: 0 };
+    try {
+      const [kalem] = hesapla({
+        ayarlar: { ...o.ayarlar, vergiAdresi: "magaza" },
+        tablo: o.tablo,
+        adresler: o.magaza === undefined ? {} : { magaza: o.magaza },
+        satirlar: [{ birimFiyat: tutar, adet: 1, sinif }],
+      }).satirlar;
+      if (kalem === undefined) return undefined;
+      const toplam = kalem.oranlar.reduce((t, x) => t + x.oran, 0);
+      return { tutar: kalem.vergili, oran: toplam / 10_000 };
+    } catch (hata) {
+      if (hata instanceof BilinenHata && hata.kod === "is-kurali") return undefined;
+      throw hata;
+    }
+  };
+
+  // Birimin Trendyol fiyatı: satış fiyatı listPrice, ödenecek tutar salePrice; ikisi vergi dahil, fiyat farkıyla.
+  const birimFiyati = (
+    o: HesapOrtami,
+    f: GecerliFiyat | undefined,
+    sinif: string | null,
+  ): TrendyolFiyati | undefined | null => {
+    if (f === undefined) return undefined;
+    const fark = (kurus: number) =>
+      Math.round((kurus * (100 + o.ayarlar.trendyolFiyatFarki)) / 100);
+    const liste = vergili(o, f.satisFiyati, sinif);
+    const satis = vergili(o, f.tutar, sinif);
+    if (liste === undefined || satis === undefined || !Number.isInteger(liste.oran)) return null;
+    return {
+      listPrice: tlye(fark(liste.tutar)),
+      salePrice: tlye(fark(satis.tutar)),
+      oran: liste.oran,
+    };
+  };
+
+  // Birimin Trendyol'a gidecek stoğu: satılamayan 0, takipsiz 20.000, öteki stoktan ayrılan ve gizli stok düşülerek.
+  const birimStogu = (o: HesapOrtami, stok: StokDurumu | undefined, ayrilan: number): number =>
+    stok === undefined || !stok.satilabilir
+      ? 0
+      : !stok.takip
+        ? enCokStok
+        : Math.min(enCokStok, Math.max(0, stok.miktar - ayrilan - o.ayarlar.trendyolGizliStok));
+
+  // Birimlerin değerleri (stok servisinin ayırmaları ve stok durumu, fiyat servisinin geçerli fiyatı). Olmayan birim
+  // haritada yoktur; silinmiş birim ya da ürün satılamaz (stok 0).
+  const birimDegerleri = async (
+    vt: Veritabani,
+    o: HesapOrtami,
+    birimler: readonly { kimlik: string; sinif: string | null }[],
+    an: Date,
+  ): Promise<Map<string, Omit<TrendyolStokVeFiyati, "urun">>> => {
+    const kimlikler = birimler.map((b) => b.kimlik);
+    const sonuc = new Map<string, Omit<TrendyolStokVeFiyati, "urun">>();
+    if (kimlikler.length === 0) return sonuc;
+    const [fiyatlar, stoklar, ayrilanlar] = await Promise.all([
+      siteninFiyatServisi(site).gecerliFiyatlar(vt, kimlikler, an),
+      stokDurumlari(vt, kimlikler, { ...o.ayarlar, paraBirimi: site.ayarlar.paraBirimi }),
+      stokServisi().ayrilanMiktarlar(vt, kimlikler),
+    ]);
+    for (const b of birimler) {
+      sonuc.set(b.kimlik, {
+        miktar: birimStogu(o, stoklar.get(b.kimlik), ayrilanlar.get(b.kimlik) ?? 0),
+        fiyat: birimFiyati(o, fiyatlar.get(b.kimlik), b.sinif),
+      });
+    }
+    return sonuc;
+  };
+
+  // Stok ve fiyat eşitlemesinin değerleri (kart 0388): verilen birimlerin bugünkü Trendyol stoğu ve fiyatı.
+  const stokVeFiyatlar = async (
+    vt: Veritabani,
+    birimKimlikleri: readonly string[],
+    { an = new Date() }: { an?: Date } = {},
+  ): Promise<Map<string, TrendyolStokVeFiyati>> => {
+    const kimlikler = [...new Set(birimKimlikleri)];
+    if (kimlikler.length === 0) return new Map();
+    const birimler = await vt
+      .select({
+        kimlik: urunBirimleri.kimlik,
+        urun: urunBirimleri.urun_kimligi,
+        sinif: urunler.vergi_sinifi_kimligi,
+      })
+      .from(urunBirimleri)
+      .innerJoin(urunler, eq(urunler.kimlik, urunBirimleri.urun_kimligi))
+      .where(inArray(urunBirimleri.kimlik, kimlikler));
+    const degerler = await birimDegerleri(vt, await hesapOrtami(vt), birimler, an);
+    return new Map(
+      birimler.map((b) => [
+        b.kimlik,
+        { urun: b.urun, ...(degerler.get(b.kimlik) as Omit<TrendyolStokVeFiyati, "urun">) },
+      ]),
+    );
+  };
 
   const cevir = async (
     vt: Veritabani,
@@ -113,16 +238,18 @@ export const trendyolCevirisi = (site: Site) => {
         asc(urunBirimleri.olusturma_zamani),
         asc(urunBirimleri.kimlik),
       );
-    const birimKimlikleri = birimSatirlari.map((b) => b.kimlik);
-    const [hazirlik, galeriler, fiyatlar, ayarlar, stokAyarlari, tablo] = await Promise.all([
+    const [hazirlik, galeriler, ortam] = await Promise.all([
       eslestirme.urunHazirligi(vt, canli),
       urunGalerileri(vt, canli, { sadeceGorsel: true }),
-      siteninFiyatServisi(site).gecerliFiyatlar(vt, birimKimlikleri, an),
-      siteninMagazaAyarlari(vt, site),
-      siteninStokAyarlari(vt, site),
-      siteninVergiServisi(site).tabloyuOku(vt, { silinmisSiniflar: true }),
+      hesapOrtami(vt),
     ]);
-    const stoklar = await stokDurumlari(vt, birimKimlikleri, stokAyarlari);
+    const sinifOf = new Map(urunSatirlari.map((u) => [u.kimlik, u.sinif]));
+    const degerler = await birimDegerleri(
+      vt,
+      ortam,
+      birimSatirlari.map((b) => ({ kimlik: b.kimlik, sinif: sinifOf.get(b.urun) ?? null })),
+      an,
+    );
     // Eşleştirme aynı hazırlıktan (ikinci kez hesaplanmaz; iki okuma birbirini tutar).
     const eslesmeler = await eslestirme.gonderimEslesmeleri(vt, canli, hazirlik);
     // Barkodu başka bir silinmemiş ürünün biriminde de olan birimler ("ürün:barkod").
@@ -153,30 +280,6 @@ export const trendyolCevirisi = (site: Site) => {
           ),
     );
     const adres = siteAdresi(site.kimlik);
-    const magaza = magazaninVergiBolgesi(site, ayarlar.magazaAdresi);
-
-    // Vergi dahil tutar ve oran (yüzde); bölge bulunamazsa undefined.
-    const vergili = (
-      tutar: number,
-      sinif: string | null,
-    ): { tutar: number; oran: number } | undefined => {
-      if (!ayarlar.vergiAcik || sinif === null) return { tutar, oran: 0 };
-      try {
-        const [kalem] = hesapla({
-          ayarlar: { ...ayarlar, vergiAdresi: "magaza" },
-          tablo,
-          adresler: magaza === undefined ? {} : { magaza },
-          satirlar: [{ birimFiyat: tutar, adet: 1, sinif }],
-        }).satirlar;
-        if (kalem === undefined) return undefined;
-        const toplam = kalem.oranlar.reduce((t, o) => t + o.oran, 0);
-        return { tutar: kalem.vergili, oran: toplam / 10_000 };
-      } catch (hata) {
-        if (hata instanceof BilinenHata && hata.kod === "is-kurali") return undefined;
-        throw hata;
-      }
-    };
-    const fark = (kurus: number) => Math.round((kurus * (100 + ayarlar.trendyolFiyatFarki)) / 100);
     const ozellikler = (liste: TrendyolOzellikDegeri[]) =>
       liste.map((o) =>
         "deger" in o
@@ -214,7 +317,7 @@ export const trendyolCevirisi = (site: Site) => {
       if (tekrar?.barkod) eksikler.push({ kod: "barkod-tekrar", barkod: tekrar.barkod });
       const galeri = galeriler.get(u.kimlik) ?? [];
       if (galeri.length === 0) eksikler.push({ kod: "gorsel-yok" });
-      const fiyatsiz = birimler.filter((b) => !fiyatlar.has(b.kimlik)).length;
+      const fiyatsiz = birimler.filter((b) => degerler.get(b.kimlik)?.fiyat === undefined).length;
       if (fiyatsiz > 0) eksikler.push({ kod: "fiyat-yok", sayi: fiyatsiz });
       const desiler = new Map<string, number>();
       for (const b of birimler) {
@@ -228,24 +331,9 @@ export const trendyolCevirisi = (site: Site) => {
       }
       const olcusuz = birimler.length - desiler.size;
       if (olcusuz > 0) eksikler.push({ kod: "olcu-yok", sayi: olcusuz });
-      const vergiler = new Map<string, { listPrice: number; salePrice: number; oran: number }>();
-      let vergiEksik = false;
-      for (const b of birimler) {
-        const f = fiyatlar.get(b.kimlik);
-        if (f === undefined) continue;
-        const liste = vergili(f.satisFiyati, u.sinif);
-        const satis = vergili(f.tutar, u.sinif);
-        if (liste === undefined || satis === undefined || !Number.isInteger(liste.oran)) {
-          vergiEksik = true;
-          continue;
-        }
-        vergiler.set(b.kimlik, {
-          listPrice: tlye(fark(liste.tutar)),
-          salePrice: tlye(fark(satis.tutar)),
-          oran: liste.oran,
-        });
+      if (birimler.some((b) => degerler.get(b.kimlik)?.fiyat === null)) {
+        eksikler.push({ kod: "vergi-orani" });
       }
-      if (vergiEksik) eksikler.push({ kod: "vergi-orani" });
 
       const eslesme = eslesmeler.get(u.kimlik);
       const ceviri: UrunCevirisi = {
@@ -266,14 +354,9 @@ export const trendyolCevirisi = (site: Site) => {
           ? temiz
           : bicimliMetninDuzYazisi(temiz).slice(0, trendyolAyari.aciklamaEnCok);
       for (const b of birimler) {
-        const f = vergiler.get(b.kimlik) as { listPrice: number; salePrice: number; oran: number };
-        const stok = stoklar.get(b.kimlik);
-        const miktar =
-          stok === undefined || !stok.satilabilir
-            ? 0
-            : !stok.takip
-              ? enCokStok
-              : Math.min(enCokStok, Math.max(0, stok.miktar - ayarlar.trendyolGizliStok));
+        const deger = degerler.get(b.kimlik) as Omit<TrendyolStokVeFiyati, "urun">;
+        const f = deger.fiyat as TrendyolFiyati;
+        const miktar = deger.miktar;
         const secilen = galeri.find((oge) => oge.kimlik === b.gorsel);
         const gorseller = [
           ...(secilen === undefined ? [] : [secilen]),
@@ -316,7 +399,7 @@ export const trendyolCevirisi = (site: Site) => {
     return sonuc;
   };
 
-  return { cevir };
+  return { cevir, stokVeFiyatlar };
 };
 
 // Eksiğin değişkenleri (ekrandaki yazı için): kod dışındaki alanlar.

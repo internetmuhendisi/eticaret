@@ -16,6 +16,10 @@ import { resolve } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
+import {
+  trendyolStokFiyatDegisiklikleri,
+  trendyolUrunleri,
+} from "../../../eklentiler/trendyol-baglantisi/model.ts";
 import { BilinenHata } from "../../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
 import { odemeOturumuSaklamaSaat } from "../../../kayitlar/odeme.ts";
@@ -30,6 +34,7 @@ import { siparisler } from "../../siparis/model.ts";
 import { elleSiparisSemasi } from "../../siparis/semalar.ts";
 import { birimStoklari, stokAyirmalari } from "../../stok/model.ts";
 import { stokServisi } from "../../stok/servis.ts";
+import { urunBirimleri } from "../../urun/model.ts";
 import { urunServisi } from "../../urun/servis.ts";
 import { siteninVergiServisi } from "../../vergi/servis.ts";
 import { yasalMetniYayinla, yasalSurumGecmisi } from "../../yasal-metinler/panel.ts";
@@ -928,9 +933,21 @@ describe("stok ayırma", () => {
   it("müşterinin bir önceki oturumu serbest kalır; başka üyenin oturumu kalmaz", async () => {
     const h = await hazirla();
     const son = await h.urunAc({ miktar: 1 });
+    // Ürün Trendyol'a gönderilmiş: stok kancası her ayırma ve bırakmada iz bırakır (kart 0388).
+    const [birim] = await h.vt.select().from(urunBirimleri).where(eq(urunBirimleri.kimlik, son));
+    await h.vt.insert(trendyolUrunleri).values({
+      urun_kimligi: birim?.urun_kimligi as string,
+      durum: "satista",
+      olusturuldu: true,
+      kalemler: JSON.stringify([{ birim: son, barkod: "8690000000017", alindi: true }]),
+    });
     const ilk = await ac(h, son);
+    const izSayisi = async () => (await h.vt.select().from(trendyolStokFiyatDegisiklikleri)).length;
+    const ilkIzler = await izSayisi();
     const ikinci = await ac(h, son, ilk.oturum);
     expect((await h.oturumlar()).map((o) => o.kimlik)).toEqual([ikinci.oturum]);
+    // Önceki oturumun ayırması kancadan bırakıldı (bırakma ve yeni ayırma: iki iz; bağımsız kontrolün bulgusu).
+    expect((await izSayisi()) - ilkIzler).toBe(2);
     // Üye olmadan onaylayıp sonra giriş yapan müşteri aynı sekmedeki oturumunu serbest bırakır (bağımsız kontrolün
     // bulgusu: kendi ayırması kendisine engel oluyordu). Başka üye üyenin oturumunu, üye olmayan üyeninkini silemez.
     const musteri = await h.musteriAc();

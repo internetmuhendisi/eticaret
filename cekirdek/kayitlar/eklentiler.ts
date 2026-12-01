@@ -185,6 +185,16 @@ export const trendyolAyari = {
   barkodEnCok: 40,
   // Desi: hacim (santimetreküp) / 3000; ağırlıkla karşılaştırılır (kilogram), büyüğü gider, en az 1.
   desiBoleni: 3000,
+  // Stok ve fiyat eşitlemesi (kart 0388, karar 0233). Değişikliğin işi bu kadar saniye sonra çalışır: art arda gelen
+  // değişiklikler tek istekte gider (son değer kazanır); kısa tutulur, son ürün Trendyol'da da hemen tükensin.
+  stokGecikmeSaniye: 10,
+  // Zamanlı tarama (dakika): kaçan değişiklik, süresi dolan ayırma, zamanlı indirimin başlaması ve bitmesi, ayar
+  // değişikliği (fiyat farkı, gizli stok, vergi) sitedeki değerle son gönderilen karşılaştırılarak bulunur.
+  stokTaramasiDakika: 5,
+  // Bir taramada en çok bu kadar birim karşılaştırılır (en uzun süredir bakılmayan önce).
+  stokTaramaSiniri: 2000,
+  // Belge: aynı stok ve fiyat isteği 15 dakika içinde tekrarlanamaz.
+  stokTekrarDakika: 15,
 } as const;
 
 // Ürünün Trendyol durumu (kart 0387, karar 0232). "gonderilmedi" satırı olmayan üründür, veritabanına yazılmaz;
@@ -222,6 +232,10 @@ export type TrendyolUrunIslemi = (typeof trendyolUrunIslemleri)[number];
 // Toplu isteğin türü: ürün oluşturma, onaysız ürünün güncellenmesi, onaylı ürünün içeriği, arşiv durumu.
 export const trendyolTopluIstekTurleri = ["olustur", "onaysiz", "icerik", "arsiv"] as const;
 export type TrendyolTopluIstekTuru = (typeof trendyolTopluIstekTurleri)[number];
+
+// Stok ve fiyat değişikliğinin izinin türü (kart 0388); veritabanı denetimi kayıtla aynıdır (servis testi).
+export const trendyolStokFiyatTurleri = ["stok", "fiyat"] as const;
+export type TrendyolStokFiyatTuru = (typeof trendyolStokFiyatTurleri)[number];
 
 // Trendyol özelliğinin mağazadaki karşılığının kaynağı (kart 0386); veritabanı denetimi kayıtla aynıdır (servis testi).
 export const trendyolOzellikKaynaklari = ["secenek", "ozellik", "sabit"] as const;

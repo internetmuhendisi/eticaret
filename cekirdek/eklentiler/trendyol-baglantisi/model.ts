@@ -35,6 +35,12 @@ export const trendyolBaglantiDurumu = pgTable(
     son_hata_turu: text(),
     son_hata_ucu: text(),
     son_yoklama_zaman: zaman(),
+    // Stok ve fiyat eşitlemesi (kart 0388): son başarılı stok ve fiyat gönderimi, son taramanın anı ve uyuşmazlık
+    // sayısı (sitedeki değerin son gönderilenden farklı bulunduğu, izi olmayan birim).
+    son_stok_zamani: zaman(),
+    son_fiyat_zamani: zaman(),
+    son_stok_taramasi_zamani: zaman(),
+    son_stok_taramasi_uyusmazlik: integer(),
   },
   (tablo) => [
     check("trendyol_baglanti_durumu_tek", sql`${tablo.tek}`),
@@ -281,4 +287,62 @@ export const trendyolUrunleri = pgTable(
 export const trendyolUrunDegisiklikleri = pgTable("trendyol_urun_degisiklikleri", {
   urun_kimligi: uuid().primaryKey(),
   zaman: zaman().notNull().defaultNow(),
+});
+
+// --- Stok ve fiyat eşitlemesi (kart 0388, karar 0233) ---
+// Stok ve fiyat değişikliğinin izi: çekirdeğin stok ve fiyat kancaları (cekirdek/eklentiler/stok-kancalari.ts,
+// fiyat-kancalari.ts) değişen birimi değişiklikle aynı işlemde yazar; yalnız Trendyol'un aldığı ürünün birimi. Değeri
+// iş okur. Satırlar yalnız eklenir (tekil anahtar yok): aynı birimi aynı anda değiştiren iki işlem birbirini iz satırı
+// için beklemez (sipariş ile panel kilitlenmesin, bağımsız kontrolün bulgusu). Eşitleme okuduğu satırları kimliğiyle
+// siler. tur: trendyolStokFiyatTurleri (stok, fiyat): ekranın "bekleyen değişiklik" sayıları (birim başına).
+export const trendyolStokFiyatDegisiklikleri = pgTable(
+  "trendyol_stok_fiyat_degisiklikleri",
+  {
+    kimlik: uuid().primaryKey().defaultRandom(),
+    birim_kimligi: uuid().notNull(),
+    tur: text().notNull(),
+    zaman: zaman().notNull().defaultNow(),
+  },
+  (tablo) => [
+    check("trendyol_stok_fiyat_degisiklikleri_tur", sql`${tablo.tur} in ('stok', 'fiyat')`),
+  ],
+);
+
+// Trendyol'a son gönderilen stok ve fiyat (barkod başına). Aynı değer yeniden gönderilmez; tarama sitedeki değerle
+// karşılaştırır (uyuşmazlık). Fiyatlar kuruş, vergi dahil ve fiyat farkı eklenmiş (Trendyol'a giden tutar × 100);
+// fiyatı gidemeyen birimde boş. toplu_istek: sonucu beklenen isteğin numarası; nedenler: Trendyol'un kalem hatası.
+// Aranan alanlar: urun_kimligi (ürünün Trendyol stoğu), toplu_istek (sonucu beklenenler), kontrol_zamani (tarama sırası).
+export const trendyolStokFiyatlari = pgTable(
+  "trendyol_stok_fiyatlari",
+  {
+    barkod: text().primaryKey(),
+    urun_kimligi: uuid().notNull(),
+    birim_kimligi: uuid().notNull(),
+    miktar: integer().notNull(),
+    liste_fiyati: integer(),
+    satis_fiyati: integer(),
+    gonderilme_zamani: zaman().notNull().defaultNow(),
+    toplu_istek: text(),
+    toplu_istek_zamani: zaman(),
+    nedenler: text().array().notNull().default(sql`'{}'::text[]`),
+    kontrol_zamani: zaman(),
+  },
+  (tablo) => [
+    index("trendyol_stok_fiyatlari_urun").on(tablo.urun_kimligi),
+    index("trendyol_stok_fiyatlari_toplu_istek")
+      .on(tablo.toplu_istek)
+      .where(sql`${tablo.toplu_istek} is not null`),
+  ],
+);
+
+// Gönderilen stok ve fiyat isteklerinin gövdesinin özeti (Trendyol aynı isteği 15 dakika içinde tekrar kabul etmez,
+// belge). İstek gönderilmeden önce yazılır: zaman aşımına uğrayıp Trendyol'a ulaşmış istek de sayılır (ağa hiç çıkmayan
+// istekte önceki hâline döner). is_kimligi: gönderen iş (aynı işin yeniden denemesi bu kayıtla ertelenmez, hata verir:
+// kuyruk yeniden dener, deneme hakkı sayılır). kabul: Trendyol isteği aldı (numara verdi); yalnız alınmış gövdenin reddi
+// "tekrar" sayılır. Bir günden eski satırlar taramada silinir.
+export const trendyolStokIstekleri = pgTable("trendyol_stok_istekleri", {
+  ozet: text().primaryKey(),
+  zaman: zaman().notNull().defaultNow(),
+  is_kimligi: text(),
+  kabul: boolean().notNull().default(false),
 });

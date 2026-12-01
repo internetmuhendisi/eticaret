@@ -16,6 +16,7 @@ import { and, asc, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
+import { fiyatDegisti } from "../../eklentiler/fiyat-kancalari.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
@@ -187,6 +188,8 @@ export const fiyatServisi = (ayarlar: () => FiyatAyarlari) => {
         eski: eski === undefined ? null : kayitDegeri(eski),
         yeni: kayitDegeri(yeni),
       });
+      // Değişen fiyat eklentilere bildirilir, aynı işlemde (kart 0388, karar 0233).
+      await fiyatDegisti(islem, [birim]);
     });
   };
 
@@ -198,6 +201,7 @@ export const fiyatServisi = (ayarlar: () => FiyatAyarlari) => {
     kim: DegisikligiYapan,
     fiyatlar: readonly { birim: string; satisFiyati: number; indirimliFiyat: number | null }[],
   ): Promise<void> => {
+    const degisenler: string[] = [];
     for (const { birim, satisFiyati, indirimliFiyat } of fiyatlar) {
       const [eski] = await islem
         .select(fiyatAlanlari)
@@ -235,7 +239,10 @@ export const fiyatServisi = (ayarlar: () => FiyatAyarlari) => {
         // Fiyat girişinin çevirmesi: örnek ürünü sahiplenmez (karar 0208).
         yanEtki: true,
       });
+      degisenler.push(birim);
     }
+    // Değişen fiyatlar eklentilere bildirilir, aynı işlemde (kart 0388, karar 0233).
+    await fiyatDegisti(islem, degisenler);
   };
 
   // Birimlerin fiyatları tek sorguyla; fiyatı olmayan birim haritada yoktur. Silinmiş birimin fiyatı

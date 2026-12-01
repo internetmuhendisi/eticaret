@@ -11,7 +11,8 @@
 // - Ürün oluşturma: en çok 1000 kalem; toplu istek numarası verir. Sonucu ilk soruluşta IN_PROGRESS, sonra COMPLETED;
 //   `reddedilecek` barkodlar FAILED ve nedeniyle.
 // - Stok ve fiyat: en çok 1000 kalem, stok en çok 20.000; aynı gövde 15 dakika içinde ikinci kez 400 alır (belge
-//   kuralı; 400'ün gövdesi sahte Trendyol'un varsayımı). Son değerler `stoklar`'da.
+//   kuralı; 400'ün gövdesi sahte Trendyol'un varsayımı). Son değerler `stoklar`'da. `stokReddedilecek` barkodların
+//   kalemi sonuçta FAILED ve nedeniyle döner, değeri yazılmaz (kart 0388).
 // - Ürünler (kart 0387): oluşturulan ürün onay bekler; test `onayla` ya da `reddet` ile sonucu verir. Aynı barkod
 //   ikinci kez oluşturulamaz (FAILED). Onaysız ürün güncellemesi, onaylı ürünün içeriği (contentId), arşiv durumu,
 //   onaylı ürünler (içerik ve birimleri, sayfa 100) ve reddedilen ya da onay bekleyen onaysız ürünler (sayfa 1000,
@@ -63,9 +64,12 @@ export type SahteTrendyol = {
     semaDisi: boolean;
     // Ürün yazan isteklere (POST, PUT) 400; toplu isteğin sonucu hiç tamamlanmasın (kart 0387).
     istekReddi: boolean;
+    // Stok ve fiyat isteğine her zaman 400 (kalıcı ret, kart 0388).
+    stokReddi: boolean;
     tamamlanmasin: boolean;
   };
   reddedilecek: Map<string, string>;
+  stokReddedilecek: Map<string, string>;
   stoklar: Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>;
   paketler: SahtePaket[];
   urunler: Map<string, SahteUrun>;
@@ -261,9 +265,11 @@ export const sahteTrendyolAc = async (hesap: {
     bozukJson: false,
     semaDisi: false,
     istekReddi: false,
+    stokReddi: false,
     tamamlanmasin: false,
   };
   const reddedilecek = new Map<string, string>();
+  const stokReddedilecek = new Map<string, string>();
   const stoklar = new Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>();
   const paketler: SahtePaket[] = [];
   const urunler = new Map<string, SahteUrun>();
@@ -339,6 +345,10 @@ export const sahteTrendyolAc = async (hesap: {
     }
     if (ariza.semaDisi) {
       yaz(yanit, 200, { beklenmeyen: true });
+      return;
+    }
+    if (ariza.stokReddi && yol.includes("/price-and-inventory")) {
+      hata400(yanit, "Stok isteği geçersiz.");
       return;
     }
     if (
@@ -595,13 +605,19 @@ export const sahteTrendyolAc = async (hesap: {
       }
       stokGovdeleri.set(metin, simdi);
       for (const k of kalemler) {
+        if (stokReddedilecek.has(k.barcode)) continue;
         const { barcode, ...degerler } = k;
         stoklar.set(barcode, { ...stoklar.get(barcode), ...degerler });
       }
       const numara = `${randomUUID()}-${Date.now()}`;
       topluIstekler.set(numara, {
         soruldu: 0,
-        items: kalemler.map((k) => ({ requestItem: k, status: "SUCCESS", failureReasons: [] })),
+        items: kalemler.map((k) => {
+          const neden = stokReddedilecek.get(k.barcode);
+          return neden === undefined
+            ? { requestItem: k, status: "SUCCESS", failureReasons: [] }
+            : { requestItem: k, status: "FAILED", failureReasons: [neden] };
+        }),
       });
       yaz(yanit, 200, { batchRequestId: numara });
       return;
@@ -630,6 +646,7 @@ export const sahteTrendyolAc = async (hesap: {
     istekler,
     ariza,
     reddedilecek,
+    stokReddedilecek,
     stoklar,
     paketler,
     urunler,
@@ -663,9 +680,11 @@ export const sahteTrendyolAc = async (hesap: {
         bozukJson: false,
         semaDisi: false,
         istekReddi: false,
+        stokReddi: false,
         tamamlanmasin: false,
       });
       reddedilecek.clear();
+      stokReddedilecek.clear();
       stoklar.clear();
       paketler.length = 0;
       urunler.clear();

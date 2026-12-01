@@ -1,5 +1,5 @@
 // Trendyol eşleştirmesi tarayıcıda (kart 0386): mağaza sahibi menüden klavyeyle Trendyol'a gelir, Durum sekmesinde
-// bağlantıyı ve Trendyol'un verisini görür; Kategori eşleştirme sekmesinde testin kategorisine klavyeyle Trendyol
+// bağlantıyı, stok ve fiyat eşitlemesini (kart 0388) ve Trendyol'un verisini görür; Kategori eşleştirme sekmesinde testin kategorisine klavyeyle Trendyol
 // kategorisi arar ve seçer, özellik penceresinde zorunlu özelliğe sabit değer verir; Marka eşleştirme sekmesinde
 // testin markasını eşleştirir; Ayarlar sekmesi açılır. Ekranlar ve pencereler iki renkte ve üç genişlikte taranır, yana
 // kaymaz, konsolda hata yok. Testlerde arka plan süreci yoktur: Trendyol'un verisini (tazelenmiş gibi) test kendisi
@@ -166,6 +166,10 @@ test("Trendyol: menüden klavyeyle, durum, kategori ve özellik eşleştirme, ma
   await sayfaHazir(page);
   await expect(
     page.getByRole("region", { name: metin("yonetim.trendyol.durum.veri") }),
+  ).toBeVisible();
+  // Stok ve fiyat eşitlemesinin kartı (kart 0388): taramaya girer.
+  await expect(
+    page.getByRole("region", { name: metin("yonetim.trendyol.esitleme.baslik") }),
   ).toBeVisible();
   await ikiRenkUcGenislik(page, "trendyol durum");
 

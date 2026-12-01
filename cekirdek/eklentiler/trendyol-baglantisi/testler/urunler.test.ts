@@ -34,15 +34,17 @@ import {
   kategoriTazelemeIlani,
   markaTazelemeIlani,
   ozellikAlmaIlani,
+  stokFiyatEsitlemeIlani,
   urunEsitlemeIlani,
 } from "../ilanlar.ts";
 import {
   trendyolKategoriTazelemeIsi,
   trendyolMarkaTazelemeIsi,
   trendyolOzellikAlmaIsi,
+  trendyolStokFiyatEsitlemeIsi,
   trendyolUrunEsitlemeIsi,
 } from "../isler.ts";
-import { trendyolUrunDegisiklikleri, trendyolUrunleri } from "../model.ts";
+import { trendyolStokFiyatlari, trendyolUrunDegisiklikleri, trendyolUrunleri } from "../model.ts";
 import { trendyolIstemcisi, trendyolSureciniSifirla } from "../trendyol.ts";
 import { trendyolUrunServisi } from "../urunler.ts";
 import { type SahteTrendyol, sahteTrendyolAc } from "./sahte-trendyol.ts";
@@ -107,7 +109,7 @@ beforeEach(async () => {
   vi.stubEnv("SITE_ADRESI", siteAdresi);
   siteyiCalistir(siteKur(true));
   for (const vt of [a.vt, b.vt]) {
-    await vt.execute(sql`truncate trendyol_urunleri, trendyol_urun_degisiklikleri,
+    await vt.execute(sql`truncate trendyol_urunleri, trendyol_urun_degisiklikleri, trendyol_stok_fiyatlari, trendyol_stok_istekleri,
       trendyol_kategori_eslesmeleri, trendyol_urun_kategorileri, trendyol_ozellik_eslesmeleri,
       trendyol_deger_eslesmeleri, trendyol_marka_eslesmeleri, trendyol_ozellik_degerleri,
       trendyol_ozellikleri, trendyol_kategoriler, trendyol_markalar, arka_plan_isleri cascade`);
@@ -360,6 +362,24 @@ describe("gönderim ve onay", () => {
     // soruluşta işleniyor der).
     const satir = await satiri(vt, u.urun);
     expect(satir).toMatchObject({ durum: "onay-bekliyor", olusturuldu: true, toplu_istek: null });
+    // Oluşturmayla giden stok ve fiyat son gönderilen değerdir (kart 0388): stok ve fiyat eşitlemesi aynısını
+    // yeniden göndermez.
+    expect(
+      (
+        await vt
+          .select()
+          .from(trendyolStokFiyatlari)
+          .where(eq(trendyolStokFiyatlari.barkod, u.barkod))
+      )[0],
+    ).toMatchObject({
+      urun_kimligi: u.urun,
+      miktar: 4,
+      liste_fiyati: 27_489,
+      satis_fiyati: 27_489,
+    });
+    await isEkle(vt, stokFiyatEsitlemeIlani.tanim, { tarama: true });
+    await calistiriciKur({ vt, isler: [trendyolStokFiyatEsitlemeIsi] }).birIsCalistir();
+    expect(istekler("/price-and-inventory").filter((i) => i.yontem === "POST")).toEqual([]);
     sahte.onayla(u.barkod);
     await esitle(vt);
     expect(await satiri(vt, u.urun)).toMatchObject({ durum: "satista" });

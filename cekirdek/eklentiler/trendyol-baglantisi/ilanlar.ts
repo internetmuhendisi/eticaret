@@ -2,8 +2,11 @@
 // kuyruğa bunlarla koyar; Trendyol'a istek gönderen asıl tanım isler.ts'tedir (aynı tür, aynı şema, aynı deneme hakkı).
 // Panel isler.ts'i içe aktaramaz: o zincir trendyol.ts'e varır (karar 0229, testler/vitrin-trendyolu-beklemez.test.ts).
 // İlanın kendi çalıştırıcısı yoktur: kayıtlı işler listesinde asıl tanım durur (testler/eslestirme.test.ts denetler).
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { type IsTanimi, isEkle, isTanimla } from "../../arka-plan-isleri/kuyruk.ts";
+import { arkaPlanIsleri } from "../../arka-plan-isleri/model.ts";
+import { isDurumu } from "../../kayitlar/arka-plan.ts";
 import { trendyolAyari } from "../../kayitlar/eklentiler.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 
@@ -81,4 +84,39 @@ export const tazelemeyiIste = (
       tekillikAnahtari: `${secilen.tur}@elle@${Math.floor(Date.now() / 60_000)}`,
     },
   );
+};
+
+// Stok ve fiyat eşitlemesi (kart 0388, karar 0233): stok ve fiyat kancası kısa gecikmeyle kuyruğa koyar (aynı
+// pencerede tek iş), zamanlı tarama her stokTaramasiDakika'da çalışır. tarama: zamanlı çalışma (Trendyol'un aldığı
+// birimlerin değeri son gönderilenle karşılaştırılır).
+export const stokFiyatEsitlemeIlani = ilan(
+  "trendyol-stok-fiyat-esitleme",
+  z.strictObject({ tarama: z.boolean().optional() }),
+);
+
+// Kanca (sipariş ve panel işleminin içinde) tekil anahtar kullanmaz: iki işlem aynı anahtar için birbirini beklerdi
+// (bağımsız kontrolün bulgusu, kilitlenme). Yakında başlayacak (2 saniyeden sonra, gecikme kadar içinde) bir eşitleme
+// varsa yenisi konmaz, o iş bu izi de okur (15 dakika sonraya ertelenmiş iş sayılmaz); aynı anda konan iki iş zararsızdır (sırayla çalışır). İşin sonunda okunmamış iz
+// kalırsa iş yenisini koyar (stok-fiyat.ts). kosulsuz: ertelenen işin 15 dakika sonraki çalışması.
+export const stokFiyatEsitlemesiniIste = async (
+  vt: Veritabani | VeritabaniIslemi,
+  {
+    gecikmeSaniye = trendyolAyari.stokGecikmeSaniye,
+    kosulsuz = false,
+  }: { gecikmeSaniye?: number; kosulsuz?: boolean } = {},
+): Promise<void> => {
+  const tanim = stokFiyatEsitlemeIlani.tanim;
+  if (kosulsuz) {
+    await isEkle(vt, tanim, {}, { gecikmeSaniye });
+    return;
+  }
+  await vt.execute(sql`
+    insert into ${arkaPlanIsleri} (tur, girdi, durum, en_cok_deneme, calisma_zamani)
+    select ${tanim.tur}, ${JSON.stringify(tanim.girdiyiDogrula({}))}::jsonb, ${isDurumu.bekliyor},
+      ${tanim.enCokDeneme}, now() + make_interval(secs => ${gecikmeSaniye})
+    where not exists (
+      select 1 from ${arkaPlanIsleri}
+      where ${arkaPlanIsleri.tur} = ${tanim.tur} and ${arkaPlanIsleri.durum} = ${isDurumu.bekliyor}
+        and ${arkaPlanIsleri.calisma_zamani} > now() + interval '2 seconds'
+        and ${arkaPlanIsleri.calisma_zamani} <= now() + make_interval(secs => ${gecikmeSaniye + 2}))`);
 };

@@ -179,6 +179,7 @@
     "cekirdek/eklentiler/excel-ile-toplu-urun-islemleri/panel/ekran.tsx",
     "cekirdek/eklentiler/stoga-gelince-haber-ver/form.tsx",
     "cekirdek/eklentiler/stoga-gelince-haber-ver/panel/liste.tsx",
+    "cekirdek/eklentiler/trendyol-baglantisi/panel/durum.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/markalar.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/ozellikler.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/urun-bolumu.tsx",

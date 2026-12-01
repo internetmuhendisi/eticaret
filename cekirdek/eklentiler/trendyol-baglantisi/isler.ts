@@ -17,6 +17,7 @@ import {
   kategoriTazelemeIlani,
   markaTazelemeIlani,
   ozellikAlmaIlani,
+  stokFiyatEsitlemeIlani,
   urunEsitlemeIlani,
 } from "./ilanlar.ts";
 import {
@@ -25,6 +26,7 @@ import {
   ozellikleriTazele,
   trendyolServisi,
 } from "./servis.ts";
+import { trendyolStokFiyatEsitlemesi } from "./stok-fiyat.ts";
 import { TrendyolHatasi, type TrendyolIstemcisi } from "./trendyol.ts";
 
 export const trendyolIsiTanimla = <Sema extends z.ZodType>(tanim: {
@@ -104,6 +106,20 @@ export const trendyolUrunEsitlemeIsi = trendyolIsiTanimla({
     await trendyolEsitlemesi(calisanSite()).esitle(vt, istemci, {
       isKimligi,
       tarama: tarama === true,
+    });
+  },
+});
+
+// Stok ve fiyat eşitlemesi (kart 0388, karar 0233): stok ve fiyat kancası kısa gecikmeyle kuyruğa koyar (ilanlar.ts),
+// zamanlı tarama her stokTaramasiDakika'da çalışır (kaçan değişiklik, süresi dolan ayırma, zamanlı indirim, ayar
+// değişikliği). Trendyol'a ulaşılamazsa iş hata verir ve kuyruk yeniden dener; hakkı biterse hatalı işlere düşer.
+export const trendyolStokFiyatEsitlemeIsi = trendyolIsiTanimla({
+  tur: stokFiyatEsitlemeIlani.tur,
+  sema: stokFiyatEsitlemeIlani.sema,
+  calistir: async ({ tarama }, istemci, { vt, isKimligi }) => {
+    await trendyolStokFiyatEsitlemesi(calisanSite()).esitle(vt, istemci, {
+      tarama: tarama === true,
+      isKimligi,
     });
   },
 });

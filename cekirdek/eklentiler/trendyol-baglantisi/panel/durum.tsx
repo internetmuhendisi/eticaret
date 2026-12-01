@@ -1,15 +1,18 @@
 "use client";
 // Trendyol sayfasının Durum sekmesi (kart 0386, karar 0228; taslak planlar/tasarim-yonu/trendyol.html). Bağlı değilken
 // entegrasyon bilgilerinin nereden alınacağını söyler; bağlıyken bağlantının durumunu ve Trendyol'un sitede saklanan
-// verisini (kategoriler, markalar) yenileme düğmeleriyle gösterir. Ürün sayıları ve eşitlemeler sonraki kartlarla
-// (0387–0389) eklenir. Yenileme arka plan işidir (karar 0229): düğme işi sıraya koyar, sonucu Trendyol'u beklemez.
+// verisini (kategoriler, markalar) yenileme düğmeleriyle gösterir. Stok ve fiyat eşitlemesinin kartı (kart 0388): son
+// başarılı gönderim, sırada bekleyen değişiklik, son taramanın uyuşmazlığı ve Trendyol'un hatalı işleri. Yenileme arka
+// plan işidir (karar 0229): düğme işi sıraya koyar, sonucu Trendyol'u beklemez.
 import { Ikon } from "../../../../bilesenler/ikonlar/ikon";
+import { Baglanti } from "../../../../bilesenler/parcalar/baglanti";
 import { Dugme } from "../../../../bilesenler/parcalar/dugme";
 import { Kart, KartAciklamasi, KartBasligi, KartUstu } from "../../../../bilesenler/parcalar/kart";
 import { Rozet } from "../../../../bilesenler/parcalar/rozet";
 import { Uyari } from "../../../../bilesenler/parcalar/uyari";
 import { doldur } from "../../../metinler/doldur";
 import { usePanelMetni } from "../../../metinler/panel-metni";
+import { hataliIslerAdresi } from "../../../yonetim-paneli/adresler";
 import { kodluHataMetni } from "../../../yonetim-paneli/kodlu-form";
 import { usePanelIslemi } from "../../../yonetim-paneli/panel-islemi";
 import { trendyolHataMetinleri, trendyolUclari } from "./tanimlar";
@@ -37,6 +40,16 @@ export function TrendyolDurumu({
       </Uyari>
     );
   }
+  const bekleyen = veri.esitleme.stok.bekleyen + veri.esitleme.fiyat.bekleyen;
+  const esitlemeSatiri = (o: { son: string | null; bekleyen: number; bekleyenYazi: string }) => {
+    const son =
+      o.son === null
+        ? metin("yonetim.trendyol.esitleme.henuzYok")
+        : doldur(metin("yonetim.trendyol.esitleme.sonBasarili"), { an: o.son });
+    return o.bekleyen === 0
+      ? son
+      : `${son} · ${doldur(metin("yonetim.trendyol.esitleme.bekleyen"), { sayi: o.bekleyenYazi })}`;
+  };
   const satirlar = [
     { kod: "kategoriler", ozet: veri.kategoriler },
     { kod: "markalar", ozet: veri.markalar },
@@ -48,6 +61,11 @@ export function TrendyolDurumu({
           {doldur(metin("yonetim.trendyol.durum.ulasilamiyorAciklama"), {
             an: veri.sonBasarili ?? metin("yonetim.trendyol.durum.bilinmiyor"),
           })}
+          {bekleyen > 0
+            ? ` ${doldur(metin("yonetim.trendyol.esitleme.ulasilamiyorBekleyen"), {
+                sayi: veri.esitleme.bekleyenToplamYazi,
+              })}`
+            : null}
         </Uyari>
       ) : null}
       <section aria-labelledby="trendyol-baglanti">
@@ -75,6 +93,70 @@ export function TrendyolDurumu({
                 ? null
                 : doldur(metin("yonetim.trendyol.durum.sonBasarili"), { an: veri.sonBasarili })}
           </KartAciklamasi>
+        </Kart>
+      </section>
+      <section aria-labelledby="trendyol-esitleme">
+        <Kart>
+          <KartUstu className="items-center">
+            <KartBasligi duzey={2} id="trendyol-esitleme">
+              {metin("yonetim.trendyol.esitleme.baslik")}
+            </KartBasligi>
+            <Rozet
+              tur={
+                veri.baglanti === "ulasilamiyor" ? "tehlike" : bekleyen > 0 ? "birincil" : "basari"
+              }
+            >
+              {metin(
+                veri.baglanti === "ulasilamiyor"
+                  ? "yonetim.trendyol.esitleme.bekliyor"
+                  : bekleyen > 0
+                    ? "yonetim.trendyol.esitleme.siraya"
+                    : "yonetim.trendyol.esitleme.guncel",
+              )}
+            </Rozet>
+          </KartUstu>
+          <dl className="m-0 flex flex-col gap-1">
+            {[
+              {
+                kod: "stok",
+                ad: metin("yonetim.trendyol.esitleme.stok"),
+                deger: esitlemeSatiri(veri.esitleme.stok),
+              },
+              {
+                kod: "fiyat",
+                ad: metin("yonetim.trendyol.esitleme.fiyat"),
+                deger: esitlemeSatiri(veri.esitleme.fiyat),
+              },
+              {
+                kod: "tarama",
+                ad: metin("yonetim.trendyol.esitleme.tarama"),
+                deger:
+                  veri.esitleme.tarama === null
+                    ? metin("yonetim.trendyol.esitleme.henuzYok")
+                    : doldur(metin("yonetim.trendyol.esitleme.taramaSonucu"), veri.esitleme.tarama),
+              },
+              {
+                kod: "hataliIs",
+                ad: metin("yonetim.trendyol.esitleme.hataliIs"),
+                deger:
+                  veri.esitleme.hataliIs === 0 ? (
+                    metin("yonetim.trendyol.esitleme.hataliIsYok")
+                  ) : (
+                    <Baglanti href={hataliIslerAdresi}>
+                      {doldur(metin("yonetim.trendyol.esitleme.hataliIsSayisi"), {
+                        sayi: veri.esitleme.hataliIsYazi,
+                      })}
+                    </Baglanti>
+                  ),
+              },
+            ].map(({ kod, ad, deger }) => (
+              <div key={kod} className="flex flex-wrap items-center gap-x-3">
+                <dt className="text-soluk-yazi">{ad}</dt>
+                <dd className="m-0">{deger}</dd>
+              </div>
+            ))}
+          </dl>
+          <KartAciklamasi>{metin("yonetim.trendyol.esitleme.aciklama")}</KartAciklamasi>
         </Kart>
       </section>
       <section aria-labelledby="trendyol-veri">

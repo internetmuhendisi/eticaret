@@ -63,6 +63,11 @@ function TrendyolHucresi({ satir, telefon }: { satir: UrunSatiri; telefon?: bool
             })
           : metin(trendyolDurumAdi(b.durum))}
       </Rozet>
+      {b.stok === undefined ? null : (
+        <span className="text-kucuk text-soluk-yazi">
+          {doldur(metin("yonetim.trendyol.urunListesi.stok"), { sayi: b.stok })}
+        </span>
+      )}
       {b.neden === undefined ? null : (
         <span className="text-kucuk break-words text-soluk-yazi">{b.neden}</span>
       )}

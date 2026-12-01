@@ -530,6 +530,14 @@ export const odemeServisi = (site: Site) => {
       await oturumunAyirmalariniBirak(islem, disarida.kimlik);
       return;
     }
+    // Ayırmalar önce bırakılır (kart 0388, bağımsız kontrolün bulgusu): oturumla birlikte silinmeleri stok kancasını
+    // atlardı, eklentiler satılabilir stoğun değiştiğini öğrenmezdi.
+    for (const { kimlik } of await islem
+      .select({ kimlik: odemeOturumlari.kimlik })
+      .from(odemeOturumlari)
+      .where(sahibi)) {
+      await oturumunAyirmalariniBirak(islem, kimlik);
+    }
     await islem.delete(odemeOturumlari).where(sahibi);
   };
 

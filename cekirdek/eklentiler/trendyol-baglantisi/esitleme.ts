@@ -28,7 +28,7 @@ import { urunler } from "../../moduller/urun/model.ts";
 import { panelBildirimiYaz } from "../../moduller/yonetici-bildirimi/panel.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { trendyolCevirisi } from "./ceviri.ts";
-import { trendyolUrunDegisiklikleri, trendyolUrunleri } from "./model.ts";
+import { trendyolStokFiyatlari, trendyolUrunDegisiklikleri, trendyolUrunleri } from "./model.ts";
 import {
   type TrendyolGuncellemeOzelligi,
   TrendyolHatasi,
@@ -85,6 +85,31 @@ const guncellemeOzellikleri = (
       ? { attributeId: o.attributeId, attributeValue: o.customAttributeValue ?? "" }
       : { attributeId: o.attributeId, attributeValueIds: [o.attributeValueId] },
   );
+
+// Oluşturma isteğinin stok ve fiyatı (kart 0388): barkod başına son gönderilen değer (stok-fiyat.ts karşılaştırır).
+const olusturmaDegerleriniYaz = async (
+  vt: Veritabani,
+  parca: readonly { urun: string; birim: string; kalem: TrendyolUrunKalemi }[],
+) => {
+  for (const { urun, birim, kalem } of parca) {
+    const satir = {
+      urun_kimligi: urun,
+      birim_kimligi: birim,
+      miktar: kalem.quantity,
+      liste_fiyati: Math.round(kalem.listPrice * 100),
+      satis_fiyati: Math.round(kalem.salePrice * 100),
+      gonderilme_zamani: sql`now()`,
+      toplu_istek: null,
+      toplu_istek_zamani: null,
+      nedenler: [],
+      kontrol_zamani: sql`now()`,
+    };
+    await vt
+      .insert(trendyolStokFiyatlari)
+      .values({ barkod: kalem.barcode, ...satir })
+      .onConflictDoUpdate({ target: trendyolStokFiyatlari.barkod, set: satir });
+  }
+};
 
 export const trendyolEsitlemesi = (site: Site) => {
   const ceviri = trendyolCevirisi(site);
@@ -321,13 +346,14 @@ export const trendyolEsitlemesi = (site: Site) => {
       tur: TrendyolTopluIstekTuru,
       urunleri: string[],
       gonder: () => Promise<string>,
-    ) => {
+    ): Promise<boolean> => {
       try {
         const numara = await gonder();
         await vt
           .update(trendyolUrunleri)
           .set({ toplu_istek: `${tur}:${numara}`, toplu_istek_zamani: sql`now()`, islem: null })
           .where(and(inArray(trendyolUrunleri.urun_kimligi, urunleri), alinanKosulu));
+        return true;
       } catch (hata) {
         if (!(hata instanceof TrendyolHatasi) || hata.tur !== "istek") throw hata;
         for (const s of satirlar.filter((x) => urunleri.includes(x.urun_kimligi))) {
@@ -344,6 +370,7 @@ export const trendyolEsitlemesi = (site: Site) => {
             alinanKosulu,
           );
         }
+        return false;
       }
     };
 
@@ -403,7 +430,7 @@ export const trendyolEsitlemesi = (site: Site) => {
       vt,
       gonderilecek.map((s) => s.urun_kimligi),
     );
-    const olustur: { urun: string; kalem: TrendyolUrunKalemi }[] = [];
+    const olustur: { urun: string; birim: string; kalem: TrendyolUrunKalemi }[] = [];
     const onaysiz: { urun: string; kalem: TrendyolUrunKalemi }[] = [];
     const icerik: { urun: string; icerik: number; kalem: TrendyolUrunKalemi }[] = [];
     const geriAl: { urun: string; barcode: string }[] = [];
@@ -461,7 +488,7 @@ export const trendyolEsitlemesi = (site: Site) => {
         s.durum !== "reddedildi" &&
         s.durum !== "esitleme-hatasi"
       ) {
-        // İçerik aynı: gidecek bir şey yok (fiyat ve stok kart 0388'in eşitlemesidir).
+        // İçerik aynı: gidecek bir şey yok (fiyat ve stok, stok-fiyat.ts).
         await birak([s.urun_kimligi], { islem: null });
         continue;
       }
@@ -480,7 +507,9 @@ export const trendyolEsitlemesi = (site: Site) => {
         })
         .where(and(eq(trendyolUrunleri.urun_kimligi, s.urun_kimligi), alinanKosulu));
       if (alinmamis.length > 0) {
-        for (const { kalem } of alinmamis) olustur.push({ urun: s.urun_kimligi, kalem });
+        for (const { birim, kalem } of alinmamis) {
+          olustur.push({ urun: s.urun_kimligi, birim, kalem });
+        }
       } else if (s.icerik_kimligi !== null) {
         // Onaylı ürünün içeriği bir kalemdir (birimler ortak).
         icerik.push({
@@ -508,9 +537,11 @@ export const trendyolEsitlemesi = (site: Site) => {
       return sonuc;
     };
     for (const parca of urunleBol(olustur)) {
-      await parcayiGonder("olustur", [...new Set(parca.map((p) => p.urun))], () =>
+      const gitti = await parcayiGonder("olustur", [...new Set(parca.map((p) => p.urun))], () =>
         istemci.urunleriOlustur(parca.map((p) => p.kalem)),
       );
+      // Oluşturmayla giden stok ve fiyat son gönderilen değerdir (kart 0388): eşitleme aynısını yeniden göndermez.
+      if (gitti) await olusturmaDegerleriniYaz(vt, parca);
     }
     for (const parca of urunleBol(onaysiz)) {
       await parcayiGonder("onaysiz", [...new Set(parca.map((p) => p.urun))], () =>
