@@ -35,4 +35,4 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0389 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
