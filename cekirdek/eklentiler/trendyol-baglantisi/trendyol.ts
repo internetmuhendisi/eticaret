@@ -323,11 +323,63 @@ const siparisPaketleriSemasi = z
   })
   .loose();
 
+// Onaylı ürünler (filterApprovedProducts, kart 0387): içerik ve birimleri (variants). Belgede örnek yok, şemadaki
+// alanlar; kullanılmayanlar okunmaz.
+const onayliUrunlerSemasi = z
+  .object({
+    totalPages: z.int().min(0),
+    content: z.array(
+      z
+        .object({
+          contentId: z.int(),
+          variants: z.array(
+            z
+              .object({
+                barcode: z.string(),
+                onSale: z.boolean().optional(),
+                archived: z.boolean().optional(),
+                productUrl: z.string().nullish(),
+              })
+              .loose(),
+          ),
+        })
+        .loose(),
+    ),
+  })
+  .loose();
+
+// Onaysız ürünler (filterUnapprovedProducts): barkod kalemdedir; ret yalnız status=rejected sorgusuyla seçilir, nedeni
+// rejectReasonDetails'tedir.
+const onaysizUrunlerSemasi = z
+  .object({
+    totalPages: z.int().min(0),
+    content: z.array(
+      z
+        .object({
+          barcode: z.string(),
+          rejectReasonDetails: z
+            .array(
+              z
+                .object({
+                  rejectReason: z.string().nullish(),
+                  rejectReasonDetail: z.string().nullish(),
+                })
+                .loose(),
+            )
+            .nullish(),
+        })
+        .loose(),
+    ),
+  })
+  .loose();
+
 export type TrendyolKategorisi = KategoriDugumu;
 export type TrendyolKategoriOzellikleri = z.output<typeof kategoriOzellikleriSemasi>;
 export type TrendyolOzellikDegerleri = z.output<typeof ozellikDegerleriSemasi>;
 export type TrendyolTopluIstekSonucu = z.output<typeof topluIstekSonucuSemasi>;
 export type TrendyolSiparisPaketleri = z.output<typeof siparisPaketleriSemasi>;
+export type TrendyolOnayliUrunler = z.output<typeof onayliUrunlerSemasi>;
+export type TrendyolOnaysizUrunler = z.output<typeof onaysizUrunlerSemasi>;
 
 // Ürün oluşturmanın kalemi (createProducts v2). Özelliğin biçimi belgede çelişkili (şemada attributeValueIds, kılavuzda
 // attributeValueId ve customAttributeValue): kılavuzdaki biçim kullanılır, gerçek hesapla ölçülecek (karar kaydı).
@@ -346,6 +398,27 @@ export type TrendyolUrunKalemi = {
   vatRate: number;
   images: { url: string }[];
   attributes: { attributeId: number; attributeValueId?: number; customAttributeValue?: string }[];
+};
+
+// Güncellemenin özelliği (updateUnapprovedProducts, updateContentBulk): şemadaki biçim (attributeValueIds,
+// attributeValue). Oluşturmanınki kılavuzun biçimidir; ikisi gerçek hesapla ölçülecek (karar 0232).
+export type TrendyolGuncellemeOzelligi = {
+  attributeId: number;
+  attributeValueIds?: number[];
+  attributeValue?: string;
+};
+// Onaysız ürünün güncellemesi: barkod zorunlu; fiyat ve stok yok (belge).
+export type TrendyolOnaysizKalemi = Omit<
+  TrendyolUrunKalemi,
+  "quantity" | "listPrice" | "salePrice" | "attributes"
+> & { attributes: TrendyolGuncellemeOzelligi[] };
+// Onaylı ürünün içeriği: contentId zorunlu; özellik değişince bütün özellikler gönderilir (belge).
+export type TrendyolIcerikKalemi = {
+  contentId: number;
+  title: string;
+  description: string;
+  images: { url: string }[];
+  attributes: TrendyolGuncellemeOzelligi[];
 };
 
 // Stok ve fiyat kalemi (updatePriceAndInventory): barkod zorunlu, öteki alanlar isteğe bağlı.
@@ -368,6 +441,9 @@ export const trendyolSinirlari = {
   markaSayfasi: 1000,
   // Marka listesinin en çok sayfası (sayfa numarası yok sayılıp hep dolu sayfa dönerse döngü bitsin).
   markaEnCokSayfa: 2000,
+  // Belge: onaylı ürünlerde sayfa en çok 100, onaysızlarda 1000; sayfa × boyut en çok 10.000.
+  onayliSayfa: 100,
+  onaysizSayfa: 1000,
 } as const;
 
 const enCok = (uc: string, kalemler: readonly unknown[]): void => {
@@ -436,6 +512,111 @@ export const trendyolIstemcisi = (ortam: TrendyolOrtami, bilgiler: TrendyolBilgi
           topluIstekNumarasiSemasi,
         )
       ).batchRequestId;
+    },
+    // Onaysız ürünün içeriği (kart 0387).
+    onaysizGuncelle: async (kalemler: readonly TrendyolOnaysizKalemi[]) => {
+      enCok("onaysiz-guncelleme", kalemler);
+      return (
+        await cagir(
+          ortam,
+          bilgiler,
+          {
+            uc: "onaysiz-guncelleme",
+            yontem: "POST",
+            yol: `/product/sellers/${satici}/products/unapproved-bulk-update`,
+            govde: { items: kalemler },
+          },
+          topluIstekNumarasiSemasi,
+        )
+      ).batchRequestId;
+    },
+    // Onaylı ürünün içeriği (kart 0387).
+    icerikGuncelle: async (kalemler: readonly TrendyolIcerikKalemi[]) => {
+      enCok("icerik-guncelleme", kalemler);
+      return (
+        await cagir(
+          ortam,
+          bilgiler,
+          {
+            uc: "icerik-guncelleme",
+            yontem: "POST",
+            yol: `/product/sellers/${satici}/products/content-bulk-update`,
+            govde: { items: kalemler },
+          },
+          topluIstekNumarasiSemasi,
+        )
+      ).batchRequestId;
+    },
+    // Satıştan kaldırma ve geri alma (arşiv durumu, kart 0387).
+    arsivDurumu: async (kalemler: readonly { barcode: string; archived: boolean }[]) => {
+      enCok("arsiv-durumu", kalemler);
+      return (
+        await cagir(
+          ortam,
+          bilgiler,
+          {
+            uc: "arsiv-durumu",
+            yontem: "PUT",
+            yol: `/product/sellers/${satici}/products/archive-state`,
+            govde: { items: kalemler },
+          },
+          topluIstekNumarasiSemasi,
+        )
+      ).batchRequestId;
+    },
+    // Onaylı ürünler: barkoda göre ya da son değişikliği bir andan sonra olanlar, sayfa sayfa.
+    onayliUrunler: (secenekler: { sayfa: number; barkod?: string; baslangic?: Date }) => {
+      const sorgu = new URLSearchParams({
+        page: String(secenekler.sayfa),
+        size: String(trendyolSinirlari.onayliSayfa),
+        ...(secenekler.barkod === undefined ? {} : { barcode: secenekler.barkod }),
+        ...(secenekler.baslangic === undefined
+          ? {}
+          : {
+              startDate: String(secenekler.baslangic.getTime()),
+              dateQueryType: "VARIANT_MODIFIED_DATE",
+            }),
+      });
+      return cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "onayli-urunler",
+          yontem: "GET",
+          yol: `/product/sellers/${satici}/products/approved?${sorgu}`,
+        },
+        onayliUrunlerSemasi,
+      );
+    },
+    // Reddedilen (ya da onay bekleyen) onaysız ürünler, sayfa sayfa.
+    onaysizUrunler: (secenekler: {
+      sayfa: number;
+      durum: "rejected" | "pendingApproval";
+      barkod?: string;
+      baslangic?: Date;
+    }) => {
+      const sorgu = new URLSearchParams({
+        page: String(secenekler.sayfa),
+        size: String(trendyolSinirlari.onaysizSayfa),
+        status: secenekler.durum,
+        ...(secenekler.barkod === undefined ? {} : { barcode: secenekler.barkod }),
+        ...(secenekler.baslangic === undefined
+          ? {}
+          : {
+              startDate: String(secenekler.baslangic.getTime()),
+              dateQueryType: "LAST_MODIFIED_DATE",
+            }),
+      });
+      return cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "onaysiz-urunler",
+          yontem: "GET",
+          yol: `/product/sellers/${satici}/products/unapproved?${sorgu}`,
+        },
+        onaysizUrunlerSemasi,
+      );
     },
     topluIstekSonucu: (numara: string) =>
       cagir(

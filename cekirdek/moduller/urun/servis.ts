@@ -16,6 +16,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { ayarSemasi } from "../../ayar-semasi/ayarlar.ts";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
+import { urunDegisti } from "../../eklentiler/urun-kancalari.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import {
@@ -412,6 +413,7 @@ export const urunServisi = (
         eski: null,
         yeni: kayitDegeri(yazilacak),
       });
+      await urunDegisti(islem, [kimlik]);
       return kimlik;
     });
   };
@@ -561,6 +563,7 @@ export const urunServisi = (
         eski: sec(eski),
         yeni: sec(yeni),
       });
+      await urunDegisti(islem, [kimlik]);
     });
   };
 
@@ -591,6 +594,7 @@ export const urunServisi = (
         eski: kayitDegeri(kayit),
         yeni: null,
       });
+      await urunDegisti(islem, [kimlik]);
     });
 
   // Ürün, silinmiş olsa da okunur (eski kayıtlar ona bağlı kalır). İki sorgu.

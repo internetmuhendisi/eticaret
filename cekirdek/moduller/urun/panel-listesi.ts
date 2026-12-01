@@ -62,6 +62,9 @@ export type UrunPanelListesiGirdisi = {
   stok?: readonly UrunPanelStokDurumu[];
   // Yalnız örnek ürünler (kart 0348): örnek işareti duran (demodan gelen, düzenlenmemiş) ürünler.
   ornek?: boolean;
+  // Eklentinin süzgecinin koşulu (kart 0387, cekirdek/eklentiler/urun-listesi-verileri.ts): ürünün kimliği üzerine
+  // bir SQL koşulu. Liste eklentiyi tanımaz; koşul sayılara da uygulanır.
+  ekKosul?: SQL;
   siralama: UrunPanelSiralamasi;
   sayfa: number;
   sayfaBoyu: PanelSayfaBoyu;
@@ -250,6 +253,7 @@ export const urunPanelListesi = async (
       ? undefined
       : or(...girdi.stok.map((durum) => urunPanelStokKosulu(durum, ayarlar))),
     girdi.ornek === true ? isNotNull(urunler.ice_aktarma_kimligi) : undefined,
+    girdi.ekKosul,
   ];
   const durumKosulu =
     girdi.durum === undefined || girdi.durum.length === 0

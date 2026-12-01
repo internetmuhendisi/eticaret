@@ -23,6 +23,7 @@ import {
   trendyolKategoriTazelemeIsi,
   trendyolMarkaTazelemeIsi,
   trendyolOzellikAlmaIsi,
+  trendyolUrunEsitlemeIsi,
   trendyolYoklamaIsi,
 } from "../eklentiler/trendyol-baglantisi/isler.ts";
 import { gunluk } from "../izleme/gunluk.ts";
@@ -131,6 +132,7 @@ export const kayitliIsler: readonly IsTanimi[] = [
   trendyolKategoriTazelemeIsi,
   trendyolOzellikAlmaIsi,
   trendyolMarkaTazelemeIsi,
+  trendyolUrunEsitlemeIsi,
 ];
 
 export const zamanliIsler: readonly ZamanliIs[] = [
@@ -160,4 +162,9 @@ export const zamanliIsler: readonly ZamanliIs[] = [
   zamanliIs(trendyolYoklamaIsi, {}, { herDakika: trendyolAyari.yoklamaDakika }),
   zamanliIs(trendyolKategoriTazelemeIsi, {}, { herDakika: trendyolAyari.kategoriTazelemeDakika }),
   zamanliIs(trendyolMarkaTazelemeIsi, {}, { herDakika: trendyolAyari.markaTazelemeDakika }),
+  zamanliIs(
+    trendyolUrunEsitlemeIsi,
+    { tarama: true },
+    { herDakika: trendyolAyari.urunTaramasiDakika },
+  ),
 ];

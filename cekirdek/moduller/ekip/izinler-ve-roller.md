@@ -74,6 +74,7 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `tema.degistir` | yonetici | tumu | Temayı ve tema ayarlarını yayınlar, önceki bir tema sürümüne döner. |
 | `trendyol.gor` | yonetici | tumu | Trendyol sayfasını görür: bağlantı durumu, kategori ve marka eşleştirmeleri, Trendyol ayarları (kart 0386; yalnız mağaza sahibi). |
 | `trendyol.eslestir` | yonetici | tumu | Kategori, özellik ve marka eşleştirmesini ve Trendyol ayarlarını değiştirir, Trendyol'un verisinin yenilenmesini ister (kart 0386; yalnız mağaza sahibi). |
+| `trendyol.gonder` | yonetici | tumu | Ürünü Trendyol'a gönderir, ürüne özel Trendyol kategorisini seçer, ürünü Trendyol'da satıştan kaldırır (kart 0387; yalnız mağaza sahibi). |
 | `urun.gor` | yonetici | tumu | Ürünleri, silinmişler dahil, görür. |
 | `urun.degistir` | yonetici | tumu | Ürün ekler ve değiştirir. |
 | `urun.sil` | yonetici | tumu | Ürün siler (silinmiş olarak işaretler). |

@@ -29,7 +29,13 @@ import {
   ozellikSecenekleri,
   urunOzellikDegerleri,
 } from "../../moduller/ozellik/model.ts";
-import { urunler, urunSecenekDegerleri, urunSecenekleri } from "../../moduller/urun/model.ts";
+import {
+  urunBirimiDegerleri,
+  urunBirimleri,
+  urunler,
+  urunSecenekDegerleri,
+  urunSecenekleri,
+} from "../../moduller/urun/model.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { eklentiAcikMi } from "../acik.ts";
 import {
@@ -60,6 +66,18 @@ export type TrendyolEksigi =
   | { kod: "marka-yok" };
 
 export type UrunHazirligi = { trendyolKategori: number | null; eksikler: TrendyolEksigi[] };
+
+// Gönderilecek ürünün Trendyol özelliği (kart 0387): Trendyol'un değeri ya da (özel değere izin veren özellikte) kendi
+// metni.
+export type TrendyolOzellikDegeri = { ozellik: number } & ({ deger: number } | { metin: string });
+// Eksiği olmayan ürünün Trendyol'a gidecek eşleştirmesi: kategori, marka, ürünün ortak özellikleri ve seçenekten
+// gelen (birime göre değişen) özellikler.
+export type UrunGonderimEslesmesi = {
+  kategori: number;
+  marka: number;
+  ortak: TrendyolOzellikDegeri[];
+  birimler: Map<string, TrendyolOzellikDegeri[]>;
+};
 
 // Metinlerin ad anahtarı veritabanında hesaplanır (ad-anahtari.ts: uygulama kendi küçültmesiyle karşılaştırmaz).
 const adAnahtarlari = async (vt: Vt, metinler: readonly string[]): Promise<Map<string, string>> => {
@@ -798,15 +816,51 @@ export const trendyolEslestirmeServisi = (site: Site) => {
   };
 
   // Markası olmayan ürünlerin Trendyol markası (site ayarı); null boşaltır. Ayar servisi kayda yazar.
-  const varsayilanMarkaKaydet = async (
+  const varsayilanMarkaKaydet = (
     vt: Veritabani,
     kim: DegisikligiYapan,
     trendyolMarka: number | null,
+  ) => ayarlariKaydet(vt, kim, { varsayilanMarka: trendyolMarka });
+
+  // Trendyol ayarları (kart 0386, 0387): tek değişiklikte. Sayılar yazı olarak gelir; okunamayan ya da sınır dışı
+  // değer alanın koduyla reddedilir, hiçbir şey yazılmaz. Verilmeyen ayar değişmez.
+  const ayarlariKaydet = async (
+    vt: Veritabani,
+    kim: DegisikligiYapan,
+    girdi: {
+      varsayilanMarka: number | null;
+      gizliStok?: string | undefined;
+      fiyatFarki?: string | undefined;
+      yeniUrunler?: boolean | undefined;
+    },
   ): Promise<void> => {
     acikOlmali();
-    if (trendyolMarka !== null) await secilebilirMarka(vt, trendyolMarka, "varsayilanMarka");
+    const tamSayi = (
+      yazi: string | undefined,
+      alan: string,
+      kod: string,
+      en: number,
+      enCok: number,
+    ) => {
+      if (yazi === undefined) return { hata: undefined, deger: undefined };
+      const temiz = yazi.trim().replace(/^%/, "").replace(/%$/, "").trim();
+      const deger = /^[-+]?\d{1,4}$/.test(temiz) ? Number(temiz) : Number.NaN;
+      return Number.isInteger(deger) && deger >= en && deger <= enCok
+        ? { hata: undefined, deger }
+        : { hata: { alan, kod }, deger: undefined };
+    };
+    const gizli = tamSayi(girdi.gizliStok, "gizliStok", "gizli-stok-gecersiz", 0, 1000);
+    const fark = tamSayi(girdi.fiyatFarki, "fiyatFarki", "fiyat-farki-gecersiz", -50, 200);
+    const hatalar = [gizli.hata, fark.hata].filter((h) => h !== undefined);
+    if (hatalar.length > 0) throw new BilinenHata("dogrulama", hatalar);
+    if (girdi.varsayilanMarka !== null) {
+      await secilebilirMarka(vt, girdi.varsayilanMarka, "varsayilanMarka");
+    }
     await siteninServisi(site).degistir(vt, kim, {
-      trendyolVarsayilanMarka: trendyolMarka ?? undefined,
+      trendyolVarsayilanMarka: girdi.varsayilanMarka ?? undefined,
+      ...(gizli.deger === undefined ? {} : { trendyolGizliStok: gizli.deger }),
+      ...(fark.deger === undefined ? {} : { trendyolFiyatFarki: fark.deger }),
+      ...(girdi.yeniUrunler === undefined ? {} : { trendyolYeniUrunler: girdi.yeniUrunler }),
     });
   };
 
@@ -1002,8 +1056,188 @@ export const trendyolEslestirmeServisi = (site: Site) => {
     return sonuc;
   };
 
+  // Eksiği olmayan ürünlerin Trendyol'a gidecek eşleştirmesi (kart 0387). Hazırlık (urunHazirligi) önce bakılır:
+  // eksiği olan ürün haritada yoktur. Zorunlu olmayan özellik eşleşmesi ya da değeri yoksa gönderilmez. Aynı
+  // özelliğin birden çok değerinden ilki gider (Trendyol özelliğe bir değer alır; çok değerli özellik ölçülecek).
+  const gonderimEslesmeleri = async (
+    vt: Veritabani,
+    urunKimlikleri: readonly string[],
+    hesaplanmis?: Map<string, UrunHazirligi>,
+  ): Promise<Map<string, UrunGonderimEslesmesi>> => {
+    const sonuc = new Map<string, UrunGonderimEslesmesi>();
+    const hazirlik = hesaplanmis ?? (await urunHazirligi(vt, urunKimlikleri));
+    const hazir = [...hazirlik].filter(
+      ([, h]) => h.eksikler.length === 0 && h.trendyolKategori !== null,
+    );
+    if (hazir.length === 0) return sonuc;
+    const urunlerListesi = hazir.map(([urun]) => urun);
+    const trKategoriler = [...new Set(hazir.map(([, h]) => h.trendyolKategori as number))];
+    const [
+      trOzellikleri,
+      eslesmeler,
+      trDegerleri,
+      elleDegerler,
+      markaSatirlari,
+      ayarlar,
+      birimSatirlari,
+    ] = await Promise.all([
+      vt
+        .select()
+        .from(trendyolOzellikleri)
+        .where(
+          and(
+            inArray(trendyolOzellikleri.kategori, trKategoriler),
+            isNull(trendyolOzellikleri.kalkma_zamani),
+          ),
+        )
+        .orderBy(asc(trendyolOzellikleri.sira)),
+      vt
+        .select()
+        .from(trendyolOzellikEslesmeleri)
+        .where(inArray(trendyolOzellikEslesmeleri.kategori, trKategoriler)),
+      vt
+        .select({
+          k: trendyolOzellikDegerleri.kategori,
+          o: trendyolOzellikDegerleri.ozellik,
+          d: trendyolOzellikDegerleri.deger,
+          anahtar: adAnahtariSql(trendyolOzellikDegerleri.ad),
+        })
+        .from(trendyolOzellikDegerleri)
+        .where(
+          and(
+            inArray(trendyolOzellikDegerleri.kategori, trKategoriler),
+            isNull(trendyolOzellikDegerleri.kalkma_zamani),
+          ),
+        ),
+      vt
+        .select({
+          k: trendyolDegerEslesmeleri.kategori,
+          o: trendyolDegerEslesmeleri.ozellik,
+          d: trendyolDegerEslesmeleri.trendyol_deger,
+          anahtar: adAnahtariSql(trendyolDegerEslesmeleri.magaza_degeri),
+        })
+        .from(trendyolDegerEslesmeleri)
+        .innerJoin(
+          trendyolOzellikDegerleri,
+          and(
+            eq(trendyolOzellikDegerleri.kategori, trendyolDegerEslesmeleri.kategori),
+            eq(trendyolOzellikDegerleri.ozellik, trendyolDegerEslesmeleri.ozellik),
+            eq(trendyolOzellikDegerleri.deger, trendyolDegerEslesmeleri.trendyol_deger),
+            isNull(trendyolOzellikDegerleri.kalkma_zamani),
+          ),
+        )
+        .where(inArray(trendyolDegerEslesmeleri.kategori, trKategoriler)),
+      vt
+        .select({
+          urun: urunMarkalari.urun_kimligi,
+          trendyol: trendyolMarkaEslesmeleri.trendyol_marka,
+        })
+        .from(urunMarkalari)
+        .innerJoin(
+          markalar,
+          and(eq(markalar.kimlik, urunMarkalari.grup_kimligi), isNull(markalar.silinme_zamani)),
+        )
+        .innerJoin(
+          trendyolMarkaEslesmeleri,
+          eq(trendyolMarkaEslesmeleri.marka_kimligi, markalar.kimlik),
+        )
+        .where(inArray(urunMarkalari.urun_kimligi, urunlerListesi)),
+      siteninMagazaAyarlari(vt, site),
+      // Birimlerin seçenek değerleri, seçeneğin adıyla.
+      vt
+        .select({
+          urun: urunBirimleri.urun_kimligi,
+          birim: urunBirimleri.kimlik,
+          secenek: urunSecenekleri.ad,
+          deger: urunSecenekDegerleri.ad,
+        })
+        .from(urunBirimleri)
+        .leftJoin(urunBirimiDegerleri, eq(urunBirimiDegerleri.birim_kimligi, urunBirimleri.kimlik))
+        .leftJoin(
+          urunSecenekDegerleri,
+          eq(urunSecenekDegerleri.kimlik, urunBirimiDegerleri.deger_kimligi),
+        )
+        .leftJoin(urunSecenekleri, eq(urunSecenekleri.kimlik, urunSecenekDegerleri.secenek_kimligi))
+        .where(
+          and(
+            inArray(urunBirimleri.urun_kimligi, urunlerListesi),
+            isNull(urunBirimleri.silinme_zamani),
+          ),
+        ),
+    ]);
+    const degerler = await urunlerinDegerleri(vt, urunlerListesi, evetHayir);
+    const anahtarlar = await adAnahtarlari(vt, [
+      ...degerler.flatMap((d) => [d.ad, d.deger]),
+      ...birimSatirlari.flatMap((b) =>
+        b.secenek === null || b.deger === null ? [] : [b.secenek, b.deger],
+      ),
+      ...eslesmeler.flatMap((e) => (e.secenek_adi === null ? [] : [e.secenek_adi])),
+    ]);
+    const anahtari = (metni: string) => anahtarlar.get(metni) ?? metni;
+    const degerKimligi = new Map<string, number>();
+    for (const d of trDegerleri) degerKimligi.set(`${d.k}:${d.o}:${d.anahtar}`, d.d);
+    // Elle eşleştirme adı aynı olan Trendyol değerinden önce gelir: mağaza sahibinin seçimi.
+    for (const d of elleDegerler) degerKimligi.set(`${d.k}:${d.o}:${d.anahtar}`, d.d);
+    const marka = new Map(markaSatirlari.map((m) => [m.urun, m.trendyol]));
+    const eslesme = new Map(eslesmeler.map((e) => [`${e.kategori}:${e.ozellik}`, e]));
+    const birimlerinDegerleri = new Map<
+      string,
+      Map<string, { secenek: string; deger: string }[]>
+    >();
+    for (const b of birimSatirlari) {
+      const urununki = birimlerinDegerleri.get(b.urun) ?? new Map();
+      const liste = urununki.get(b.birim) ?? [];
+      if (b.secenek !== null && b.deger !== null)
+        liste.push({ secenek: b.secenek, deger: b.deger });
+      urununki.set(b.birim, liste);
+      birimlerinDegerleri.set(b.urun, urununki);
+    }
+    const coz = (k: number, o: { ozellik: number; ozel_deger: boolean }, metni: string) => {
+      const kimlik = degerKimligi.get(`${k}:${o.ozellik}:${anahtari(metni)}`);
+      if (kimlik !== undefined) return { ozellik: o.ozellik, deger: kimlik };
+      return o.ozel_deger ? { ozellik: o.ozellik, metin: metni } : undefined;
+    };
+    for (const [urun, h] of hazir) {
+      const k = h.trendyolKategori as number;
+      const markaKimligi = marka.get(urun) ?? ayarlar.trendyolVarsayilanMarka;
+      if (markaKimligi === undefined) continue;
+      const ortak: TrendyolOzellikDegeri[] = [];
+      const birimOzellikleri = new Map<string, TrendyolOzellikDegeri[]>();
+      const birimler = birimlerinDegerleri.get(urun) ?? new Map();
+      for (const b of birimler.keys()) birimOzellikleri.set(b, []);
+      for (const o of trOzellikleri.filter((x) => x.kategori === k)) {
+        const e = eslesme.get(`${k}:${o.ozellik}`);
+        if (e === undefined) continue;
+        if (e.kaynak === "sabit") {
+          if (e.sabit_deger !== null) ortak.push({ ozellik: o.ozellik, deger: e.sabit_deger });
+          else if (e.sabit_metin !== null) ortak.push({ ozellik: o.ozellik, metin: e.sabit_metin });
+          continue;
+        }
+        if (e.kaynak === "ozellik") {
+          const d = degerler.find(
+            (x) => x.urun === urun && x.tur === "ozellik" && x.ozellik === e.ozellik_kimligi,
+          );
+          const cozulen = d === undefined ? undefined : coz(k, o, d.deger);
+          if (cozulen !== undefined) ortak.push(cozulen);
+          continue;
+        }
+        const secenekAnahtari = anahtari(e.secenek_adi ?? "");
+        for (const [birim, liste] of birimler) {
+          const d = (liste as { secenek: string; deger: string }[]).find(
+            (x) => anahtari(x.secenek) === secenekAnahtari,
+          );
+          const cozulen = d === undefined ? undefined : coz(k, o, d.deger);
+          if (cozulen !== undefined) birimOzellikleri.get(birim)?.push(cozulen);
+        }
+      }
+      sonuc.set(urun, { kategori: k, marka: markaKimligi, ortak, birimler: birimOzellikleri });
+    }
+    return sonuc;
+  };
+
   // Eksiğin ekrandaki yazısı.
-  const eksikYazisi = (eksik: TrendyolEksigi): string =>
+  // Eksiğin ekrandaki yazısı; ürünün kendi eksikleri de (UrunEksigi, ceviri.ts).
+  const eksikYazisi = <E extends { kod: string }>(eksik: E): string =>
     Object.entries(eksik)
       .filter(([alan]) => alan !== "kod")
       .reduce(
@@ -1024,7 +1258,9 @@ export const trendyolEslestirmeServisi = (site: Site) => {
     markaAra,
     markaEslestir,
     varsayilanMarkaKaydet,
+    ayarlariKaydet,
     urunHazirligi,
+    gonderimEslesmeleri,
     eksikYazisi,
   };
 };

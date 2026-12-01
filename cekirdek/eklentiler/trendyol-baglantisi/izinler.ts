@@ -5,4 +5,6 @@ import type { IzinTanimi } from "../../kayitlar/izinler.ts";
 export const trendyolIzinleri = {
   "trendyol.gor": { giris: "yonetici", kapsam: "tumu" },
   "trendyol.eslestir": { giris: "yonetici", kapsam: "tumu" },
+  // Kart 0387: ürünü Trendyol'a gönderir, ürüne özel Trendyol kategorisini seçer, Trendyol'da satıştan kaldırır.
+  "trendyol.gonder": { giris: "yonetici", kapsam: "tumu" },
 } as const satisfies Record<string, IzinTanimi>;

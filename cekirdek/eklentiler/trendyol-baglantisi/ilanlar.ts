@@ -27,6 +27,32 @@ export const ozellikAlmaIlani = ilan(
   z.strictObject({ kategori: z.int().positive() }),
 );
 
+// Ürünlerin eşitlenmesi (kart 0387): bekleyen gönderim ve kaldırmalar, değişen ürünler, toplu isteklerin sonucu, onay
+// ve ret. Zamanlı taramayla da çalışır (isler.ts).
+// tarama: zamanlı çalışma (kaçan değişiklikler ve kendiliğinden gönderilecek yeni ürünler de aranır).
+export const urunEsitlemeIlani = ilan(
+  "trendyol-urun-esitleme",
+  z.strictObject({ tarama: z.boolean().optional() }),
+);
+
+// Panelin gönderimi hemen, ürün kancasının değişikliği kısa bir gecikmeyle (art arda kayıtlar tek istekte gider)
+// kuyruğa girer. Aynı pencerede tek iş.
+export const esitlemeyiIste = (
+  vt: Veritabani | VeritabaniIslemi,
+  neden: "panel" | "degisiklik",
+): Promise<string | null> => {
+  const pencere = neden === "panel" ? 10_000 : trendyolAyari.degisiklikGecikmeSaniye * 1000;
+  return isEkle(
+    vt,
+    urunEsitlemeIlani.tanim,
+    {},
+    {
+      tekillikAnahtari: `${urunEsitlemeIlani.tur}@${neden}@${Math.floor(Date.now() / pencere)}`,
+      ...(neden === "panel" ? {} : { gecikmeSaniye: trendyolAyari.degisiklikGecikmeSaniye }),
+    },
+  );
+};
+
 // Eşleştirilen kategorinin özellikleri henüz alınmadıysa almayı kuyruğa koyar. Aynı kategori aynı dakikada bir kez.
 export const ozellikAlmayiIste = (
   vt: Veritabani | VeritabaniIslemi,

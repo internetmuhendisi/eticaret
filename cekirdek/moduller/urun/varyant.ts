@@ -19,8 +19,10 @@
 //   satırları kalır: geçmiş siparişler birimine bağlı kalır.
 // - Her yazım değişiklik kaydına aynı işlemde girer; değerle birlikte silinen her birleşim kendi
 //   satırıyla.
+
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { urunDegisti } from "../../eklentiler/urun-kancalari.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan, DegisiklikIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
 import { varyantSinirlari } from "../../kayitlar/urun.ts";
@@ -323,6 +325,8 @@ export const varyantIslemleri = (yaz: Yaz) => {
       .from(urunler)
       .where(and(eq(urunler.kimlik, urun), isNull(urunler.silinme_zamani)));
     if (satir === undefined) throw new BilinenHata("bulunamadi");
+    // Galeri ve seçenek yazmalarının hepsi buradan geçer (kart 0387): ürün kancası değişikliği duyurur.
+    await urunDegisti(islem, [satir.kimlik]);
   };
 
   // Birleşimin seçtiği öğe ürünün galerisinde silinmemiş bir görsel olmalı (kart 0087). Ürün kilidi

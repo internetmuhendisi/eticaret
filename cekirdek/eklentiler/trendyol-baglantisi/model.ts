@@ -220,3 +220,65 @@ export const trendyolMarkaEslesmeleri = pgTable("trendyol_marka_eslesmeleri", {
     .references(() => trendyolMarkalari.kimlik, { onDelete: "restrict" }),
   guncellenme_zamani: zaman().notNull().defaultNow(),
 });
+
+// --- Ürünlerin Trendyol'daki durumu (kart 0387, karar 0232) ---
+// Gönderilmiş ya da gönderilmesi istenmiş her ürünün bir satırı vardır; satırı olmayan ürün "gönderilmedi"dir.
+// Trendyol'da ürün birimin barkoduyla tanınır: her birim bir kalemdir, ürünün ana kodu (productMainId) ürünün
+// kimliğidir. Durumu yalnız eklentinin ürün servisi (urunler.ts) yazar, değişiklik kaydı ile.
+// - durum: trendyolUrunDurumlari (kayıt; denetim aynıdır, servis testi denetler).
+// - islem: bekleyen istek (trendyolUrunIslemleri): gönderim işi alır, Trendyol'a gönderince toplu isteğe bağlar.
+// - nedenler: ret ya da eşitleme hatasının Trendyol'un yazdığı metinleri, sırasıyla.
+// - kalemler: son gönderilen birimler ve barkodları ([{birim, barkod}]): sonuç ve onay barkoddan ürüne bulunur.
+// - icerik_ozeti: son gönderilen içeriğin özeti; aynı içerik yeniden gönderilmez.
+// - olusturuldu: Trendyol ürünü aldı (oluşturma başarılı): sonraki gönderim güncellemedir.
+// - icerik_kimligi: onaylı ürünün Trendyol içerik kimliği (contentId), içerik güncellemesi onunla gider.
+// - adres: onaylı ürünün Trendyol'daki sayfası (productUrl).
+//
+// Aranan alanlar: durum (ürünler listesinin süzgeci, panel), toplu_istek (sonucu beklenenler), islem (bekleyenler).
+// Satır sayısı ürün sayısıyla sınırlıdır; durum ve islem için indeks.
+export const trendyolUrunleri = pgTable(
+  "trendyol_urunleri",
+  {
+    urun_kimligi: uuid()
+      .primaryKey()
+      .references(() => urunler.kimlik, { onDelete: "restrict" }),
+    durum: text().notNull(),
+    islem: text(),
+    // Bekleyen işlemin istendiği an (sırayla gönderilir).
+    istek_zamani: zaman(),
+    toplu_istek: text(),
+    toplu_istek_zamani: zaman(),
+    nedenler: text().array().notNull().default(sql`'{}'::text[]`),
+    kalemler: text().notNull().default("[]"),
+    icerik_ozeti: text(),
+    olusturuldu: boolean().notNull().default(false),
+    icerik_kimligi: integer(),
+    adres: text(),
+    son_esitleme_zamani: zaman(),
+    durum_zamani: zaman().notNull().defaultNow(),
+  },
+  (tablo) => [
+    check(
+      "trendyol_urunleri_durum",
+      sql`${tablo.durum} in ('gonderiliyor', 'onay-bekliyor', 'satista', 'reddedildi', 'esitleme-hatasi', 'satistan-kaldirildi')`,
+    ),
+    check(
+      "trendyol_urunleri_islem",
+      sql`${tablo.islem} is null or ${tablo.islem} in ('gonder', 'kaldir')`,
+    ),
+    index("trendyol_urunleri_durum_dizini").on(tablo.durum),
+    index("trendyol_urunleri_islem_dizini")
+      .on(tablo.istek_zamani)
+      .where(sql`${tablo.islem} is not null`),
+    index("trendyol_urunleri_toplu_istek")
+      .on(tablo.toplu_istek)
+      .where(sql`${tablo.toplu_istek} is not null`),
+  ],
+);
+
+// Ürün değişikliğinin izi (kart 0387): çekirdeğin ürün kancası (cekirdek/eklentiler/urun-kancalari.ts) değişen ürünü
+// değişiklikle aynı işlemde yazar; eşitleme işi okur ve siler. Aynı ürün bir kez durur (son an kazanır).
+export const trendyolUrunDegisiklikleri = pgTable("trendyol_urun_degisiklikleri", {
+  urun_kimligi: uuid().primaryKey(),
+  zaman: zaman().notNull().defaultNow(),
+});

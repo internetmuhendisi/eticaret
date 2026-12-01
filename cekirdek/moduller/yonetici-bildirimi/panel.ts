@@ -36,6 +36,8 @@ export type PanelBildirimOzeti = {
   "hatali-is": { tur: string };
   // Demonun adı paketin tanımından (kişisel değil), sonuç içe aktarmanın satırından.
   demo: { ad: string; durum: "tamamlandi" | "basarisiz" };
+  // Kart 0387: reddedilen ürünün adı (kişisel değil); nedeni ürünün Trendyol bölümündedir.
+  "trendyol-ret": { urun: string };
 };
 
 // İlgili kaydı sipariş olan bildirimler.
@@ -108,7 +110,9 @@ export type PanelBildirimKaydi =
   | { tur: "yorum"; urunAdi: string }
   | { tur: "birim"; urun: string; urunAdi: string; secim: string[] }
   // Demo içe aktarma (kart 0348): satırın kimliği; ekran sonucu bu kimlikle açar.
-  | { tur: "demo"; kimlik: string };
+  | { tur: "demo"; kimlik: string }
+  // Trendyol'un reddettiği ürün (kart 0387): ekran ürünün ekranına gider.
+  | { tur: "urun"; kimlik: string };
 
 export type PanelBildirimSatiri = {
   [B in PanelBildirimTuru]: {
@@ -190,6 +194,7 @@ export const panelBildirimleriniOku = async (
           };
     }
     if (bildirim === "demo") return { tur: "demo", kimlik };
+    if (bildirim === "trendyol-ret") return { tur: "urun", kimlik };
     // Hatalı işin satırı kuyruktadır, silinmiş olabilir: ekran Hatalı işler listesine gider.
     if (bildirim === "hatali-is") return null;
     if (bildirim === "yorum") {

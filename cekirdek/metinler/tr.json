@@ -173,7 +173,10 @@
       "epostaAltBilgiEki": "Mağazanın müşteriye giden e-postalarının alt bilgisinde satıcı bilgilerinden sonra yazılan metin. Boşsa yazılmaz.",
       "cerezBandi": "Vitrinde çerez bandının ne zaman görüneceği: ölçüm kimliği varken, her zaman ya da hiçbir zaman.",
       "olcumKodlari": "Google Analytics ölçüm kimliği ve Meta piksel kimliği. Ölçüm araçları yalnız ziyaretçi çerez bandında izin verirse yüklenir.",
-      "trendyolVarsayilanMarka": "Markası olmayan ürünlerin Trendyol'daki markası. Trendyol her ürüne kendi listesinden marka ister; boşken markasız ürün Trendyol'a gönderilemez."
+      "trendyolVarsayilanMarka": "Markası olmayan ürünlerin Trendyol'daki markası. Trendyol her ürüne kendi listesinden marka ister; boşken markasız ürün Trendyol'a gönderilemez.",
+      "trendyolFiyatFarki": "Trendyol fiyatı: sitedeki satış ve indirimli fiyata eklenen yüzde. Eksi değer Trendyol'da daha ucuz satar. Kuruşa yuvarlanır.",
+      "trendyolGizliStok": "Trendyol'a gidecek stoktan düşülen son ürün sayısı (0 bütün stok).",
+      "trendyolYeniUrunler": "Yayına alınan ve eksiği olmayan ürün Trendyol'a kendiliğinden gönderilsin."
     }
   },
   "tema": {
@@ -3192,7 +3195,8 @@
       },
       "trendyol": {
         "gor": "Trendyol sayfasını görür",
-        "eslestir": "Trendyol eşleştirmesini ve ayarlarını değiştirir"
+        "eslestir": "Trendyol eşleştirmesini ve ayarlarını değiştirir",
+        "gonder": "Ürünleri Trendyol'a gönderir ve satıştan kaldırır"
       }
     },
     "izinGrubu": {
@@ -3943,7 +3947,8 @@
           "tamamlandi": "Demo içe aktarıldı: {ad}",
           "basarisiz": "Demo içe aktarılamadı: {ad}"
         },
-        "hatali-is": "Arka plan işi yapılamadı"
+        "hatali-is": "Arka plan işi yapılamadı",
+        "trendyol-ret": "Trendyol ürünü reddetti: {urun}"
       },
       "stokAlt": {
         "dusuk": "Kalan {miktar}",
@@ -3979,7 +3984,8 @@
       "hata": "Bildirimler yüklenemedi. Paneli kapatıp yeniden açın.",
       "okunduHatasi": "Bildirimler okundu yapılamadı. Yeniden deneyin.",
       "zilCokOkunmamis": "Bildirimler, {sayi}'dan fazla okunmamış",
-      "rozetFazla": "{sayi}+"
+      "rozetFazla": "{sayi}+",
+      "trendyolRetAlt": "Nedeni ürünün Trendyol bölümünde"
     },
     "pano": {
       "selam": {
@@ -4377,7 +4383,8 @@
         "trendyol-baglanti-yoklamasi": "Trendyol bağlantı yoklaması",
         "trendyol-kategori-tazeleme": "Trendyol kategorilerinin yenilenmesi",
         "trendyol-kategori-ozellikleri": "Trendyol kategori özelliklerinin alınması",
-        "trendyol-marka-tazeleme": "Trendyol markalarının yenilenmesi"
+        "trendyol-marka-tazeleme": "Trendyol markalarının yenilenmesi",
+        "trendyol-urun-esitleme": "Trendyol ürünlerinin eşitlenmesi"
       },
       "menuSayisi": "({sayi} hatalı iş)",
       "yenidenDenenemez": "Yeniden denenemez"
@@ -4534,7 +4541,17 @@
         "varsayilanMarkaAciklama": "Trendyol her ürüne marka ister. Seçmezseniz markası olmayan {sayi} ürün gönderilemez.",
         "varsayilanKalkti": "Seçili marka Trendyol'da kalktı: {ad}. Yeni bir marka seçin.",
         "kaydedildi": "Trendyol ayarları kaydedildi.",
-        "bosalt": "Seçimi kaldır"
+        "bosalt": "Seçimi kaldır",
+        "stokVeFiyat": "Stok ve fiyat",
+        "gizliStok": "Trendyol'da gösterilmeyecek son ürün sayısı",
+        "gizliStokAciklama": "Örneğin 1: sitede 5 adet varken Trendyol'da 4 görünür. Aynı anda iki kanaldan gelen siparişin son ürünü iki kez satma riskini azaltır. 0: bütün stok görünür.",
+        "fiyatFarki": "Trendyol fiyat farkı (%)",
+        "fiyatFarkiAciklama": "Sitedeki satış ve indirimli fiyata eklenir, kuruşa yuvarlanır. Eksi değer Trendyol'da daha ucuz satar. 0: sitedeki fiyat.",
+        "urunlerVeSiparisler": "Ürünler ve siparişler",
+        "yeniUrunler": "Yeni ürünler kendiliğinden gönderilsin",
+        "yeniUrunlerAciklama": "Yayına alınan ve eşleştirmesi tamam olan ürün Trendyol'a da gider. Kapalıyken ürünleri Ürünler ekranından siz seçersiniz.",
+        "acik": "Açık",
+        "kapali": "Kapalı"
       },
       "eksik": {
         "kategori-yok": "Trendyol kategorisi eşleşmedi",
@@ -4546,7 +4563,18 @@
         "deger-eslesmedi": "{ozellik}: \"{deger}\" Trendyol'un listesinde yok",
         "marka-eslesmedi": "Marka eşleşmedi: {marka}",
         "marka-yok": "Markası yok ve markasız ürünlerin Trendyol markası seçilmedi",
-        "sabit-deger-kalkti": "{ozellik}: seçilen sabit değer Trendyol'da kalktı"
+        "sabit-deger-kalkti": "{ozellik}: seçilen sabit değer Trendyol'da kalktı",
+        "yayinda-degil": "Ürün yayında değil (Trendyol görselleri sitenin adresinden alır)",
+        "site-adresi-yok": "Sitenin adresi yok",
+        "birim-yok": "Ürünün satılabilir birimi yok",
+        "barkod-yok": "{sayi} seçeneğin barkodu yok",
+        "barkod-uzun": "Barkod en çok 40 harf olabilir: {barkod}",
+        "ad-uzun": "Ad en çok {enCok} harf olabilir",
+        "gorsel-yok": "Görsel yok",
+        "fiyat-yok": "{sayi} seçeneğin fiyatı yok",
+        "olcu-yok": "{sayi} seçeneğin ölçüleri ya da ağırlığı yok (desi hesaplanamıyor)",
+        "vergi-orani": "Vergi oranı bulunamadı ya da tam sayı değil",
+        "barkod-tekrar": "Barkod başka bir seçenekte ya da üründe de var: {barkod}"
       },
       "hata": {
         "trendyol-kategori-yok": "Bu Trendyol kategorisi seçilemez: en alt düzeyde değil ya da Trendyol'da kalktı.",
@@ -4559,7 +4587,91 @@
         "ozel-deger-kapali": "Trendyol bu özellikte kendi değerinizi kabul etmez. Listeden bir değer seçin.",
         "genel": "Kaydedilemedi. Sayfayı yenileyip yeniden deneyin.",
         "kategori-gerekli": "Bir Trendyol kategorisi seçin.",
-        "marka-gerekli": "Bir Trendyol markası seçin."
+        "marka-gerekli": "Bir Trendyol markası seçin.",
+        "gizli-stok-gecersiz": "0 ile 1000 arasında bir tam sayı yazın.",
+        "fiyat-farki-gecersiz": "-50 ile 200 arasında bir tam sayı yazın (yüzde)."
+      },
+      "urunDurumu": {
+        "satista": "Satışta",
+        "onay-bekliyor": "Onay bekliyor",
+        "gonderiliyor": "Gönderiliyor",
+        "reddedildi": "Reddedildi",
+        "esitleme-hatasi": "Eşitleme hatası",
+        "gonderilemez": "Gönderilemez",
+        "gonderilmedi": "Gönderilmedi",
+        "satistan-kaldirildi": "Satıştan kaldırıldı"
+      },
+      "urunListesi": {
+        "sutun": "Trendyol",
+        "suzgec": "Trendyol",
+        "telefonDurum": "Trendyol: {durum}"
+      },
+      "gonderim": {
+        "baslik": "{sayi} ürün Trendyol'a gönderilsin mi?",
+        "aciklama": "Eksiği olan ürünler gönderilmez; ötekiler gider.",
+        "hazirlaniyor": "Ürünler denetleniyor",
+        "gonderilecek": "Gönderilecek ({sayi})",
+        "yeniden": "{ad} (yeniden)",
+        "gonderilemez": "Gönderilemez ({sayi})",
+        "ayrac": "; ",
+        "eslestir": "Eşleştirmeye git",
+        "bekleyen": "{sayi} ürünün önceki gönderimi sürüyor; sonucu gelince yeniden gönderebilirsiniz.",
+        "ipucu": "Gönderim arka planda yapılır. Trendyol ürünü onaylayınca ya da reddedince durum burada görünür.",
+        "gonder": "Gönder",
+        "gonderSayili": "{sayi} ürünü gönder"
+      },
+      "toplu": {
+        "gonder": "Trendyol'a gönder",
+        "gonderBasari": "{sayi} ürün Trendyol'a gönderiliyor.",
+        "kaldir": "Trendyol'da satıştan kaldır",
+        "kaldirBaslik": "{sayi} ürün Trendyol'da satıştan kaldırılsın mı?",
+        "kaldirAciklama": "Ürün Trendyol'da arşive alınır ve satılmaz. Sitedeki ürün değişmez. Yeniden göndererek satışa açabilirsiniz.",
+        "kaldirBasari": "{sayi} ürün Trendyol'da satıştan kaldırılıyor.",
+        "neden": {
+          "gonderilemez": "eksiği var (ürünün Trendyol bölümüne bakın)",
+          "bekliyor": "önceki istek sürüyor",
+          "gonderilmedi": "Trendyol'a hiç gönderilmedi",
+          "kaldirildi": "zaten satıştan kaldırıldı",
+          "bulunamadi": "ürün bulunamadı",
+          "genel": "işlenemedi",
+          "onaylanmadi": "Trendyol henüz onaylamadı (yalnız onaylı ürün satıştan kaldırılır)"
+        }
+      },
+      "urunBolumu": {
+        "baslik": "Trendyol",
+        "reddedildi": "Trendyol ürünü reddetti",
+        "esitlemeHatasi": "Trendyol isteği kabul etmedi",
+        "nedenYok": "Trendyol bir neden bildirmedi.",
+        "duzeltipGonder": "Ürünü düzeltip yeniden gönderin.",
+        "gonderilemez": "Gönderilemez",
+        "kategori": "Trendyol kategorisi",
+        "kategoriOzel": "{yol} (bu ürüne özel)",
+        "kategoriKategoriden": "{yol} (ürünün kategorisinden)",
+        "kategoriYok": "Seçilmedi",
+        "kategoriBelirsiz": "Belirsiz: ürünün kategorileri farklı Trendyol kategorilerine eşleşmiş",
+        "kategoriDegistir": "Değiştir",
+        "kategoriBaslik": "Bu ürünün Trendyol kategorisi",
+        "kategoriAciklama": "Ürüne özel kategori, ürünün kategorilerinin eşleştirmesinin yerine geçer. Kaldırırsanız kategorisinin eşleştirmesine döner.",
+        "kategoriKaldir": "Ürüne özel seçimi kaldır",
+        "kategoriKaydedildi": "Ürünün Trendyol kategorisi kaydedildi.",
+        "kategoriKaldirildi": "Ürüne özel Trendyol kategorisi kaldırıldı.",
+        "barkod": "Barkod",
+        "barkodSayisi": "{sayi} barkod (seçeneklerin)",
+        "fiyat": "Trendyol fiyatı",
+        "stok": "Trendyol'a gidecek stok",
+        "sonEsitleme": "Son eşitleme",
+        "henuzYok": "Henüz yok",
+        "yok": "Yok",
+        "aralikAyraci": " – ",
+        "gonder": "Trendyol'a gönder",
+        "yenidenGonder": "Yeniden gönder",
+        "gonderildi": "Ürün Trendyol'a gönderiliyor.",
+        "gonderilemedi": "Ürün gönderilemedi: önceki istek sürüyor ya da eksiği var.",
+        "trendyoldaGor": "Trendyol'da gör",
+        "kaldir": "Trendyol'da satıştan kaldır",
+        "kaldirOnay": "Ürün Trendyol'da satıştan kaldırılsın mı?",
+        "kaldirildi": "Ürün Trendyol'da satıştan kaldırılıyor.",
+        "ipucu": "Ad, açıklama, görseller ve özellikler sitedeki ürünle aynıdır; burada değiştirdiğiniz her şey Trendyol'a da gider. Ürünü arşive alır ya da silerseniz Trendyol'da satıştan kalkar."
       }
     }
   },

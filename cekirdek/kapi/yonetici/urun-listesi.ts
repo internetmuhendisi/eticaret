@@ -2,6 +2,8 @@
 // listesinin servisinden (cekirdek/moduller/urun/panel-listesi.ts), toplu işlem her ürünü ürün servisinin tekil
 // işlemiyle (urunDegistir, urunSil) yapar.
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
+import { urunListesiEkleri } from "../../eklentiler/urun-listesi-ekleri.ts";
+import { urunListesiEtkinEkleri } from "../../eklentiler/urun-listesi-verileri.ts";
 import {
   type UrunTopluDuzenlemesi,
   urunTopluDuzenlemeleri,
@@ -36,10 +38,21 @@ export const urunListesiUcu = ucTanimla({
   sema: listeUcuSemasi(urunListesiTanimi),
   izin: "urun.gor",
   sinir: "genel",
-  isle: async (durum, _istek, _yanit, { hesapKimligi }) =>
-    urunListesiVerisi(durum, {
-      gorselGorur: await yoneticininIzniVarMi(siteninVeritabani(), hesapKimligi, "dosya.gor"),
-    }),
+  isle: async (durum, _istek, _yanit, { hesapKimligi }) => {
+    const vt = siteninVeritabani();
+    const izinler = new Map<string, boolean>(
+      await Promise.all(
+        [...new Set(["dosya.gor", ...urunListesiEkleri.map((ek) => ek.izin)] as const)].map(
+          async (izin) => [izin, await yoneticininIzniVarMi(vt, hesapKimligi, izin)] as const,
+        ),
+      ),
+    );
+    return urunListesiVerisi(durum, {
+      gorselGorur: izinler.get("dosya.gor") === true,
+      // Eklenti ekleri (kart 0387): sayfayla aynı kural.
+      ekler: urunListesiEtkinEkleri(calisanSite(), (izin) => izinler.get(izin) === true),
+    });
+  },
 });
 
 // Toplu düzenlemenin servisleri sitenin ayarlarıyla (kart 0314).

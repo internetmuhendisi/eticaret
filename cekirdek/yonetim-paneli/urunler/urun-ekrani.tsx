@@ -225,7 +225,14 @@ export const girdiyiKur = (
   };
 };
 
-export function UrunEkrani({ veri }: { veri: UrunEkraniVerisi }) {
+export function UrunEkrani({
+  veri,
+  ekBolumler,
+}: {
+  veri: UrunEkraniVerisi;
+  // Eklentilerin bölümleri (kart 0387, cekirdek/eklentiler/urun-ekrani-bolumleri.tsx): sağ sütunda, yayının altında.
+  ekBolumler?: ReactNode;
+}) {
   const metin = usePanelMetni();
   const router = useRouter();
   const islem = usePanelIslemi(hataMetni);
@@ -909,6 +916,7 @@ export function UrunEkrani({ veri }: { veri: UrunEkraniVerisi }) {
           <div className="flex flex-col gap-6 masaustu:sticky masaustu:top-4 masaustu:self-start">
             <BuSayfada />
             {yayin}
+            {ekBolumler}
             {kaldir}
           </div>
         </div>

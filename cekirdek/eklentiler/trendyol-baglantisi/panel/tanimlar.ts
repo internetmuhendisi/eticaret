@@ -39,6 +39,10 @@ export const trendyolUclari = {
   markaEslestir: "trendyol-marka-eslestir",
   yenile: "trendyol-yenile",
   ayarlar: "trendyol-ayarlari",
+  onizle: "trendyol-gonderim-onizlemesi",
+  gonder: "trendyol-urun-gonder",
+  kaldir: "trendyol-satistan-kaldir",
+  urunKategorisi: "trendyol-urun-kategorisi",
 } as const;
 
 // Servisin kodlarının metinleri (kodlu form, karar 0159).
@@ -51,4 +55,6 @@ export const trendyolHataMetinleri = {
   "sabit-gerekli": "yonetim.trendyol.hata.sabit-gerekli",
   "trendyol-degeri-yok": "yonetim.trendyol.hata.trendyol-degeri-yok",
   "ozel-deger-kapali": "yonetim.trendyol.hata.ozel-deger-kapali",
+  "gizli-stok-gecersiz": "yonetim.trendyol.hata.gizli-stok-gecersiz",
+  "fiyat-farki-gecersiz": "yonetim.trendyol.hata.fiyat-farki-gecersiz",
 } as const;

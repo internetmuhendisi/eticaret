@@ -24,6 +24,11 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0387 bitmiş olmalı.
 - **Mağaza durmasın.** Trendyol kapalıyken sipariş, panel ve stok yazımı etkilenmez. İş kuyrukta bekler, sınırlı yeniden denemeden sonra hatalı işler listesine düşer (kart 0059) ve yöneticiye bildirilir.
 - **Ekran.** Bağlantı durumunda son eşitleme ve bekleyen iş sayısı, taslağa göre (0384).
 
+## Kart 0387'den gelenler
+
+- Trendyol fiyatı ve gönderilecek stok tek yerde hesaplanır: `trendyolCevirisi(...).cevir` (`ceviri.ts`; fiyat farkı ve gösterilmeyecek son ürün ayarları, vergi dahil fiyat, 20.000 sınırı). Stok ve fiyat eşitlemesi bunu kullanır; ayrılanların düşülmesi bu kartın işidir (bugün ham stok).
+- Ürünler listesinin "Trendyol stoğu" ve Durum sekmesinin eşitleme satırları bu kartla gelir.
+
 ## Sınırlar
 
 - Trendyol'dan gelen siparişin stoğu düşürmesi 0389'dadır.

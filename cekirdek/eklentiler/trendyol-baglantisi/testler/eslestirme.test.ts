@@ -773,7 +773,7 @@ describe("bağımsız kontrolün bulguları", () => {
     });
     await vt
       .insert(urunOzellikDegerleri)
-      .values({ urun_kimligi: urun, ozellik_kimligi: sayi, tur: "sayi", sayi_degeri: "6" });
+      .values({ urun_kimligi: urun, ozellik_kimligi: sayi, tur: "sayi", sayi_degeri: 6 });
     await servis().ozellikleriEslestir(vt, kim(), {
       kategori: 600,
       ozellikler: [

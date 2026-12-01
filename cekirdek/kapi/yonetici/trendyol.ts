@@ -6,6 +6,7 @@ import { z } from "zod";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { trendyolEslestirmeServisi } from "../../eklentiler/trendyol-baglantisi/eslestirme.ts";
 import { ozellikAlmayiIste, tazelemeyiIste } from "../../eklentiler/trendyol-baglantisi/ilanlar.ts";
+import { trendyolUrunServisi } from "../../eklentiler/trendyol-baglantisi/urunler.ts";
 import { trendyolOzellikKaynaklari } from "../../kayitlar/eklentiler.ts";
 import { siteninVeritabani } from "../../veritabani/baglanti.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
@@ -56,8 +57,13 @@ export const trendyolMarkaEslestirmeSemasi = z.strictObject({
   trendyolMarka: trendyolKimligi.nullable(),
 });
 export const trendyolYenilemeSemasi = z.strictObject({ ne: z.enum(["kategoriler", "markalar"]) });
+// Sayılar yazı olarak gelir (panelin alanı); servis okur ve alanın koduyla reddeder (kart 0387). Verilmeyen ayar
+// değişmez.
 export const trendyolAyarlariSemasi = z.strictObject({
   varsayilanMarka: trendyolKimligi.nullable(),
+  gizliStok: z.string().max(20).optional(),
+  fiyatFarki: z.string().max(20).optional(),
+  yeniUrunler: z.boolean().optional(),
 });
 
 const servis = () => trendyolEslestirmeServisi(calisanSite());
@@ -164,18 +170,96 @@ export const trendyolYenilemeUcu = ucTanimla({
   },
 });
 
-// POST /kapi/yonetici/trendyol-ayarlari: markası olmayan ürünlerin Trendyol markası (null boşaltır).
+// POST /kapi/yonetici/trendyol-ayarlari: Trendyol ayarları (kart 0386, 0387): markası olmayan ürünlerin Trendyol
+// markası (null boşaltır), gösterilmeyecek son ürün sayısı, fiyat farkı, yeni ürünlerin kendiliğinden gönderilmesi.
 export const trendyolAyarlariUcu = ucTanimla({
   giris: "yonetici",
   sema: trendyolAyarlariSemasi,
   izin: "trendyol.eslestir",
   sinir: "genel",
-  isle: async ({ varsayilanMarka }, _istek, _yanit, { hesapKimligi }) => {
-    await servis().varsayilanMarkaKaydet(
+  isle: async (girdi, _istek, _yanit, { hesapKimligi }) => {
+    await servis().ayarlariKaydet(
       siteninVeritabani(),
       { tur: "yonetici", kimlik: hesapKimligi },
-      varsayilanMarka,
+      girdi,
     );
     return {};
+  },
+});
+
+// --- Ürünler (kart 0387, karar 0232) ---
+// Gönderim ve satıştan kaldırma Trendyol'a istek göndermez: satıra bekleyen işlem yazılır, eşitleme işi kuyruğa girer
+// (urunler.ts). Toplu işlem kuralı: en çok bir sayfa, her ürün kendi işleminde, sonuç TopluSonuc.
+const urunListesi = z.array(kimlikSemasi).min(1).max(100);
+export const trendyolUrunleriSemasi = z.strictObject({ urunler: urunListesi });
+export const trendyolUrunKategorisiSemasi = z.strictObject({
+  urun: kimlikSemasi,
+  trendyolKategori: trendyolKimligi.nullable(),
+});
+
+const urunServisi = () => {
+  const s = trendyolUrunServisi(calisanSite());
+  if (!s.acikMi()) throw new BilinenHata("bulunamadi");
+  return s;
+};
+
+// POST /kapi/yonetici/trendyol-gonderim-onizlemesi: seçilen ürünlerden hangilerinin gönderileceği, hangilerinin
+// neden gönderilemeyeceği (eksiklerin yazısıyla), hangilerinin sonucunun beklendiği. Hiçbir şey yazmaz.
+export const trendyolGonderimOnizlemesiUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolUrunleriSemasi,
+  izin: "trendyol.gonder",
+  sinir: "genel",
+  isle: async ({ urunler }) => {
+    const onizleme = await urunServisi().onizle(siteninVeritabani(), urunler);
+    const eksikYazisi = trendyolEslestirmeServisi(calisanSite()).eksikYazisi;
+    return {
+      ...onizleme,
+      gonderilemez: onizleme.gonderilemez.map((u) => ({
+        kimlik: u.kimlik,
+        ad: u.ad,
+        nedenler: u.eksikler.map(eksikYazisi),
+      })),
+    };
+  },
+});
+
+// POST /kapi/yonetici/trendyol-urun-gonder: ürünleri gönderir (eksiği olan "gonderilemez", sonucu beklenen
+// "bekliyor" ile işlenmez).
+export const trendyolUrunGonderUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolUrunleriSemasi,
+  izin: "trendyol.gonder",
+  sinir: "genel",
+  isle: async ({ urunler }, _istek, _yanit, { hesapKimligi }) =>
+    urunServisi().gonder(siteninVeritabani(), { tur: "yonetici", kimlik: hesapKimligi }, urunler),
+});
+
+// POST /kapi/yonetici/trendyol-satistan-kaldir: Trendyol'un aldığı ürünleri satıştan kaldırır.
+export const trendyolSatistanKaldirUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolUrunleriSemasi,
+  izin: "trendyol.gonder",
+  sinir: "genel",
+  isle: async ({ urunler }, _istek, _yanit, { hesapKimligi }) =>
+    urunServisi().kaldir(siteninVeritabani(), { tur: "yonetici", kimlik: hesapKimligi }, urunler),
+});
+
+// POST /kapi/yonetici/trendyol-urun-kategorisi: ürüne özel Trendyol kategorisi (null kaldırır, kategorisinin
+// eşleştirmesine döner); özellikleri alınmamış kategori için almayı kuyruğa koyar.
+export const trendyolUrunKategorisiUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolUrunKategorisiSemasi,
+  izin: "trendyol.gonder",
+  sinir: "genel",
+  isle: async (girdi, _istek, _yanit, { hesapKimligi }) => {
+    const vt = siteninVeritabani();
+    const { ozellikAlinacak } = await servis().urunKategorisiSec(
+      vt,
+      { tur: "yonetici", kimlik: hesapKimligi },
+      girdi,
+    );
+    if (ozellikAlinacak !== null) await ozellikAlmayiIste(vt, ozellikAlinacak);
+    return { ozellikAlinacak: ozellikAlinacak !== null };
   },
 });

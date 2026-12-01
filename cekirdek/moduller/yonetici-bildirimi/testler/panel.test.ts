@@ -648,6 +648,7 @@ describe("kayıt", () => {
         "bekleyen-iade": { neden: "raporda-yok" },
         demo: { ad: "Deneme demosu", durum: "tamamlandi" },
         "hatali-is": { tur: "eposta-gonder" },
+        "trendyol-ret": { urun: "Deneme Atkı" },
       };
       const sonuc = panelBildiriminiKur(
         {
@@ -673,6 +674,13 @@ describe("kayıt", () => {
           alt: "E-posta gönderimi",
           adres: "/yonetim/hatali-isler",
           ikon: "uyari",
+        });
+      }
+      // Kart 0387: reddedilen ürün; kayıt yoksa Ürünler listesine gider.
+      if (bildirim === "trendyol-ret") {
+        expect(sonuc).toMatchObject({
+          baslik: "Trendyol ürünü reddetti: Deneme Atkı",
+          adres: "/yonetim/urunler",
         });
       }
     }

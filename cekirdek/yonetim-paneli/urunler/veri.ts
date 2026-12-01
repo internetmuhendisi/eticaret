@@ -2,7 +2,13 @@
 // süzgeçlerinin seçenekleri. Satırın fiyatı vitrindeki kartın fiyatıdır (fiyatAraliklari: satılabilir birimlerin
 // aralığı, gösterim biçiminde), stok durumu vitrinin kuralıdır (stokDurumlari, urunStokDurumu). Ürünler yalnız ürün
 // servisleriyle okunur; değişiklik kapıdaki toplu uca gider.
+import { and, type SQL } from "drizzle-orm";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import type { UrunListesiEkKodu } from "../../eklentiler/urun-listesi-ekleri";
+import {
+  urunListesiEkKosullari,
+  urunListesiEkSatirlari,
+} from "../../eklentiler/urun-listesi-verileri";
 import { type UrunDurumu, type UrunPanelStokDurumu, urunDurumVitrini } from "../../kayitlar/urun";
 import { siteninBicimleyicisi } from "../../metinler/site-metni";
 import { fiyatGosterimServisi } from "../../moduller/fiyat/gosterim";
@@ -42,6 +48,8 @@ export type UrunSatiri = {
   stok: { durum: UrunPanelStokDurumu; toplam: number | null; tukenenBirlesim: number };
   // Ürünün sayfası şu an vitrinde açılır mı (taslak, arşiv ve zamanı gelmemiş ürün açılmaz).
   vitrinde: boolean;
+  // Etkin eklenti eklerinin verisi (kart 0387): ekin kodu → veri (cekirdek/eklentiler/urun-listesi-verileri.ts).
+  ekler: Record<string, unknown>;
 };
 
 export type UrunListesiVerisi = ListeVerisi<UrunSatiri>;
@@ -49,7 +57,7 @@ export type KayitSecenegi = { deger: string; ad: string };
 
 export const urunListesiVerisi = async (
   durum: ListeDurumu,
-  { gorselGorur }: { gorselGorur: boolean },
+  { gorselGorur, ekler = [] }: { gorselGorur: boolean; ekler?: readonly UrunListesiEkKodu[] },
 ): Promise<UrunListesiVerisi> => {
   const site = calisanSite();
   const vt = siteninVeritabani();
@@ -59,18 +67,27 @@ export const urunListesiVerisi = async (
     siteninMagazaAyarlari(vt, site),
     siteninStokAyarlari(vt, site),
   ]);
-  const liste = await urunPanelListesi(vt, urunListesiGirdisi(durum, panelSayfaBoyu), {
-    paraBirimi: stokAyarlari.paraBirimi,
-    dusukStokEsigi: stokAyarlari.dusukStokEsigi,
-    an,
-    dil: site.ayarlar.dil,
-  });
+  const ekKosullari = await urunListesiEkKosullari(vt, site, ekler, durum.suzgecler);
+  const liste = await urunPanelListesi(
+    vt,
+    {
+      ...urunListesiGirdisi(durum, panelSayfaBoyu),
+      ...(ekKosullari.length === 0 ? {} : { ekKosul: and(...ekKosullari) as SQL }),
+    },
+    {
+      paraBirimi: stokAyarlari.paraBirimi,
+      dusukStokEsigi: stokAyarlari.dusukStokEsigi,
+      an,
+      dil: site.ayarlar.dil,
+    },
+  );
   const kimlikler = liste.satirlar.map((satir) => satir.kimlik);
-  const [birimleri, kategorileri, araliklar, gorseller] = await Promise.all([
+  const [birimleri, kategorileri, araliklar, gorseller, ekSatirlari] = await Promise.all([
     urunlerinPanelBirimleri(vt, kimlikler),
     urunlerinKategoriAdlari(vt, kimlikler),
     fiyatGosterimServisi(site).fiyatAraliklari(vt, kimlikler, { an }),
     gorselGorur ? anaGorseller(vt, kimlikler) : Promise.resolve(new Map()),
+    urunListesiEkSatirlari(vt, site, ekler, kimlikler),
   ]);
   const durumlar = await stokDurumlari(
     vt,
@@ -120,6 +137,7 @@ export const urunListesiVerisi = async (
         vitrinde:
           sayfa &&
           !(zamanli && (satir.yayinZamani === null || satir.yayinZamani.getTime() > an.getTime())),
+        ekler: ekSatirlari.get(satir.kimlik) ?? {},
       };
     }),
     toplam: liste.toplam,

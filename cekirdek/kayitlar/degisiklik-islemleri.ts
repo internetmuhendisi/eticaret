@@ -184,6 +184,11 @@ export const degisiklikIslemleri = [
   "trendyol.kategori-eslestirildi",
   "trendyol.ozellikler-eslestirildi",
   "trendyol.marka-eslestirildi",
+  // Kart 0387: ürünün Trendyol'a gönderilmesi ve sonucu. Değerlerde durum ve ret nedeni; ürün kayit alanında
+  // (trendyol-urunu). İstek yöneticinin, sonuç (onay, ret, eşitleme hatası) sistemin yazımıdır.
+  "trendyol.urun-gonderimi-istendi",
+  "trendyol.satistan-kaldirma-istendi",
+  "trendyol.urun-durumu-degisti",
 ] as const;
 export type DegisiklikIslemi = (typeof degisiklikIslemleri)[number];
 
@@ -248,6 +253,8 @@ export const degisiklikKayitTurleri = [
   "arka-plan-isi",
   // Kart 0386: Trendyol kategorisinin özellik eşleştirmesi (trendyol_kategoriler.kayit_kimligi).
   "trendyol-kategorisi",
+  // Kart 0387: ürünün Trendyol'daki satırı (trendyol_urunleri.urun_kimligi, ürünün kimliği).
+  "trendyol-urunu",
 ] as const;
 export type DegisiklikKayitTuru = (typeof degisiklikKayitTurleri)[number];
 

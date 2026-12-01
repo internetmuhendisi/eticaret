@@ -12,7 +12,13 @@ import { type IsBaglami, isTanimla, KaliciIsHatasi } from "../../arka-plan-isler
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { gunluk } from "../../izleme/gunluk.ts";
 import { trendyolAyari } from "../../kayitlar/eklentiler.ts";
-import { kategoriTazelemeIlani, markaTazelemeIlani, ozellikAlmaIlani } from "./ilanlar.ts";
+import { trendyolEsitlemesi } from "./esitleme.ts";
+import {
+  kategoriTazelemeIlani,
+  markaTazelemeIlani,
+  ozellikAlmaIlani,
+  urunEsitlemeIlani,
+} from "./ilanlar.ts";
 import {
   kategorileriTazele,
   markalariTazele,
@@ -85,5 +91,19 @@ export const trendyolMarkaTazelemeIsi = trendyolIsiTanimla({
   calistir: async (_, istemci, { vt }) => {
     const sayi = await markalariTazele(vt, istemci);
     gunluk.bilgi("trendyol markaları tazelendi", { sayi });
+  },
+});
+
+// Ürünlerin eşitlenmesi (kart 0387, karar 0232): panelin gönderimi ve ürün kancası kuyruğa koyar (ilanlar.ts), zamanlı
+// tarama her 5 dakikada çalışır (toplu isteklerin sonucu, onay ve ret, kaçan değişiklikler). Trendyol'a ulaşılamazsa
+// iş hata verir ve kuyruk yeniden dener; alınmış satırlar işin kimliğiyle yeniden gönderilir (esitleme.ts).
+export const trendyolUrunEsitlemeIsi = trendyolIsiTanimla({
+  tur: urunEsitlemeIlani.tur,
+  sema: urunEsitlemeIlani.sema,
+  calistir: async ({ tarama }, istemci, { vt, isKimligi }) => {
+    await trendyolEsitlemesi(calisanSite()).esitle(vt, istemci, {
+      isKimligi,
+      tarama: tarama === true,
+    });
   },
 });

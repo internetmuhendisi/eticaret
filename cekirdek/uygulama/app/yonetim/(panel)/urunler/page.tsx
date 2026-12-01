@@ -4,6 +4,11 @@
 import type { Metadata } from "next";
 import { calisanSite } from "../../../../../ayar-semasi/calisan-site";
 import { eklentiAcikMi } from "../../../../../eklentiler/acik";
+import {
+  urunListesiEkleri,
+  urunListesiEkTopluIslemleri,
+} from "../../../../../eklentiler/urun-listesi-ekleri";
+import { urunListesiEtkinEkleri } from "../../../../../eklentiler/urun-listesi-verileri";
 import { hatayiKaydet } from "../../../../../izleme/hata-katmani";
 import { siteninBicimleyicisi } from "../../../../../metinler/site-metni";
 import { urunlerExcelAdresi, yeniUrunAdresi } from "../../../../../yonetim-paneli/adresler";
@@ -42,11 +47,15 @@ export default async function UrunlerSayfasi({
   await panelSayfasiniAc("urunler");
   const durum = listeDurumunuOku(urunListesiTanimi, await searchParams);
   const { yetkili } = await panelOturumu();
+  // Etkin eklenti ekleri (kart 0387): sütun, süzgeç ve toplu işlemler.
+  const ekler = urunListesiEtkinEkleri(calisanSite(), yetkili);
   const [veri, secenekler] = await Promise.all([
-    urunListesiVerisi(durum, { gorselGorur: yetkili("dosya.gor") }).catch((hata: unknown) => {
-      hatayiKaydet(hata, { ekran: "urunler" });
-      return null;
-    }),
+    urunListesiVerisi(durum, { gorselGorur: yetkili("dosya.gor"), ekler }).catch(
+      (hata: unknown) => {
+        hatayiKaydet(hata, { ekran: "urunler" });
+        return null;
+      },
+    ),
     // Süzgeç seçenekleri okunamazsa süzgeçler boş açılır, liste yine çizilir; hata kaydedilir (bağımsız kontrolün
     // bulgusu: bütün sayfa hata ekranına düşüyordu).
     urunSuzgecSecenekleri().catch((hata: unknown) => {
@@ -79,7 +88,17 @@ export default async function UrunlerSayfasi({
         kayitSecenekleri={secenekler}
         topluIslemler={urunListesiTanimi.topluIslemler
           .filter((islem) => yetkili(islem.izin))
-          .map((islem) => islem.kod)}
+          .map((islem) => islem.kod)
+          .filter(
+            (kod) =>
+              !urunListesiEkTopluIslemleri.includes(kod) ||
+              urunListesiEkleri.some(
+                (ek) =>
+                  (ekler as readonly string[]).includes(ek.kod) &&
+                  ek.topluIslemler.some((islem) => islem.kod === kod),
+              ),
+          )}
+        ekler={ekler}
         para={{ simge, simgeYeri: yer }}
         kopyalayabilir={yetkili("urun.degistir")}
         fiyatIzni={yetkili("fiyat.degistir")}

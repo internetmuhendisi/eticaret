@@ -1959,9 +1959,46 @@ Trendyol'un kategorilerinin ya da markalarının yenilenmesini kuyruğa koyar (a
 Markası olmayan ürünlerin Trendyol markası (mağaza ayarı `trendyolVarsayilanMarka`); `null` boşaltır. Ayar servisi kayda yazar.
 
 - İzin: `trendyol.eslestir`. Sınır: `genel`.
-- Girdi: `{ "varsayilanMarka": 19 | null }` (`trendyolAyarlariSemasi`).
+- Girdi: `{ "varsayilanMarka": 19 | null, "gizliStok": "1", "fiyatFarki": "0", "yeniUrunler": false }` (`trendyolAyarlariSemasi`; kart 0387: gösterilmeyecek son ürün sayısı 0–1000, fiyat farkı yüzde −50–200, yazı olarak).
 - Başarılı (200): `{ "basarili": true, "veri": {} }`.
-- Hatalar: `dogrulama` (alan `trendyolMarka`: `trendyol-marka-yok`), `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+- Hatalar: `dogrulama` (alan `varsayilanMarka`: `trendyol-marka-yok`; `gizliStok`: `gizli-stok-gecersiz`; `fiyatFarki`: `fiyat-farki-gecersiz`), `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-gonderim-onizlemesi
+
+Seçilen ürünlerin Trendyol'a gönderiminin önizlemesi (kart 0387, karar 0232): gönderilecekler (Trendyol'un daha önce aldığı `yeniden`), eksiği olanlar (nedenlerin yazısıyla), sonucu beklenenler. Hiçbir şey yazmaz.
+
+- İzin: `trendyol.gonder`. Sınır: `genel`.
+- Girdi: `{ "urunler": ["<kimlik>", …] }` (`trendyolUrunleriSemasi`; 1–100).
+- Servis: `cekirdek/eklentiler/trendyol-baglantisi/urunler.ts` (`onizle`), çeviri `ceviri.ts`.
+- Başarılı (200): `{ "basarili": true, "veri": { "gonderilecek": [{ "kimlik", "ad", "yeniden" }], "gonderilemez": [{ "kimlik", "ad", "nedenler": ["…"] }], "bekleyen": [{ "kimlik", "ad" }] } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-urun-gonder
+
+Ürünleri Trendyol'a gönderir: satıra bekleyen işlem yazılır, eşitleme işi kuyruğa girer (Trendyol'a istek gitmez). Her ürün kendi işleminde, değişiklik kaydıyla (`trendyol.urun-gonderimi-istendi`).
+
+- İzin: `trendyol.gonder`. Sınır: `genel`.
+- Girdi: `{ "urunler": ["<kimlik>", …] }` (`trendyolUrunleriSemasi`; 1–100).
+- Başarılı (200): `{ "basarili": true, "veri": { "islenen": ["<kimlik>"], "islenemeyen": [{ "anahtar", "kod": "bulunamadi" | "gonderilemez" | "bekliyor" }] } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-satistan-kaldir
+
+Trendyol'un aldığı ürünleri Trendyol'da satıştan kaldırır (arşiv); değişiklik kaydıyla (`trendyol.satistan-kaldirma-istendi`).
+
+- İzin: `trendyol.gonder`. Sınır: `genel`.
+- Girdi: `{ "urunler": ["<kimlik>", …] }` (`trendyolUrunleriSemasi`; 1–100).
+- Başarılı (200): `{ "basarili": true, "veri": { "islenen": ["<kimlik>"], "islenemeyen": [{ "anahtar", "kod": "bulunamadi" | "gonderilmedi" | "kaldirildi" | "bekliyor" }] } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-urun-kategorisi
+
+Ürüne özel Trendyol kategorisi (kart 0386'nın servisi `urunKategorisiSec`); `null` kaldırır, ürün kategorisinin eşleştirmesine döner. Özellikleri alınmamış kategori için almayı kuyruğa koyar. Değişiklik kaydına `trendyol.kategori-eslestirildi` (kayıt ürün).
+
+- İzin: `trendyol.gonder`. Sınır: `genel`.
+- Girdi: `{ "urun": "<kimlik>", "trendyolKategori": 600 | null }` (`trendyolUrunKategorisiSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "ozellikAlinacak": true | false } }`.
+- Hatalar: `dogrulama` (alan `trendyolKategori`: `trendyol-kategori-yok`), `bulunamadi` (ürün yok ya da eklenti kapalı), `oturum-yok`, `yetki`.
 
 ### POST /kapi/yonetici/hatali-isler-toplu
 

@@ -6,6 +6,8 @@
 // - Arama: ad, stok kodu ya da barkod (kart 0321); ürün bilgisi kişisel değildir, adreste durur.
 // - Toplu işlemler: fiyat, stok, kategoriye ekle ve çıkar (kart 0314, pencerede önizlenir), yayınla, taslağa al,
 //   arşive al, sil (karar 0157), her biri kendi izniyle.
+
+import { urunListesiEkleri } from "../../eklentiler/urun-listesi-ekleri";
 import type { PanelSayfaBoyu } from "../../kayitlar/liste";
 import {
   type UrunDurumu,
@@ -33,6 +35,13 @@ export const urunListesiTanimi = {
     { kod: "stok", tur: "secenekler", secenekler: urunPanelStokDurumlari },
     { kod: "marka", tur: "kayit", secenekler: [] },
     { kod: "ornek", tur: "secenekler", secenekler: urunPanelOrnekSuzgeci },
+    // Eklentilerin süzgeçleri (kart 0387, cekirdek/eklentiler/urun-listesi-ekleri.ts): ekran yalnız etkin olanları
+    // gösterir, sunucu etkin olmayanın değerini yok sayar.
+    ...urunListesiEkleri.map((ek) => ({
+      kod: ek.kod,
+      tur: "secenekler" as const,
+      secenekler: ek.secenekler,
+    })),
   ],
   arama: { enCok: urunPanelAramaSiniri, adreste: true },
   siralamalar: urunPanelSiralamalari,
@@ -47,6 +56,7 @@ export const urunListesiTanimi = {
   topluIslemler: [
     ...urunTopluDuzenlemeKodlari.map((kod) => ({ kod, izin: urunTopluDuzenlemeleri[kod].izin })),
     ...urunTopluIslemKodlari.map((kod) => ({ kod, izin: urunTopluIslemleri[kod].izin })),
+    ...urunListesiEkleri.flatMap((ek) => ek.topluIslemler),
   ],
 } as const satisfies ListeTanimi;
 

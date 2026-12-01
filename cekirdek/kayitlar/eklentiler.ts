@@ -169,7 +169,59 @@ export const trendyolAyari = {
   markaTazelemeDakika: 7 * 24 * 60,
   // Panelin aramalı seçimlerinde en çok sonuç.
   aramaSonucu: 50,
+  // Ürün gönderiminin taraması (kart 0387): toplu isteklerin sonucu, onay ve ret, ürün değişiklikleri (dakika).
+  urunTaramasiDakika: 5,
+  // Ürün değişikliğinin işi bu kadar saniye sonra çalışır: art arda kaydedilen değişiklikler tek istekte gider.
+  degisiklikGecikmeSaniye: 30,
+  // Toplu isteğin sonucu Trendyol'da 4 saat görülür (belge); sonucu bu sürede alınamayan ürün eşitleme hatasıdır.
+  topluSonucSaat: 4,
+  // Onaylı ürünler listesinde sayfa en çok 100, onaysızlarda 1000 (belge).
+  onayliSayfa: 100,
+  onaysizSayfa: 1000,
+  // Belge: ad en çok 100, açıklama en çok 30.000 harf, en çok 8 görsel, barkod ve ana kod en çok 40 harf.
+  adEnCok: 100,
+  aciklamaEnCok: 30_000,
+  gorselEnCok: 8,
+  barkodEnCok: 40,
+  // Desi: hacim (santimetreküp) / 3000; ağırlıkla karşılaştırılır (kilogram), büyüğü gider, en az 1.
+  desiBoleni: 3000,
 } as const;
+
+// Ürünün Trendyol durumu (kart 0387, karar 0232). "gonderilmedi" satırı olmayan üründür, veritabanına yazılmaz;
+// öteki durumlar trendyol_urunleri.durum'dadır (veritabanı denetimi bu listeyle aynıdır, servis testi denetler).
+// - gonderiliyor: gönderim, güncelleme ya da satıştan kaldırma istendi ya da Trendyol'da işleniyor.
+// - onay-bekliyor: Trendyol ürünü aldı, onaylanmasını bekliyor.
+// - satista: onaylandı ve satışta.
+// - reddedildi: Trendyol reddetti; nedeni Trendyol'un metniyle.
+// - esitleme-hatasi: Trendyol isteği kabul etmedi ya da sonucu alınamadı; nedeni Trendyol'un metniyle.
+// - satistan-kaldirildi: Trendyol'da arşivde (satıştan kalktı).
+export const trendyolUrunDurumlari = [
+  "gonderiliyor",
+  "onay-bekliyor",
+  "satista",
+  "reddedildi",
+  "esitleme-hatasi",
+  "satistan-kaldirildi",
+] as const;
+export type TrendyolUrunDurumu = (typeof trendyolUrunDurumlari)[number];
+// Ürünler listesinin Trendyol süzgeci: durumlar, hiç gönderilmemiş ve gönderilemeyen (eksiği olan, gönderilmemiş).
+export const trendyolUrunSuzgeci = [
+  "satista",
+  "onay-bekliyor",
+  "reddedildi",
+  "gonderilemez",
+  "gonderilmedi",
+  "esitleme-hatasi",
+  "gonderiliyor",
+  "satistan-kaldirildi",
+] as const;
+export type TrendyolUrunSuzgeci = (typeof trendyolUrunSuzgeci)[number];
+// Bekleyen işlem: gönderilecek (oluşturma ya da güncelleme), satıştan kaldırılacak. Veritabanı denetimi aynıdır.
+export const trendyolUrunIslemleri = ["gonder", "kaldir"] as const;
+export type TrendyolUrunIslemi = (typeof trendyolUrunIslemleri)[number];
+// Toplu isteğin türü: ürün oluşturma, onaysız ürünün güncellenmesi, onaylı ürünün içeriği, arşiv durumu.
+export const trendyolTopluIstekTurleri = ["olustur", "onaysiz", "icerik", "arsiv"] as const;
+export type TrendyolTopluIstekTuru = (typeof trendyolTopluIstekTurleri)[number];
 
 // Trendyol özelliğinin mağazadaki karşılığının kaynağı (kart 0386); veritabanı denetimi kayıtla aynıdır (servis testi).
 export const trendyolOzellikKaynaklari = ["secenek", "ozellik", "sabit"] as const;

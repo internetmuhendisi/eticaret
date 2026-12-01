@@ -15,6 +15,8 @@ import {
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { IkonDugmesi } from "../../../bilesenler/parcalar/dugme";
 import { Rozet } from "../../../bilesenler/parcalar/rozet";
+import type { UrunListesiEkKodu } from "../../eklentiler/urun-listesi-ekleri";
+import { urunListesiEkleri } from "../../eklentiler/urun-listesi-ekleri";
 import {
   type UrunDurumu,
   type UrunPanelSiralamasi,
@@ -34,6 +36,7 @@ import { Liste, type SutunTanimi, type TopluIslemTanimi } from "../liste/liste";
 import type { ListeDurumu, ListeVerisi } from "../liste/tanim";
 import { useMenudenPencere } from "../menuden-pencere";
 import { panelIkonu } from "../panel-ikon";
+import { useUrunListesiEkEkranlari } from "./eklenti-ekranlari";
 import { UrunKopyalamaPenceresi } from "./kopyalama";
 import { urunListesiTanimi } from "./liste-tanimi";
 import { type ParaSimgesi, TopluDuzenlemePenceresi, topluDuzenlemeNedeni } from "./toplu-duzenleme";
@@ -197,6 +200,7 @@ export function UrunListesi({
   para,
   kopyalayabilir,
   fiyatIzni,
+  ekler = [],
 }: {
   durum: ListeDurumu;
   veri: ListeVerisi<UrunSatiri> | null;
@@ -208,8 +212,20 @@ export function UrunListesi({
   // Ürün ekleme izni (urun.degistir): satırın "Kopyala"sı (kart 0320); fiyat izni yoksa kopya fiyatsızdır.
   kopyalayabilir: boolean;
   fiyatIzni: boolean;
+  // Etkin eklenti ekleri (kart 0387, cekirdek/eklentiler/urun-listesi-ekleri.ts): sütun, süzgeç, toplu işlemler.
+  ekler?: readonly UrunListesiEkKodu[];
 }) {
   const metin = usePanelMetni();
+  const ekEkranlari = useUrunListesiEkEkranlari(ekler, topluIslemler);
+  // Etkin olmayan ekin süzgeci gösterilmez.
+  const tanim = {
+    ...urunListesiTanimi,
+    suzgecler: urunListesiTanimi.suzgecler.filter(
+      (s) =>
+        !urunListesiEkleri.some((ek) => ek.kod === s.kod) ||
+        (ekler as readonly string[]).includes(s.kod),
+    ),
+  };
   const [kopyalanacak, setKopyalanacak] = useState<{ kimlik: string; ad: string } | null>(null);
   const kopyala = (satir: UrunSatiri) => setKopyalanacak({ kimlik: satir.kimlik, ad: satir.ad });
   const sutunlar: SutunTanimi<UrunSatiri>[] = [
@@ -238,6 +254,7 @@ export function UrunListesi({
           satir.kategoriler.join(metin("yonetim.urunler.ayrac"))
         ),
     },
+    ...ekEkranlari.map(({ ekran }) => ekran.sutun),
     {
       kod: "stok",
       baslik: metin("yonetim.urunler.sutun.stok"),
@@ -303,7 +320,7 @@ export function UrunListesi({
   return (
     <>
       <Liste
-        tanim={urunListesiTanimi}
+        tanim={tanim}
         durum={durum}
         veri={veri}
         ad={metin("yonetim.urunler.liste")}
@@ -316,6 +333,11 @@ export function UrunListesi({
                 <Ad satir={satir} />
                 <DurumRozeti satir={satir} />
               </span>
+              {ekEkranlari.map(({ kod, ekran }) => (
+                <span key={kod} className="flex justify-end">
+                  {ekran.telefon(satir)}
+                </span>
+              ))}
               <span className="flex flex-wrap items-end justify-between gap-2 text-kucuk">
                 <Stok satir={satir} />
                 <span className="font-kalin">
@@ -347,6 +369,7 @@ export function UrunListesi({
             ad: metin("yonetim.urunler.suzgec.ornek"),
             secenek: () => metin("yonetim.urunler.ornekSuzgeci"),
           },
+          ...Object.fromEntries(ekEkranlari.map(({ kod, ekran }) => [kod, ekran.suzgecAdi])),
         }}
         kayitSecenekleri={kayitSecenekleri}
         siralamaAdi={(kod) => metin(siralamalar[kod as UrunPanelSiralamasi])}
@@ -356,7 +379,11 @@ export function UrunListesi({
           baslik: metin("yonetim.urunler.bos.baslik"),
           aciklama: metin("yonetim.urunler.bos.metin"),
         }}
-        topluIslemler={[...duzenlemeler, ...durumIslemleri]}
+        topluIslemler={[
+          ...ekEkranlari.flatMap(({ ekran }) => ekran.topluIslemler),
+          ...duzenlemeler,
+          ...durumIslemleri,
+        ]}
       />
       <UrunKopyalamaPenceresi
         urun={kopyalanacak}

@@ -12,6 +12,10 @@
 //   `reddedilecek` barkodlar FAILED ve nedeniyle.
 // - Stok ve fiyat: en çok 1000 kalem, stok en çok 20.000; aynı gövde 15 dakika içinde ikinci kez 400 alır (belge
 //   kuralı; 400'ün gövdesi sahte Trendyol'un varsayımı). Son değerler `stoklar`'da.
+// - Ürünler (kart 0387): oluşturulan ürün onay bekler; test `onayla` ya da `reddet` ile sonucu verir. Aynı barkod
+//   ikinci kez oluşturulamaz (FAILED). Onaysız ürün güncellemesi, onaylı ürünün içeriği (contentId), arşiv durumu,
+//   onaylı ürünler (içerik ve birimleri, sayfa 100) ve reddedilen ya da onay bekleyen onaysız ürünler (sayfa 1000,
+//   startDate son değişikliğe göre). Ürünlerin son hâli `urunler`'de.
 // - Sipariş paketleri: testlerin eklediği paketler, tarih aralığı (Unix milisaniye) ve sayfayla.
 // - 400'ün gövdesi {"errors":[{"key","message","errorCode"}]} (belge).
 // Arızalar: yavaş yanıt, bağlantıyı kesme (ulaşılamaz), 500, bozuk JSON, şemaya uymayan yanıt.
@@ -35,6 +39,18 @@ export type SahtePaket = {
   lines: { id: number; barcode: string; quantity: number; price: number }[];
 };
 
+export type SahteUrun = {
+  barkod: string;
+  anaKod: string;
+  durum: "onay" | "onaylandi" | "reddedildi";
+  nedenler: { rejectReason: string; rejectReasonDetail: string }[];
+  icerik: number | null;
+  arsivde: boolean;
+  degisme: number;
+  // Son oluşturma ya da güncellemenin kalemi.
+  kalem: Record<string, unknown>;
+};
+
 export type SahteTrendyol = {
   adres: string;
   // Aldığı bütün istekler, sırasıyla (kimlik denetiminden önce).
@@ -45,10 +61,17 @@ export type SahteTrendyol = {
     sunucuHatasi: boolean;
     bozukJson: boolean;
     semaDisi: boolean;
+    // Ürün yazan isteklere (POST, PUT) 400; toplu isteğin sonucu hiç tamamlanmasın (kart 0387).
+    istekReddi: boolean;
+    tamamlanmasin: boolean;
   };
   reddedilecek: Map<string, string>;
   stoklar: Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>;
   paketler: SahtePaket[];
+  urunler: Map<string, SahteUrun>;
+  // Onaylar: birimler aynı ana kodla aynı içeriği alır.
+  onayla: (barkod: string) => void;
+  reddet: (barkod: string, neden: string, ayrinti?: string) => void;
   // Trendyol'un verisi; testler değiştirebilir (sifirla başlangıca döndürür).
   veri: {
     kategoriAgaci: SahteKategori[];
@@ -237,10 +260,15 @@ export const sahteTrendyolAc = async (hesap: {
     sunucuHatasi: false,
     bozukJson: false,
     semaDisi: false,
+    istekReddi: false,
+    tamamlanmasin: false,
   };
   const reddedilecek = new Map<string, string>();
   const stoklar = new Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>();
   const paketler: SahtePaket[] = [];
+  const urunler = new Map<string, SahteUrun>();
+  let sonIcerik = 900_000;
+  const icerikler = new Map<string, number>();
   const veri = {
     kategoriAgaci: baslangicAgaci(),
     ozellikler: baslangicOzellikleri(),
@@ -313,6 +341,14 @@ export const sahteTrendyolAc = async (hesap: {
       yaz(yanit, 200, { beklenmeyen: true });
       return;
     }
+    if (
+      ariza.istekReddi &&
+      (istek.method === "POST" || istek.method === "PUT") &&
+      yol.startsWith("/product/")
+    ) {
+      hata400(yanit, "Ürün bilgileri geçersiz.");
+      return;
+    }
 
     if (istek.method === "GET" && yol === "/product/product-categories") {
       yaz(yanit, 200, veri.kategoriAgaci);
@@ -366,8 +402,23 @@ export const sahteTrendyolAc = async (hesap: {
       topluIstekler.set(numara, {
         soruldu: 0,
         items: kalemler.map((kalem) => {
-          const barkod = (kalem as { barcode?: string }).barcode ?? "";
-          const neden = reddedilecek.get(barkod);
+          const k = kalem as Record<string, unknown>;
+          const barkod = typeof k["barcode"] === "string" ? k["barcode"] : "";
+          const neden =
+            reddedilecek.get(barkod) ??
+            (urunler.has(barkod) ? "Bu barkod ile kayıtlı ürün var." : undefined);
+          if (neden === undefined) {
+            urunler.set(barkod, {
+              barkod,
+              anaKod: String(k["productMainId"] ?? ""),
+              durum: "onay",
+              nedenler: [],
+              icerik: null,
+              arsivde: false,
+              degisme: Date.now(),
+              kalem: k,
+            });
+          }
           return {
             requestItem: kalem,
             status: neden === undefined ? "SUCCESS" : "FAILED",
@@ -378,6 +429,130 @@ export const sahteTrendyolAc = async (hesap: {
       yaz(yanit, 200, { batchRequestId: numara });
       return;
     }
+    // Ürün güncellemeleri ve arşiv (kart 0387): kalem kalem sonuç; kalemin hatası FAILED ve nedeniyle.
+    const urunIstegi = (
+      kalemler: unknown,
+      isle: (kalem: Record<string, unknown>) => string | undefined,
+    ) => {
+      if (!Array.isArray(kalemler) || kalemler.length === 0 || kalemler.length > 1000) {
+        hata400(yanit, "items 1 ile 1000 arasında olmalı");
+        return;
+      }
+      const numara = `${randomUUID()}-${Date.now()}`;
+      topluIstekler.set(numara, {
+        soruldu: 0,
+        items: kalemler.map((kalem) => {
+          const k = kalem as Record<string, unknown>;
+          const neden =
+            reddedilecek.get(typeof k["barcode"] === "string" ? k["barcode"] : "") ?? isle(k);
+          return {
+            requestItem: kalem,
+            status: neden === undefined ? "SUCCESS" : "FAILED",
+            failureReasons: neden === undefined ? [] : [neden],
+          };
+        }),
+      });
+      yaz(yanit, 200, { batchRequestId: numara });
+    };
+    if (
+      istek.method === "POST" &&
+      /^\/product\/sellers\/[^/]+\/products\/unapproved-bulk-update$/.test(yol)
+    ) {
+      urunIstegi((govde as { items?: unknown } | null)?.items, (k) => {
+        const urun = urunler.get(String(k["barcode"] ?? ""));
+        if (urun === undefined) return "Ürün bulunamadı.";
+        if (urun.durum === "onaylandi") return "Onaylı ürün bu uçla güncellenemez.";
+        Object.assign(urun, {
+          durum: "onay",
+          nedenler: [],
+          degisme: Date.now(),
+          kalem: { ...urun.kalem, ...k },
+        });
+        return undefined;
+      });
+      return;
+    }
+    if (
+      istek.method === "POST" &&
+      /^\/product\/sellers\/[^/]+\/products\/content-bulk-update$/.test(yol)
+    ) {
+      urunIstegi((govde as { items?: unknown } | null)?.items, (k) => {
+        const birimler = [...urunler.values()].filter((u) => u.icerik === k["contentId"]);
+        if (birimler.length === 0) return "İçerik bulunamadı.";
+        for (const u of birimler)
+          Object.assign(u, { degisme: Date.now(), kalem: { ...u.kalem, ...k } });
+        return undefined;
+      });
+      return;
+    }
+    if (
+      istek.method === "PUT" &&
+      /^\/product\/sellers\/[^/]+\/products\/archive-state$/.test(yol)
+    ) {
+      urunIstegi((govde as { items?: unknown } | null)?.items, (k) => {
+        const urun = urunler.get(String(k["barcode"] ?? ""));
+        if (urun === undefined) return "Ürün bulunamadı.";
+        Object.assign(urun, { arsivde: k["archived"] === true, degisme: Date.now() });
+        return undefined;
+      });
+      return;
+    }
+    if (istek.method === "GET" && /^\/product\/sellers\/[^/]+\/products\/approved$/.test(yol)) {
+      const sayfa = Number(adres.searchParams.get("page") ?? 0);
+      const boyut = Math.min(Number(adres.searchParams.get("size") ?? 100), 100);
+      const barkod = adres.searchParams.get("barcode");
+      const bas = Number(adres.searchParams.get("startDate") ?? 0);
+      const uyan = [...urunler.values()].filter(
+        (u) =>
+          u.durum === "onaylandi" && (barkod === null || u.barkod === barkod) && u.degisme >= bas,
+      );
+      const gruplar = new Map<number, SahteUrun[]>();
+      for (const u of uyan) gruplar.set(u.icerik ?? 0, [...(gruplar.get(u.icerik ?? 0) ?? []), u]);
+      const icerik = [...gruplar].map(([contentId, birimler]) => ({
+        contentId,
+        productMainId: birimler[0]?.anaKod,
+        variants: birimler.map((u) => ({
+          barcode: u.barkod,
+          onSale: !u.arsivde,
+          archived: u.arsivde,
+          productUrl: `https://www.trendyol.com/sahte/p-${contentId}`,
+        })),
+      }));
+      yaz(yanit, 200, {
+        page: sayfa,
+        size: boyut,
+        totalPages: Math.ceil(icerik.length / boyut),
+        totalElements: icerik.length,
+        content: icerik.slice(sayfa * boyut, (sayfa + 1) * boyut),
+      });
+      return;
+    }
+    if (istek.method === "GET" && /^\/product\/sellers\/[^/]+\/products\/unapproved$/.test(yol)) {
+      const sayfa = Number(adres.searchParams.get("page") ?? 0);
+      const boyut = Math.min(Number(adres.searchParams.get("size") ?? 1000), 1000);
+      const durum = adres.searchParams.get("status");
+      const barkod = adres.searchParams.get("barcode");
+      const bas = Number(adres.searchParams.get("startDate") ?? 0);
+      const uyan = [...urunler.values()].filter(
+        (u) =>
+          u.durum !== "onaylandi" &&
+          (barkod === null || u.barkod === barkod) &&
+          (durum === null || (durum === "rejected") === (u.durum === "reddedildi")) &&
+          u.degisme >= bas,
+      );
+      yaz(yanit, 200, {
+        page: sayfa,
+        size: boyut,
+        totalPages: Math.ceil(uyan.length / boyut),
+        totalElements: uyan.length,
+        content: uyan.slice(sayfa * boyut, (sayfa + 1) * boyut).map((u) => ({
+          barcode: u.barkod,
+          productMainId: u.anaKod,
+          rejectReasonDetails: u.nedenler,
+        })),
+      });
+      return;
+    }
     const toplu = /^\/product\/sellers\/[^/]+\/products\/batch-requests\/([^/]+)$/.exec(yol);
     if (istek.method === "GET" && toplu !== null) {
       const kayit = topluIstekler.get(decodeURIComponent(toplu[1] as string));
@@ -386,7 +561,7 @@ export const sahteTrendyolAc = async (hesap: {
         return;
       }
       kayit.soruldu += 1;
-      const tamam = kayit.soruldu > 1;
+      const tamam = kayit.soruldu > 1 && !ariza.tamamlanmasin;
       yaz(yanit, 200, {
         batchRequestId: toplu[1],
         status: tamam ? "COMPLETED" : "IN_PROGRESS",
@@ -457,6 +632,27 @@ export const sahteTrendyolAc = async (hesap: {
     reddedilecek,
     stoklar,
     paketler,
+    urunler,
+    onayla: (barkod) => {
+      const urun = urunler.get(barkod);
+      if (urun === undefined) throw new Error(`sahte Trendyol: ürün yok: ${barkod}`);
+      let icerik = icerikler.get(urun.anaKod);
+      if (icerik === undefined) {
+        sonIcerik += 1;
+        icerik = sonIcerik;
+        icerikler.set(urun.anaKod, icerik);
+      }
+      Object.assign(urun, { durum: "onaylandi", nedenler: [], icerik, degisme: Date.now() });
+    },
+    reddet: (barkod, neden, ayrinti = "") => {
+      const urun = urunler.get(barkod);
+      if (urun === undefined) throw new Error(`sahte Trendyol: ürün yok: ${barkod}`);
+      Object.assign(urun, {
+        durum: "reddedildi",
+        nedenler: [{ rejectReason: neden, rejectReasonDetail: ayrinti }],
+        degisme: Date.now(),
+      });
+    },
     veri,
     sifirla: () => {
       istekler.length = 0;
@@ -466,10 +662,14 @@ export const sahteTrendyolAc = async (hesap: {
         sunucuHatasi: false,
         bozukJson: false,
         semaDisi: false,
+        istekReddi: false,
+        tamamlanmasin: false,
       });
       reddedilecek.clear();
       stoklar.clear();
       paketler.length = 0;
+      urunler.clear();
+      icerikler.clear();
       stokGovdeleri.clear();
       sinirPencereleri.clear();
       Object.assign(veri, {

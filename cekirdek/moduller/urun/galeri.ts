@@ -14,8 +14,10 @@
 // - Silme işaretle yapılır; dosya silinmez, geçmiş siparişler ürünün o andaki görseline bağlı kalır.
 //   Silinen öğeyi seçmiş birleşimin görseli aynı işlemde boşaltılır.
 // - Her yazım değişiklik kaydına aynı işlemde girer.
+
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { urunDegisti } from "../../eklentiler/urun-kancalari.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { type GorselBoyutu, galeriSinirlari } from "../../kayitlar/gorsel.ts";
@@ -227,6 +229,8 @@ export const galeriIslemleri = (yaz: Yaz, videoSiteleri: () => readonly VideoSit
       .from(urunler)
       .where(and(eq(urunler.kimlik, urun), isNull(urunler.silinme_zamani)));
     if (satir === undefined) throw new BilinenHata("bulunamadi");
+    // Galeri ve seçenek yazmalarının hepsi buradan geçer (kart 0387): ürün kancası değişikliği duyurur.
+    await urunDegisti(islem, [satir.kimlik]);
   };
 
   // Silinmemiş öğe ve ürünü; yoksa bulunamadı.

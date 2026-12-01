@@ -764,6 +764,22 @@ export const magazaAyarSemasi = z.strictObject({
     z.int().positive().optional(),
     magazaSahibinin("ayar.aciklama.trendyolVarsayilanMarka"),
   ),
+  // Kart 0387 (karar 0228, 0232): Trendyol fiyatı sitedeki satış ve indirimli fiyata eklenen yüzde (eksi değer daha
+  // ucuz), kuruşa yuvarlanır; Trendyol'a gidecek stoktan düşülen son ürün sayısı (iki kanaldan gelen siparişin son
+  // ürünü iki kez satma riski); yayına alınan ve eksiği olmayan ürün kendiliğinden gönderilsin mi. Eklenti kapalıyken
+  // okunmaz.
+  trendyolFiyatFarki: ayar(
+    z.int().min(-50).max(200).default(0),
+    magazaSahibinin("ayar.aciklama.trendyolFiyatFarki"),
+  ),
+  trendyolGizliStok: ayar(
+    z.int().min(0).max(1000).default(1),
+    magazaSahibinin("ayar.aciklama.trendyolGizliStok"),
+  ),
+  trendyolYeniUrunler: ayar(
+    z.boolean().default(false),
+    magazaSahibinin("ayar.aciklama.trendyolYeniUrunler"),
+  ),
   // Kartla ödeme eklentisi (kart 0215, karar 0142): ürün sayfasında "Kartla N taksite kadar" satırı görünsün mü
   // (karar 0132), müşteriye en çok kaç taksit sunulsun. Eklenti kapalıyken okunmaz.
   kartlaOdemeUrunSayfasindaTaksit: ayar(

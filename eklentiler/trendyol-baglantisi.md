@@ -35,7 +35,7 @@ Kararlar karar 0228'de. Satıcı numarası, API anahtarı ve API gizli anahtarı
 - **Bağlantı durumu:** son başarılı ve son başarısız istek (zamanı, ucu, hatası), son yoklama (kart 0385).
 - **Trendyol'un verisi:** kategori ağacı, kategori özellikleri ve değerleri, markalar; Trendyol'dan alınıp sitede saklanır, belirli aralıkla tazelenir (kart 0386).
 - **Eşleştirme:** mağaza kategorisi → Trendyol kategorisi, ürüne özel Trendyol kategorisi, özellik ve değer eşleşmeleri, marka eşleşmesi (kart 0386).
-- **Ürünün Trendyol kaydı:** birim başına durum (gönderilmedi, gönderiliyor, onay bekliyor, satışta, reddedildi, gönderilemez, eşitleme hatası), ret nedeni, toplu isteğin numarası, son gönderilen stok ve fiyat (kart 0387, 0388).
+- **Ürünün Trendyol kaydı:** ürün başına durum (gönderiliyor, onay bekliyor, satışta, reddedildi, eşitleme hatası, satıştan kaldırıldı; satırı olmayan "gönderilmedi", eksiği olan "gönderilemez"), bekleyen işlem, ret ya da hatanın Trendyol'un metniyle nedenleri, toplu isteğin numarası, gönderilen birimler ve barkodları, içerik özeti, Trendyol'un içerik kimliği ve adresi; ürün değişikliğinin izi (kart 0387, karar 0232). Son gönderilen stok ve fiyat kart 0388'de.
 - **Trendyol siparişi:** çekirdeğin siparişine kaynak (`trendyol`), Trendyol'un sipariş ve paket numarası, Trendyol'daki durum. Paket numarası tekildir (kart 0389, 0390).
 - Satılabilir birimin barkodu Trendyol'un zorunlu alanıdır. Barkodu olmayan birim gönderilemez.
 - Trendyol'un verdiği müşteri kimlik numarası ve e-postası saklanmaz (karar 0228).
@@ -46,8 +46,8 @@ Taslak: `planlar/tasarim-yonu/trendyol.html` (kart 0384, karar 0228).
 
 - **Panel, Satış › Trendyol:** sekmeler Durum, Kategori eşleştirme, Marka eşleştirme, Ayarlar.
   - Durum: bağlı değil, bağlı, Trendyol'a ulaşılamıyor; ürün sayıları, yapılacaklar, son eşitlemeler.
-- **Panel, Ürünler:** Trendyol sütunu (durum ve neden), Trendyol stoğu, Trendyol süzgeci; toplu "Trendyol'a gönder" ve "Trendyol'da satıştan kaldır".
-- **Panel, ürün ekranı:** Trendyol bölümü (durum, ret nedeni, ürüne özel kategori, barkod, Trendyol stoğu ve fiyatı, yeniden gönder).
+- **Panel, Ürünler:** Trendyol sütunu (durum ve neden), Trendyol süzgeci; toplu "Trendyol'a gönder" (önizlemeyle) ve "Trendyol'da satıştan kaldır" (kart 0387). Listede Trendyol stoğu yok: stoğun eşitlemesiyle (kart 0388).
+- **Panel, ürün ekranı:** Trendyol bölümü (durum, ret nedeni, eksikler, ürüne özel kategori, barkod, Trendyol'a gidecek fiyat ve stok, son eşitleme, gönder ya da yeniden gönder, Trendyol'da gör, satıştan kaldır; kart 0387).
 - **Panel, Siparişler:** Trendyol işareti ve "Kaynak" süzgeci. Trendyol siparişinin ayrıntısında Trendyol kartı (sipariş ve paket numarası, durum); "Kargoya ver" yerine Trendyol'un kargosu. Stoğu yetmeyen siparişte "Bakılması gereken" kutusu.
 - **Panel, Ayarlar › Hatalı işler:** kart 0059.
 - Vitrinde ekran yoktur.

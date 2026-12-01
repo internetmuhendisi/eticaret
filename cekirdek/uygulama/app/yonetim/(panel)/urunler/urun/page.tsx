@@ -3,7 +3,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Uyari } from "../../../../../../../bilesenler/parcalar/uyari";
+import { calisanSite } from "../../../../../../ayar-semasi/calisan-site";
+import { urunEkraniEkBolumleri } from "../../../../../../eklentiler/urun-ekrani-bolumleri";
 import { metin } from "../../../../../../metinler/site-metni";
+import { siteninVeritabani } from "../../../../../../veritabani/baglanti";
 import { kimlikMi } from "../../../../../../veritabani/kimlik";
 import { EylemBaglantisi } from "../../../../../../yonetim-paneli/eylem-dugmesi";
 import { panelOturumu } from "../../../../../../yonetim-paneli/panel-oturumu";
@@ -56,7 +59,13 @@ export default async function UrunSayfasi({
       ) : null}
       {/* Ürün değişince (kopyanın ekranına geçiş) form baştan kurulur: kaynağın kaydedilmemiş değişikliği kopyaya
           taşınmaz (kart 0320, bağımsız kontrolün bulgusu). */}
-      <UrunEkrani key={kimlik} veri={veri} />
+      <UrunEkrani
+        key={kimlik}
+        veri={veri}
+        ekBolumler={
+          await urunEkraniEkBolumleri(siteninVeritabani(), calisanSite(), kimlik, yetkili)
+        }
+      />
     </PanelSayfasi>
   );
 }
