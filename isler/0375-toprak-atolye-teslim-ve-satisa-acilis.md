@@ -29,6 +29,21 @@ Toprak Atölye bir örnek mağazadır (kullanıcı kararı, 2026-11-30): satıc�
 - `pnpm acilis-kontrolu` Toprak Atölye'de yeşil.
 - Tarif güncel, tarihçeye giriş yazıldı.
 
+## Sonuç (2026-12-01)
+
+Adımlar ve öğrenilenler `planlar/komutlar.md`, "Teslim: ilk kez elle, Toprak Atölye". Teslim tarifinin "Ne zaman bitmiş sayılır" maddeleri:
+
+- Ön kontrollerin hepsi geçti: `pnpm acilis-kontrolu siteler/toprak-atolye` 0.85.0'da yeşil, beyan satıcısız mağazada uygulanmaz (karar 0227).
+- Mağaza sahibi panele kendi hesabıyla girdi ve iki aşamalı girişi kurdu: Deniz Arslan, doğrulama uygulamasıyla; panel bilgisayar ve telefonda gezildi.
+- Site kendi alan adında şifreli açılıyor, deneme adresi yönleniyor: kendi alan adı istenmedi, asıl adres `seramik.eticaretmagazasi.com` (karar 0202); denetim şifreli açılmayı ve 308 yönlenmeyi ölçtü.
+- Satışta ve arama motoruna açık: satışta; arama motorlarına bilerek kapalı (satıcısız mağaza, karar 0227; açılış kontrolü kapalılığı ölçer).
+- Kimlikte "teslim edildi" ve tarih: kimlikte böyle bir alan yok; `teslimDurumu` yazıldı (sahip hesabı tamam, belgeler gerekmez), tarih bu kartta ve tarifte. Alan kart 0382.
+- Sahip panelinde canlı ve teslim edilmiş: sahip paneli henüz yok, sunucu denetimi ve sağlık ucu canlılığı ölçer.
+- Teslim e-postası: kullanıcının ayrı onayına bağlı.
+- Tarihçeye giriş: `/is-bitti` yazar.
+
+Elle bulunanlar: KVKK metninin şablonun yeni sürümüne geçirilmesi ve yönetici bildirimlerinin uydurma adrese gitmesi (alıcılar mağaza sahibine indirildi); açılış kontrolünün ölçmesi kart 0383.
+
 ## Durum
 
 yapılacak

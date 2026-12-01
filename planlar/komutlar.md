@@ -165,13 +165,14 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
    - e-posta hizmeti bağlı (`epostaHizmeti`), gönderen alan adının SPF (hizmetin `send.` alt adında), DKIM ve DMARC kayıtları var, deneme e-postası ulaşıyor (karar 0225);
    - sitede sahte ürün ya da deneme siparişi kalmamış (örnek işaretli ürün yok: Ürünler'in "Örnek ürünler" süzgeci boş, karar 0212);
    - yurt dışı veri aktarım belgeleri tamam.
-2. Deneme adresinde baştan sona bir sipariş dener: sepete ekleme, ödeme, sipariş e-postası, panelde görünme, iptal ve stoğun geri dönmesi. Bu deneme canlı veritabanında yapılmaz, böylece ilk gerçek sipariş ilk numarayı alır.
+   Ölçülmeyen iki şeye elle bakılır (kart 0375; ölçülmesi kart 0383): yasal metinlerde "şablonun yeni sürümü var" uyarısı kalmamış, yönetici bildirimlerinin alıcıları (sipariş ayarları; boşsa tam yetkili bütün yöneticiler) gerçek ve ulaşılabilir adresler.
+2. Baştan sona bir sipariş dener: sepete ekleme, ödeme, sipariş e-postası, panelde görünme, iptal ve stoğun geri dönmesi. Deneme adresi ile asıl adres aynı kutuya ve aynı veritabanına gider (karar 0202), bu yüzden deneme siparişi ilk numarayı alır ve iptal edilmiş olarak listede kalır (kart 0375).
 3. Cevapların ve kontrol sonuçlarının özetini gösterir, onay alır.
 4. Mağaza sahibi hesabına bakar (karar 0212): hesap kurulumdaki davetle açılmış ve iki aşamalı giriş kurulmuş olmalı. Davet kabul edilmediyse yenilenir (`pnpm sunucu-sahip-daveti`), bağlantı mağaza sahibine iletilir.
 5. Alan adını siteye bağlar (ayrı onayla), şifreli bağlantı sertifikasını kurar, deneme adresinden yeni adrese yönlendirme ekler.
 6. Satış tarihi gelmediyse siteyi bakım modunda bırakır. Geldiyse satışa açar: bakım modu kapanır, site arama motoruna açılır, site haritası gönderilir.
-7. Canlı adreste sağlık kontrolünü, güvenlik kontrollerini ve ekran ölçümünü çalıştırır.
-8. Kimlik dosyasına teslim durumunu yazar: teslim edildi, tarih, canlı adres, aktarım belgeleri tamam.
+7. Canlı adreste sağlık kontrolünü, güvenlik kontrollerini ve ekran ölçümünü çalıştırır. Canlıda ekran ölçümünün komutu yok; kart 0375'te tek seferlik betikle yapıldı.
+8. Kimlik dosyasına teslim durumunu yazar (`teslimDurumu`: mağaza sahibi hesabı, aktarım belgeleri, hukukçu onayı). "Teslim edildi" ve tarih kimlikte henüz yok (kart 0382).
 9. Mağaza sahibine teslim e-postasını gönderir (ayrı onayla): panel adresi, ilk giriş, ilk günlerde yapacakları, yardım içeriği.
 10. Kaydeder, ana dala alır, tarihçeye yazar.
 
@@ -259,6 +260,31 @@ Güncellenen: Örnek Mağaza, çekirdek `0.1.0` → `0.2.0` (ana sayfada "Yakın
 - **Ayar ve eski sürüm:** Yeni bir ayar eski sürümün şemasında yoktur, eski sürüm o ayarla açılmaz. `pnpm geri-don` eski klasörü kullandığı için etkilenmez; elle eski sürüme dönülürken ayar da kaldırılmalı. Sürüm notunun "Sitelere etkisi" bölümü bunu söylemeli.
 - **Hata izleme:** "Yayından sonra bu siteye ait yeni hata var mı" sorusunu cevaplayan bir komut gerekir (14. adım). Bugsink'in okuma ucu bunu verebilir.
 - **Henüz yapılamayanlar:** 6 (kişisel bilgisi silinmiş kopya), 10 (yedek), 13 (sahip paneli), ekran ölçümü ve 14'ün komutu.
+
+### Teslim: ilk kez elle, Toprak Atölye (kart 0375, 2026-12-01)
+
+Teslim edilen: Toprak Atölye, çekirdek `0.85.0`, asıl adres `https://seramik.eticaretmagazasi.com`. Örnek mağazadır (satıcısız, karar 0227): satıcı bilgileri ve banka hesabı uydurma, vitrinde "Bu bir örnek mağazadır, siparişler işleme alınmaz." duyurusu, gerçek para geçen ödeme denenmedi.
+
+| Adım | Ne oldu |
+|---|---|
+| Sorular | Kullanıcıya soruldu: örnek mağaza işareti (kimlikte `saticisiz`, kart 0381), demo ürünler kaldırılıp yerine kullanıcının görselleriyle beş "(örnek)" ürün, havale açık ve kapıda ödeme kapalı, arama motorlarına kapalı. 5. ve 6. soru satıcısız mağazada uygulanmaz. Telefon sorulmadı: iki aşamalı giriş doğrulama uygulamasıyla. |
+| 1. Ön kontroller | `pnpm acilis-kontrolu` önce sitenin eski çekirdeğinde ölçemedi; 0.85.0 yayınından sonra bütün maddeler geçti, beyan "uygulanmaz". Ölçmediği iki eksik elle bulundu: KVKK metninde şablonun yeni sürümü vardı (panelden şablona geçildi, sürüm 2) ve yönetici bildirimleri ekipteki uydurma yonetici@ adresine de gidip geri döndü (alıcılar mağaza sahibinin adresine indirildi). İkisinin ölçümü kart 0383. |
+| 2. Deneme siparişi | Vitrinden üye olmadan havaleyle TOP-1001 (409,80 ₺), mağaza sahibinin davet adresiyle. "Siparişiniz alındı" ve "iptal edildi" e-postaları Resend'de teslim edildi; panelde göründü; stok 12 → 11, panelden iptal, stok 12. Deneme siparişi aynı veritabanında olduğu için ilk numarayı aldı (tarifte düzeltildi). |
+| 3. Özet ve onay | Kullanıcı satışa açılışı onayladı ("Evet, satışa aç"). |
+| 4. Mağaza sahibi | Deniz Arslan daveti kabul etti, iki aşamalı girişi kurdu, paneli bilgisayar ve telefonda gezdi: yasal metinler, çerezler ve ölçüm, müşterinin onayları, vitrin duyurusu, sözleşme. Panel işleri altyapı tarafında geçici bir yöneticiyle panel uçlarından yapıldı, hesap iş bitince kapatıldı. |
+| 5. Alan adı | Kendi alan adı istenmedi; asıl adres altyapının alt adresi (karar 0202), kart 0352'de bağlandı. |
+| 6. Satışa açma | `ayarlar.json`'da `satisaAcilis: acik`, kayıt, hat ve yayın. Hat iki kez yalnız ürün sayfasının hız ölçümüyle (2508 ms, sınır 2500; kart 0249) kırmızıydı; kullanıcı kararıyla yeniden çalıştırıldı, ikinci denemede yeşil. Arama motorlarına kapalı kaldı (satıcısız mağaza). |
+| 7. Canlı ölçüm | `pnpm sunucu-denetle --hizli` yeşil, sağlık 0.85.0. Ekran ölçümü tek seferlik betikle: 11 sayfa türü 390 ve 1280 px'te yana kaymasız, konsol hatasız, axe ihlalsiz. Sunucu yükü önce 0,05 ve 1733 MB, sonra 0,11 ve 1774 MB; Örnek Mağaza denetimde yeşil. |
+| 8. Kimlik | `teslimDurumu`: mağaza sahibi hesabı `tamam`, aktarım belgeleri ve hukukçu onayı `gerekmez` (satıcısız). Teslim tarihi alanı yok (kart 0382). |
+| 9. Teslim e-postası | Ayrı onayla; kartın sonucunda. |
+| 10. Kayıt | Kart dalı ana dala alınır, tarihçeye `/is-bitti` yazar. |
+
+Öğrenilenler, komut yazılırken uyulacak:
+
+- **Çekirdek sürümü önce:** Açılış kontrolünün site içi ölçümü sitenin çalışan çekirdeğinde yapılır; teslim, site güncel çekirdekte yayınlandıktan sonra başlar.
+- **Hız ölçümünün sınırı:** Satışa açma yayını hız ölçümünün sınırdaki sayfasında iki kez durdu. Teslim komutu hattı yeniden çalıştırmayı kendisi seçmemeli, kullanıcıya sormalı.
+- **Geçici yönetici:** Altyapı sahibinin panel işi için açılan hesabın oturumu iş sırasında düşebilir; kod gizlisi iş bitene kadar 0600 dosyada durur, hesap kapatılınca dosya silinir.
+- **Ekipteki uydurma hesaplar:** Bildirim alıcıları boşken tam yetkili her yöneticiye gider; ekipteki uydurma hesaplar teslimden önce gözden geçirilir.
 
 ## Komutla
 

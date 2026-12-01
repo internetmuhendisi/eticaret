@@ -8,9 +8,9 @@
   },
   "cekirdekSurumu": "0.85.0",
   "teslimDurumu": {
-    "magazaSahibiHesabi": "bekliyor",
-    "yurtDisiAktarimBelgeleri": "bekliyor",
-    "hukukcuOnayi": "bekliyor"
+    "magazaSahibiHesabi": "tamam",
+    "yurtDisiAktarimBelgeleri": "gerekmez",
+    "hukukcuOnayi": "gerekmez"
   },
   "saticisiz": true
 }
