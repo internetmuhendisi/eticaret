@@ -53,6 +53,8 @@ describe("tema demosunda kapı", () => {
         "POST /kapi/herkese-acik/siparis-takibi/iptal",
         // Kart 0268: takipteki fatura dosyası kişisel veri taşır.
         "GET /kapi/herkese-acik/siparis-takibi/fatura",
+        // Kart 0390: Trendyol'a giden fatura bağlantısı kişisel veri taşır.
+        "GET /kapi/herkese-acik/trendyol-fatura",
         // Kart 0215: kartla ödemenin dönüşü ve bildirimi sipariş doğurur, taksit tablosu kuruluşa gider.
         "POST /kapi/herkese-acik/kartla-odeme/donus",
         "POST /kapi/herkese-acik/kartla-odeme/bildirim",

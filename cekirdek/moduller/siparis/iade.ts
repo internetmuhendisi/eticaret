@@ -321,22 +321,28 @@ export const odemesiAlinmayaniIptalEt = async (
   await tamamla(islem, iade, kim);
 };
 
-// Dış satış kanalında iptal edilen siparişin iptali (kart 0389, karar 0234; kanal.ts). Panelin iptaliyle aynı akış:
-// iade satırı (kanalın, "kanalda-iptal"; tutar ödenen tutardır, para kanalda döner), yalnız siparişin düşürdüğü stoğun
-// geri konması ve geçmiş ("kanalda-iptal", yönetici bildirimi geçmişin kaydından) tamamla ile yazılır. Çağıranın
-// işleminde, siparişin satırı kilitli. Stok yetmediği için hiç düşmemiş sipariş stoğa bir şey koymaz.
-export const kanaldaIptalEt = async (
+// Dış satış kanalının siparişinin iptali ve iadesi (kart 0389, 0390; karar 0234, 0235). Panelin iptaliyle aynı akış:
+// iade satırı (tutar ödenen tutardan hesaplanır, para kanalda döner: yöntem "kanal", tutar 0 ise "yok"), yalnız
+// siparişin düşürdüğü stoğun geri konması ve geçmiş tamamla ile yazılır. Çağıranın işleminde, siparişin satırı
+// kilitli. Stok yetmediği için hiç düşmemiş sipariş stoğa bir şey koymaz.
+// - Kanalda iptal: kaynak "kanal", neden "kanalda-iptal".
+// - Mağazanın kanala "tedarik edilemedi" bildirdiği iptal: kaynak "yonetici", neden "stok-yok".
+// - Kanalın iadesi (kanalda kabul edilen iade): tur "iade", seçilen kalemler, kaynak "kanal", neden "kanalda-iade".
+export const kanalIadesiYaz = async (
   islem: VeritabaniIslemi,
   siparisKimligi: string,
   kim: DegisikligiYapan,
+  girdi:
+    | { tur: "iptal"; kaynak: "kanal" | "yonetici" }
+    | { tur: "iade"; kalemler: { sira: number; adet: number }[] },
 ): Promise<void> => {
   const [siparis] = await islem
     .select()
     .from(siparisler)
     .where(eq(siparisler.kimlik, siparisKimligi));
-  if (siparis === undefined) throw new Error("İptal edilecek sipariş yok.");
+  if (siparis === undefined) throw new Error("Sipariş yok.");
   if (siparis.kanal_numarasi === null)
-    throw new Error("Yalnız kanalın siparişi kanalda iptal edilir.");
+    throw new Error("Yalnız kanalın siparişi kanalda iptal ve iade edilir.");
   const oncekiler = await islem
     .select()
     .from(siparisIadeleri)
@@ -348,15 +354,20 @@ export const kanaldaIptalEt = async (
     );
   if (oncekiler.some((iade) => iade.durum === "bekliyor"))
     throw new Error("Siparişte bekleyen iade var.");
-  const { hesap } = await hesabiKur(islem, siparis, oncekiler, "iptal", {
-    kalemler: [],
-    kargo: false,
-  });
+  const { hesap } = await hesabiKur(
+    islem,
+    siparis,
+    oncekiler,
+    girdi.tur,
+    girdi.tur === "iptal"
+      ? { kalemler: [], kargo: false }
+      : { kalemler: girdi.kalemler, kargo: false },
+  );
   const [iade] = await islem
     .insert(siparisIadeleri)
     .values({
       siparis_kimligi: siparis.kimlik,
-      tur: "iptal",
+      tur: girdi.tur,
       durum: "bekliyor",
       yontem: hesap.tutar > 0 ? "kanal" : "yok",
       tutar: hesap.tutar,
@@ -364,16 +375,27 @@ export const kanaldaIptalEt = async (
       kalemler: hesap.kalemler,
       kargo_tutari: hesap.kargoTutari,
       stoga_konacak: true,
-      neden: "kanalda-iptal",
+      neden:
+        girdi.tur === "iade"
+          ? "kanalda-iade"
+          : girdi.kaynak === "kanal"
+            ? "kanalda-iptal"
+            : "stok-yok",
       aciklama: null,
-      kaynak: "kanal",
+      kaynak: girdi.tur === "iade" ? "kanal" : girdi.kaynak,
       talep_kimligi: null,
       ...kimSutunlari(kim),
     })
     .returning();
-  if (iade === undefined) throw new Error("İptal yazılamadı.");
+  if (iade === undefined) throw new Error("İptal ya da iade yazılamadı.");
   await tamamla(islem, iade, kim);
 };
+
+export const kanaldaIptalEt = (
+  islem: VeritabaniIslemi,
+  siparisKimligi: string,
+  kim: DegisikligiYapan,
+): Promise<void> => kanalIadesiYaz(islem, siparisKimligi, kim, { tur: "iptal", kaynak: "kanal" });
 
 export const iadeServisi = (site: Site) => {
   const iadeYap = async (

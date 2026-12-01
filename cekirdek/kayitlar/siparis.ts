@@ -81,6 +81,11 @@ export const siparisGecmisiNedenleri = [
   "kanaldan-geldi",
   "stok-yetmedi",
   "kanalda-iptal",
+  // Kart 0390: kanalda kargoya verildi ve teslim edildi (takip numarası kanaldan), stok yetmeyen siparişin stoğu
+  // mağaza sahibi stoğu düzeltince düştü.
+  "kanalda-kargoya-verildi",
+  "kanalda-teslim-edildi",
+  "stok-tamamlandi",
 ] as const;
 export type SiparisGecmisiNedeni = (typeof siparisGecmisiNedenleri)[number];
 
@@ -113,6 +118,9 @@ export const siparisGecmisiEpostalari = {
   "kanaldan-geldi": null,
   "stok-yetmedi": null,
   "kanalda-iptal": null,
+  "kanalda-kargoya-verildi": null,
+  "kanalda-teslim-edildi": null,
+  "stok-tamamlandi": null,
 } as const satisfies Record<SiparisGecmisiNedeni, EpostaSablonu | "iade" | null>;
 
 // Yönetici bildirimleri (kart 0241, karar 0154): geçmişin her nedeni ya bir bildirim doğurur ya da doğurmaz (null).
@@ -140,6 +148,9 @@ export const siparisGecmisiYoneticiBildirimleri = {
   "kanaldan-geldi": "yeni-siparis",
   "stok-yetmedi": null,
   "kanalda-iptal": "iptal",
+  "kanalda-kargoya-verildi": null,
+  "kanalda-teslim-edildi": null,
+  "stok-tamamlandi": null,
 } as const satisfies Record<SiparisGecmisiNedeni, YoneticiBildirimi | null>;
 
 // Teslimat ve fatura bilgilerinin panelden düzeltilebildiği durumlar (kart 0269, karar 0157 ve 0180): kargoya verilene
@@ -253,7 +264,8 @@ export const iadeNedenleri = [
 export type IadeNedeni = (typeof iadeNedenleri)[number];
 // Panelde seçilmeyen, sistemin yazdığı nedenler (kart 0246): süresinde ödenmeyen havalenin kendiliğinden iptali.
 // Kart 0389: dış satış kanalında iptal edilen siparişin iptali (para kanalda döner).
-export const sistemIadeNedenleri = ["odeme-alinmadi", "kanalda-iptal"] as const;
+// Kart 0390: dış satış kanalında kabul edilen iade.
+export const sistemIadeNedenleri = ["odeme-alinmadi", "kanalda-iptal", "kanalda-iade"] as const;
 export const tumIadeNedenleri = [...iadeNedenleri, ...sistemIadeNedenleri] as const;
 export type TumIadeNedeni = (typeof tumIadeNedenleri)[number];
 // İadeyi kim başlattı (kart 0239): mağaza (panelden), müşteri (kendi iptali) ya da sistem (kart 0246: süresi dolan

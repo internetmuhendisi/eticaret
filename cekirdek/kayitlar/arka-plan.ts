@@ -113,6 +113,7 @@ export const kayitliIsTurleri = [
   "trendyol-urun-esitleme",
   "trendyol-stok-fiyat-esitleme",
   "trendyol-siparis-cekme",
+  "trendyol-siparis-bildirimi",
 ] as const;
 
 // Son hatada kendi kaydını kapatan işler (tanımında sonHata olan, kart 0059): e-posta kaydı "gönderilemedi", demo içe

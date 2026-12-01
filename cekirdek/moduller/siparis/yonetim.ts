@@ -29,7 +29,6 @@ import {
   isNotNull,
   lt,
   min,
-  ne,
   notExists,
   notInArray,
   or,
@@ -269,8 +268,12 @@ export const siparisYonetimi = (site: Site) => {
           ),
         ),
     );
-    // Dış satış kanalından gelip sitenin stoğu yetmeyen sipariş (kart 0389), iptal edilene kadar.
-    const stokYetmedi = and(eq(siparisler.stok_yetmedi, true), ne(siparisler.durum, "iptal"));
+    // Dış satış kanalından gelip sitenin stoğu yetmeyen sipariş (kart 0389), hazırlanırken: stoğu tamamlanınca, iptal
+    // edilince ya da kanalda kargoya verilince çıkar (kart 0390).
+    const stokYetmedi = and(
+      eq(siparisler.stok_yetmedi, true),
+      eq(siparisler.durum, "hazirlaniyor"),
+    );
     const bakilacak = or(
       havaleBekliyor,
       talepBekliyor,

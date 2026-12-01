@@ -389,3 +389,84 @@ export const trendyolSiparisleri = pgTable(
     ),
   ],
 );
+
+// --- Siparişin işlenmesi (kart 0390, karar 0235) ---
+// Paketin Trendyol satırları: tedarik edilemedi bildirimi satırın kimliğiyle ve adediyle gider, iade satırın
+// kimliğiyle siparişin kalemine bağlanır. Paket kurulunca yazılır (siparisler.ts). sira: çekirdeğin sipariş kaleminin
+// sırası. Aranan alan: paket_kimligi (birincil anahtarın başı).
+export const trendyolSiparisSatirlari = pgTable(
+  "trendyol_siparis_satirlari",
+  {
+    paket_kimligi: text().notNull(),
+    satir_kimligi: text().notNull(),
+    sira: integer().notNull(),
+    adet: integer().notNull(),
+  },
+  (tablo) => [primaryKey({ columns: [tablo.paket_kimligi, tablo.satir_kimligi] })],
+);
+
+// Trendyol'a gidecek sipariş bildirimleri (tekrarsız): paket ve tür başına bir satır. Panelin işi siparişi kendi
+// tarafında hemen değiştirir, bildirimi bu satıra yazar ve işi kuyruğa koyar; iş Trendyol'a gönderir. Trendyol'a
+// ulaşılamazsa satır bekler, kuyruk yeniden dener, hakkı bitince hatalı işlere düşer; zamanlı tarama bekleyenleri bulur.
+// - tur: trendyolSiparisBildirimTurleri (hazirla, fatura, tedarik-edilemedi; denetim kayıtla aynı, test).
+// - durum: bekliyor, gonderildi, hata (Trendyol isteği reddetti; nedeni Trendyol'un metniyle).
+// - surum: bildirim yeniden istenince artar (fatura yeniden yazıldı); iş satırı yalnız okuduğu sürümdeyse bitirir.
+// Aranan alan: durum (bekleyenler, kısmi indeks).
+export const trendyolSiparisBildirimleri = pgTable(
+  "trendyol_siparis_bildirimleri",
+  {
+    paket_kimligi: text().notNull(),
+    tur: text().notNull(),
+    durum: text().notNull().default("bekliyor"),
+    hata: text(),
+    istek_zamani: zaman().notNull().defaultNow(),
+    surum: integer().notNull().default(1),
+    gonderilme_zamani: zaman(),
+  },
+  (tablo) => [
+    primaryKey({ columns: [tablo.paket_kimligi, tablo.tur] }),
+    check(
+      "trendyol_siparis_bildirimleri_tur",
+      sql`${tablo.tur} in ('hazirla', 'fatura', 'tedarik-edilemedi')`,
+    ),
+    check(
+      "trendyol_siparis_bildirimleri_durum",
+      sql`${tablo.durum} in ('bekliyor', 'gonderildi', 'hata')`,
+    ),
+    index("trendyol_siparis_bildirimleri_bekleyen")
+      .on(tablo.istek_zamani)
+      .where(sql`${tablo.durum} = 'bekliyor'`),
+  ],
+);
+
+// Faturanın Trendyol'a giden bağlantısı (kullanıcı kararı, karar 0235): tahmin edilemez belirteçli herkese açık adres,
+// siparişin bugünkü faturasının dosyasını verir. Trendyol bağlantıyı 10 yıl açık ister; bağlantı gönderildikten sonra
+// fatura değiştirilemez ve kaldırılamaz (fatura kancası reddeder), eklenti kapansa da bağlantı açık kalır. Kişisel veri
+// temizliği faturanın dosyasını siparişten ayırınca bağlantı bulunamadı verir. Aranan alan: belirtec (birincil anahtar).
+export const trendyolFaturaBaglantilari = pgTable("trendyol_fatura_baglantilari", {
+  belirtec: text().primaryKey(),
+  siparis_kimligi: uuid()
+    .notNull()
+    .unique()
+    .references(() => siparisler.kimlik, { onDelete: "restrict" }),
+  olusturma_zamani: zaman().notNull().defaultNow(),
+});
+
+// Trendyol'daki iadeler (kart 0390): iade satır kalemi başına bir satır (Trendyol'un kalemi bir adettir, varsayım,
+// karar 0235). Panelde görünür; kalem kabul edilince (Accepted) çekirdekte siparişin iadesi bir kez yapılır (iade_zamani,
+// aynı işlemde). Aranan alanlar: paket_kimligi (sipariş ayrıntısının kartı), iade_zamani boş ve kabul edilmiş kalemler
+// (çekmede).
+export const trendyolIadeleri = pgTable(
+  "trendyol_iadeleri",
+  {
+    kalem_kimligi: text().primaryKey(),
+    iade_kimligi: text().notNull(),
+    paket_kimligi: text().notNull(),
+    satir_kimligi: text().notNull(),
+    durum: text().notNull(),
+    iade_zamani: zaman(),
+    ilk_gorulme_zamani: zaman().notNull().defaultNow(),
+    guncellenme_zamani: zaman().notNull().defaultNow(),
+  },
+  (tablo) => [index("trendyol_iadeleri_paket").on(tablo.paket_kimligi)],
+);

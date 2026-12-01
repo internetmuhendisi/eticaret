@@ -2,14 +2,19 @@
 // bırakır ve eşitleme işini kuyruğa koyar: yalnız Trendyol'u kullanan sitede (en az bir kategori eşleştirmesi var:
 // eşleşmesiz hiçbir ürün gönderilemez); öteki sitelerde tek sorgudur. Panel, vitrin ve stok servisi de bu dosyaya ulaşır:
 // trendyol.ts, servis.ts ve isler.ts'i içe aktarmaz (testler/vitrin-trendyolu-beklemez.test.ts).
-import { sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, eq, ne, sql } from "drizzle-orm";
+import { BilinenHata } from "../../kapi/zarf.ts";
 import type { TrendyolStokFiyatTuru } from "../../kayitlar/eklentiler.ts";
 import { urunBirimleri } from "../../moduller/urun/model.ts";
 import type { VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { kimligiDuzelt } from "../../veritabani/kimlik.ts";
-import { esitlemeyiIste, stokFiyatEsitlemesiniIste } from "./ilanlar.ts";
+import type { FaturaDegisikligi } from "../fatura-kancalari.ts";
+import { esitlemeyiIste, siparisBildiriminiIste, stokFiyatEsitlemesiniIste } from "./ilanlar.ts";
 import {
+  trendyolFaturaBaglantilari,
   trendyolKategoriEslesmeleri,
+  trendyolSiparisBildirimleri,
   trendyolStokFiyatDegisiklikleri,
   trendyolUrunDegisiklikleri,
   trendyolUrunleri,
@@ -66,3 +71,60 @@ export const trendyolFiyatDegisti = (
   islem: VeritabaniIslemi,
   birimler: readonly string[],
 ): Promise<void> => stokFiyatIziBirak(islem, birimler, "fiyat");
+
+// Fatura kancası (kart 0390, karar 0235): Trendyol siparişinin faturası (PDF'iyle) yazılınca bağlantısı ve "faturalandı"
+// durumu Trendyol'a bildirilir; bildirim satırı ve iş faturayla aynı işlemde yazılır. Trendyol'a gönderilmiş bağlantı
+// geri alınamaz (belgede silme ucu yok, bağlantı 10 yıl açık kalmalı): o siparişin faturasının değişmesi ve kaldırılması
+// reddedilir. PDF'siz fatura ya da gönderilmeden kaldırılan fatura bekleyen bildirimi siler.
+export const trendyolFaturaDegisti = async (
+  islem: VeritabaniIslemi,
+  degisiklik: FaturaDegisikligi,
+): Promise<void> => {
+  if (degisiklik.kaynak !== "trendyol" || degisiklik.kanalNumarasi === null) return;
+  const paket = degisiklik.kanalNumarasi;
+  const [bildirim] = await islem
+    .select({ durum: trendyolSiparisBildirimleri.durum })
+    .from(trendyolSiparisBildirimleri)
+    .where(
+      and(
+        eq(trendyolSiparisBildirimleri.paket_kimligi, paket),
+        eq(trendyolSiparisBildirimleri.tur, "fatura"),
+      ),
+    )
+    .for("update");
+  if (bildirim?.durum === "gonderildi") {
+    throw new BilinenHata("is-kurali", [{ alan: "fatura", kod: "fatura-kanala-gonderildi" }]);
+  }
+  if (degisiklik.fatura === null || degisiklik.fatura.dosya === null) {
+    await islem
+      .delete(trendyolSiparisBildirimleri)
+      .where(
+        and(
+          eq(trendyolSiparisBildirimleri.paket_kimligi, paket),
+          eq(trendyolSiparisBildirimleri.tur, "fatura"),
+          ne(trendyolSiparisBildirimleri.durum, "gonderildi"),
+        ),
+      );
+    return;
+  }
+  await islem
+    .insert(trendyolFaturaBaglantilari)
+    .values({
+      belirtec: randomBytes(32).toString("base64url"),
+      siparis_kimligi: degisiklik.siparis,
+    })
+    .onConflictDoNothing({ target: trendyolFaturaBaglantilari.siparis_kimligi });
+  await islem
+    .insert(trendyolSiparisBildirimleri)
+    .values({ paket_kimligi: paket, tur: "fatura" })
+    .onConflictDoUpdate({
+      target: [trendyolSiparisBildirimleri.paket_kimligi, trendyolSiparisBildirimleri.tur],
+      set: {
+        durum: "bekliyor",
+        hata: null,
+        istek_zamani: sql`now()`,
+        surum: sql`${trendyolSiparisBildirimleri.surum} + 1`,
+      },
+    });
+  await siparisBildiriminiIste(islem);
+};

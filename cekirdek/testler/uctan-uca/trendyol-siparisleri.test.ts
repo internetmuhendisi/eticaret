@@ -6,6 +6,10 @@
 // kargo), müşterinin e-postası yerine açıklama vardır; durum işlemi, iptal ve adres düzeltmesi yoktur. Liste, açık süzgeç
 // ve ayrıntı iki renkte ve üç genişlikte taranır, yana kaymaz, konsolda hata yok. Sonunda sipariş kanalda iptal edilir:
 // paylaşılan veritabanında "Bakılması gereken"de kalmaz.
+// Kart 0390: stok yetmedi uyarısında "Stoğu düzeltip hazırla" klavyeyle (stok yokken hatası söylenir, stok gelince
+// stoktan düşer, uyarı kalkar, Trendyol kartında bildirim sırada); ikinci siparişte komut çubuğunun "Hazırlamaya al"ı
+// ve Trendyol kartındaki "Trendyol'a tedarik edilemedi bildir" onay penceresiyle (Escape vazgeçer, onay iptal eder);
+// pencere ve kart iki renkte ve üç genişlikte taranır. Bildirimi gönderen arka plan süreci yoktur: satır sırada kalır.
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
@@ -38,8 +42,11 @@ const urunAdi = `Deneme Trendyol Bere ${ek}`;
 // Gerçek Trendyol'un numaralarıyla çakışmayacak kadar büyük.
 const paket = String(9_800_000_000 + Math.floor(Math.random() * 1_000_000));
 const trendyolNumarasi = `TY-${ek}`;
+const paket2 = String(Number(paket) + 1);
 let urun = "";
+let birimKimligi = "";
 let numara = "";
+let numara2 = "";
 
 test.beforeAll(async () => {
   const site = calisanSite();
@@ -74,6 +81,7 @@ test.beforeAll(async () => {
   });
   expect(kurulan.stokYetmedi).toBe(true);
   numara = kurulan.numara;
+  birimKimligi = birim?.kimlik ?? "";
   await vt.insert(trendyolSiparisleri).values({
     paket_kimligi: paket,
     trendyol_numarasi: trendyolNumarasi,
@@ -83,8 +91,41 @@ test.beforeAll(async () => {
   });
 });
 
+// Kart 0390: stoğu yeten ikinci sipariş (hazırlama ve tedarik edilemedi için).
+const ikinciSiparisiKur = async () => {
+  const site = calisanSite();
+  await vt
+    .update(birimStoklari)
+    .set({ miktar: sql`${birimStoklari.miktar} + 1` })
+    .where(eq(birimStoklari.birim_kimligi, birimKimligi));
+  const kurulan = await kanalSiparisi(site).kur(vt, {
+    kanal: "trendyol",
+    kanalNumarasi: paket2,
+    siparisAni: new Date(),
+    teslimat: {
+      ad: "Deniz",
+      soyad: "Kaya",
+      telefon: undefined,
+      adres: { ulke: site.ayarlar.satisUlkeleri[0] ?? "TR", adres: "Deneme Sok. 1" },
+    },
+    fatura: { tur: "bireysel", adresAyni: true },
+    kalemler: [{ birim: birimKimligi, adet: 1, birimTutari: 14_990, tutar: 14_990 }],
+  });
+  expect(kurulan.stokYetmedi).toBe(false);
+  numara2 = kurulan.numara;
+  await vt.insert(trendyolSiparisleri).values({
+    paket_kimligi: paket2,
+    trendyol_numarasi: `${trendyolNumarasi}-2`,
+    durum: "Created",
+    paket_zamani: new Date(),
+    siparis_kimligi: kurulan.kimlik,
+  });
+};
+
 test.afterAll(async () => {
-  await kanalSiparisi(calisanSite()).iptalEt(vt, { kanal: "trendyol", kanalNumarasi: paket });
+  for (const p of [paket, paket2]) {
+    await kanalSiparisi(calisanSite()).iptalEt(vt, { kanal: "trendyol", kanalNumarasi: p });
+  }
   await vt.update(urunler).set({ silinme_zamani: sql`now()` }).where(eq(urunler.kimlik, urun));
   await vt.$client.end();
 });
@@ -185,20 +226,116 @@ test("Trendyol siparişi: klavyeyle kaynak süzgeci, rozet ve işaret, ayrıntı
   await expect(
     page.getByRole("button", { name: metin("yonetim.siparis.adres.duzelt") }),
   ).toHaveCount(0);
-  // Fatura kanalın panelinden yüklenir, müşteriye not seçilemez (müşteriye sitenin e-postası ve takibi yoktur).
-  await expect(page.getByText(metin("yonetim.siparis.fatura.kanalda"))).toBeVisible();
+  // Fatura panelden eklenir, Trendyol'a bağlantı olarak gider (kart 0390); müşteriye not seçilemez (müşteriye
+  // sitenin e-postası ve takibi yoktur).
   await expect(
     page.getByRole("button", { name: metin("yonetim.siparis.fatura.ekle") }),
-  ).toHaveCount(0);
+  ).toBeVisible();
   await expect(
     page.getByRole("radio", { name: metin("yonetim.siparis.notlar.musteri") }),
   ).toHaveCount(0);
   await ikiRenkUcGenislik(page, "Trendyol siparişinin ayrıntısı");
+
+  // Kart 0390: uyarının düğmeleri. Stok yokken "Stoğu düzeltip hazırla" nedeni söyler, hiçbir şey değişmez.
+  await expect(
+    uyari.getByRole("button", { name: metin("yonetim.trendyol.siparisIslemi.tedarikEdilemedi") }),
+  ).toBeVisible();
+  // Komut çubuğunda hazırlamaya alma yok: önce stok.
+  await expect(
+    page.getByRole("button", { name: metin("yonetim.eylem.hazirlamayaAl") }),
+  ).toHaveCount(0);
+  const tamamla = uyari.getByRole("button", {
+    name: metin("yonetim.trendyol.siparisIslemi.stokTamamla"),
+  });
+  await tamamla.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(metin("yonetim.trendyol.siparisIslemi.hata.stokYetmiyor")),
+  ).toBeVisible();
+  await expect(uyari).toBeVisible();
 
   // Stok bağlantısı klavyeyle ürünün stok bölümüne gider.
   await stokBaglantisi.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`${urun}#urun-stok$`));
   await sayfaHazir(page);
+
+  // Stok gelince "Stoğu düzeltip hazırla" stoktan düşer, uyarı kalkar, bildirim sırada.
+  await vt
+    .update(birimStoklari)
+    .set({ miktar: 2 })
+    .where(eq(birimStoklari.birim_kimligi, birimKimligi));
+  await page.goto(siparisAyrintisiAdresi(numara));
+  await sayfaHazir(page);
+  const tamamlaYeni = page.getByRole("button", {
+    name: metin("yonetim.trendyol.siparisIslemi.stokTamamla"),
+  });
+  await tamamlaYeni.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(metin("yonetim.trendyol.siparisIslemi.stokTamamlandi")),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("alert").filter({ hasText: metin("yonetim.siparis.stokYetmedi.baslik") }),
+  ).toHaveCount(0);
+  await expect(kart).toContainText(
+    doldur(metin("yonetim.trendyol.siparisKarti.bildirim.bekliyor"), {
+      ne: metin("yonetim.trendyol.siparisKarti.bildirimTuru.hazirla"),
+      zaman: "",
+    }),
+  );
+  expect(
+    (await vt.select().from(birimStoklari).where(eq(birimStoklari.birim_kimligi, birimKimligi)))[0]
+      ?.miktar,
+  ).toBe(1);
+  expect(konsol).toEqual([]);
+});
+
+test("Trendyol siparişi: klavyeyle hazırlamaya alma ve onaylı tedarik edilemedi; pencere ve kart taranır (kart 0390)", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await ikinciSiparisiKur();
+  const konsol = konsoluDinle(page);
+  await ayriBaglanti(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await paneleGir(page, yoneticiAc());
+  await page.goto(siparisAyrintisiAdresi(numara2));
+  await sayfaHazir(page);
+  const hazirla = page.getByRole("button", { name: metin("yonetim.eylem.hazirlamayaAl") });
+  await hazirla.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(metin("yonetim.trendyol.siparisIslemi.hazirlandi"))).toBeVisible();
+  await expect(hazirla).toHaveCount(0);
+  const kart = page
+    .getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik") })
+    .locator("..");
+  await expect(kart).toContainText(metin("yonetim.trendyol.siparisKarti.bildirimTuru.hazirla"));
+  await ikiRenkUcGenislik(page, "Trendyol kartı bildirimiyle");
+
+  // Tedarik edilemedi: onay penceresi; Escape vazgeçer, odak düğmeye döner.
+  const tedarik = kart.getByRole("button", {
+    name: metin("yonetim.trendyol.siparisIslemi.tedarikEdilemedi"),
+  });
+  await tedarik.focus();
+  await page.keyboard.press("Enter");
+  const pencere = page.getByRole("alertdialog");
+  await expect(pencere).toBeVisible();
+  await expect(pencere).toContainText(metin("yonetim.trendyol.siparisIslemi.onay.baslik"));
+  await ikiRenkUcGenislik(page, "tedarik edilemedi onayı");
+  await page.keyboard.press("Escape");
+  await expect(pencere).toBeHidden();
+  await expect(tedarik).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(pencere).toBeVisible();
+  await pencere
+    .getByRole("button", { name: metin("yonetim.trendyol.siparisIslemi.onay.dugme") })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(metin("yonetim.trendyol.siparisIslemi.tedarikBildirildi")),
+  ).toBeVisible();
+  await expect(page.getByText(metin("ortak.siparisDurumu.iptal")).first()).toBeVisible();
+  await expect(tedarik).toHaveCount(0);
   expect(konsol).toEqual([]);
 });

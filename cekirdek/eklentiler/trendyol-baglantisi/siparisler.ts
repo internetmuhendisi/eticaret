@@ -25,7 +25,9 @@ import { urunBirimleri, urunler } from "../../moduller/urun/model.ts";
 import type { Veritabani } from "../../veritabani/baglanti.ts";
 import {
   trendyolBaglantiDurumu,
+  trendyolIadeleri,
   trendyolSiparisleri,
+  trendyolSiparisSatirlari,
   trendyolStokFiyatlari,
   trendyolUrunleri,
 } from "./model.ts";
@@ -60,6 +62,7 @@ export const teslimatiCevir = (site: Site, adres: Paket["shipmentAddress"]): Tes
   return {
     ad: (adres?.firstName ?? "").trim(),
     soyad: (adres?.lastName ?? "").trim(),
+    telefon: undefined,
     adres: {
       ulke,
       ...(il === undefined ? {} : { il: il.kod }),
@@ -148,6 +151,9 @@ export type CekmeSonucu = {
   iptal: number;
   hatali: number;
   stokYetmedi: number;
+  // Kart 0390: kargoya ya da teslime ilerleyen sipariş ve yapılan iade.
+  ilerleyen: number;
+  iade: number;
 };
 
 // Paketin anı: son değişme anı, yoksa sipariş anı.
@@ -192,6 +198,53 @@ export const trendyolSiparisCekmesi = (site: Site) => {
         .where(and(eq(siparisler.kaynak, "trendyol"), eq(siparisler.kanal_numarasi, numara)))
     )[0]?.kimlik;
 
+  // Paketin Trendyol satırları (kart 0390): satırın kimliği, siparişin kaleminin sırası (kurulumda paketin satır
+  // sırası) ve adedi. Tedarik edilemedi bildirimi ve iadenin kaleme bağlanması bunu kullanır. Bir kez yazılır.
+  const satirlariYaz = async (vt: Veritabani, paket: Paket) => {
+    if (paket.lines.length === 0) return;
+    await vt
+      .insert(trendyolSiparisSatirlari)
+      .values(
+        paket.lines.map((satir, sira) => ({
+          paket_kimligi: String(paket.id),
+          satir_kimligi: String(satir.id),
+          sira,
+          adet: satir.quantity,
+        })),
+      )
+      .onConflictDoNothing();
+  };
+
+  // Trendyol'daki kargo ve teslim siparişe yansır (kart 0390): kargo durumunda "kargoda" (firma, takip numarası ve
+  // takip adresi Trendyol'dan; adres yalnız https), teslimde "teslim edildi".
+  const durumuYansit = async (vt: Veritabani, paket: Paket, sonuc: CekmeSonucu) => {
+    const kargoda = (trendyolAyari.siparisKargoDurumlari as readonly string[]).includes(
+      paket.status,
+    );
+    const teslim = (trendyolAyari.siparisTeslimDurumlari as readonly string[]).includes(
+      paket.status,
+    );
+    if (!kargoda && !teslim) return;
+    // Kargodaki siparişin firması zorunludur (veritabanı denetimi): Trendyol firma adını vermediyse sipariş bekler,
+    // sonraki çekmede yeniden denenir (varsayım: kargodaki pakette firma hep vardır, karar 0235).
+    if (typeof paket.cargoProviderName !== "string" || paket.cargoProviderName === "") return;
+    const takipAdresi =
+      typeof paket.cargoTrackingLink === "string" && paket.cargoTrackingLink.startsWith("https://")
+        ? paket.cargoTrackingLink
+        : null;
+    const takip =
+      paket.cargoTrackingNumber === null || paket.cargoTrackingNumber === undefined
+        ? null
+        : String(paket.cargoTrackingNumber);
+    const ilerleme = await kanal.durumIlerlet(vt, {
+      kanal: "trendyol",
+      kanalNumarasi: String(paket.id),
+      hedef: teslim ? "teslim-edildi" : "kargoda",
+      kargo: { firma: paket.cargoProviderName, takipNumarasi: takip, takipAdresi },
+    });
+    if (ilerleme === "ilerledi") sonuc.ilerleyen += 1;
+  };
+
   // Tek paket: kurulur, iptal edilir ya da yalnız durumu yazılır.
   const paketiIsle = async (vt: Veritabani, paket: Paket, sonuc: CekmeSonucu) => {
     const numara = String(paket.id);
@@ -209,6 +262,8 @@ export const trendyolSiparisCekmesi = (site: Site) => {
     const var_ = await kurulmusSiparis(vt, numara);
     if (var_ !== undefined) {
       await satiriYaz(vt, paket, { siparis: var_, hata: null });
+      await satirlariYaz(vt, paket);
+      await durumuYansit(vt, paket, sonuc);
       return;
     }
     if ((trendyolAyari.siparisKurulmayanDurumlar as readonly string[]).includes(paket.status)) {
@@ -257,6 +312,8 @@ export const trendyolSiparisCekmesi = (site: Site) => {
       kalemler,
     });
     await satiriYaz(vt, paket, { siparis: kurulan.kimlik, hata: null });
+    await satirlariYaz(vt, paket);
+    await durumuYansit(vt, paket, sonuc);
     if (kurulan.yeni) {
       sonuc.kurulan += 1;
       if (kurulan.stokYetmedi) sonuc.stokYetmedi += 1;
@@ -295,7 +352,14 @@ export const trendyolSiparisCekmesi = (site: Site) => {
     const baslangic = new Date(
       secenek.genis === true ? enEski : Math.max(enEski, Math.min(olagan, kurulamayanAni)),
     );
-    const sonuc: CekmeSonucu = { kurulan: 0, iptal: 0, hatali: 0, stokYetmedi: 0 };
+    const sonuc: CekmeSonucu = {
+      kurulan: 0,
+      iptal: 0,
+      hatali: 0,
+      stokYetmedi: 0,
+      ilerleyen: 0,
+      iade: 0,
+    };
     let hepsiYazildi = true;
     for (let sayfa = 0; ; sayfa += 1) {
       const yanit = await istemci.siparisPaketleri({ baslangic, bitis: simdi, sayfa });
@@ -320,6 +384,8 @@ export const trendyolSiparisCekmesi = (site: Site) => {
       }
       if (sayfa + 1 >= yanit.totalPages) break;
     }
+    // İadeler aynı pencereyle (kart 0390).
+    sonuc.iade += await iadeleriCek(vt, istemci, baslangic, simdi);
     if (hepsiYazildi && secenek.genis !== true) {
       await vt
         .insert(trendyolBaglantiDurumu)
@@ -330,6 +396,99 @@ export const trendyolSiparisCekmesi = (site: Site) => {
         });
     }
     return sonuc;
+  };
+
+  // Trendyol'un iadeleri (kart 0390): her iade kalemi panelde görünür (durumuyla). Kabul edilen (Accepted) kalemler
+  // paket başına tek işlemde çekirdekte siparişin iadesi olur, işaretleri aynı işlemde yazılır: iade bir kez yapılır.
+  // Sipariş henüz teslim edilmemişse kalem bekler, sonraki çekmede yeniden denenir. Kalem bir adettir (varsayım,
+  // karar 0235).
+  const iadeleriCek = async (
+    vt: Veritabani,
+    istemci: TrendyolIstemcisi,
+    baslangic: Date,
+    bitis: Date,
+  ): Promise<number> => {
+    for (let sayfa = 0; ; sayfa += 1) {
+      const yanit = await istemci.iadeler({ baslangic, bitis, sayfa });
+      for (const iade of yanit.content) {
+        const paket = iade.orderShipmentPackageId;
+        if (paket === null || paket === undefined) continue;
+        for (const oge of iade.items) {
+          for (const kalem of oge.claimItems) {
+            const alanlar = {
+              iade_kimligi: iade.id,
+              paket_kimligi: paket,
+              satir_kimligi: oge.orderLine.id,
+              durum: kalem.claimItemStatus.name,
+              guncellenme_zamani: sql`now()`,
+            };
+            await vt
+              .insert(trendyolIadeleri)
+              .values({ kalem_kimligi: kalem.id, ...alanlar })
+              .onConflictDoUpdate({ target: trendyolIadeleri.kalem_kimligi, set: alanlar });
+          }
+        }
+      }
+      if (sayfa + 1 >= yanit.totalPages) break;
+    }
+    // Yapılmamış kabul edilen iadeler, paket paket.
+    const paketler = await vt
+      .selectDistinct({ paket: trendyolIadeleri.paket_kimligi })
+      .from(trendyolIadeleri)
+      .where(
+        and(
+          eq(trendyolIadeleri.durum, trendyolAyari.iadeKabulDurumu),
+          isNull(trendyolIadeleri.iade_zamani),
+        ),
+      );
+    let yapilan = 0;
+    for (const { paket } of paketler) {
+      try {
+        const sonuc = await vt.transaction(async (islem) => {
+          const kalemler = await islem
+            .select({ kalem: trendyolIadeleri.kalem_kimligi, sira: trendyolSiparisSatirlari.sira })
+            .from(trendyolIadeleri)
+            .innerJoin(
+              trendyolSiparisSatirlari,
+              and(
+                eq(trendyolSiparisSatirlari.paket_kimligi, trendyolIadeleri.paket_kimligi),
+                eq(trendyolSiparisSatirlari.satir_kimligi, trendyolIadeleri.satir_kimligi),
+              ),
+            )
+            .where(
+              and(
+                eq(trendyolIadeleri.paket_kimligi, paket),
+                eq(trendyolIadeleri.durum, trendyolAyari.iadeKabulDurumu),
+                isNull(trendyolIadeleri.iade_zamani),
+              ),
+            )
+            .for("update", { of: trendyolIadeleri });
+          if (kalemler.length === 0) return "yok" as const;
+          const adetler = new Map<number, number>();
+          for (const k of kalemler) adetler.set(k.sira, (adetler.get(k.sira) ?? 0) + 1);
+          const iade = await kanal.iadeEt(islem, {
+            kanal: "trendyol",
+            kanalNumarasi: paket,
+            kalemler: [...adetler].map(([sira, adet]) => ({ sira, adet })),
+          });
+          if (iade !== "iade-edildi") return iade;
+          await islem
+            .update(trendyolIadeleri)
+            .set({ iade_zamani: sql`now()` })
+            .where(
+              inArray(
+                trendyolIadeleri.kalem_kimligi,
+                kalemler.map((k) => k.kalem),
+              ),
+            );
+          return iade;
+        });
+        if (sonuc === "iade-edildi") yapilan += 1;
+      } catch (hata) {
+        hatayiKaydet(hata, { kaynak: "trendyol-iade", paket });
+      }
+    }
+    return yapilan;
   };
 
   return { cek };

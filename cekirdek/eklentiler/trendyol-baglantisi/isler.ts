@@ -17,6 +17,7 @@ import {
   kategoriTazelemeIlani,
   markaTazelemeIlani,
   ozellikAlmaIlani,
+  siparisBildirimiIlani,
   siparisCekmeIlani,
   stokFiyatEsitlemeIlani,
   urunEsitlemeIlani,
@@ -27,6 +28,7 @@ import {
   ozellikleriTazele,
   trendyolServisi,
 } from "./servis.ts";
+import { trendyolSiparisBildirimGonderimi } from "./siparis-bildirimleri.ts";
 import { trendyolSiparisCekmesi } from "./siparisler.ts";
 import { trendyolStokFiyatEsitlemesi } from "./stok-fiyat.ts";
 import { TrendyolHatasi, type TrendyolIstemcisi } from "./trendyol.ts";
@@ -137,5 +139,20 @@ export const trendyolSiparisCekmeIsi = trendyolIsiTanimla({
     });
     if (sonuc.kurulan + sonuc.iptal + sonuc.hatali > 0)
       gunluk.bilgi("trendyol siparişleri çekildi", sonuc);
+  },
+});
+
+// Siparişin Trendyol'a bildirimleri (kart 0390, karar 0235): panelin işi ve fatura kancası kuyruğa koyar, zamanlı
+// tarama her siparisCekmeDakika'da bekleyenleri yeniden dener (kaçan iş). Trendyol'a ulaşılamazsa iş hata verir,
+// kuyruk yeniden dener, hakkı bitince hatalı işlere düşer; bildirim satırı beklemeye devam eder.
+export const trendyolSiparisBildirimiIsi = trendyolIsiTanimla({
+  tur: siparisBildirimiIlani.tur,
+  sema: siparisBildirimiIlani.sema,
+  calistir: async (_, istemci, { vt }) => {
+    const sayi = await trendyolSiparisBildirimGonderimi(calisanSite()).gonderBekleyenleri(
+      vt,
+      istemci,
+    );
+    if (sayi > 0) gunluk.bilgi("trendyol sipariş bildirimleri gönderildi", { sayi });
   },
 });

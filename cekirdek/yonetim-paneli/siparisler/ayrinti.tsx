@@ -35,9 +35,12 @@ import type { SiparisAyrintisiVerisi } from "./veri";
 export function SiparisAyrintisi({
   veri,
   ekBolumler = [],
+  stokYetmediEylemleri = [],
 }: {
   veri: SiparisAyrintisiVerisi;
   ekBolumler?: ReactNode[];
+  // Eklentinin "Stok yetmedi" uyarısındaki düğmeleri (kart 0390: tedarik edilemedi, stoğu düzeltip hazırla).
+  stokYetmediEylemleri?: ReactNode[];
 }) {
   const { tutarlar } = veri;
   const vergiSatiri = (vergi: SiparisAyrintisiVerisi["tutarlar"]["vergiler"][number]) =>
@@ -82,6 +85,9 @@ export function SiparisAyrintisi({
                     </li>
                   ))}
                 </ul>
+              )}
+              {stokYetmediEylemleri.length === 0 ? null : (
+                <span className="flex flex-wrap gap-2">{stokYetmediEylemleri}</span>
               )}
             </span>
           </Uyari>
@@ -351,13 +357,7 @@ export function SiparisAyrintisi({
           }
         >
           {veri.faturaBelgesi === null ? (
-            <p className="text-kucuk text-soluk-yazi">
-              {metin(
-                veri.kanal === null
-                  ? "yonetim.siparis.fatura.yok"
-                  : "yonetim.siparis.fatura.kanalda",
-              )}
-            </p>
+            <p className="text-kucuk text-soluk-yazi">{metin("yonetim.siparis.fatura.yok")}</p>
           ) : (
             <dl className="flex flex-col gap-3">
               <Bilgi ad={metin("yonetim.siparis.fatura.numara")}>{veri.faturaBelgesi.numara}</Bilgi>
@@ -381,7 +381,14 @@ export function SiparisAyrintisi({
                   </Baglanti>
                 )}
               </Bilgi>
-              {veri.kisiselSilindi ? null : (
+              {/* Dış satış kanalının müşterisi faturayı kanaldan alır (kart 0390): bağlantı kanala gider. */}
+              {veri.kisiselSilindi ? null : veri.kanal !== null ? (
+                <Bilgi ad={metin("yonetim.siparis.fatura.musteri")}>
+                  <span className="font-normal">
+                    {metin("yonetim.siparis.fatura.musteriKanaldan")}
+                  </span>
+                </Bilgi>
+              ) : (
                 <Bilgi ad={metin("yonetim.siparis.fatura.musteri")}>
                   <span className="font-normal">
                     {metin(

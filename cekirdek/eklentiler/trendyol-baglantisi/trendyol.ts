@@ -137,6 +137,8 @@ type Istek = {
   yontem: "GET" | "POST" | "PUT" | "DELETE";
   yol: string;
   govde?: unknown;
+  // Başarılı yanıtın gövdesi boş olabilir (paket durumu, tedarik edilemedi: belgede yanıt şeması yok, kart 0390).
+  bosOlabilir?: boolean;
 };
 
 const cagir = async <Sema extends z.ZodType>(
@@ -192,6 +194,7 @@ const cagir = async <Sema extends z.ZodType>(
     );
   }
   let veri: unknown;
+  if (istek.bosOlabilir === true && yanit.metin.trim() === "") return sema.parse(null);
   try {
     veri = JSON.parse(yanit.metin);
   } catch {
@@ -313,6 +316,7 @@ const siparisPaketleriSemasi = z
           lastModifiedDate: z.int().optional(),
           cargoTrackingNumber: z.union([z.int(), z.string()]).nullish(),
           cargoProviderName: z.string().nullish(),
+          cargoTrackingLink: z.string().nullish(),
           currencyCode: z.string().nullish(),
           shipmentAddress: adresSemasi.nullish(),
           lines: z.array(
@@ -324,6 +328,40 @@ const siparisPaketleriSemasi = z
                 price: z.number().optional(),
                 amount: z.number().optional(),
                 productName: z.string().optional(),
+              })
+              .loose(),
+          ),
+        })
+        .loose(),
+    ),
+  })
+  .loose();
+
+// İadeler (getClaims, kart 0390): iade, satırları ve satır kalemlerinin durumu. Belgedeki alanlar; kalemin hangi
+// sipariş satırına ait olduğu items[].orderLine.id'dir (belgede açık eşleme yok, karar 0235).
+const iadelerSemasi = z
+  .object({
+    totalPages: z.int().min(0),
+    content: z.array(
+      z
+        .object({
+          id: z.union([z.string(), z.int()]).transform(String),
+          orderNumber: z.string(),
+          orderShipmentPackageId: z.union([z.string(), z.int()]).transform(String).nullish(),
+          items: z.array(
+            z
+              .object({
+                orderLine: z
+                  .object({ id: z.union([z.string(), z.int()]).transform(String) })
+                  .loose(),
+                claimItems: z.array(
+                  z
+                    .object({
+                      id: z.union([z.string(), z.int()]).transform(String),
+                      claimItemStatus: z.object({ name: z.string() }).loose(),
+                    })
+                    .loose(),
+                ),
               })
               .loose(),
           ),
@@ -388,6 +426,7 @@ export type TrendyolKategoriOzellikleri = z.output<typeof kategoriOzellikleriSem
 export type TrendyolOzellikDegerleri = z.output<typeof ozellikDegerleriSemasi>;
 export type TrendyolTopluIstekSonucu = z.output<typeof topluIstekSonucuSemasi>;
 export type TrendyolSiparisPaketleri = z.output<typeof siparisPaketleriSemasi>;
+export type TrendyolIadeleri = z.output<typeof iadelerSemasi>;
 export type TrendyolOnayliUrunler = z.output<typeof onayliUrunlerSemasi>;
 export type TrendyolOnaysizUrunler = z.output<typeof onaysizUrunlerSemasi>;
 
@@ -445,6 +484,8 @@ export const trendyolSinirlari = {
   enCokStok: 20_000,
   // Belge: sipariş paketlerinde sayfa en çok 200.
   siparisSayfasi: 200,
+  // Belge: iadelerde sayfa en çok 200 (kart 0390).
+  iadeSayfasi: 200,
   // Belge: özellik değerlerinde sayfa en çok 1000 (kart 0386).
   degerSayfasi: 1000,
   // Belge: "bir sayfada minimum 1000 marka" (en çok değeri yazılı değil, gerçek hesapla ölçülecek); 1000 istenir.
@@ -693,6 +734,97 @@ export const trendyolIstemcisi = (ortam: TrendyolOrtami, bilgiler: TrendyolBilgi
         siparisPaketleriSemasi,
       );
     },
+    // Paket durumu (updatePackageStatus, kart 0390): Picking ya da Invoiced; fatura numarası yalnız Invoiced'da
+    // (belge). Yanıtın gövdesi yazılı değil.
+    paketDurumu: async (girdi: {
+      paket: string;
+      durum: "Picking" | "Invoiced";
+      faturaNumarasi?: string;
+    }) => {
+      await cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "paket-durumu",
+          yontem: "PUT",
+          yol: `/order/sellers/${satici}/shipment-packages/${encodeURIComponent(girdi.paket)}`,
+          govde: {
+            status: girdi.durum,
+            ...(girdi.faturaNumarasi === undefined
+              ? {}
+              : { params: { invoiceNumber: girdi.faturaNumarasi } }),
+          },
+          bosOlabilir: true,
+        },
+        z.unknown(),
+      );
+    },
+    // Tedarik edilemedi (cancelOrderPackageItem, kart 0390): satır ve adet, neden kodu (belgede yalnız sayılar).
+    tedarikEdilemedi: async (girdi: {
+      paket: string;
+      satirlar: { lineId: number; quantity: number }[];
+      neden: number;
+    }) => {
+      await cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "tedarik-edilemedi",
+          yontem: "PUT",
+          yol: `/order/sellers/${satici}/shipment-packages/${encodeURIComponent(girdi.paket)}/items/unsupplied`,
+          govde: { lines: girdi.satirlar, reasonId: girdi.neden },
+          bosOlabilir: true,
+        },
+        z.unknown(),
+      );
+    },
+    // Fatura bağlantısı (sendInvoiceLink, kart 0390): bağlantı 10 yıl açık kalmalı; 409 paketin faturası zaten var
+    // ya da bağlantı başka pakette (belge). Fatura numarası belgedeki biçimdeyse gider.
+    faturaBaglantisi: async (girdi: {
+      paket: string;
+      baglanti: string;
+      faturaNumarasi?: string;
+      faturaAni?: Date;
+    }) => {
+      await cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "fatura-baglantisi",
+          yontem: "POST",
+          yol: `/sellers/${satici}/seller-invoice-links`,
+          govde: {
+            invoiceLink: girdi.baglanti,
+            shipmentPackageId: Number(girdi.paket),
+            ...(girdi.faturaNumarasi === undefined ? {} : { invoiceNumber: girdi.faturaNumarasi }),
+            ...(girdi.faturaAni === undefined
+              ? {}
+              : { invoiceDateTime: girdi.faturaAni.getTime() }),
+          },
+          bosOlabilir: true,
+        },
+        z.unknown(),
+      );
+    },
+    // İadeler (getClaims, kart 0390): tarih aralığı (Unix milisaniye; hangi ana göre süzdüğü yazılı değil), sayfa.
+    iadeler: (secenekler: { baslangic: Date; bitis: Date; sayfa?: number }) => {
+      const sorgu = new URLSearchParams({
+        startDate: String(secenekler.baslangic.getTime()),
+        endDate: String(secenekler.bitis.getTime()),
+        page: String(secenekler.sayfa ?? 0),
+        size: String(trendyolSinirlari.iadeSayfasi),
+      });
+      return cagir(
+        ortam,
+        bilgiler,
+        { uc: "iadeler", yontem: "GET", yol: `/order/sellers/${satici}/claims?${sorgu}` },
+        iadelerSemasi,
+      );
+    },
   };
 };
+
+// Trendyol'un fatura numarası biçimi (sendInvoiceLink, belge): 3 harf ya da rakam, 2020–2099 yılı, 9 rakam.
+export const trendyolFaturaNumarasiMi = (numara: string): boolean =>
+  /^[A-Za-z0-9]{3}(20[2-9][0-9])\d{9}$/.test(numara);
 export type TrendyolIstemcisi = ReturnType<typeof trendyolIstemcisi>;

@@ -339,6 +339,7 @@
     "cekirdek/eklentiler/trendyol-baglantisi/panel/durum.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/kategoriler.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/markalar.tsx",
+    "cekirdek/eklentiler/trendyol-baglantisi/panel/siparis-eylemleri.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/urun-bolumu.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/urun-listesi.tsx",
     "cekirdek/vitrin/bolumler/genis-afis/gorunum.tsx",
@@ -580,6 +581,7 @@
     "cekirdek/yonetim-paneli/siparisler/iade-penceresi.tsx"
   ],
   "bilesenler/parcalar/onay-penceresi.tsx": [
+    "cekirdek/eklentiler/trendyol-baglantisi/panel/siparis-eylemleri.tsx",
     "cekirdek/eklentiler/trendyol-baglantisi/panel/urun-bolumu.tsx",
     "cekirdek/vitrin/hesap/adres-defteri.tsx",
     "cekirdek/vitrin/siparis/siparis-iptali.tsx",

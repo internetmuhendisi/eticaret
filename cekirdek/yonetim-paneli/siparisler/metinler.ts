@@ -73,6 +73,9 @@ const nedenler: Record<SiparisGecmisiNedeni, MetinAnahtari> = {
   "kanaldan-geldi": "yonetim.siparis.neden.kanaldan-geldi",
   "stok-yetmedi": "yonetim.siparis.neden.stok-yetmedi",
   "kanalda-iptal": "yonetim.siparis.neden.kanalda-iptal",
+  "kanalda-kargoya-verildi": "yonetim.siparis.neden.kanalda-kargoya-verildi",
+  "kanalda-teslim-edildi": "yonetim.siparis.neden.kanalda-teslim-edildi",
+  "stok-tamamlandi": "yonetim.siparis.neden.stok-tamamlandi",
 };
 export const nedenMetni = (neden: string): MetinAnahtari =>
   nedenler[neden as SiparisGecmisiNedeni] ?? "yonetim.siparis.neden.olusturuldu";
@@ -110,6 +113,7 @@ const iadeNedenleri: Record<TumIadeNedeni, MetinAnahtari> = {
   diger: "yonetim.iade.neden.diger",
   "odeme-alinmadi": "yonetim.iade.neden.odeme-alinmadi",
   "kanalda-iptal": "yonetim.iade.neden.kanalda-iptal",
+  "kanalda-iade": "yonetim.iade.neden.kanalda-iade",
 };
 export const iadeNedenMetni = (neden: TumIadeNedeni): MetinAnahtari => iadeNedenleri[neden];
 

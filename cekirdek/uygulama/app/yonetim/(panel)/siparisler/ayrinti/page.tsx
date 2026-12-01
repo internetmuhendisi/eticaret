@@ -37,6 +37,12 @@ export default async function SiparisAyrintisiSayfasi({
   const { yetkili } = await panelOturumu();
   const veri = await siparisAyrintisiVerisi(numara.data, yetkili);
   if (veri === null) notFound();
+  const ekler = await siparisAyrintisiEkBolumleri(
+    siteninVeritabani(),
+    calisanSite(),
+    veri.kimlik,
+    yetkili,
+  );
   return (
     <PanelSayfasi
       kod="siparis-ayrintisi"
@@ -55,6 +61,7 @@ export default async function SiparisAyrintisiSayfasi({
             />
           )}
           {veri.iade === null ? null : <IadeIslemleri numara={veri.numara} veri={veri.iade} />}
+          {ekler.eylemler}
           <SiparisIslemleri
             numara={veri.numara}
             durum={veri.durum}
@@ -73,14 +80,8 @@ export default async function SiparisAyrintisiSayfasi({
       <AyrintiBasligi veri={veri} />
       <SiparisAyrintisi
         veri={veri}
-        ekBolumler={
-          await siparisAyrintisiEkBolumleri(
-            siteninVeritabani(),
-            calisanSite(),
-            veri.kimlik,
-            yetkili,
-          )
-        }
+        ekBolumler={ekler.yan}
+        stokYetmediEylemleri={ekler.stokYetmedi}
       />
     </PanelSayfasi>
   );

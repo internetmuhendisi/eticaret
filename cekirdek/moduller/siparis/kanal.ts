@@ -33,8 +33,8 @@ import { magazaninVergiBolgesi } from "../vergi/bolge.ts";
 import { hesapla, type VergiSonucu } from "../vergi/hesap.ts";
 import { siteninVergiServisi } from "../vergi/servis.ts";
 import { gecmiseYaz } from "./gecmis.ts";
-import { kanaldaIptalEt } from "./iade.ts";
-import { siparisKalemleri, siparisler } from "./model.ts";
+import { kanaldaIptalEt, kanalIadesiYaz } from "./iade.ts";
+import { siparisGecmisi, siparisKalemleri, siparisler } from "./model.ts";
 import { erisimOzeti, siparisServisi } from "./servis.ts";
 
 const stok = stokServisi();
@@ -276,32 +276,230 @@ export const kanalSiparisi = (site: Site) => {
     });
   };
 
-  // Kanalda iptal edilen siparişin iptali. İptal edilebilir durumda değilse (kargoya verildi) "iptal-edilemez": iade
-  // kanalın iade akışıyla gelir (kart 0390).
-  const iptalEt = async (
-    vt: Veritabani,
-    girdi: { kanal: SiparisKanali; kanalNumarasi: string },
-  ): Promise<KanalIptalSonucu> =>
-    vt.transaction(async (islem) => {
-      await kanalKilidi(islem, girdi.kanal, girdi.kanalNumarasi);
-      const [s] = await islem
-        .select({ kimlik: siparisler.kimlik, durum: siparisler.durum })
-        .from(siparisler)
-        .where(
-          and(
-            eq(siparisler.kaynak, girdi.kanal),
-            eq(siparisler.kanal_numarasi, girdi.kanalNumarasi),
-          ),
-        )
-        .for("update");
-      if (s === undefined) return "yok";
-      if (s.durum === "iptal") return "zaten-iptal";
-      if (!(iadeyeAcikDurumlar.iptal as readonly string[]).includes(s.durum)) {
-        return "iptal-edilemez";
-      }
+  // Siparişi kanal ve numarayla kilitler (önce kanal kilidi, sonra satır): kurma, iptal, durum ve iade aynı sırayla.
+  const kilitle = async (islem: VeritabaniIslemi, kanal: SiparisKanali, numara: string) => {
+    await kanalKilidi(islem, kanal, numara);
+    const [s] = await islem
+      .select()
+      .from(siparisler)
+      .where(and(eq(siparisler.kaynak, kanal), eq(siparisler.kanal_numarasi, numara)))
+      .for("update");
+    return s;
+  };
+
+  // İptal. Kanalda iptal edilen sipariş (kim verilmez: kanal yazar) ya da mağazanın kanala "tedarik edilemedi"
+  // bildirdiği iptal (kim yöneticidir, kart 0390). İptal edilebilir durumda değilse (kargoya verildi)
+  // "iptal-edilemez": iade kanalın iade akışıyla gelir.
+  // İşlemin içinde (eklenti kanala bildirimini aynı işlemde yazar).
+  const iptalIslemde = async (
+    islem: VeritabaniIslemi,
+    girdi: { kanal: SiparisKanali; kanalNumarasi: string; kim?: DegisikligiYapan },
+  ): Promise<KanalIptalSonucu> => {
+    const s = await kilitle(islem, girdi.kanal, girdi.kanalNumarasi);
+    if (s === undefined) return "yok";
+    if (s.durum === "iptal") return "zaten-iptal";
+    if (!(iadeyeAcikDurumlar.iptal as readonly string[]).includes(s.durum)) {
+      return "iptal-edilemez";
+    }
+    if (girdi.kim === undefined) {
       await kanaldaIptalEt(islem, s.kimlik, kanalYazani(girdi.kanal));
-      return "iptal-edildi";
+    } else {
+      await kanalIadesiYaz(islem, s.kimlik, girdi.kim, { tur: "iptal", kaynak: "yonetici" });
+    }
+    return "iptal-edildi";
+  };
+  const iptalEt = (
+    vt: Veritabani,
+    girdi: { kanal: SiparisKanali; kanalNumarasi: string; kim?: DegisikligiYapan },
+  ): Promise<KanalIptalSonucu> => vt.transaction((islem) => iptalIslemde(islem, girdi));
+
+  // Hazırlamaya alma (kart 0390): kanalın siparişi "hazırlanıyor" kurulur; mağaza sahibinin hazırlamaya başladığı
+  // geçmişe yazılır (durum değişmez), eklenti kanala bildirir. Stoğu yetmemiş sipariş önce stoğu tamamlanmalıdır.
+  // Bir kez: ikinci çağrı "zaten".
+  const hazirlamayaAlIslemde = async (
+    islem: VeritabaniIslemi,
+    kim: DegisikligiYapan,
+    girdi: { kanal: SiparisKanali; kanalNumarasi: string },
+  ): Promise<"alindi" | "zaten"> => {
+    const s = await kilitle(islem, girdi.kanal, girdi.kanalNumarasi);
+    if (s === undefined) throw new BilinenHata("bulunamadi");
+    if (s.durum !== "hazirlaniyor") {
+      throw new BilinenHata("is-kurali", [{ alan: "islem", kod: "gecis-yok" }]);
+    }
+    if (s.stok_yetmedi) {
+      throw new BilinenHata("is-kurali", [{ alan: "siparis", kod: "stok-yetmedi" }]);
+    }
+    const [onceki] = await islem
+      .select({ kimlik: siparisGecmisi.kimlik })
+      .from(siparisGecmisi)
+      .where(
+        and(
+          eq(siparisGecmisi.siparis_kimligi, s.kimlik),
+          eq(siparisGecmisi.neden, "hazirlamaya-alindi"),
+        ),
+      )
+      .limit(1);
+    if (onceki !== undefined) return "zaten";
+    await gecmiseYaz(islem, {
+      siparis: s.kimlik,
+      onceki: "hazirlaniyor",
+      sonraki: "hazirlaniyor",
+      neden: "hazirlamaya-alindi",
+      kim,
+    });
+    return "alindi";
+  };
+
+  // Kanaldaki kargo ve teslim (kart 0390, karar 0235): kanal yazar. Takip numarası, firma ve takip adresi kanaldan
+  // gelir; panelin kargo formu bu siparişte yoktur. Teslim edilen sipariş henüz kargoda değilse önce kargoya geçer
+  // (durum geçişi tetikleyicisi atlamaya izin vermez). Kargodaki siparişin takip bilgisi değişirse yeniden yazılır.
+  const durumIlerlet = async (
+    vt: Veritabani,
+    girdi: {
+      kanal: SiparisKanali;
+      kanalNumarasi: string;
+      hedef: "kargoda" | "teslim-edildi";
+      kargo: { firma: string; takipNumarasi: string | null; takipAdresi: string | null } | null;
+    },
+  ): Promise<"ilerledi" | "ayni" | "yok" | "ilerleyemez"> =>
+    vt.transaction(async (islem) => {
+      const s = await kilitle(islem, girdi.kanal, girdi.kanalNumarasi);
+      if (s === undefined) return "yok";
+      const kim = kanalYazani(girdi.kanal);
+      const kargoAlanlari =
+        girdi.kargo === null
+          ? {}
+          : {
+              kargo_firmasi: girdi.kargo.firma,
+              takip_numarasi: girdi.kargo.takipNumarasi,
+              takip_adresi: girdi.kargo.takipAdresi,
+            };
+      let durum = s.durum as SiparisDurumu;
+      let ilerledi = false;
+      if (durum === "hazirlaniyor") {
+        await islem
+          .update(siparisler)
+          .set({ durum: "kargoda", kargo_zamani: sql`now()`, ...kargoAlanlari })
+          .where(eq(siparisler.kimlik, s.kimlik));
+        await gecmiseYaz(islem, {
+          siparis: s.kimlik,
+          onceki: durum,
+          sonraki: "kargoda",
+          neden: "kanalda-kargoya-verildi",
+          kim,
+        });
+        durum = "kargoda";
+        ilerledi = true;
+      } else if (durum === "kargoda" && girdi.kargo !== null) {
+        // Firma ya da takip numarası değişince geçmişe yazılır; yalnız takip adresi değişince sessizce düzelir.
+        const numaraDegisti =
+          s.kargo_firmasi !== girdi.kargo.firma || s.takip_numarasi !== girdi.kargo.takipNumarasi;
+        if (numaraDegisti || s.takip_adresi !== girdi.kargo.takipAdresi) {
+          await islem.update(siparisler).set(kargoAlanlari).where(eq(siparisler.kimlik, s.kimlik));
+        }
+        if (numaraDegisti) {
+          await gecmiseYaz(islem, {
+            siparis: s.kimlik,
+            onceki: durum,
+            sonraki: durum,
+            neden: "kanalda-kargoya-verildi",
+            kim,
+          });
+          ilerledi = true;
+        }
+      }
+      if (girdi.hedef === "teslim-edildi" && durum === "kargoda") {
+        await islem
+          .update(siparisler)
+          .set({ durum: "teslim-edildi", teslim_zamani: sql`now()` })
+          .where(eq(siparisler.kimlik, s.kimlik));
+        await gecmiseYaz(islem, {
+          siparis: s.kimlik,
+          onceki: durum,
+          sonraki: "teslim-edildi",
+          neden: "kanalda-teslim-edildi",
+          kim,
+        });
+        return "ilerledi";
+      }
+      if (ilerledi) return "ilerledi";
+      return durum === girdi.hedef || (girdi.hedef === "kargoda" && durum === "teslim-edildi")
+        ? "ayni"
+        : "ilerleyemez";
     });
 
-  return { kur, iptalEt };
+  // Stoğu yetmemiş siparişin stoğu (kart 0390, "Stoğu düzeltip hazırla"): mağaza sahibi stoğu düzeltince siparişin
+  // kalemleri stoktan sitenin siparişiyle aynı kuralla düşer, işaret kalkar. Stok hâlâ yetmezse hiçbir şey değişmez.
+  const stokuTamamlaIslemde = async (
+    islem: VeritabaniIslemi,
+    kim: DegisikligiYapan,
+    girdi: { kanal: SiparisKanali; kanalNumarasi: string; dusukStokEsigi: number },
+  ): Promise<void> => {
+    {
+      const s = await kilitle(islem, girdi.kanal, girdi.kanalNumarasi);
+      if (s === undefined) throw new BilinenHata("bulunamadi");
+      if (!s.stok_yetmedi || s.durum !== "hazirlaniyor") {
+        throw new BilinenHata("is-kurali", [{ alan: "siparis", kod: "stok-yetmedi-degil" }]);
+      }
+      const kalemler = await islem
+        .select({ birim: siparisKalemleri.birim_kimligi, adet: siparisKalemleri.adet })
+        .from(siparisKalemleri)
+        .where(eq(siparisKalemleri.siparis_kimligi, s.kimlik));
+      try {
+        await stok.stokDus(islem, kim, kalemler, {
+          sebep: "siparis",
+          kaynak: s.kimlik,
+          uyari: { dusukStokEsigi: girdi.dusukStokEsigi },
+        });
+      } catch (hata) {
+        if (hata instanceof BilinenHata && hata.kod === "cakisma") {
+          throw new BilinenHata("is-kurali", [{ alan: "siparis", kod: "stok-yetmiyor" }]);
+        }
+        throw hata;
+      }
+      await islem
+        .update(siparisler)
+        .set({ stok_yetmedi: false })
+        .where(eq(siparisler.kimlik, s.kimlik));
+      await gecmiseYaz(islem, {
+        siparis: s.kimlik,
+        onceki: "hazirlaniyor",
+        sonraki: "hazirlaniyor",
+        neden: "stok-tamamlandi",
+        kim,
+      });
+    }
+  };
+
+  // Kanalda kabul edilen iade (kart 0390): çağıranın işleminde (eklenti iadenin işaretini aynı işlemde yazar, iade
+  // bir kez yapılır). Sipariş iadeye açık durumda değilse (henüz teslim edilmedi) "iade-edilemez": eklenti sonra
+  // yeniden dener.
+  const iadeEt = async (
+    islem: VeritabaniIslemi,
+    girdi: {
+      kanal: SiparisKanali;
+      kanalNumarasi: string;
+      kalemler: { sira: number; adet: number }[];
+    },
+  ): Promise<"iade-edildi" | "yok" | "iade-edilemez"> => {
+    const s = await kilitle(islem, girdi.kanal, girdi.kanalNumarasi);
+    if (s === undefined) return "yok";
+    if (!(iadeyeAcikDurumlar.iade as readonly string[]).includes(s.durum)) return "iade-edilemez";
+    await kanalIadesiYaz(islem, s.kimlik, kanalYazani(girdi.kanal), {
+      tur: "iade",
+      kalemler: girdi.kalemler,
+    });
+    return "iade-edildi";
+  };
+
+  return {
+    kur,
+    iptalEt,
+    durumIlerlet,
+    iadeEt,
+    // İşlemin içinde çalışanlar: eklenti kanala bildirimini aynı işlemde yazar (kart 0390).
+    iptalIslemde,
+    hazirlamayaAlIslemde,
+    stokuTamamlaIslemde,
+  };
 };

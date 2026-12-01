@@ -207,6 +207,15 @@ export const trendyolAyari = {
   // iptal durumlarında sipariş iptal edilir, hiç kurulmamışsa kurulmaz.
   siparisKurulmayanDurumlar: ["Awaiting"],
   siparisIptalDurumlari: ["Cancelled", "UnSupplied"],
+  // Trendyol'da kargoya verilmiş ve teslim edilmiş paket durumları (kart 0390): sipariş "kargoda" ve "teslim edildi"
+  // olur. UnDelivered (teslim edilemedi) ve AtCollectionPoint (teslim noktasında) kargoda sayılır.
+  siparisKargoDurumlari: ["Shipped", "UnDelivered", "AtCollectionPoint"],
+  siparisTeslimDurumlari: ["Delivered"],
+  // Tedarik edilemedi bildiriminin neden kodu: belgede yalnız sayılar var (500, 501, 502, 504, 505, 506), anlamları
+  // yazılı değil; belgenin kendi örneğindeki 500 kullanılır (gerçek hesapla ölçülecek, karar 0235).
+  tedarikEdilemediNedeni: 500,
+  // Trendyol'un iade kaleminin kabul edilmiş durumu (belgede anlamı yazılı değil, karar 0235).
+  iadeKabulDurumu: "Accepted",
 } as const;
 
 // Trendyol'un paket durumları (belge; panelde adlarıyla, metin yonetim.trendyol.paketDurumu.<durum>). Listede olmayan
@@ -223,6 +232,12 @@ export const trendyolPaketDurumlari = [
   "Cancelled",
   "UnSupplied",
 ] as const;
+
+// Trendyol'a giden sipariş bildirimleri (kart 0390, karar 0235). trendyol_siparis_bildirimleri_tur denetimi bu
+// listeyle aynıdır (servis testi). hazirla: Picking; fatura: fatura bağlantısı ve Invoiced; tedarik-edilemedi:
+// unsupplied.
+export const trendyolSiparisBildirimTurleri = ["hazirla", "fatura", "tedarik-edilemedi"] as const;
+export type TrendyolSiparisBildirimTuru = (typeof trendyolSiparisBildirimTurleri)[number];
 
 // Trendyol paketinin siparişe çevrilemediği nedenler (kart 0389). trendyol_siparisleri_hata denetimi bu listeyle
 // aynıdır (servis testi denetler). barkod-yok: bir kalemin barkodu sitenin hiçbir biriminde yok; para-birimi: paketin

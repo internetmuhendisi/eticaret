@@ -12,8 +12,10 @@
 //   yazılır: aynı yazıma ikinci e-posta gitmez. Kişisel bilgisi silinmiş siparişe yazılmaz (siparisEpostasiYaz).
 // - Dosya üç yoldan okunur: panel (siparişi gören yönetici), üye (yalnız kendi hesabının siparişi) ve takip (geçerli
 //   takip anahtarının siparişi). Yanıt indirilecek dosyadır, sayfada açılmaz (DosyaYaniti, indirme).
+
 import { and, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
+import { faturaDegisti } from "../../eklentiler/fatura-kancalari.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import { yerelZamandan } from "../../metinler/bicimleyici.ts";
@@ -33,7 +35,8 @@ export type SiparisFaturasi = {
 
 type Satir = {
   kimlik: string;
-  // Dış satış kanalının siparişi (kart 0389): faturası kanalın akışıyladır (kart 0390), burada yazılmaz.
+  // Dış satış kanalının siparişi (kart 0389, 0390): fatura kancası kanala bildirir.
+  kaynak: string;
   kanalNumarasi: string | null;
   numara: string;
   faturaNumarasi: string | null;
@@ -44,6 +47,7 @@ type Satir = {
 
 const satirSutunlari = {
   kimlik: siparisler.kimlik,
+  kaynak: siparisler.kaynak,
   kanalNumarasi: siparisler.kanal_numarasi,
   numara: siparisler.numara,
   faturaNumarasi: siparisler.fatura_numarasi,
@@ -82,9 +86,6 @@ const kilitle = async (islem: VeritabaniIslemi, numara: string): Promise<Satir> 
     .where(eq(siparisler.numara, numara))
     .for("update");
   if (satir === undefined) throw new BilinenHata("bulunamadi");
-  if (satir.kanalNumarasi !== null) {
-    throw new BilinenHata("is-kurali", [{ alan: "fatura", kod: "kanal-siparisi" }]);
-  }
   return satir;
 };
 
@@ -162,6 +163,13 @@ export const siparisFaturaServisi = (site: Site) => {
       if (eski.dosya !== null && eski.dosya !== yeni.dosya) {
         await dosyaSil(islem, eski.dosya);
       }
+      // Eklentiler (kart 0390): kanala gönderilmiş fatura bağlantısı geri alınamaz, kanca değişikliği reddedebilir.
+      await faturaDegisti(islem, {
+        siparis: satir.kimlik,
+        kaynak: satir.kaynak,
+        kanalNumarasi: satir.kanalNumarasi,
+        fatura: yeni,
+      });
       const kayit = await degisikligiKaydet(islem, {
         kim,
         islem: "siparis.fatura-yazildi",
@@ -205,6 +213,12 @@ export const siparisFaturaServisi = (site: Site) => {
       if (satir.faturaDosyasi !== null) {
         await dosyaSil(islem, satir.faturaDosyasi);
       }
+      await faturaDegisti(islem, {
+        siparis: satir.kimlik,
+        kaynak: satir.kaynak,
+        kanalNumarasi: satir.kanalNumarasi,
+        fatura: null,
+      });
       await degisikligiKaydet(islem, {
         kim,
         islem: "siparis.fatura-kaldirildi",

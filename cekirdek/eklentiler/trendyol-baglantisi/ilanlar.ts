@@ -45,6 +45,19 @@ export const siparisCekmeIlani = ilan(
   z.strictObject({ genis: z.boolean().optional() }),
 );
 
+// Siparişin Trendyol'a bildirimleri (kart 0390, karar 0235): hazırlamaya alma, fatura bağlantısı, tedarik
+// edilemedi. Panelin işi ve fatura kancası bekleyen satırı yazıp işi hemen kuyruğa koyar; zamanlı tarama (tarama)
+// bekleyenleri her siparisCekmeDakika'da yeniden dener. Aynı 10 saniyede tek iş.
+export const siparisBildirimiIlani = ilan(
+  "trendyol-siparis-bildirimi",
+  z.strictObject({ tarama: z.boolean().optional() }),
+);
+// Tekillik anahtarı yoktur: anahtar bitmiş işi de sayar, bir iş bittikten sonra aynı pencerede yazılan bildirim
+// taramayı beklerdi. Tekrarsızlık bildirim satırındadır; işler danışma kilidinde sırayla çalışır, bekleyen satır
+// bulamayan iş bir şey göndermez.
+export const siparisBildiriminiIste = (vt: Veritabani | VeritabaniIslemi): Promise<string | null> =>
+  isEkle(vt, siparisBildirimiIlani.tanim, {});
+
 // Panelin gönderimi hemen, ürün kancasının değişikliği kısa bir gecikmeyle (art arda kayıtlar tek istekte gider)
 // kuyruğa girer. Aynı pencerede tek iş.
 export const esitlemeyiIste = (

@@ -603,6 +603,13 @@
       "when": 1796163542390,
       "tag": "0085_trendyol-siparisleri",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796166154398,
+      "tag": "0086_trendyol-siparis-isleme",
+      "breakpoints": true
     }
   ]
 }

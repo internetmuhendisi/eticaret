@@ -19,10 +19,15 @@ export const kaynakDosyalari = (klasor: string): string[] =>
   });
 
 // Panel ve katalog: vitrine gitmeyen tarayıcı kodu (eklentilerin panel ekranları da, kart 0258).
+// Yalnız panelin sayfasının çizdiği eklenti bağlantı noktası (kart 0390: sipariş ayrıntısının eylem düğmeleri panelin
+// ikonunu kullanır). Başlangıç sayılmaz; bir vitrin dosyası onu içe aktarırsa zincir onun içinden yine izlenir.
+const panelBaglantiNoktalari = ["cekirdek/eklentiler/siparis-ayrintisi-bolumleri.tsx"];
+
 export const panelVeKatalogMu = (goreli: string): boolean =>
   goreli.startsWith("cekirdek/yonetim-paneli/") ||
   goreli.startsWith("cekirdek/katalog/") ||
-  /^cekirdek\/eklentiler\/[^/]+\/panel\//.test(goreli);
+  /^cekirdek\/eklentiler\/[^/]+\/panel\//.test(goreli) ||
+  panelBaglantiNoktalari.includes(goreli);
 
 // Çekirdeğin ve kütüphanenin "use client" dosyaları.
 export const istemciDosyalari = (): string[] =>

@@ -124,6 +124,16 @@ Site haritası (kart 0372, karar 0222). `/sitemap.xml` dizini, `/site-haritasi/<
 - Başarılı (200): `application/xml; charset=utf-8`. Başlıklar logo ucuyla aynıdır.
 - Asıl adres arama motorlarına kapalıysa, parçanın adı tanınmıyorsa ya da parça dizinde yoksa (404): `bulunamadi`.
 
+### GET /kapi/herkese-acik/trendyol-fatura
+
+Trendyol'a giden fatura bağlantısı (kart 0390, karar 0235): Trendyol siparişinin faturasının PDF'ini tahmin edilemez belirteçle verir. Trendyol bağlantıyı 10 yıl açık ister (kullanıcı kararı: herkese açık). Eklenti kapalıyken de açıktır; tema demosunda kapalıdır. Yanıt zarf değil, dosyanın kendisidir; hata yine zarfla döner.
+
+- İzin: `herkese-acik`. Sınır: `genel`.
+- Girdi: `b` belirteç (en çok 100 harf; 43 harflik base64url olmayan belirteç bulunamaz). Başka parametre `dogrulama`.
+- Servis: `cekirdek/eklentiler/trendyol-baglantisi/fatura-baglantisi.ts`.
+- Başarılı (200): faturanın PDF'i, siparişin panelin indirme ucuyla aynı başlıklarla (indirilir, `private, no-store`, `nosniff`).
+- Belirteç yoksa, sipariş Trendyol'un değilse ya da faturanın dosyası yoksa (404): `bulunamadi`.
+
 ### GET /kapi/herkese-acik/urun-gorseli
 
 Ürün görselinin bir boyutunu verir. Ürün kartı ve vitrin görseli bu adresten alır (kart 0109, karar 0085). Yanıt zarf değil, dosyanın kendisidir; hata yine zarfla döner.
@@ -1981,6 +1991,33 @@ Seçilen ürünlerin Trendyol'a gönderiminin önizlemesi (kart 0387, karar 0232
 - Girdi: `{ "urunler": ["<kimlik>", …] }` (`trendyolUrunleriSemasi`; 1–100).
 - Başarılı (200): `{ "basarili": true, "veri": { "islenen": ["<kimlik>"], "islenemeyen": [{ "anahtar", "kod": "bulunamadi" | "gonderilemez" | "bekliyor" }] } }`.
 - Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-siparis-hazirla
+
+Trendyol siparişini hazırlamaya alır (kart 0390, karar 0235): geçmişe "hazırlamaya alındı" yazılır (durum "hazırlanıyor" kalır), Trendyol'a Picking bildirimi kuyruğa girer. İkinci çağrı bir şey yapmaz.
+
+- İzin: `siparis.yonet`. Sınır: `genel`.
+- Girdi: `{ "numara": "<sipariş numarası>" }` (`trendyolSiparisSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "numara" } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (Trendyol siparişi değil ya da eklenti kapalı), `is-kurali` (`gecis-yok`: hazırlanmıyor; `stok-yetmedi`: önce stok tamamlanmalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-tedarik-edilemedi
+
+Trendyol siparişini mağazanın iptaliyle iptal eder (kart 0390): yalnız siparişin düşürdüğü stok döner, bütün paket Trendyol'a "tedarik edilemedi" bildirilir (kuyrukta).
+
+- İzin: `siparis.iade`. Sınır: `genel`.
+- Girdi: `trendyolSiparisSemasi`.
+- Başarılı (200): `{ "basarili": true, "veri": { "numara" } }`.
+- Hatalar: `dogrulama`, `bulunamadi`, `is-kurali` (`gecis-yok`: kargoya verildi), `cakisma` (`durum-degisti`: zaten iptal), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-stok-tamamla
+
+Stoğu yetmemiş Trendyol siparişinin kalemlerini stoktan düşürür ve siparişi hazırlamaya alır (kart 0390, "Stoğu düzeltip hazırla").
+
+- İzin: `siparis.yonet`. Sınır: `genel`.
+- Girdi: `trendyolSiparisSemasi`.
+- Başarılı (200): `{ "basarili": true, "veri": { "numara" } }`.
+- Hatalar: `dogrulama`, `bulunamadi`, `is-kurali` (`stok-yetmedi-degil`, `stok-yetmiyor`: stok hâlâ yetmiyor, hiçbir şey değişmez), `oturum-yok`, `yetki`.
 
 ### POST /kapi/yonetici/trendyol-satistan-kaldir
 

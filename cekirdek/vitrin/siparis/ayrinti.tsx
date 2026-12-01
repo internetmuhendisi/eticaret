@@ -81,6 +81,9 @@ const olaylar: Record<SiparisGecmisiNedeni, MetinAnahtari | null> = {
   "kanaldan-geldi": null,
   "stok-yetmedi": null,
   "kanalda-iptal": null,
+  "kanalda-kargoya-verildi": null,
+  "kanalda-teslim-edildi": null,
+  "stok-tamamlandi": null,
 };
 
 // Müşterinin talep nedenlerinin metni (kayıttaki musteriIadeNedenleri).

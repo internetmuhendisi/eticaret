@@ -512,9 +512,9 @@ export const siparisAyrintisiVerisi = async (
     durum,
     kanal: kanal === null ? null : { kaynak: siparis.kaynak, numara: kanal },
     // İptal edilen siparişte uyarı yoktur (listenin "Bakılması gereken" koşuluyla aynı).
-    stokYetmedi: siparis.stok_yetmedi && durum !== "iptal",
+    stokYetmedi: siparis.stok_yetmedi && durum === "hazirlaniyor",
     stokUrunleri:
-      siparis.stok_yetmedi && durum !== "iptal" && yetkili("urun.gor")
+      siparis.stok_yetmedi && durum === "hazirlaniyor" && yetkili("urun.gor")
         ? await (async () => {
             const stoklar = new Map(
               // Satılabilir stok: süresi dolmamış ödeme ayırmaları düşülür (stokDus'un kuralı).
@@ -723,10 +723,11 @@ export const siparisAyrintisiVerisi = async (
     })),
     faturaBelgesi: faturaBelgesiVerisi(faturaBelgesi, b),
     bugun: takvimGunu(new Date(), site.ayarlar.saatDilimi),
-    // Dış satış kanalının siparişinin faturası kanalın akışıyladır (kart 0389, 0390).
-    faturaDuzenlenebilir: kanal === null && yetkili("siparis.yonet"),
+    // Dış satış kanalının siparişinin faturası da buradan yazılır; Trendyol'a bağlantı olarak gider (kart 0390).
+    faturaDuzenlenebilir: yetkili("siparis.yonet"),
     faturaDosyasiEklenebilir: !kisiselSilindi,
-    faturaEpostasiGidebilir: !kisiselSilindi && epostaGidebilirMi(site.ayarlar),
+    // Dış satış kanalının müşterisine sitenin e-postası gitmez (kart 0389).
+    faturaEpostasiGidebilir: kanal === null && !kisiselSilindi && epostaGidebilirMi(site.ayarlar),
     belge: {
       enCokBoyut: b.dosyaBoyutu(belgeSinirlari.enCokBayt),
       turler: b.veyaListesi(yuklenebilenBelgeTurAdlari),

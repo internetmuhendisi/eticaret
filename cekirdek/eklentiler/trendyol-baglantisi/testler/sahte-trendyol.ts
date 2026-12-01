@@ -43,6 +43,22 @@ export type SahtePaket = {
   lastModifiedDate?: number;
   shipmentAddress?: Record<string, string>;
   currencyCode?: string;
+  // Kart 0390: kargo bilgisi (Trendyol'un anlaşmalı kargosu).
+  cargoProviderName?: string;
+  cargoTrackingNumber?: number | string;
+  cargoTrackingLink?: string;
+};
+
+// Kart 0390: Trendyol'daki iade (getClaims biçiminde); tarih aralığı claimDate'e göre süzülür.
+export type SahteIade = {
+  id: string;
+  orderNumber: string;
+  orderShipmentPackageId: number;
+  claimDate: number;
+  items: {
+    orderLine: { id: number };
+    claimItems: { id: string; claimItemStatus: { name: string } }[];
+  }[];
 };
 
 export type SahteUrun = {
@@ -78,6 +94,12 @@ export type SahteTrendyol = {
   stoklar: Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>;
   paketler: SahtePaket[];
   urunler: Map<string, SahteUrun>;
+  // Kart 0390: iadeler, paketlere gelen bildirimler (durum, tedarik edilemedi), fatura bağlantıları (paket başına;
+  // ikinci bağlantı 409) ve paket başına 400 ile reddedilecek bildirim türü.
+  iadeler: SahteIade[];
+  paketBildirimleri: { paket: string; tur: "durum" | "tedarik"; govde: unknown }[];
+  faturaBaglantilari: Map<string, { invoiceLink: string; invoiceNumber?: string }>;
+  bildirimReddi: Map<string, string>;
   // Onaylar: birimler aynı ana kodla aynı içeriği alır.
   onayla: (barkod: string) => void;
   reddet: (barkod: string, neden: string, ayrinti?: string) => void;
@@ -278,6 +300,10 @@ export const sahteTrendyolAc = async (hesap: {
   const stoklar = new Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>();
   const paketler: SahtePaket[] = [];
   const urunler = new Map<string, SahteUrun>();
+  const iadeler: SahteIade[] = [];
+  const paketBildirimleri: SahteTrendyol["paketBildirimleri"] = [];
+  const faturaBaglantilari: SahteTrendyol["faturaBaglantilari"] = new Map();
+  const bildirimReddi = new Map<string, string>();
   let sonIcerik = 900_000;
   const icerikler = new Map<string, number>();
   const veri = {
@@ -322,7 +348,7 @@ export const sahteTrendyolAc = async (hesap: {
       yaz(yanit, 403, { message: "User-Agent zorunlu" });
       return;
     }
-    const saticiYolu = /^\/(?:product|inventory|order)\/sellers\/([^/]+)\//.exec(yol);
+    const saticiYolu = /^\/(?:(?:product|inventory|order)\/)?sellers\/([^/]+)\//.exec(yol);
     if (
       istek.headers.authorization !== beklenenYetki ||
       (saticiYolu !== null && decodeURIComponent(saticiYolu[1] as string) !== hesap.saticiNumarasi)
@@ -647,6 +673,80 @@ export const sahteTrendyolAc = async (hesap: {
       });
       return;
     }
+    // Kart 0390: paket durumu ve tedarik edilemedi.
+    const paketYolu =
+      /^\/order\/sellers\/[^/]+\/shipment-packages\/([^/]+)(\/items\/unsupplied)?$/.exec(yol);
+    if (istek.method === "PUT" && paketYolu !== null) {
+      const paket = decodeURIComponent(paketYolu[1] as string);
+      const tur = paketYolu[2] === undefined ? "durum" : "tedarik";
+      const red = bildirimReddi.get(`${paket}:${tur}`);
+      if (red !== undefined) {
+        hata400(yanit, red);
+        return;
+      }
+      if (!paketler.some((p) => String(p.id) === paket)) {
+        hata400(yanit, "paket bulunamadı");
+        return;
+      }
+      const g = govde as Record<string, unknown> | null;
+      if (tur === "durum" && !["Picking", "Invoiced"].includes(String(g?.["status"]))) {
+        hata400(yanit, "status geçersiz");
+        return;
+      }
+      if (tur === "tedarik" && !Array.isArray(g?.["lines"])) {
+        hata400(yanit, "lines zorunlu");
+        return;
+      }
+      paketBildirimleri.push({ paket, tur, govde });
+      yanit.writeHead(200);
+      yanit.end();
+      return;
+    }
+    // Kart 0390: fatura bağlantısı; paketin ikinci bağlantısı 409.
+    if (istek.method === "POST" && /^\/sellers\/[^/]+\/seller-invoice-links$/.test(yol)) {
+      const g = govde as {
+        invoiceLink?: unknown;
+        shipmentPackageId?: unknown;
+        invoiceNumber?: unknown;
+      };
+      const paket = String(g?.shipmentPackageId);
+      const red = bildirimReddi.get(`${paket}:fatura`);
+      if (red !== undefined) {
+        hata400(yanit, red);
+        return;
+      }
+      if (typeof g?.invoiceLink !== "string" || !g.invoiceLink.startsWith("http")) {
+        hata400(yanit, "invoiceLink geçersiz");
+        return;
+      }
+      if (faturaBaglantilari.has(paket)) {
+        yaz(yanit, 409, { errors: [{ key: "invoice.link.exists", message: "zaten var" }] });
+        return;
+      }
+      faturaBaglantilari.set(paket, {
+        invoiceLink: g.invoiceLink,
+        ...(typeof g.invoiceNumber === "string" ? { invoiceNumber: g.invoiceNumber } : {}),
+      });
+      yanit.writeHead(201);
+      yanit.end();
+      return;
+    }
+    // Kart 0390: iadeler (getClaims).
+    if (istek.method === "GET" && /^\/order\/sellers\/[^/]+\/claims$/.test(yol)) {
+      const bas = Number(adres.searchParams.get("startDate") ?? 0);
+      const bit = Number(adres.searchParams.get("endDate") ?? Number.MAX_SAFE_INTEGER);
+      const sayfa = Number(adres.searchParams.get("page") ?? 0);
+      const boyut = Math.min(Number(adres.searchParams.get("size") ?? 200), 200);
+      const uyan = iadeler.filter((i) => i.claimDate >= bas && i.claimDate <= bit);
+      yaz(yanit, 200, {
+        page: sayfa,
+        size: boyut,
+        totalPages: Math.ceil(uyan.length / boyut),
+        totalElements: uyan.length,
+        content: uyan.slice(sayfa * boyut, (sayfa + 1) * boyut),
+      });
+      return;
+    }
     yaz(yanit, 404, { message: "sahte Trendyol bu ucu tanımıyor" });
   });
   await new Promise<void>((coz) => sunucu.listen(0, "127.0.0.1", coz));
@@ -660,6 +760,10 @@ export const sahteTrendyolAc = async (hesap: {
     stoklar,
     paketler,
     urunler,
+    iadeler,
+    paketBildirimleri,
+    faturaBaglantilari,
+    bildirimReddi,
     onayla: (barkod) => {
       const urun = urunler.get(barkod);
       if (urun === undefined) throw new Error(`sahte Trendyol: ürün yok: ${barkod}`);
@@ -698,6 +802,10 @@ export const sahteTrendyolAc = async (hesap: {
       stoklar.clear();
       paketler.length = 0;
       urunler.clear();
+      iadeler.length = 0;
+      paketBildirimleri.length = 0;
+      faturaBaglantilari.clear();
+      bildirimReddi.clear();
       icerikler.clear();
       stokGovdeleri.clear();
       sinirPencereleri.clear();

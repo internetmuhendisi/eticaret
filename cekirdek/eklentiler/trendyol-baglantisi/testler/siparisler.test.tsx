@@ -6,6 +6,9 @@
 // kimlik numarası saklanmaz, temizlik siler); Trendyol kapalıyken işin beklemesi ve sitenin siparişinin sürmesi; kapalı
 // eklenti; iki site; panelin işlemlerinin kapalılığı; listenin kaynak süzgeci ve aranması; veritabanı denetimleri.
 import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { and, eq, sql } from "drizzle-orm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,9 +20,15 @@ import type { Site } from "../../../ayar-semasi/site-klasoru.ts";
 import { ilinIlceleri, ulkeninIlleri } from "../../../bolgeler/bolgeler.ts";
 import { BilinenHata } from "../../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
-import { trendyolSiparisHatalari } from "../../../kayitlar/eklentiler.ts";
+import { dosyaKlasoruDegiskeni } from "../../../kayitlar/dosya.ts";
+import {
+  trendyolAyari,
+  trendyolSiparisBildirimTurleri,
+  trendyolSiparisHatalari,
+} from "../../../kayitlar/eklentiler.ts";
 import { siparisKaynaklari } from "../../../kayitlar/siparis.ts";
 import { MetinSaglayici } from "../../../metinler/istemci-metni.tsx";
+import { belgeKaydet } from "../../../moduller/dosya/servis.ts";
 import { tamYetkiliYoneticiAc } from "../../../moduller/ekip/servis.ts";
 import { birimFiyatlari } from "../../../moduller/fiyat/model.ts";
 import { kategoriler } from "../../../moduller/kategori/model.ts";
@@ -49,10 +58,19 @@ import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
 import { siparisAyrintisiVerisi } from "../../../yonetim-paneli/siparisler/veri.ts";
 import { siparisAyrintisiEkBolumleri } from "../../siparis-ayrintisi-bolumleri.tsx";
-import { siparisCekmeIlani } from "../ilanlar.ts";
-import { trendyolSiparisCekmeIsi } from "../isler.ts";
-import { trendyolBaglantiDurumu, trendyolSiparisleri, trendyolStokFiyatlari } from "../model.ts";
+import { trendyolFaturaDosyasi } from "../fatura-baglantisi.ts";
+import { siparisBildirimiIlani, siparisCekmeIlani } from "../ilanlar.ts";
+import { trendyolSiparisBildirimiIsi, trendyolSiparisCekmeIsi } from "../isler.ts";
+import {
+  trendyolBaglantiDurumu,
+  trendyolFaturaBaglantilari,
+  trendyolIadeleri,
+  trendyolSiparisBildirimleri,
+  trendyolSiparisleri,
+  trendyolStokFiyatlari,
+} from "../model.ts";
 import { trendyolDurumVerisi } from "../panel/veri.ts";
+import { trendyolSiparisIslemleri } from "../siparis-islemleri.ts";
 import { trendyolSiparisKartiVerisi } from "../siparis-karti-verisi.ts";
 import { teslimatiCevir } from "../siparisler.ts";
 import { trendyolSureciniSifirla } from "../trendyol.ts";
@@ -89,7 +107,10 @@ const kim = (): DegisikligiYapan => ({ tur: "yonetici", kimlik: randomUUID() });
 const site = () => calisanSite();
 const stok = () => stokServisi();
 
+let dosyaKlasoru: string;
+
 beforeAll(async () => {
+  dosyaKlasoru = mkdtempSync(join(tmpdir(), "trendyol-siparis-"));
   [sahte, a, b] = await Promise.all([
     sahteTrendyolAc(hesap),
     denemeSitesiAc("trendyol-siparisler"),
@@ -106,6 +127,7 @@ afterAll(async () => {
   else ortak[calisanAnahtari] = oncekiSite;
   vi.unstubAllEnvs();
   await Promise.all([sahte.kapat(), a.sil(), b.sil()]);
+  rmSync(dosyaKlasoru, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
@@ -116,10 +138,12 @@ beforeEach(async () => {
   vi.stubEnv("TRENDYOL_API_ANAHTARI", hesap.anahtar);
   vi.stubEnv("TRENDYOL_API_GIZLI_ANAHTARI", hesap.gizli);
   vi.stubEnv("SITE_ADRESI", "https://magaza.ornek.test");
+  vi.stubEnv(dosyaKlasoruDegiskeni, dosyaKlasoru);
   siteyiCalistir(siteKur(true));
   for (const vt of [a.vt, b.vt]) {
     await vt.execute(sql`truncate trendyol_urunleri, trendyol_stok_fiyat_degisiklikleri,
       trendyol_stok_fiyatlari, trendyol_stok_istekleri, trendyol_baglanti_durumu, trendyol_siparisleri,
+      trendyol_siparis_satirlari, trendyol_siparis_bildirimleri, trendyol_fatura_baglantilari, trendyol_iadeleri,
       arka_plan_isleri, stok_ayirmalari, panel_bildirimleri cascade`);
     await vt.execute(sql`update urunler set silinme_zamani = now() where silinme_zamani is null`);
   }
@@ -331,7 +355,12 @@ describe("siparişin kurulması", () => {
       hata: null,
     });
     // Ayrıntının Trendyol kartı.
-    expect(await trendyolSiparisKartiVerisi(a.vt, site(), s?.kimlik as string)).toMatchObject({
+    expect(
+      await trendyolSiparisKartiVerisi(a.vt, site(), s?.kimlik as string, {
+        yonet: true,
+        iade: true,
+      }),
+    ).toMatchObject({
       siparisNumarasi: p.orderNumber,
       paketNumarasi: String(p.id),
       durum: { bilinen: "Created" },
@@ -722,7 +751,7 @@ describe("iptal", () => {
 });
 
 describe("panel", () => {
-  it("panelin durum işlemi, iadesi ve adres düzeltmesi kanalın siparişinde yoktur", async () => {
+  it("panelin durum işlemi, iadesi, adres düzeltmesi ve müşteriye notu kanalın siparişinde yoktur; fatura yazılır", async () => {
     const u = await urunAc(a.vt, { stok: 5 });
     const p = paket([{ barkod: u.barkod, adet: 1, fiyat: 50 }]);
     sahte.paketler.push(p);
@@ -754,15 +783,13 @@ describe("panel", () => {
         neden: "musteri-vazgecti",
       } as never),
     ).rejects.toBeInstanceOf(BilinenHata);
-    // Fatura ve müşteriye not kanalın siparişinde yoktur (iç not yazılır).
-    await expect(
-      siparisFaturaServisi(site()).yaz(a.vt, kim(), {
-        numara,
-        gorulen: null,
-        fatura: { numara: "ABC2026000000001", tarih: "2026-12-01", dosya: null },
-        eposta: false,
-      }),
-    ).rejects.toMatchObject({ kod: "is-kurali" });
+    // Fatura yazılır (kart 0390: Trendyol'a bağlantı olarak gider); müşteriye not yoktur (iç not yazılır).
+    await siparisFaturaServisi(site()).yaz(a.vt, kim(), {
+      numara,
+      gorulen: null,
+      fatura: { numara: "ABC2026000000001", tarih: "2026-12-01", dosya: null },
+      eposta: false,
+    });
     await expect(
       siparisYonetimi(site()).notEkle(a.vt, kim(), { numara, tur: "musteri", metin: "Merhaba" }),
     ).rejects.toMatchObject({ kod: "is-kurali" });
@@ -811,7 +838,8 @@ describe("panelin ayrıntısı", () => {
         islemler: [],
         iade: null,
         adresDuzeltme: null,
-        faturaDuzenlenebilir: false,
+        faturaDuzenlenebilir: true,
+        faturaEpostasiGidebilir: false,
         musteriyeNotVerilebilir: false,
         musteri: { eposta: null },
       });
@@ -835,24 +863,36 @@ describe("panelin ayrıntısı", () => {
         s?.kimlik as string,
         () => true,
       );
-      const html = renderToStaticMarkup(<MetinSaglayici dil="tr">{bolumler}</MetinSaglayici>);
+      const html = renderToStaticMarkup(<MetinSaglayici dil="tr">{bolumler.yan}</MetinSaglayici>);
       expect(html).toContain(p.orderNumber);
       expect(html).toContain(String(p.id));
       expect(html).toContain("Yeni");
       expect(html).toContain("Trendyol&#x27;un anlaşmalı kargosu");
-      // Eklenti kapalıyken ya da izin yokken Trendyol kartı yok.
+      // Eklenti kapalıyken ya da siparişleri görme izni yokken Trendyol kartı yok (kart 0390: kart siparişin
+      // izinleriyle; Trendyol'un ekranlarını göremeyen görevli de görür).
+      const bos = { yan: [], eylemler: [], stokYetmedi: [] };
       expect(
         await siparisAyrintisiEkBolumleri(
           a.vt,
           site(),
           s?.kimlik as string,
-          (izin) => izin !== "trendyol.gor",
+          (izin) => izin !== "siparis.gor",
         ),
-      ).toEqual([]);
+      ).toEqual(bos);
+      expect(
+        (
+          await siparisAyrintisiEkBolumleri(
+            a.vt,
+            site(),
+            s?.kimlik as string,
+            (izin) => izin !== "trendyol.gor",
+          )
+        ).yan,
+      ).toHaveLength(1);
       siteyiCalistir(siteKur(false));
       expect(
         await siparisAyrintisiEkBolumleri(a.vt, site(), s?.kimlik as string, () => true),
-      ).toEqual([]);
+      ).toEqual(bos);
       siteyiCalistir(siteKur(true));
       // Gösterilen stok satılabilir stoktur: süresi dolmamış ayırma düşülür.
       await stok().stokDuzelt(a.vt, kim(), u.birim, {
@@ -1050,5 +1090,532 @@ describe("yardımcılar ve veritabanı", () => {
         sql`insert into trendyol_siparisleri (paket_kimligi, trendyol_numarasi, durum, hata) values ('x', 'y', 'Created', 'baska')`,
       ),
     ).rejects.toThrow();
+  });
+});
+
+// --- Kart 0390: siparişin hazırlanması, faturası, kargosu, iptali ve iadesi ---
+
+const islemler = () => trendyolSiparisIslemleri(site());
+const bildir = async (vt: Veritabani) => {
+  const calistirici = calistiriciKur({ vt, isler: [trendyolSiparisBildirimiIsi] });
+  for (let i = 0; i < 10 && (await calistirici.birIsCalistir()); i += 1) {}
+};
+const bildirimler = async (vt: Veritabani, paketNumarasi: number) =>
+  vt
+    .select()
+    .from(trendyolSiparisBildirimleri)
+    .where(eq(trendyolSiparisBildirimleri.paket_kimligi, String(paketNumarasi)));
+// Kurulmuş Trendyol siparişi: ürün, paket, sitedeki numara.
+const kurulmus = async (vt: Veritabani, g: { stok?: number; adet?: number } = {}) => {
+  const u = await urunAc(vt, { stok: g.stok ?? 5 });
+  const p = paket([{ barkod: u.barkod, adet: g.adet ?? 1, fiyat: 50 }]);
+  sahte.paketler.push(p);
+  await cek(vt);
+  const s = await kanalSiparisi(vt, p.id);
+  if (s === undefined) throw new Error("sipariş kurulmadı");
+  return { u, p, s };
+};
+// Trendyol'un kargo bilgisiyle paket durumu.
+const kargolu = (status: string): Partial<SahtePaket> => ({
+  status,
+  lastModifiedDate: Date.now(),
+  cargoProviderName: "Trendyol Express",
+  cargoTrackingNumber: 7330000001,
+});
+const pdfKaydet = async (vt: Veritabani) => {
+  const sonuc = await belgeKaydet(vt, Buffer.from(`%PDF-1.7\n${randomUUID()}\n%%EOF\n`, "latin1"));
+  if (!sonuc.tamam) throw new Error(sonuc.hata);
+  return sonuc.dosya.kimlik;
+};
+const faturaYaz = async (
+  vt: Veritabani,
+  numara: string,
+  g: { faturaNumarasi?: string; dosya?: string | null; gorulen?: unknown } = {},
+) =>
+  siparisFaturaServisi(site()).yaz(vt, kim(), {
+    numara,
+    gorulen: (g.gorulen ?? null) as never,
+    fatura: {
+      numara: g.faturaNumarasi ?? "ABC2026000000001",
+      tarih: "2026-12-01",
+      dosya: g.dosya === undefined ? await pdfKaydet(vt) : g.dosya,
+    },
+    eposta: false,
+  });
+
+describe("hazırlamaya alma (kart 0390)", () => {
+  it("panelden hazırlanan sipariş Trendyol'a Picking olarak bir kez bildirilir", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    expect(await gecmisNedenleri(a.vt, s.kimlik)).toContain("hazirlamaya-alindi");
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("hazirlaniyor");
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ tur: "hazirla", durum: "bekliyor" }]);
+    // İkinci basış bir şey yazmaz.
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    expect(
+      (await gecmisNedenleri(a.vt, s.kimlik)).filter((n) => n === "hazirlamaya-alindi"),
+    ).toHaveLength(1);
+    await bildir(a.vt);
+    expect(sahte.paketBildirimleri).toEqual([
+      { paket: String(p.id), tur: "durum", govde: { status: "Picking" } },
+    ]);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([
+      { tur: "hazirla", durum: "gonderildi", gonderilme_zamani: expect.any(Date) },
+    ]);
+    // Yeniden çalışan iş ve tarama yeniden göndermez.
+    await isEkle(a.vt, siparisBildirimiIlani.tanim, { tarama: true });
+    await bildir(a.vt);
+    expect(sahte.paketBildirimleri).toHaveLength(1);
+  });
+
+  it("stoğu yetmemiş sipariş hazırlanmaz; stok düzeltilince stoktan düşüp hazırlanır", async () => {
+    const { u, p, s } = await kurulmus(a.vt, { stok: 0 });
+    expect(s.stok_yetmedi).toBe(true);
+    await expect(islemler().hazirla(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      kod: "is-kurali",
+      ayrinti: [{ kod: "stok-yetmedi" }],
+    });
+    // Stok hâlâ yetmiyorken hiçbir şey değişmez.
+    await expect(islemler().stokuTamamla(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      ayrinti: [{ kod: "stok-yetmiyor" }],
+    });
+    expect(await bildirimler(a.vt, p.id)).toEqual([]);
+    await stok().stokDuzelt(a.vt, kim(), u.birim, {
+      gorulenMiktar: 0,
+      yeniMiktar: 3,
+      sebep: "sayim",
+    });
+    await islemler().stokuTamamla(a.vt, kim(), s.numara);
+    expect(await miktar(a.vt, u.birim)).toBe(2);
+    expect((await kanalSiparisi(a.vt, p.id))?.stok_yetmedi).toBe(false);
+    expect(await gecmisNedenleri(a.vt, s.kimlik)).toEqual(
+      expect.arrayContaining(["stok-tamamlandi", "hazirlamaya-alindi"]),
+    );
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ tur: "hazirla" }]);
+    // Stok tamamlanmış siparişin iptali düşürdüğü stoğu geri koyar.
+    p.status = "Cancelled";
+    p.lastModifiedDate = Date.now();
+    await cek(a.vt);
+    expect(await miktar(a.vt, u.birim)).toBe(3);
+  });
+
+  it("Trendyol siparişi olmayan, kargodaki ya da eklentisi kapalı siparişte işlem yok", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    Object.assign(p, kargolu("Shipped"));
+    await cek(a.vt);
+    await expect(islemler().hazirla(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      kod: "is-kurali",
+    });
+    await expect(islemler().tedarikEdilemedi(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      kod: "is-kurali",
+    });
+    await expect(islemler().hazirla(a.vt, kim(), "OLMAYAN-1")).rejects.toMatchObject({
+      kod: "bulunamadi",
+    });
+    siteyiCalistir(siteKur(false));
+    await expect(islemler().hazirla(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      kod: "bulunamadi",
+    });
+    expect(await bildirimler(a.vt, p.id)).toEqual([]);
+  });
+});
+
+describe("tedarik edilemedi (kart 0390)", () => {
+  it("sipariş iptal olur, yalnız düşürdüğü stok döner, bütün paket satırlarıyla ve nedeniyle bildirilir", async () => {
+    const u2 = await urunAc(a.vt, { stok: 5 });
+    const u = await urunAc(a.vt, { stok: 5 });
+    const p = paket([
+      { barkod: u.barkod, adet: 2, fiyat: 50 },
+      { barkod: u2.barkod, adet: 1, fiyat: 30 },
+    ]);
+    sahte.paketler.push(p);
+    await cek(a.vt);
+    const s = (await kanalSiparisi(a.vt, p.id)) as typeof siparisler.$inferSelect;
+    expect(await miktar(a.vt, u.birim)).toBe(3);
+    // Arada elle değişen stok korunur.
+    await stok().stokDuzelt(a.vt, kim(), u.birim, {
+      gorulenMiktar: 3,
+      yeniMiktar: 10,
+      sebep: "sayim",
+    });
+    await islemler().tedarikEdilemedi(a.vt, kim(), s.numara);
+    const sonra = await kanalSiparisi(a.vt, p.id);
+    expect(sonra?.durum).toBe("iptal");
+    expect(await miktar(a.vt, u.birim)).toBe(12);
+    expect(await miktar(a.vt, u2.birim)).toBe(5);
+    const [iade] = await a.vt
+      .select()
+      .from(siparisIadeleri)
+      .where(eq(siparisIadeleri.siparis_kimligi, s.kimlik));
+    expect(iade).toMatchObject({ tur: "iptal", kaynak: "yonetici", neden: "stok-yok" });
+    // İkinci basış çakışır, ikinci bildirim yazılmaz.
+    await expect(islemler().tedarikEdilemedi(a.vt, kim(), s.numara)).rejects.toMatchObject({
+      kod: "cakisma",
+    });
+    await bildir(a.vt);
+    expect(sahte.paketBildirimleri).toEqual([
+      {
+        paket: String(p.id),
+        tur: "tedarik",
+        govde: {
+          lines: [
+            { lineId: p.lines[0]?.id, quantity: 2 },
+            { lineId: p.lines[1]?.id, quantity: 1 },
+          ],
+          reasonId: trendyolAyari.tedarikEdilemediNedeni,
+        },
+      },
+    ]);
+    // Trendyol'un iptali geri geldiğinde ikinci iptal ya da stok olmaz.
+    p.status = "Cancelled";
+    p.lastModifiedDate = Date.now();
+    await cek(a.vt);
+    expect(await miktar(a.vt, u.birim)).toBe(12);
+    expect(
+      await a.vt
+        .select()
+        .from(siparisIadeleri)
+        .where(eq(siparisIadeleri.siparis_kimligi, s.kimlik)),
+    ).toHaveLength(1);
+  });
+});
+
+describe("fatura (kart 0390)", () => {
+  it("fatura bağlantısı Trendyol'a gider: önce Picking, sonra bağlantı ve Invoiced; bağlantı faturayı verir", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    const dosya = await pdfKaydet(a.vt);
+    await faturaYaz(a.vt, s.numara, { dosya, faturaNumarasi: "ABC2026000000123" });
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ tur: "fatura", durum: "bekliyor" }]);
+    await bildir(a.vt);
+    const [baglanti] = await a.vt
+      .select()
+      .from(trendyolFaturaBaglantilari)
+      .where(eq(trendyolFaturaBaglantilari.siparis_kimligi, s.kimlik));
+    const belirtec = baglanti?.belirtec as string;
+    expect(belirtec).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(sahte.faturaBaglantilari.get(String(p.id))).toEqual({
+      invoiceLink: `https://magaza.ornek.test/kapi/herkese-acik/trendyol-fatura?b=${belirtec}`,
+      invoiceNumber: "ABC2026000000123",
+    });
+    expect(sahte.paketBildirimleri.map((x) => x.govde)).toEqual([
+      { status: "Picking" },
+      { status: "Invoiced", params: { invoiceNumber: "ABC2026000000123" } },
+    ]);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([
+      { tur: "fatura", durum: "gonderildi", hata: null },
+    ]);
+    // Bağlantı faturanın PDF'ini verir; eklenti kapalıyken de. Yanlış belirteç bulunamaz.
+    expect((await trendyolFaturaDosyasi(a.vt, site(), belirtec))?.mime).toBe("application/pdf");
+    siteyiCalistir(siteKur(false));
+    expect(await trendyolFaturaDosyasi(a.vt, site(), belirtec)).toBeDefined();
+    siteyiCalistir(siteKur(true));
+    expect(await trendyolFaturaDosyasi(a.vt, site(), `${belirtec.slice(0, 42)}A`)).toBeUndefined();
+    expect(await trendyolFaturaDosyasi(a.vt, site(), "kisa")).toBeUndefined();
+    // Gönderilen fatura değiştirilemez ve kaldırılamaz.
+    const gorulen = { numara: "ABC2026000000123", tarih: "2026-12-01", dosya };
+    await expect(faturaYaz(a.vt, s.numara, { gorulen })).rejects.toMatchObject({
+      kod: "is-kurali",
+      ayrinti: [{ kod: "fatura-kanala-gonderildi" }],
+    });
+    await expect(
+      siparisFaturaServisi(site()).kaldir(a.vt, kim(), { numara: s.numara, gorulen } as never),
+    ).rejects.toMatchObject({ ayrinti: [{ kod: "fatura-kanala-gonderildi" }] });
+    // Hazırlanmış pakete Picking yeniden gitmez; 409 (bağlantı zaten var) gönderilmiş sayılır.
+  });
+
+  it("biçimi Trendyol'unkine uymayan fatura numarası gönderilmez; paket hazırlanmışsa Picking gitmez", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    p.status = "Picking";
+    p.lastModifiedDate = Date.now();
+    await cek(a.vt);
+    await faturaYaz(a.vt, s.numara, { faturaNumarasi: "F-2026/15" });
+    await bildir(a.vt);
+    expect(sahte.faturaBaglantilari.get(String(p.id))?.invoiceNumber).toBeUndefined();
+    expect(sahte.paketBildirimleri.map((x) => x.govde)).toEqual([{ status: "Invoiced" }]);
+  });
+
+  it("dosyasız fatura ve gönderilmeden kaldırılan fatura bağlantı göndermez; Trendyol'da zaten olan bağlantı gönderilmiş sayılır", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    await faturaYaz(a.vt, s.numara, { dosya: null });
+    expect(await bildirimler(a.vt, p.id)).toEqual([]);
+    const dosya = await pdfKaydet(a.vt);
+    await faturaYaz(a.vt, s.numara, {
+      dosya,
+      gorulen: { numara: "ABC2026000000001", tarih: "2026-12-01", dosya: null },
+    });
+    expect(await bildirimler(a.vt, p.id)).toHaveLength(1);
+    await siparisFaturaServisi(site()).kaldir(a.vt, kim(), {
+      numara: s.numara,
+      gorulen: { numara: "ABC2026000000001", tarih: "2026-12-01", dosya },
+    } as never);
+    expect(await bildirimler(a.vt, p.id)).toEqual([]);
+    await bildir(a.vt);
+    expect(sahte.faturaBaglantilari.size).toBe(0);
+    // Zaman aşımına uğramış önceki istek bağlantıyı yazmışsa Trendyol 409 verir: gönderilmiş sayılır.
+    sahte.faturaBaglantilari.set(String(p.id), { invoiceLink: "https://eski" });
+    await faturaYaz(a.vt, s.numara, { dosya: await pdfKaydet(a.vt) });
+    await bildir(a.vt);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ tur: "fatura", durum: "gonderildi" }]);
+  });
+
+  it("Trendyol bildirimi reddederse satır nedeniyle hata olur, iş hataya düşmez; Invoiced'ın reddi bağlantıyı geri almaz", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    sahte.bildirimReddi.set(`${p.id}:durum`, "Paket durumu güncellenemez");
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    await bildir(a.vt);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([
+      {
+        tur: "hazirla",
+        durum: "hata",
+        hata: expect.stringContaining("Paket durumu güncellenemez"),
+      },
+    ]);
+    await faturaYaz(a.vt, s.numara);
+    await bildir(a.vt);
+    const satirlar = await bildirimler(a.vt, p.id);
+    expect(satirlar.find((x) => x.tur === "fatura")).toMatchObject({
+      durum: "gonderildi",
+      hata: expect.stringContaining("Paket durumu güncellenemez"),
+    });
+    expect(sahte.faturaBaglantilari.has(String(p.id))).toBe(true);
+    const isler = await a.vt
+      .select({ durum: arkaPlanIsleri.durum })
+      .from(arkaPlanIsleri)
+      .where(eq(arkaPlanIsleri.tur, siparisBildirimiIlani.tur));
+    expect(isler.every((x) => x.durum === "bitti")).toBe(true);
+  });
+});
+
+describe("kargo ve teslim (kart 0390)", () => {
+  it("Trendyol kargo firmasını vermediyse sipariş kargoya taşınmaz, firma gelince taşınır", async () => {
+    const { p } = await kurulmus(a.vt);
+    Object.assign(p, { status: "Shipped", lastModifiedDate: Date.now() });
+    await cek(a.vt);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("hazirlaniyor");
+    Object.assign(p, kargolu("Shipped"));
+    await cek(a.vt);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("kargoda");
+  });
+
+  it("Trendyol'daki kargo siparişi kargoya, teslim teslim edildiye taşır; kargo bilgisi Trendyol'dan", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    Object.assign(p, {
+      status: "Shipped",
+      lastModifiedDate: Date.now(),
+      cargoProviderName: "Trendyol Express",
+      cargoTrackingNumber: 7330012345,
+      cargoTrackingLink: "https://kargotakip.trendyol.com/?takip=7330012345",
+    });
+    await cek(a.vt);
+    expect(await kanalSiparisi(a.vt, p.id)).toMatchObject({
+      durum: "kargoda",
+      kargo_firmasi: "Trendyol Express",
+      takip_numarasi: "7330012345",
+      takip_adresi: "https://kargotakip.trendyol.com/?takip=7330012345",
+      kargo_zamani: expect.any(Date),
+    });
+    // Aynı durumda ikinci çekme geçmişe yazmaz; https olmayan takip adresi saklanmaz.
+    p.lastModifiedDate = Date.now();
+    p.cargoTrackingLink = "http://guvensiz.test";
+    await cek(a.vt);
+    expect((await kanalSiparisi(a.vt, p.id))?.takip_adresi).toBeNull();
+    expect(
+      (await gecmisNedenleri(a.vt, s.kimlik)).filter((n) => n === "kanalda-kargoya-verildi"),
+    ).toHaveLength(1);
+    p.status = "Delivered";
+    p.lastModifiedDate = Date.now();
+    await cek(a.vt);
+    expect(await kanalSiparisi(a.vt, p.id)).toMatchObject({
+      durum: "teslim-edildi",
+      teslim_zamani: expect.any(Date),
+    });
+    expect(await gecmisNedenleri(a.vt, s.kimlik)).toEqual(
+      expect.arrayContaining(["kanalda-kargoya-verildi", "kanalda-teslim-edildi"]),
+    );
+    // Panelin kargo formu bu siparişte açılmaz (kart 0389'un kuralı sürer).
+    expect((await siparisAyrintisiVerisi(s.numara, () => true))?.islemler ?? []).toEqual([]);
+  });
+
+  it("hiç kargoya geçmeden teslim edilen paket önce kargoya, sonra teslime taşınır", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    Object.assign(p, kargolu("Delivered"));
+    await cek(a.vt);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("teslim-edildi");
+    expect(await gecmisNedenleri(a.vt, s.kimlik)).toEqual(
+      expect.arrayContaining(["kanalda-kargoya-verildi", "kanalda-teslim-edildi"]),
+    );
+  });
+});
+
+describe("iade (kart 0390)", () => {
+  const iadeEkle = (
+    p: SahtePaket,
+    kalemler: { satir: number; durum: string }[],
+    id = `C${randomBytes(3).toString("hex")}`,
+  ) => {
+    sahte.iadeler.push({
+      id,
+      orderNumber: p.orderNumber,
+      orderShipmentPackageId: p.id,
+      claimDate: Date.now(),
+      items: kalemler.map((k) => ({
+        orderLine: { id: p.lines[k.satir]?.id as number },
+        claimItems: [{ id: randomUUID(), claimItemStatus: { name: k.durum } }],
+      })),
+    });
+    return id;
+  };
+  const teslimEt = async (p: SahtePaket) => {
+    Object.assign(p, kargolu("Delivered"));
+    await cek(a.vt);
+  };
+
+  it("Trendyol'un kabul ettiği iade sitede iade olur, stok yalnız siparişin düşürdüğü kadar bir kez döner", async () => {
+    const { u, p, s } = await kurulmus(a.vt, { adet: 3 });
+    expect(await miktar(a.vt, u.birim)).toBe(2);
+    await teslimEt(p);
+    // Bekleyen iade görünür, iade yapılmaz.
+    iadeEkle(p, [{ satir: 0, durum: "Created" }]);
+    await cek(a.vt);
+    expect(await miktar(a.vt, u.birim)).toBe(2);
+    const kart = await trendyolSiparisKartiVerisi(a.vt, site(), s.kimlik, {
+      yonet: true,
+      iade: true,
+    });
+    expect(kart?.iadeler).toMatchObject([{ durum: "Created", adet: 1, yapildi: false }]);
+    // Kabul: iki kalemlik iade.
+    sahte.iadeler.length = 0;
+    const id = `C${randomBytes(3).toString("hex")}`;
+    sahte.iadeler.push({
+      id,
+      orderNumber: p.orderNumber,
+      orderShipmentPackageId: p.id,
+      claimDate: Date.now(),
+      items: [
+        {
+          orderLine: { id: p.lines[0]?.id as number },
+          claimItems: [
+            { id: randomUUID(), claimItemStatus: { name: trendyolAyari.iadeKabulDurumu } },
+            { id: randomUUID(), claimItemStatus: { name: trendyolAyari.iadeKabulDurumu } },
+          ],
+        },
+      ],
+    });
+    await cek(a.vt);
+    expect(await miktar(a.vt, u.birim)).toBe(4);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("kismi-iade");
+    const iadeler = await a.vt
+      .select()
+      .from(siparisIadeleri)
+      .where(eq(siparisIadeleri.siparis_kimligi, s.kimlik));
+    expect(iadeler).toMatchObject([{ tur: "iade", kaynak: "kanal", neden: "kanalda-iade" }]);
+    // İkinci çekme iadeyi yinelemez.
+    await cek(a.vt);
+    await cek(a.vt, true);
+    expect(await miktar(a.vt, u.birim)).toBe(4);
+    expect(
+      await a.vt
+        .select()
+        .from(siparisIadeleri)
+        .where(eq(siparisIadeleri.siparis_kimligi, s.kimlik)),
+    ).toHaveLength(1);
+    expect(
+      (
+        await trendyolSiparisKartiVerisi(a.vt, site(), s.kimlik, { yonet: true, iade: true })
+      )?.iadeler.some((x) => x.kimlik === id && x.yapildi),
+    ).toBe(true);
+  });
+
+  it("teslim edilmemiş siparişin kabul edilen iadesi bekler, teslimden sonra yapılır", async () => {
+    const { u, p } = await kurulmus(a.vt, { adet: 1 });
+    iadeEkle(p, [{ satir: 0, durum: trendyolAyari.iadeKabulDurumu }]);
+    await cek(a.vt);
+    expect(await miktar(a.vt, u.birim)).toBe(4);
+    const [bekleyen] = await a.vt
+      .select()
+      .from(trendyolIadeleri)
+      .where(eq(trendyolIadeleri.paket_kimligi, String(p.id)));
+    expect(bekleyen?.iade_zamani).toBeNull();
+    await teslimEt(p);
+    expect(await miktar(a.vt, u.birim)).toBe(5);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("iade-edildi");
+  });
+
+  it("Trendyol'un reddettiği iade stoğa dokunmaz", async () => {
+    const { u, p } = await kurulmus(a.vt, { adet: 1 });
+    await teslimEt(p);
+    iadeEkle(p, [{ satir: 0, durum: "Rejected" }]);
+    await cek(a.vt);
+    expect(await miktar(a.vt, u.birim)).toBe(4);
+    expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("teslim-edildi");
+  });
+});
+
+describe("Trendyol'a ulaşılamaz ve kapalı eklenti (kart 0390)", () => {
+  it("Trendyol kapalıyken panelin işi yapılır, bildirim bekler; iş hata verir, açılınca bir kez gönderilir", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    sahte.ariza.ulasilamaz = true;
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    expect(await gecmisNedenleri(a.vt, s.kimlik)).toContain("hazirlamaya-alindi");
+    await bildir(a.vt);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ durum: "bekliyor" }]);
+    const [is] = await a.vt
+      .select()
+      .from(arkaPlanIsleri)
+      .where(eq(arkaPlanIsleri.tur, siparisBildirimiIlani.tur));
+    expect(is?.son_hata).not.toBeNull();
+    expect(is?.son_hata ?? "").not.toContain(hesap.anahtar);
+    sahte.ariza.ulasilamaz = false;
+    trendyolSureciniSifirla();
+    await a.vt
+      .update(arkaPlanIsleri)
+      .set({ calisma_zamani: sql`now() - interval '1 second'` })
+      .where(eq(arkaPlanIsleri.tur, siparisBildirimiIlani.tur));
+    await bildir(a.vt);
+    expect(sahte.paketBildirimleri.filter((x) => x.paket === String(p.id))).toHaveLength(1);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ durum: "gonderildi" }]);
+  });
+
+  it("eklenti kapalıyken bildirim işi istek göndermez, satır bekler", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    siteyiCalistir(siteKur(false));
+    await bildir(a.vt);
+    expect(sahte.paketBildirimleri).toEqual([]);
+    expect(await bildirimler(a.vt, p.id)).toMatchObject([{ durum: "bekliyor" }]);
+    // Açılınca zamanlı tarama gönderir.
+    siteyiCalistir(siteKur(true));
+    await isEkle(a.vt, siparisBildirimiIlani.tanim, { tarama: true });
+    await bildir(a.vt);
+    expect(sahte.paketBildirimleri).toHaveLength(1);
+  });
+
+  it("aynı anda iki işte bildirim bir kez gönderilir", async () => {
+    const { p, s } = await kurulmus(a.vt);
+    await islemler().hazirla(a.vt, kim(), s.numara);
+    await isEkle(a.vt, siparisBildirimiIlani.tanim, {});
+    const c1 = calistiriciKur({ vt: a.vt, isler: [trendyolSiparisBildirimiIsi] });
+    const c2 = calistiriciKur({ vt: a.vt, isler: [trendyolSiparisBildirimiIsi] });
+    sahte.ariza.gecikmeMs = 300;
+    await Promise.all([c1.birIsCalistir(), c2.birIsCalistir()]);
+    sahte.ariza.gecikmeMs = 0;
+    expect(sahte.paketBildirimleri.filter((x) => x.paket === String(p.id))).toHaveLength(1);
+  });
+
+  it("bildirimin tür ve durum denetimi kayıtla aynıdır; bildirim işi zamanlıdır", async () => {
+    const tanim = await a.vt.execute<{ tanim: string }>(
+      sql`select pg_get_constraintdef(oid) as tanim from pg_constraint where conname = 'trendyol_siparis_bildirimleri_tur'`,
+    );
+    for (const tur of trendyolSiparisBildirimTurleri) {
+      expect(tanim.rows[0]?.tanim).toContain(`'${tur}'`);
+    }
+    const { zamanliIsler } = await import("../../../arka-plan-isleri/isler.ts");
+    expect(
+      zamanliIsler.some(
+        (z) =>
+          z.is.tur === siparisBildirimiIlani.tur &&
+          (z.girdi as { tarama?: boolean }).tarama === true,
+      ),
+    ).toBe(true);
   });
 });

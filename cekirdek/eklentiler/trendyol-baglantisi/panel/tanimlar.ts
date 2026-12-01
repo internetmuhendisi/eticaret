@@ -43,6 +43,10 @@ export const trendyolUclari = {
   gonder: "trendyol-urun-gonder",
   kaldir: "trendyol-satistan-kaldir",
   urunKategorisi: "trendyol-urun-kategorisi",
+  // Kart 0390: siparişin işleri.
+  siparisHazirla: "trendyol-siparis-hazirla",
+  tedarikEdilemedi: "trendyol-tedarik-edilemedi",
+  stokTamamla: "trendyol-stok-tamamla",
 } as const;
 
 // Servisin kodlarının metinleri (kodlu form, karar 0159).

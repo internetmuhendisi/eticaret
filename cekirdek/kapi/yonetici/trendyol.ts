@@ -6,8 +6,10 @@ import { z } from "zod";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { trendyolEslestirmeServisi } from "../../eklentiler/trendyol-baglantisi/eslestirme.ts";
 import { ozellikAlmayiIste, tazelemeyiIste } from "../../eklentiler/trendyol-baglantisi/ilanlar.ts";
+import { trendyolSiparisIslemleri } from "../../eklentiler/trendyol-baglantisi/siparis-islemleri.ts";
 import { trendyolUrunServisi } from "../../eklentiler/trendyol-baglantisi/urunler.ts";
 import { trendyolOzellikKaynaklari } from "../../kayitlar/eklentiler.ts";
+import { siparisNumarasiSemasi } from "../../moduller/siparis/havale-bildirimi-semalari.ts";
 import { siteninVeritabani } from "../../veritabani/baglanti.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
 import { ucTanimla } from "../uc.ts";
@@ -261,5 +263,60 @@ export const trendyolUrunKategorisiUcu = ucTanimla({
     );
     if (ozellikAlinacak !== null) await ozellikAlmayiIste(vt, ozellikAlinacak);
     return { ozellikAlinacak: ozellikAlinacak !== null };
+  },
+});
+
+// --- Trendyol siparişinin işleri (kart 0390, karar 0235) ---
+// Sipariş ayrıntısının Trendyol kartındaki düğmeler. Sipariş çekirdekte hemen değişir, Trendyol'a bildirim kuyruğa
+// girer (Trendyol'a istek gitmez). Trendyol siparişi değilse ya da eklenti kapalıysa bulunamadı. İzinler siparişin
+// panel işlemlerininkidir: hazırlama ve stok siparis.yonet, iptal siparis.iade (görevli de hazırlar).
+export const trendyolSiparisSemasi = z.strictObject({ numara: siparisNumarasiSemasi });
+const siparisIslemleri = () => trendyolSiparisIslemleri(calisanSite());
+
+// POST /kapi/yonetici/trendyol-siparis-hazirla: hazırlamaya alır, Trendyol'a Picking bildirilir.
+export const trendyolSiparisHazirlaUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolSiparisSemasi,
+  izin: "siparis.yonet",
+  sinir: "genel",
+  isle: async ({ numara }, _istek, _yanit, { hesapKimligi }) => {
+    await siparisIslemleri().hazirla(
+      siteninVeritabani(),
+      { tur: "yonetici", kimlik: hesapKimligi },
+      numara,
+    );
+    return { numara };
+  },
+});
+
+// POST /kapi/yonetici/trendyol-tedarik-edilemedi: siparişi iptal eder, Trendyol'a tedarik edilemedi bildirilir.
+export const trendyolTedarikEdilemediUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolSiparisSemasi,
+  izin: "siparis.iade",
+  sinir: "genel",
+  isle: async ({ numara }, _istek, _yanit, { hesapKimligi }) => {
+    await siparisIslemleri().tedarikEdilemedi(
+      siteninVeritabani(),
+      { tur: "yonetici", kimlik: hesapKimligi },
+      numara,
+    );
+    return { numara };
+  },
+});
+
+// POST /kapi/yonetici/trendyol-stok-tamamla: stoğu yetmemiş siparişin kalemleri stoktan düşer, hazırlamaya alınır.
+export const trendyolStokTamamlaUcu = ucTanimla({
+  giris: "yonetici",
+  sema: trendyolSiparisSemasi,
+  izin: "siparis.yonet",
+  sinir: "genel",
+  isle: async ({ numara }, _istek, _yanit, { hesapKimligi }) => {
+    await siparisIslemleri().stokuTamamla(
+      siteninVeritabani(),
+      { tur: "yonetici", kimlik: hesapKimligi },
+      numara,
+    );
+    return { numara };
   },
 });

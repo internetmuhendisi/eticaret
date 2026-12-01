@@ -39,6 +39,9 @@ type FormDosyasi = { kimlik: string; yazi: string } | null;
 type FormDegeri = { numara: string; tarih: string; dosya: FormDosyasi; eposta: boolean };
 
 const hataMetni = (hata: PanelHatasi): MetinAnahtari => {
+  // Satış kanalına gönderilmiş fatura bağlantısı geri alınamaz (kart 0390).
+  if (hata.ayrinti.some((sorun) => sorun.kod === "fatura-kanala-gonderildi"))
+    return "yonetim.siparis.fatura.hata.kanalaGonderildi";
   if (hata.kod === "cakisma") return "yonetim.siparis.fatura.hata.cakisma";
   if (hata.kod === "yetki") return "yonetim.siparis.hata.yetki";
   return "yonetim.siparis.hata.genel";
