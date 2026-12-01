@@ -37,4 +37,4 @@ Bölüm: Açılış (on yedinci bölüm). Kart 0375'ten önce.
 
 ## Durum
 
-yapılacak
+bitti
