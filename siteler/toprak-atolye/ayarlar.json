@@ -2,5 +2,6 @@
   "paraBirimi": "TRY",
   "eklentiler": ["stoga-gelince-haber-ver"],
   "epostaHizmeti": "resend",
-  "epostaGonderenAdresi": "toprak-atolye@posta.eticaretmagazasi.com"
+  "epostaGonderenAdresi": "toprak-atolye@posta.eticaretmagazasi.com",
+  "satisaAcilis": { "durum": "acik" }
 }
