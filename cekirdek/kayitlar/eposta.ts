@@ -49,6 +49,7 @@ export const epostaSablonlari = [
   "yonetici-yorum",
   "yonetici-kartla-odeme-uyusmazligi",
   "yonetici-bekleyen-iade",
+  "yonetici-hatali-is",
 ] as const;
 export type EpostaSablonu = (typeof epostaSablonlari)[number];
 

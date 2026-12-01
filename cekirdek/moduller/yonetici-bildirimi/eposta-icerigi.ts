@@ -7,10 +7,12 @@ import { adresYazisi } from "../../bolgeler/adres-yazisi.ts";
 import type { EpostaSablonu } from "../../kayitlar/eposta.ts";
 import type { MetinAnahtari } from "../../metinler/metin.ts";
 import {
+  hataliIslerAdresi,
   siparisAyrintisiAdresi,
   siparislerAdresi,
   yorumlarAdresi,
 } from "../../yonetim-paneli/adresler.ts";
+import { isTuruAdi } from "../../yonetim-paneli/hatali-isler/is-turu.ts";
 import type { EpostaBlogu, EpostaGovdesi, IcerikBaglami, IcerikUretici } from "../eposta/sablon.ts";
 import type { KisaAd, YoneticiBildirimVerisi } from "./veri.ts";
 
@@ -287,6 +289,31 @@ const bekleyenIade: IcerikUretici = (veri, b) => {
   );
 };
 
+// Hatalı işler (kart 0059): türlerine göre sayılar, panelin Hatalı işler ekranına düğme. İşin girdisi yazılmaz.
+const hataliIs: IcerikUretici = (veri, b) => {
+  const v = verisi<YoneticiBildirimVerisi["hatali-is"]>(veri, "turler");
+  const toplam = v.turler.reduce((t, satir) => t + satir.sayi, 0);
+  return govde(
+    b,
+    b.satir("eposta.yonetici.hataliIs.konu", { sayi: b.bicim.sayi(toplam) }),
+    b.satir("eposta.yonetici.hataliIs.baslik"),
+    [
+      { tur: "paragraf", metin: b.satir("eposta.yonetici.hataliIs.govde") },
+      {
+        tur: "tablo",
+        satirlar: v.turler.map((satir) => ({
+          ad: isTuruAdi(b.satir, satir.tur),
+          altlar: [],
+          deger: b.bicim.sayi(satir.sayi),
+        })),
+        ozet: [],
+      },
+      ...panelDugmesi(b, "eposta.yonetici.hataliIs.dugme", hataliIslerAdresi),
+      { tur: "paragraf", soluk: true, metin: b.satir("eposta.yonetici.hataliIs.not") },
+    ],
+  );
+};
+
 export const yoneticiEpostaIcerikleri = {
   "yonetici-yeni-siparis": yeniSiparis,
   "yonetici-havale-bildirimi": havaleBildirimi,
@@ -296,4 +323,5 @@ export const yoneticiEpostaIcerikleri = {
   "yonetici-yorum": yorum,
   "yonetici-kartla-odeme-uyusmazligi": kartlaUyusmazlik,
   "yonetici-bekleyen-iade": bekleyenIade,
+  "yonetici-hatali-is": hataliIs,
 } as const satisfies Partial<Record<EpostaSablonu, IcerikUretici>>;

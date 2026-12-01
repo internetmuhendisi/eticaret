@@ -1,6 +1,7 @@
 // Panel menüsündeki sayılar (kart 0277, karar 0174): sayfa ağacındaki sayaç kodunun sunucuda okunan değeri ve ekran
 // okuyucunun okuduğu yazısı. Yalnız menüde görünen (izni olan) sayfaların sayısı okunur. Sayı okunamazsa menü
 // sayısız çizilir, hata kaydedilir: panel açılmaya devam eder.
+import { hataliIsSayisi } from "../arka-plan-isleri/hatali-isler";
 import { hatayiKaydet } from "../izleme/hata-katmani";
 import type { MetinAnahtari } from "../metinler/metin";
 import { onayBekleyenYorumSayisi } from "../moduller/yorum/panel-listesi";
@@ -15,6 +16,8 @@ export const menuSayaciTanimlari: Record<
     oku: onayBekleyenYorumSayisi,
     yazi: "yonetim.yorumlar.menuSayisi",
   },
+  // Kart 0059: hatalı işlerin sayısı (taslak).
+  "hatali-is": { oku: hataliIsSayisi, yazi: "yonetim.hataliIsler.menuSayisi" },
 };
 
 // İstenen sayaçların değerleri; okunamayan ya da sıfır olan sayaç sonuçta yoktur.

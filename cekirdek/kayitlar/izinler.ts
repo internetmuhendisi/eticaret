@@ -1,6 +1,7 @@
 // İzinlerin tek kaydı (.claude/rules/yetki.md, karar 0040). Her modül kendi izinlerini izinler.ts
 // dosyasında yazar, burada toplanır. Roller bu izinlerden oluşur. Liste belgede de yazar:
 // cekirdek/moduller/ekip/izinler-ve-roller.md.
+import { hataliIsIzinleri } from "../arka-plan-isleri/izinler.ts";
 import { stokBildirimiIzinleri } from "../eklentiler/stoga-gelince-haber-ver/izinler.ts";
 import { demoIzinleri } from "../moduller/demo/izinler.ts";
 import { dosyaIzinleri } from "../moduller/dosya/izinler.ts";
@@ -45,6 +46,8 @@ export const modulIzinleri = {
   etiket: etiketIzinleri,
   favori: favoriIzinleri,
   fiyat: fiyatIzinleri,
+  // Hatalı arka plan işleri (kart 0059).
+  "hatali-is": hataliIsIzinleri,
   // Blog yazıları (kart 0272).
   icerik: icerikIzinleri,
   kategori: kategoriIzinleri,
@@ -82,6 +85,7 @@ export const izinler = {
   ...etiketIzinleri,
   ...favoriIzinleri,
   ...fiyatIzinleri,
+  ...hataliIsIzinleri,
   ...icerikIzinleri,
   ...kategoriIzinleri,
   ...kampanyaIzinleri,

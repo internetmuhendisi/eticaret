@@ -1881,6 +1881,16 @@ Panelin Yorumlar ekranının listesi (kart 0139; kart 0277'de liste motoruna ta�
 - Başarılı (200): `{ "basarili": true, "veri": { "satirlar": [{ "kimlik", "puan", "puanYazisi", "baslik", "metin", "ad", "dogrulanmisAlici", "durum", "anaSayfada", "zaman", "urun": { "kimlik", "ad", "adresAdi", "vitrinde" } }], "toplam", "sayfa", "sayfaSayisi", "sayfaBoyu", "sekmeSayilari": { "onay-bekliyor", "yayinda", "reddedildi", "": <hepsi> } } }`. Sayılar puana ve aramaya uyar, duruma uymaz.
 - Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
 
+### POST /kapi/yonetici/hatali-isler-toplu
+
+Seçilen hatalı arka plan işlerini yeniden kuyruğa alır ya da siler (kart 0059, karar 0228). Her iş kendi işleminde, değişiklik kaydıyla (`arka-plan-isi.yeniden-kuyruga-alindi`, `arka-plan-isi.silindi`; değerlerde tür ve deneme sayısı, girdi yok). Yeniden kuyruğa alınan işin deneme hakkı yenilenir, hemen çalışır.
+
+- İzin: `hatali-is.yonet`. Sınır: `genel`.
+- Girdi: `{ "islem": "yeniden-dene" | "sil", "isler": ["<kimlik>", …] }` (`hataliIsTopluIslemiSemasi`; en az 1, en çok 200).
+- Servis: `cekirdek/arka-plan-isleri/hatali-isler.ts` (`hataliIsTopluIslem`).
+- Başarılı (200): `{ "basarili": true, "veri": { "islenen": ["<kimlik>"], "islenemeyen": [{ "anahtar", "kod": "is-yok" | "yeniden-denenemez" | "beklenmeyen" }] } }`. Arada hatalı olmaktan çıkmış iş `is-yok`; son hatada kendi kaydını kapatan (`yenidenDenenemezIsTurleri`) ya da kayıttan kalkmış türün işi yeniden denemede `yeniden-denenemez` alır (silinebilir).
+- Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
+
 ### POST /kapi/yonetici/yorumlar-toplu
 
 Seçilen yorumları yayınlar ya da reddeder (kart 0277, karar 0157). Her yorum `yorum-karari` ile aynı yoldan, kendi işleminde geçer; birinin hatası ötekileri durdurmaz.

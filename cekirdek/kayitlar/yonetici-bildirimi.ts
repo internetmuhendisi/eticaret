@@ -15,6 +15,8 @@ import type { GirisIzni } from "./izinler.ts";
 // - yorum: onay bekleyen yeni yorum.
 // - kartla-odeme-uyusmazligi: kartla ödemenin günlük karşılaştırması uyuşmazlık buldu (eklenti).
 // - bekleyen-iade: kartla iade kuruluşta takıldı, elle bakılmalı (eklenti).
+// - hatali-is: bir arka plan işi bütün denemelerden sonra yapılamadı (kart 0059, karar 0228, 0230). Panel bildirimi
+//   hemen yazılır, e-posta stok uyarıları gibi toplanır: saatte en çok bir (kullanıcı kararı). Yalnız mağaza sahibi.
 // eklenti: bildirimin anahtarı panelde yalnız eklenti sitede açıkken görünür; bildirimin kendisi eklenti kapalıyken de
 // gider (karar 0155: eklentinin para işleri kapalıyken de çalışır). sablon: e-postanın şablonu.
 // izin: panelin içindeki bildirimi (kart 0280, karar 0198) görecek yöneticinin izni. Bildirim olay anında bu izni
@@ -41,6 +43,7 @@ export const yoneticiBildirimTanimlari = {
     sablon: "yonetici-bekleyen-iade",
     izin: "siparis.iade",
   },
+  "hatali-is": { eklenti: null, sablon: "yonetici-hatali-is", izin: "hatali-is.gor" },
 } as const satisfies Record<
   string,
   { eklenti: EklentiKodu | null; sablon: EpostaSablonu; izin: GirisIzni<"yonetici"> }
@@ -81,6 +84,9 @@ export const yoneticiBildirimSinirlari = {
   stokErtelemePayiSaniye: 60,
   // İşlenmiş stok uyarısı bu kadar gün sonra silinir.
   stokUyarisiSaklamaGun: 30,
+  // Hatalı iş e-postalarının iki gönderimi arasındaki en kısa süre (saniye, kullanıcı kararı: saatte en çok bir,
+  // kart 0059). Erteleme payı stokunkiyle aynıdır.
+  hataliIsAraligiSaniye: 60 * 60,
 } as const;
 
 // Panelin içindeki bildirimler (kart 0280, karar 0198): listede gösterilen en çok bildirim, rozetin sınırı ve okunan bildirimin

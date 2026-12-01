@@ -41,6 +41,7 @@ import {
   siparisDisaAktarmaTemizligiIsi,
 } from "../moduller/siparis/isler.ts";
 import {
+  hataliIsUyarisiIsi,
   panelBildirimiTemizligiIsi,
   stokUyarisiIsi,
   yoneticiBildirimiIsi,
@@ -106,6 +107,7 @@ export const kayitliIsler: readonly IsTanimi[] = [
   kartlaIadeTaramasiIsi,
   // Yönetici bildirimleri (kart 0241, karar 0154).
   yoneticiBildirimiIsi,
+  hataliIsUyarisiIsi,
   stokUyarisiIsi,
   // Panelin içindeki bildirimler (kart 0280, karar 0198).
   panelBildirimiTemizligiIsi,

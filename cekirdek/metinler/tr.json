@@ -395,6 +395,10 @@
       "cerezler": {
         "ad": "Çerezler ve ölçüm",
         "aciklama": "Ziyaretçi istatistikleri ve reklam ölçümü. Ölçüm araçları yalnız ziyaretçi çerez bandında izin verirse yüklenir."
+      },
+      "hataliIsler": {
+        "ad": "Hatalı işler",
+        "aciklama": "Arka planda yapılamayan işler. Nedenini görüp yeniden deneyin ya da silin."
       }
     },
     "eylem": {
@@ -1953,7 +1957,8 @@
         "stok": "Düşük ve tükenen stok",
         "yorum": "Onay bekleyen yorum",
         "kartla-odeme-uyusmazligi": "Kartla ödeme uyuşmazlığı",
-        "bekleyen-iade": "Kuruluşta bekleyen iade"
+        "bekleyen-iade": "Kuruluşta bekleyen iade",
+        "hatali-is": "Yapılamayan arka plan işi"
       },
       "fis": {
         "baslik": "Sipariş fişi",
@@ -3163,6 +3168,10 @@
       "yasal-metin": {
         "gor": "Yasal metinleri ve sürüm geçmişini görür",
         "degistir": "Yasal metinleri değiştirir ve yeni sürümü yayınlar"
+      },
+      "hatali-is": {
+        "gor": "Hatalı arka plan işlerini görür",
+        "yonet": "Hatalı işleri yeniden dener ve siler"
       }
     },
     "izinGrubu": {
@@ -3188,7 +3197,8 @@
       "vergi": "Vergi",
       "ekip": "Ekip",
       "demo": "Demolar",
-      "yasal-metin": "Yasal metinler"
+      "yasal-metin": "Yasal metinler",
+      "hatali-is": "Hatalı işler"
     },
     "ekip": {
       "kullanicilar": "Kullanıcılar",
@@ -3910,7 +3920,8 @@
         "demo": {
           "tamamlandi": "Demo içe aktarıldı: {ad}",
           "basarisiz": "Demo içe aktarılamadı: {ad}"
-        }
+        },
+        "hatali-is": "Arka plan işi yapılamadı"
       },
       "stokAlt": {
         "dusuk": "Kalan {miktar}",
@@ -4271,6 +4282,80 @@
       "politikayaGit": "Çerez politikasına git",
       "googleAnalyticsOrnegi": "G-XXXXXXXXXX",
       "metaPikselOrnegi": "15 ya da 16 rakam"
+    },
+    "hataliIsler": {
+      "ad": "Hatalı işler",
+      "sutun": {
+        "is": "İş",
+        "hata": "Son hata",
+        "deneme": "Deneme",
+        "son": "Son deneme"
+      },
+      "deneme": "{deneme} / {enCok}",
+      "ilk": "İlk: {tarih}",
+      "hataYok": "Hata iletisi yok",
+      "siralama": {
+        "en-yeni": "En yeni önce"
+      },
+      "bos": "Hatalı iş yok",
+      "bosAciklama": "Arka planda yürüyen işler (e-posta, Trendyol eşitlemesi) yeniden denemelerden sonra da yapılamazsa burada görünür ve size bildirilir.",
+      "saklama": "Hatalı işler {gun} gün sonra silinir. İşin içeriği (müşterinin e-postası gibi) burada gösterilmez.",
+      "sinir": "En yeni {sayi} hatalı iş gösteriliyor.",
+      "islem": {
+        "yeniden-dene": {
+          "ad": "Yeniden dene",
+          "baslik": "{sayi} iş yeniden denensin mi?",
+          "aciklama": "İşler deneme hakları yenilenerek hemen kuyruğa alınır. Yine yapılamazlarsa bu listeye döner ve size bildirilir. \"Yeniden denenemez\" yazan işler atlanır.",
+          "onay": "Yeniden dene",
+          "basari": "{sayi} iş yeniden kuyruğa alındı."
+        },
+        "sil": {
+          "ad": "Sil",
+          "baslik": "{sayi} hatalı iş silinsin mi?",
+          "aciklama": "İşler yapılmadan silinir. Eşitleme işlerinde (Trendyol) zamanlı tarama farkı yeniden bulur; e-posta gibi tek seferlik işler gönderilmez.",
+          "onay": "Sil",
+          "basari": "{sayi} hatalı iş silindi."
+        }
+      },
+      "neden": {
+        "is-yok": "Bu iş artık hatalı değil (yeniden denenmiş ya da silinmiş).",
+        "beklenmeyen": "Beklenmeyen bir hata oldu.",
+        "yeniden-denenemez": "Bu iş yeniden denenemez: kaydı kapandı (ör. e-posta gönderilemedi olarak işaretlendi). Silebilirsiniz."
+      },
+      "isTuru": {
+        "demo-ice-aktarma": "Demo içe aktarma",
+        "demo-ice-aktarma-temizligi": "Demo içe aktarma temizliği",
+        "deneme-basarili": "Kuyruk denemesi",
+        "deneme-hatali": "Kuyruk denemesi (bilerek hatalı)",
+        "kuyruk-temizligi": "Kuyruk temizliği",
+        "eposta-gonder": "E-posta gönderimi",
+        "eposta-kayit-temizligi": "E-posta kayıtlarının temizliği",
+        "odeme-oturumu-temizligi": "Ödeme oturumlarının temizliği",
+        "havale-iptali": "Ödenmeyen havalenin iptali",
+        "siparis-kisisel-veri-temizligi": "Siparişlerin kişisel bilgi temizliği",
+        "siparis-disa-aktarma": "Siparişleri dışa aktarma",
+        "siparis-disa-aktarma-temizligi": "Dışa aktarma dosyalarının temizliği",
+        "stok-bildirimi-gonder": "Stoğa gelince haber ver e-postası",
+        "stok-bildirimi-taramasi": "Stoğa gelince haber ver taraması",
+        "stok-bildirimi-temizligi": "Stoğa gelince haber ver temizliği",
+        "kartla-odeme-taramasi": "Kartla ödeme taraması",
+        "kartla-odeme-karsilastirmasi": "Kartla ödeme karşılaştırması",
+        "kartla-iade-taramasi": "Kartla iade taraması",
+        "yonetici-bildirimi": "Yönetici bildirimi e-postası",
+        "yonetici-stok-uyarisi": "Stok uyarısı e-postası",
+        "yonetici-hatali-is": "Hatalı iş e-postası",
+        "panel-bildirimi-temizligi": "Panel bildirimlerinin temizliği",
+        "davet-temizligi": "Davetlerin temizliği",
+        "dosya-temizligi": "Dosya temizliği",
+        "excel-disa-aktarma": "Excel dışa aktarma",
+        "excel-denetim": "Excel dosyasının denetimi",
+        "excel-uygulama": "Excel içe aktarma",
+        "excel-taramasi": "Excel taraması",
+        "excel-temizligi": "Excel dosyalarının temizliği",
+        "trendyol-baglanti-yoklamasi": "Trendyol bağlantı yoklaması"
+      },
+      "menuSayisi": "({sayi} hatalı iş)",
+      "yenidenDenenemez": "Yeniden denenemez"
     }
   },
   "vitrin": {
@@ -5546,7 +5631,14 @@
         "rapordaYok": "{numara} numaralı siparişin kartla iadesi ödeme kuruluşunun raporunda bulunamadı. Paranın dönüp dönmediğini kuruluşun panelinden kontrol edin.",
         "kismiRed": "{numara} numaralı siparişin kartla iadesinin bir kısmı döndü, bir kısmı reddedildi. İadeyi siparişten yeniden deneyin."
       },
-      "ustEtiketi": "Yönetici bildirimi"
+      "ustEtiketi": "Yönetici bildirimi",
+      "hataliIs": {
+        "konu": "{sayi} arka plan işi yapılamadı",
+        "baslik": "Yapılamayan işler",
+        "govde": "Aşağıdaki işler bütün denemelerden sonra da yapılamadı. Nedenini panelin Hatalı işler ekranında görüp yeniden deneyebilir ya da silebilirsiniz.",
+        "dugme": "Hatalı işleri aç",
+        "not": "Bir saat içinde yapılamayan işler tek e-postada toplanır."
+      }
     },
     "yoneticiDaveti": {
       "konu": "{magaza} yönetim paneline davet",

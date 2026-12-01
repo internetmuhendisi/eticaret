@@ -261,6 +261,8 @@ describe("gruplar (kart 0301)", () => {
       // Kart 0279: e-postalar, vergiden sonra (taslak).
       "epostalar",
       "ekip",
+      // Kart 0059: hatalı işler, hesabımdan önce (taslak: ayarların sonunda).
+      "hatali-isler",
       "hesabim",
     ]);
   });

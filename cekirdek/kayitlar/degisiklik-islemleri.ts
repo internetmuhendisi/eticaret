@@ -176,6 +176,10 @@ export const degisiklikIslemleri = [
   "yonetici-daveti.gonderildi",
   "yonetici-daveti.geri-alindi",
   "yonetici-daveti.kabul-edildi",
+  // Kart 0059: mağaza sahibi hatalı arka plan işini yeniden kuyruğa aldı ya da sildi. Değerlerde işin türü ve deneme
+  // sayısı yazar; işin girdisi kayda girmez (kişisel bilgi taşıyabilir).
+  "arka-plan-isi.yeniden-kuyruga-alindi",
+  "arka-plan-isi.silindi",
 ] as const;
 export type DegisiklikIslemi = (typeof degisiklikIslemleri)[number];
 
@@ -236,6 +240,8 @@ export const degisiklikKayitTurleri = [
   "eposta-metni",
   // Kart 0368: yasal metnin sürümü.
   "yasal-metin",
+  // Kart 0059: arka plan işi (arka_plan_isleri satırı).
+  "arka-plan-isi",
 ] as const;
 export type DegisiklikKayitTuru = (typeof degisiklikKayitTurleri)[number];
 

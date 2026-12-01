@@ -29,6 +29,7 @@ const bildirimAdlari: Record<YoneticiBildirimi, MetinAnahtari> = {
   yorum: "yonetim.siparisAyarlari.bildirim.yorum",
   "kartla-odeme-uyusmazligi": "yonetim.siparisAyarlari.bildirim.kartla-odeme-uyusmazligi",
   "bekleyen-iade": "yonetim.siparisAyarlari.bildirim.bekleyen-iade",
+  "hatali-is": "yonetim.siparisAyarlari.bildirim.hatali-is",
 };
 const aliciHatalari: Record<string, MetinAnahtari> = {
   "alici-siniri": "yonetim.siparisAyarlari.alicilar.hata.sinir",

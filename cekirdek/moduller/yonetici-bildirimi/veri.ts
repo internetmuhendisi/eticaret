@@ -51,4 +51,6 @@ export type YoneticiBildirimVerisi = {
   yorum: { urun: string; puan: number; yazan: KisaAd; metin: string };
   "kartla-odeme-uyusmazligi": { gun: string; sayi: number };
   "bekleyen-iade": { numara: string; neden: "raporda-yok" | "kismi-red" };
+  // Kart 0059: e-postaya girmemiş hatalı işler, iş türüne göre sayılarıyla (işin girdisi yazılmaz).
+  "hatali-is": { turler: { tur: string; sayi: number }[] };
 };

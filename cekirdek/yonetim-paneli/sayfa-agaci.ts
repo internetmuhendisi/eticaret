@@ -14,6 +14,7 @@ import {
   ekipAdresi,
   ekipRolleriAdresi,
   epostalarAdresi,
+  hataliIslerAdresi,
   hesabimAdresi,
   magazaBilgileriAdresi,
   menulerAdresi,
@@ -72,7 +73,7 @@ export const menuAyarlari = ["demolarEkrani"] as const;
 export type MenuAyari = (typeof menuAyarlari)[number];
 
 // Menüdeki sayıların kodları; okuyan işlevler ve metinleri menu-sayaclari.ts'tedir.
-export const menuSayaclari = ["onay-bekleyen-yorum"] as const;
+export const menuSayaclari = ["onay-bekleyen-yorum", "hatali-is"] as const;
 export type MenuSayaci = (typeof menuSayaclari)[number];
 
 // Sıra menüdeki sıradır. İlk sayfa panelin kökü ve girişten sonraki açılış sayfasıdır; sayfa yolu onunla başlar.
@@ -590,6 +591,17 @@ export const panelSayfalari = [
     izin: "ekip.gor",
     grup: "ayarlar",
     ust: "ekip",
+  },
+  // Hatalı arka plan işleri (kart 0059, karar 0228): yalnız mağaza sahibinin izni (hatali-is.gor).
+  {
+    kod: "hatali-isler",
+    adres: hataliIslerAdresi,
+    ad: "yonetim.sayfa.hataliIsler.ad",
+    aciklama: "yonetim.sayfa.hataliIsler.aciklama",
+    ikon: "uyari",
+    izin: "hatali-is.gor",
+    grup: "ayarlar",
+    sayac: "hatali-is",
   },
   {
     kod: "hesabim",

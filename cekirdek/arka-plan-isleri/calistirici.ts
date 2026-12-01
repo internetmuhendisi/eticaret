@@ -49,6 +49,8 @@ type Secenekler = {
   zamanliIsler?: readonly ZamanliIs[];
   sahip?: string;
   ayar?: KuyrukAyari;
+  // İş hatalı işlere düşünce çağrılır (kart 0059): yöneticiye bildirim. Süreç (surec.ts) bağlar; hatası işi etkilemez.
+  hataBildir?: (vt: Veritabani, is: { kimlik: string; tur: string }) => Promise<void>;
 };
 
 const sureIle = async (
@@ -80,6 +82,7 @@ export const calistiriciKur = ({
   zamanliIsler = [],
   sahip = sahipUret(),
   ayar = kuyrukAyari,
+  hataBildir,
 }: Secenekler) => {
   const tanimlar = new Map(isler.map((tanim) => [tanim.tur, tanim]));
   const turler = [...tanimlar.keys()];
@@ -100,6 +103,15 @@ export const calistiriciKur = ({
       isKimligi: is.kimlik,
       deneme: is.deneme_sayisi,
     });
+    try {
+      await hataBildir?.(vt, { kimlik: is.kimlik, tur: is.tur });
+    } catch (bildirimHatasi) {
+      hatayiKaydet(bildirimHatasi, {
+        kaynak: "arka-plan-hata-bildirimi",
+        tur: is.tur,
+        isKimligi: is.kimlik,
+      });
+    }
   };
 
   // Veritabanına yazılamayan sonuç döngüye hata olarak çıkar; kilit süresi dolunca iş yeniden alınır.

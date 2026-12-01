@@ -2,7 +2,7 @@
 // iki süreç aynı işi aynı anda alamaz. Süreç iş bitmeden ölürse kilit süresi dolunca iş yeniden
 // alınır, bu yüzden dış servise giden iş kendi kimliğiyle tekrarı önlemelidir (isKimligi).
 import { randomUUID } from "node:crypto";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { and, eq, lt, or, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { metniMaskele } from "../izleme/maskele.ts";
 import { isDurumu, type KuyrukAyari, kuyrukAyari } from "../kayitlar/arka-plan.ts";
@@ -189,18 +189,66 @@ export const isiBasarisizYap = async (
   return sonDeneme ? "hata" : "yeniden";
 };
 
+// Biten işler bitenSaklamaGun, hatalı işler hataliSaklamaGun sonra silinir (kart 0059). Silinen iş sayısını döner.
 export const bitenIsleriSil = async (
   vt: Veritabani,
   gun: number = kuyrukAyari.bitenSaklamaGun,
+  hataliGun: number = kuyrukAyari.hataliSaklamaGun,
 ): Promise<number> => {
   const silinenler = await vt
     .delete(arkaPlanIsleri)
     .where(
-      and(
-        eq(arkaPlanIsleri.durum, isDurumu.bitti),
-        lt(arkaPlanIsleri.bitis_zamani, new Date(Date.now() - gun * 86_400_000)),
+      or(
+        and(
+          eq(arkaPlanIsleri.durum, isDurumu.bitti),
+          lt(arkaPlanIsleri.bitis_zamani, new Date(Date.now() - gun * 86_400_000)),
+        ),
+        and(
+          eq(arkaPlanIsleri.durum, isDurumu.hata),
+          lt(arkaPlanIsleri.bitis_zamani, new Date(Date.now() - hataliGun * 86_400_000)),
+        ),
       ),
     )
     .returning({ kimlik: arkaPlanIsleri.kimlik });
   return silinenler.length;
 };
+
+// Hatalı işi yeniden kuyruğa alır (kart 0059): deneme hakkı yenilenir, hemen çalışır, son hata ve bildirim anı
+// silinir. Yalnız hatalı iş alınır; değilse (arada alınmış ya da silinmiş) undefined. Değişiklik kaydını çağıran
+// aynı işlemde yazar.
+export const hataliIsiYenidenKuyrugaAl = async (
+  vt: Veritabani | VeritabaniIslemi,
+  kimlik: string,
+): Promise<{ tur: string; deneme: number } | undefined> => {
+  // Satır kilitlenip okunur: kayıt eski deneme sayısını yazar, arada çalıştırıcı işi alamaz.
+  const [is] = await vt
+    .select({ tur: arkaPlanIsleri.tur, deneme: arkaPlanIsleri.deneme_sayisi })
+    .from(arkaPlanIsleri)
+    .where(and(eq(arkaPlanIsleri.kimlik, kimlik), eq(arkaPlanIsleri.durum, isDurumu.hata)))
+    .for("update");
+  if (is === undefined) return undefined;
+  await vt
+    .update(arkaPlanIsleri)
+    .set({
+      durum: isDurumu.bekliyor,
+      deneme_sayisi: 0,
+      calisma_zamani: sql`now()`,
+      son_hata: null,
+      bitis_zamani: null,
+      bildirim_zamani: null,
+    })
+    .where(eq(arkaPlanIsleri.kimlik, kimlik));
+  return is;
+};
+
+// Hatalı işi siler (kart 0059). Yalnız hatalı iş silinir; değilse undefined.
+export const hataliIsiSil = async (
+  vt: Veritabani | VeritabaniIslemi,
+  kimlik: string,
+): Promise<{ tur: string; deneme: number } | undefined> =>
+  (
+    await vt
+      .delete(arkaPlanIsleri)
+      .where(and(eq(arkaPlanIsleri.kimlik, kimlik), eq(arkaPlanIsleri.durum, isDurumu.hata)))
+      .returning({ tur: arkaPlanIsleri.tur, deneme: arkaPlanIsleri.deneme_sayisi })
+  )[0];

@@ -380,18 +380,19 @@ describe("zamanlı işler", () => {
 });
 
 describe("temizlik", () => {
-  it("süresi dolan biten işi siler; yeni biteni, bekleyeni ve hatalıyı silmez", async () => {
-    const eski = new Date(Date.now() - (kuyrukAyari.bitenSaklamaGun + 1) * 86_400_000);
+  it("süresi dolan biten ve hatalı işi siler (kart 0059); yeni biteni, yeni hatalıyı ve bekleyeni silmez", async () => {
+    const gunOnce = (gun: number) => new Date(Date.now() - gun * 86_400_000);
     const ekle = (durum: string, bitis: Date | null) =>
       vt
         .insert(arkaPlanIsleri)
         .values({ tur: "t", girdi: {}, durum, en_cok_deneme: 1, bitis_zamani: bitis })
         .returning({ kimlik: arkaPlanIsleri.kimlik });
-    await ekle(isDurumu.bitti, eski);
+    await ekle(isDurumu.bitti, gunOnce(kuyrukAyari.bitenSaklamaGun + 1));
     await ekle(isDurumu.bitti, new Date());
-    await ekle(isDurumu.hata, eski);
+    await ekle(isDurumu.hata, gunOnce(kuyrukAyari.hataliSaklamaGun + 1));
+    await ekle(isDurumu.hata, gunOnce(kuyrukAyari.hataliSaklamaGun - 1));
     await ekle(isDurumu.bekliyor, null);
-    expect(await bitenIsleriSil(vt)).toBe(1);
+    expect(await bitenIsleriSil(vt)).toBe(2);
     const kalan = await vt.select({ durum: arkaPlanIsleri.durum }).from(arkaPlanIsleri);
     expect(kalan.map((is) => is.durum).sort()).toEqual(
       [isDurumu.bekliyor, isDurumu.bitti, isDurumu.hata].sort(),

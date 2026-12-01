@@ -647,6 +647,7 @@ describe("kayıt", () => {
         "kartla-odeme-uyusmazligi": { gun: "2026-11-20", sayi: 1 },
         "bekleyen-iade": { neden: "raporda-yok" },
         demo: { ad: "Deneme demosu", durum: "tamamlandi" },
+        "hatali-is": { tur: "eposta-gonder" },
       };
       const sonuc = panelBildiriminiKur(
         {
@@ -665,6 +666,15 @@ describe("kayıt", () => {
       expect(sonuc.adres.startsWith("/yonetim/")).toBe(true);
       // Kayıt bulunamayınca bildirimin izniyle açılan listeye gider.
       if (bildirim === "stok") expect(sonuc.adres).toBe("/yonetim/urunler");
+      // Kart 0059: hatalı iş Hatalı işler ekranına gider, alt yazısı işin türünün adıdır.
+      if (bildirim === "hatali-is") {
+        expect(sonuc).toMatchObject({
+          baslik: "Arka plan işi yapılamadı",
+          alt: "E-posta gönderimi",
+          adres: "/yonetim/hatali-isler",
+          ikon: "uyari",
+        });
+      }
     }
   });
 });

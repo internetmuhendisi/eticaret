@@ -561,6 +561,13 @@
       "when": 1796127875163,
       "tag": "0079_trendyol-baglanti-durumu",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796130879826,
+      "tag": "0080_hatali-isler",
+      "breakpoints": true
     }
   ]
 }

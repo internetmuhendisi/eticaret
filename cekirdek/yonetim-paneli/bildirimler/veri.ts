@@ -18,12 +18,14 @@ import type { Veritabani } from "../../veritabani/baglanti";
 import {
   demolarAdresi,
   demoSonucuAdresi,
+  hataliIslerAdresi,
   siparisAyrintisiAdresi,
   siparislerAdresi,
   urunEkraniAdresi,
   urunlerAdresi,
   yorumlarAdresi,
 } from "../adresler";
+import { isTuruAdi } from "../hatali-isler/is-turu";
 import { odemeYazisi } from "../siparisler/metinler";
 
 export type PanelBildirimi = {
@@ -49,6 +51,7 @@ export const bildirimIkonlari: Record<PanelBildirimTuru, PanelIkonAdi> = {
   "kartla-odeme-uyusmazligi": "kart",
   "bekleyen-iade": "iade",
   demo: "demolar",
+  "hatali-is": "uyari",
 };
 
 const anahtar = (yol: string) => `yonetim.bildirimler.${yol}` as MetinAnahtari;
@@ -168,6 +171,13 @@ export const panelBildiriminiKur = (
         baslik: baslik(`demo.${satir.ozet.durum}`, { ad: satir.ozet.ad }),
         alt: metin(anahtar(`demoAlt.${satir.ozet.durum}`)),
         adres: satir.kayit?.tur === "demo" ? demoSonucuAdresi(satir.kayit.kimlik) : demolarAdresi,
+      };
+    case "hatali-is":
+      return {
+        ...ortak,
+        baslik: baslik("hatali-is"),
+        alt: isTuruAdi(metin, satir.ozet.tur),
+        adres: hataliIslerAdresi,
       };
   }
 };

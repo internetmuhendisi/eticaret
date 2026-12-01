@@ -32,6 +32,8 @@ export type PanelBildirimOzeti = {
   yorum: { puan: number };
   "kartla-odeme-uyusmazligi": { gun: string; sayi: number };
   "bekleyen-iade": { neden: "raporda-yok" | "kismi-red" };
+  // Kart 0059: hatalı işin türü (girdisi yazılmaz).
+  "hatali-is": { tur: string };
   // Demonun adı paketin tanımından (kişisel değil), sonuç içe aktarmanın satırından.
   demo: { ad: string; durum: "tamamlandi" | "basarisiz" };
 };
@@ -188,6 +190,8 @@ export const panelBildirimleriniOku = async (
           };
     }
     if (bildirim === "demo") return { tur: "demo", kimlik };
+    // Hatalı işin satırı kuyruktadır, silinmiş olabilir: ekran Hatalı işler listesine gider.
+    if (bildirim === "hatali-is") return null;
     if (bildirim === "yorum") {
       const y = yorumSatirlari.find((satir) => satir.kimlik === kimlik);
       return y === undefined ? null : { tur: "yorum", urunAdi: y.urunAdi };

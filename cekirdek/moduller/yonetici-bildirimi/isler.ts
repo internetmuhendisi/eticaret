@@ -6,6 +6,7 @@ import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { gunluk } from "../../izleme/gunluk.ts";
 import { yoneticiBildirimleri } from "../../kayitlar/yonetici-bildirimi.ts";
 import { bildirimiGonder } from "./gonderim.ts";
+import { hataliIsleriGonder } from "./hatali-is.ts";
 import { okunanBildirimleriTemizle } from "./panel.ts";
 import { stokUyarilariniGonder } from "./stok-uyarisi.ts";
 
@@ -28,6 +29,17 @@ export const stokUyarisiIsi: IsTanimi<Record<string, never>> = isTanimla({
   calistir: (_, { vt }): Promise<void> =>
     stokUyarilariniGonder(vt, calisanSite(), (islem, gecikmeSaniye, anahtar) =>
       isEkle(islem, stokUyarisiIsi, {}, { gecikmeSaniye, tekillikAnahtari: anahtar }),
+    ).then(() => undefined),
+});
+
+// Hatalı işleri toplayıp tek e-postayla gönderir (kart 0059): stok uyarısı gibi, son gönderimden bir saat geçmediyse
+// kendini o ana erteler.
+export const hataliIsUyarisiIsi: IsTanimi<Record<string, never>> = isTanimla({
+  tur: "yonetici-hatali-is",
+  sema: z.strictObject({}),
+  calistir: (_, { vt }): Promise<void> =>
+    hataliIsleriGonder(vt, calisanSite(), (islem, gecikmeSaniye, anahtar) =>
+      isEkle(islem, hataliIsUyarisiIsi, {}, { gecikmeSaniye, tekillikAnahtari: anahtar }),
     ).then(() => undefined),
 });
 

@@ -4,7 +4,7 @@
 // - calisma_zamani: sıradaki bekleyen iş bulunurken, bekleyenlerde indeksli.
 // - kilit_bitis: sahibi ölen iş bulunurken, çalışanlarda indeksli.
 // - bitis_zamani: biten işler silinirken, bitenlerde indeksli.
-// - durum: hatalı işler listelenirken, hatalılarda indeksli.
+// - durum: hatalı işler listelenirken ve silinirken, hatalılarda indeksli (bitis_zamani).
 // - tekillik_anahtari: aynı iş ikinci kez girmesin diye benzersiz.
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
@@ -29,6 +29,9 @@ export const arkaPlanIsleri = pgTable(
     tekillik_anahtari: text().unique(),
     olusturulma_zamani: zaman().notNull().defaultNow(),
     bitis_zamani: zaman(),
+    // Hatalı işin yönetici e-postasına girdiği an (kart 0059): bildirimler saatte en çok bir e-postada toplanır,
+    // e-postaya girmemiş hatalı işler bununla bulunur. Yeniden kuyruğa alınan işte boşalır.
+    bildirim_zamani: zaman(),
   },
   (tablo) => [
     index("arka_plan_isleri_siradaki")
@@ -36,9 +39,7 @@ export const arkaPlanIsleri = pgTable(
       .where(sql`${tablo.durum} = 'bekliyor'`),
     index("arka_plan_isleri_kilit").on(tablo.kilit_bitis).where(sql`${tablo.durum} = 'calisiyor'`),
     index("arka_plan_isleri_biten").on(tablo.bitis_zamani).where(sql`${tablo.durum} = 'bitti'`),
-    index("arka_plan_isleri_hatali")
-      .on(tablo.olusturulma_zamani)
-      .where(sql`${tablo.durum} = 'hata'`),
+    index("arka_plan_isleri_hatali").on(tablo.bitis_zamani).where(sql`${tablo.durum} = 'hata'`),
     check(
       "arka_plan_isleri_durum",
       sql`${tablo.durum} in ('bekliyor', 'calisiyor', 'bitti', 'hata')`,

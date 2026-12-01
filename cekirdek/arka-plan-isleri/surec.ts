@@ -7,6 +7,7 @@ import { hataIzlemeyiBagla } from "../izleme/hata-izleme-baglantisi.ts";
 import { hatayiKaydet, surecHatalariniBagla } from "../izleme/hata-katmani.ts";
 import { konsoluGunlugeBagla } from "../izleme/konsol.ts";
 import { kuyrukAyari, kuyrukBasladiMesaji, nabizDosyasi } from "../kayitlar/arka-plan.ts";
+import { hataliIsBildirimiYaz } from "../moduller/yonetici-bildirimi/servis.ts";
 import { baglantiyiKapat, siteninVeritabani } from "../veritabani/baglanti.ts";
 import { baslangiclariKur } from "./baslangic.ts";
 import { calistiriciKur } from "./calistirici.ts";
@@ -46,9 +47,13 @@ gunluk.bilgi("arka plan süreci başladı");
 // Yazılamayan adımın hatası kaydedilir, kuyruk yine çalışır, sonraki açılışta yeniden denenir.
 await baslangiclariKur(siteninVeritabani(), (hata, kaynak) => hatayiKaydet(hata, { kaynak }));
 gunluk.bilgi(kuyrukBasladiMesaji);
-await calistiriciKur({ vt: siteninVeritabani(), isler: kayitliIsler, zamanliIsler }).dongu(
-  durdur.signal,
-);
+// Hatalı işlere düşen iş yöneticiye bildirilir (kart 0059): panel hemen, e-posta saatte en çok bir.
+await calistiriciKur({
+  vt: siteninVeritabani(),
+  isler: kayitliIsler,
+  zamanliIsler,
+  hataBildir: hataliIsBildirimiYaz,
+}).dongu(durdur.signal);
 clearInterval(nabizZamanlayici);
 await baglantiyiKapat();
 gunluk.bilgi("arka plan süreci kapandı");

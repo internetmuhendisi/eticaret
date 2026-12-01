@@ -27,8 +27,11 @@ export const kuyrukAyari = {
   kapanmaBeklemeMs: 8_000,
   // Süreci düşüren hatanın araca ulaşması için kapanmadan önce beklenen süre.
   olumculBeklemeMs: 2_000,
-  // Biten işler bu süre sonra silinir: girdileri kişisel bilgi taşıyabilir. Hatalı işler kalır.
+  // Biten işler bu süre sonra silinir: girdileri kişisel bilgi taşıyabilir.
   bitenSaklamaGun: 30,
+  // Hatalı işler hata olduktan bu süre sonra silinir (kart 0059, karar 0228); o zamana kadar panelin Hatalı işler
+  // ekranında görünür, yeniden denenir ya da silinir.
+  hataliSaklamaGun: 30,
   hataOzetiUzunlugu: 500,
 } as const;
 
@@ -61,3 +64,59 @@ export const arkaPlanDosyalari = {
 
 // Deneme işlerinin yalnız kutunun içinden tetiklenen işareti: küçük harfler.
 export const denemeIsaretiBicimi = /^[a-z]{12,32}$/;
+
+// Panelin Hatalı işler ekranı (kart 0059, karar 0228): en yeni hatalı işten en çok bu kadarı listelenir (sayfasız).
+export const hataliIsListesiSiniri = 200;
+
+// Hatalı işlerin toplu işlemleri: yeniden kuyruğa alma (deneme hakkı yenilenir) ve silme. İkisi de mağaza sahibinin
+// iznini ister.
+export const hataliIsTopluIslemKodlari = ["yeniden-dene", "sil"] as const;
+export type HataliIsTopluIslemi = (typeof hataliIsTopluIslemKodlari)[number];
+
+// Kayıtlı iş türleri (kart 0059): panelin Hatalı işler ekranı ve ucu kuyruğun iş listesini (isler.ts) içe aktarmaz,
+// çünkü o liste Trendyol'a istek gönderen dosyalara varır (karar 0229). Listenin isler.ts'teki kayıtla aynı olduğu
+// cekirdek/yonetim-paneli/testler/hatali-isler.test.ts'te.
+export const kayitliIsTurleri = [
+  "demo-ice-aktarma",
+  "demo-ice-aktarma-temizligi",
+  "deneme-basarili",
+  "deneme-hatali",
+  "kuyruk-temizligi",
+  "eposta-gonder",
+  "eposta-kayit-temizligi",
+  "odeme-oturumu-temizligi",
+  "havale-iptali",
+  "siparis-kisisel-veri-temizligi",
+  "siparis-disa-aktarma",
+  "siparis-disa-aktarma-temizligi",
+  "stok-bildirimi-gonder",
+  "stok-bildirimi-taramasi",
+  "stok-bildirimi-temizligi",
+  "kartla-odeme-taramasi",
+  "kartla-odeme-karsilastirmasi",
+  "kartla-iade-taramasi",
+  "yonetici-bildirimi",
+  "yonetici-hatali-is",
+  "yonetici-stok-uyarisi",
+  "panel-bildirimi-temizligi",
+  "davet-temizligi",
+  "dosya-temizligi",
+  "excel-disa-aktarma",
+  "excel-denetim",
+  "excel-uygulama",
+  "excel-taramasi",
+  "excel-temizligi",
+  "trendyol-baglanti-yoklamasi",
+] as const;
+
+// Son hatada kendi kaydını kapatan işler (tanımında sonHata olan, kart 0059): e-posta kaydı "gönderilemedi", demo içe
+// aktarma "başarısız", dışa aktarma "hatalı" olur, e-postanın içeriği silinir. Yeniden kuyruğa alınsalar hiçbir şey
+// yapmazlar ya da kapanmış kaydı tutarsız bırakırlar: yeniden denenemezler, silinebilirler. Listenin tanımlardaki
+// sonHata ile aynı olduğu aynı testte.
+export const yenidenDenenemezIsTurleri = [
+  "demo-ice-aktarma",
+  "eposta-gonder",
+  "siparis-disa-aktarma",
+  "excel-disa-aktarma",
+  "excel-denetim",
+] as const satisfies readonly (typeof kayitliIsTurleri)[number][];

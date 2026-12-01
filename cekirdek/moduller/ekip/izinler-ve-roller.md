@@ -27,6 +27,8 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `favori.kendi.degistir` | musteri | kendi | Müşteri ürünü kendi favorilerine ekler, çıkarır ve tarayıcısındaki listeyi hesabına birleştirir. |
 | `fiyat.gor` | yonetici | tumu | Satılabilir birimlerin fiyatlarını ve fiyat geçmişini görür. |
 | `fiyat.degistir` | yonetici | tumu | Satış fiyatını ve indirimi değiştirir. |
+| `hatali-is.gor` | yonetici | tumu | Yapılamayan arka plan işlerini (tür, son hata, deneme) görür, bildirimini alır; işin girdisi gösterilmez (kart 0059; yalnız mağaza sahibi). |
+| `hatali-is.yonet` | yonetici | tumu | Hatalı işi yeniden kuyruğa alır ya da siler (kart 0059; yalnız mağaza sahibi). |
 | `icerik.gor` | yonetici | tumu | Blog yazılarını (taslaklar dahil) ve blog kategorilerini görür (kart 0272); sabit sayfaları görür ve menü öğesinin hedefi olarak sayfa ve blog yazısı arar (kart 0273). |
 | `icerik.degistir` | yonetici | tumu | Blog yazısı ve blog kategorisi ekler ve değiştirir, yazının kapağını yükler; sabit sayfa ekler ve değiştirir (kart 0273). |
 | `icerik.sil` | yonetici | tumu | Blog yazısını, blog kategorisini ve sabit sayfayı siler. |
