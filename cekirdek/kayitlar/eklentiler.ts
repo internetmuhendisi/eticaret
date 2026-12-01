@@ -8,6 +8,7 @@ export const eklentiKodlari = [
   "stoga-gelince-haber-ver",
   "kartla-odeme",
   "excel-ile-toplu-urun-islemleri",
+  "trendyol-baglantisi",
 ] as const;
 export type EklentiKodu = (typeof eklentiKodlari)[number];
 
@@ -121,4 +122,45 @@ export const excelAyari = {
   onizlemeSatiri: 200,
   // Bu kadar dakikadır ilerlemeyen iş (eklenti kapalıydı, süreç durdu) zamanlı taramayla yeniden kuyruğa girer.
   taramaDakika: 10,
+} as const;
+
+// Trendyol bağlantısı (kart 0385, karar 0228). Trendyol'un ortamı altyapı sahibinin ayarıdır (trendyolOrtami): deneme
+// ortamı Trendyol'un ayrı deneme hesabıyla ve IP izniyle çalışır, gerçek ortam mağazanın satıcı hesabıyla.
+export const trendyolOrtamlari = ["deneme", "canli"] as const;
+export type TrendyolOrtami = (typeof trendyolOrtamlari)[number];
+
+// Trendyol isteğinin hata türleri (trendyol.ts). Bağlantı durumu tablosundaki denetim
+// (trendyol_baglanti_durumu_hata_turu) bu listeyle aynıdır, bunu eklentinin servis testi denetler.
+// - ulasilamadi: bağlantı kurulamadı ya da zaman aşımı; ya da az önce ulaşılamadığı için istek hiç gönderilmedi.
+// - yetki: 401 ya da 403 (yanlış satıcı bilgisi ya da eksik User-Agent).
+// - sinir: 429, Trendyol'un istek sınırı.
+// - istek: 400 ya da 404, isteğin kendisi hatalı; yeniden denemek düzeltmez.
+// - sunucu: 500 ve üstü (deneme ortamında sunucunun IP izni yokken 503 de).
+// - yanit: yanıt okunamadı ya da beklenen biçimde değil.
+export const trendyolHataTurleri = [
+  "ulasilamadi",
+  "yetki",
+  "sinir",
+  "istek",
+  "sunucu",
+  "yanit",
+] as const;
+export type TrendyolHataTuru = (typeof trendyolHataTurleri)[number];
+
+export const trendyolAyari = {
+  // Trendyol'a yapılan her isteğin zaman aşımı (milisaniye).
+  zamanAsimiMs: 15_000,
+  // Belge: uç başına 10 saniyede en çok 50 istek, fazlası 429. Süreç payla 45'te bekler.
+  sinirPencereMs: 10_000,
+  sinirIstek: 45,
+  // Trendyol'a ulaşılamayınca sonraki istekler bu süre boyunca ağa hiç çıkmadan "ulaşılamadı" alır: kuyruk işleri tek
+  // tek çalıştığı için her Trendyol işi zaman aşımını bekleseydi öteki işler (e-posta) gecikirdi.
+  kesintiBeklemeMs: 60_000,
+  // Trendyol'a giden işlerin deneme hakkı: ilk bekleme 60 saniye, her seferinde iki katı, en çok 1 saat (kuyruğun
+  // ayarı); 9 deneme yaklaşık 3 saat sürer. Hakkı biten iş hatalı işler listesine düşer (kart 0059).
+  enCokDeneme: 9,
+  // Bağlantı yoklamasının aralığı (dakika).
+  yoklamaDakika: 15,
+  // User-Agent'taki entegratör adı (belge: kendi yazılımı olan satıcı için "SelfIntegration").
+  entegratorAdi: "SelfIntegration",
 } as const;

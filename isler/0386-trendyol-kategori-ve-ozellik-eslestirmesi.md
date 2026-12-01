@@ -15,6 +15,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0385 bitmiş olmalı.
 - **Ekran.** Panelde eşleştirme ekranı taslağa göre (0384), liste motoruyla, klavyeyle. Ekran görüntüsü taslakla yan yana konur, iki temada, telefon ve bilgisayarda; farklar düzeltilir ya da nedeni kullanıcıya söylenir.
 - **Kayıt ve izin.** Eşleştirme değişiklik kaydına girer. İzin kayda eklenir: kimin eşleştirme yapabileceği.
 - **Kapalı eklenti.** Eklenti kapalıyken ekran ve uçlar bulunamadı verir, eşleştirmeler korunur.
+- **Kaybolan iş.** Eklenti kapalıyken ya da satıcı bilgisi yokken Trendyol işi istek göndermeden biter (karar 0229). Bu kartın her işinin, kaçan değişikliği bulan zamanlı bir taraması olur (eklenti kuralı).
 
 ## Sınırlar
 

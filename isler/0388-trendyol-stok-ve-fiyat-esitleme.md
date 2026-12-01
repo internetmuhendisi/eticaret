@@ -14,7 +14,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0387 bitmiş olmalı.
   - Geri alınan işlem iş bırakmaz.
 - **Belgeden bilinenler (karar 0228).**
   - Stok ve fiyat isteği sonradan işlenir: sonucu numarasıyla sorulur, kalemin hatası okunur.
-  - Aynı istek 15 dakika içinde tekrarlanamaz. Yeniden deneme aynı içeriği 15 dakikadan önce göndermez.
+  - Aynı istek 15 dakika içinde tekrarlanamaz. Yeniden deneme aynı içeriği 15 dakikadan önce göndermez. Trendyol'un bu reddi (400) zaman aşımına uğramış ama Trendyol'a ulaşmış bir isteğin ardından gelebilir: istemci 400'ü kalıcı hata sayar (karar 0229), stok işi bu reddi ayrıca tanır ve hatalı işlere düşürmez.
   - Bir istekte en çok 1000 kalem gider, kalem başına stok en çok 20.000'dir. Fazlası 20.000 gönderilir ve yazılır.
 - **Toplama.** Aynı birim için art arda gelen değişiklikler tek istekte gider, son değer kazanır. Eski bir değer yenisinin üstüne yazılmaz.
 - **Fiyat.** Fiyat ve indirimli fiyat değişince (panel, toplu düzenleme, Excel, fiyat girişinin çevrilmesi) yeni fiyat Trendyol'a gider. Trendyol fiyatı 0384'ün kararıyla bulunur.

@@ -157,6 +157,7 @@
       "kapidaOdemeSecenekleri": "Kapıda ödemede müşterinin seçebileceği seçenekler: nakit, kart.",
       "havaleIptalSuresi": "Ödenmeyen havale siparişinin kaç gün sonra kendiliğinden iptal olduğu. Süre sonunda stok geri döner.",
       "bankaHesaplari": "Havalede müşteriye gösterilen banka hesapları: banka, hesap sahibi ve IBAN.",
+      "trendyolOrtami": "Trendyol bağlantısının Trendyol'da hangi ortamı kullandığı. Deneme ortamı Trendyol'un ayrı deneme hesabıyla çalışır; gerçek ortam mağazanın satıcı hesabıyla açılır.",
       "kartlaOdemeOrtami": "Kartla ödemenin ödeme kuruluşunda hangi ortamı kullandığı. Deneme ortamı gerçek ödeme almaz; canlı ortam mağazanın sözleşmesi ve anahtarlarıyla açılır.",
       "kartlaOdemeUrunSayfasindaTaksit": "Ürün sayfasında fiyatın altında \"Kartla taksit\" satırı ve taksit tablosu görünsün mü.",
       "kartlaOdemeEnCokTaksit": "Kartla ödemede müşteriye sunulan en çok taksit sayısı. 1 yalnız tek çekim demektir.",

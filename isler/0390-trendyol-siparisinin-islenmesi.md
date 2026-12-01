@@ -15,6 +15,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0389 bitmiş olmalı.
 - **İade.** Trendyol'un iade sürecinden gelen iade panelde görünür. Stok yalnız iade tamamlanınca ve yalnız siparişin düşürdüğü kadar geri gelir.
 - **Mağaza durmasın.** Bildirim gidemezse panel işi kendi tarafında yapar, Trendyol'a bildirim kuyrukta bekler, hakkı bitince hatalı işler listesine düşer.
 - **Ekran.** Sipariş ayrıntısında Trendyol siparişine uygun düğmeler, taslağa göre (0384). Ekran görüntüsü taslakla yan yana konur, farklar düzeltilir.
+- **Kaybolan iş.** Eklenti kapalıyken ya da satıcı bilgisi yokken Trendyol işi istek göndermeden biter (karar 0229). Bu kartın her işinin, kaçan değişikliği bulan zamanlı bir taraması olur (eklenti kuralı).
 
 ## Sınırlar
 

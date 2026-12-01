@@ -50,6 +50,51 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0384 bitmiş olmalı.
 - Sahte Trendyol kapalıyken ve yavaşken vitrin ve panel açılıyor, iş kuyrukta bekliyor (test).
 - Gerçek hesap gelince ölçülecekler listesi kartta ve karar kaydında yazılı.
 
+## Sonuç (2026-12-01)
+
+- **Tarif ve plan.** Kullanıcı onayladı.
+  - Tarif: `eklentiler/trendyol-baglantisi.md`, on iki başlıkla.
+  - Plan: `planlar/trendyol-baglantisi.md`. Kullanılacak 19 uç belgedeki sayfasıyla yazılı. Belgede olmayan ya da çelişen 11 nokta ayrıca listelendi.
+- **Kurulanlar** (`cekirdek/eklentiler/trendyol-baglantisi/`):
+  - `trendyol.ts`: adresler, Basic ve User-Agent, uç başına istek sınırı, 15 saniyelik zaman aşımı, kesinti, şemayla okuma, yedi uç (kategori ağacı, özellikler, markalar, ürün oluşturma, toplu istek sonucu, stok ve fiyat, sipariş paketleri).
+  - `durum.ts`: hazırlık ve bağlantı durumu.
+  - `servis.ts`: istemci, yoklama, durum yazımı.
+  - `isler.ts`: `trendyolIsiTanimla` ve 15 dakikalık yoklama.
+  - `model.ts`: tek satırlık bağlantı durumu, değişiklik 0079.
+  - `testler/sahte-trendyol.ts`: Trendyol'u taklit eden yerel sunucu.
+- **Çekirdekte değişenler:**
+  - Eklenti kaydı, Trendyol ayarları ve hata türleri (`cekirdek/kayitlar/eklentiler.ts`).
+  - Üç gizli bilgi adı.
+  - `trendyolOrtami` ayarı.
+  - `disServiseIstek` PUT ve DELETE de gönderiyor.
+  - Kuyruğa `KaliciIsHatasi`: yeniden denemenin düzeltemeyeceği hata.
+  - Sürüm 0.86.0, sürüm notu. Örnek Mağaza'nın kimliği değişmedi: yayını kart 0391'dedir.
+- **Plana kurulumda eklenenler** (karar 0229):
+  - **Kesinti:** Trendyol'a ulaşılamayınca sonraki istekler 60 saniye ağa çıkmaz. Kuyruk işleri sırayla çalıştığı için, yoksa öteki işler gecikirdi.
+  - **`durum.ts` ayrımı:** Vitrin, panel ve uçlar Trendyol'a istek gönderen dosyalara ulaşamaz, durumu `durum.ts`'ten okur (test).
+- **Bitti sayılır, tek tek:**
+  - **Tarif ve plan:** tarif onaylandı, plan uçların kaynaklarıyla yazılı. Tamam.
+  - **İstemci:** her uç, kimlik doğrulama, User-Agent, istek sınırı, zaman aşımı, kapalı sunucu, 500, bozuk ve şemaya uymayan yanıt sahte Trendyol'la test edildi (`trendyol.test.ts`). Tamam.
+  - **Bozma denemesi:** 20 denetim bilerek bozuldu, hepsi kırmızıya düştü. İlk denemede deneme adresinin "yalnız http" kuralı yakalanmadı; test https yerel adresle güçlendirildi.
+  - **İstek gitmemesi:** eklenti kapalıyken ve satıcı bilgisi eksikken hiç istek gitmiyor, hem serviste hem işte (test). Tamam.
+  - **Sızma:** anahtar, gizli anahtar ve Basic başlığı hata iletisinde, günlükte ve hata izleme olayında yok (test, `gizliGeciyor`). Tamam.
+  - **Mağaza durmasın:** Trendyol kapalıyken iş kuyrukta 9 denemeyle bekliyor. Trendyol yavaşken öteki işler her Trendyol işinin zaman aşımını beklemiyor (test).
+  - **Vitrin ve panel:** "vitrin ve panel açılıyor" maddesi gerçek süreçle değil yapıyla ölçüldü: hiçbir sayfa, uç ve bileşen Trendyol'a istek gönderen dosyaya ulaşamıyor (test). Nedeni karar 0229'da: bugün sayfaların Trendyol'a yolu yok, gerçek süreçle ölçüm boş olurdu.
+  - **Ölçülecekler:** gerçek hesap gelince ölçülecek 13 madde karar 0229'da yazılı. Tamam.
+- **Bağımsız denetim.** Yüksek önemde bulgu yok: gizli bilgi sızmıyor, deneme adresi gerçek ortama yönlenemiyor. Orta önemdeki bulgular ve yapılanlar:
+  - **Hata izleme testi yoktu:** eklendi.
+  - **Reddedilen istek 3 saat deneniyordu:** artık kalıcı hata; kuyruğa `KaliciIsHatasi` eklendi, testi var. Stok kartında (0388) 15 dakika kuralının reddi ayrıca ele alınacak, karta yazıldı.
+  - **Kapalı eklentide kuyruktaki iş kayboluyor:** 0386–0390'a "her işin zamanlı taraması" maddesi yazıldı.
+  - **"Mağaza durmasın" testi:** gerçek süreç yerine yapı testi, karar kaydına yazıldı.
+  - **Düzeltilen küçük bulgular:** sırada beklerken başlayan kesinti istekten önce yeniden soruluyor; gövdenin yazılamaması artık "ulaşılamadı" sayılmıyor. Başarının son hatayı silmemesi tablonun açıklamasına yazıldı.
+- **Son kontroller** (çalışma kopyasında): biçim, denetim, denetimin kendi testi, tür kontrolü (eklenti dosyaları geçici ayarla, kart 0056), site doğrulaması geçti. Birim testleri 5388/5388.
+  - **Tarayıcı testleri:** tam takımda 391 geçti, 11 düştü:
+    - Ekran ölçümünün 8 testi: çalışma kopyasının görsel klasörü boş, görseller 404 veriyor. Ortamdan gelir, ana dalda da aynı.
+    - Ekip testi: ortak yerel veritabanında binlerce test yöneticisi birikmiş, sayfa yavaş açılıyor. Ortamdan gelir.
+    - Katalog ve kayıt sayfaları: tek başına yeniden çalıştırınca 96/96 geçti, düşüş yüktendi.
+    - Sona kalan dört aşama (tema, vitrin ayarı, çerez bandı, demo içe aktarma) 10/10 geçti.
+    - Bu kart ekran değiştirmedi.
+
 ## Durum
 
 yapılacak

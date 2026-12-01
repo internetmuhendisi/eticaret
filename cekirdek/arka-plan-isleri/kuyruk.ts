@@ -152,7 +152,11 @@ export const yenidenDenemeGecikmesi = (
   enUzun: number = kuyrukAyari.enUzunGecikmeSaniye,
 ): number => Math.min(ilkGecikmeSaniye * 2 ** (deneme - 1), enUzun);
 
-// Deneme hakkı bitmişse iş hata olarak kalır. Kilidi başka sürece geçmiş işin sonucu yazılmaz.
+// Yeniden denemenin düzeltemeyeceği hata (kart 0385): iş deneme hakkı bitmiş gibi hemen hata olarak kalır, sonHata
+// çağrılır. Örnek: dış servis isteği reddetti (400), aynı istek yine reddedilir.
+export class KaliciIsHatasi extends Error {}
+
+// Deneme hakkı bitmişse ya da hata kalıcıysa iş hata olarak kalır. Kilidi başka sürece geçmiş işin sonucu yazılmaz.
 export const isiBasarisizYap = async (
   vt: Veritabani,
   is: AlinanIs,
@@ -161,7 +165,7 @@ export const isiBasarisizYap = async (
   ilkGecikmeSaniye: number,
   ayar: Pick<KuyrukAyari, "enUzunGecikmeSaniye"> = kuyrukAyari,
 ): Promise<"yeniden" | "hata" | "kayip"> => {
-  const sonDeneme = is.deneme_sayisi >= is.en_cok_deneme;
+  const sonDeneme = is.deneme_sayisi >= is.en_cok_deneme || hata instanceof KaliciIsHatasi;
   const gecikme = yenidenDenemeGecikmesi(
     ilkGecikmeSaniye,
     is.deneme_sayisi,

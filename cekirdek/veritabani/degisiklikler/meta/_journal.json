@@ -554,6 +554,13 @@
       "when": 1796020592309,
       "tag": "0078_onay-kaynagi-denetimi",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796127875163,
+      "tag": "0079_trendyol-baglanti-durumu",
+      "breakpoints": true
     }
   ]
 }

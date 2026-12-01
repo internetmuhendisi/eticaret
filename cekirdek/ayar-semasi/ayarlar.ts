@@ -20,6 +20,7 @@ import {
   kartlaOdemeAyari,
   kartlaOdemeOrtamlari,
   stokBildirimiAyari,
+  trendyolOrtamlari,
 } from "../kayitlar/eklentiler.ts";
 import { epostaGondereniSinirlari, epostaHizmetKodlari } from "../kayitlar/eposta.ts";
 import { favoriSiniriEnCok } from "../kayitlar/favori.ts";
@@ -332,6 +333,12 @@ export const ayarSemasi = z.strictObject({
   kartlaOdemeOrtami: ayar(
     z.enum(kartlaOdemeOrtamlari).default("deneme"),
     altyapiSahibinin("ayar.aciklama.kartlaOdemeOrtami"),
+  ),
+  // Trendyol bağlantısı eklentisi (kart 0385, karar 0228): Trendyol'un deneme ortamı mı gerçek ortamı mı. Deneme
+  // ortamı Trendyol'un ayrı deneme hesabını ve sunucunun IP izni ister; gerçek ortam mağazanın satıcı hesabıyla açılır.
+  trendyolOrtami: ayar(
+    z.enum(trendyolOrtamlari).default("deneme"),
+    altyapiSahibinin("ayar.aciklama.trendyolOrtami"),
   ),
   // Excel ile toplu ürün işlemleri eklentisi (kart 0315): bir içe aktarma dosyasının en çok satırı. Büyük dosya
   // sunucuyu uzun süre meşgul eder; sınır altyapı sahibinindir (karar 0185).

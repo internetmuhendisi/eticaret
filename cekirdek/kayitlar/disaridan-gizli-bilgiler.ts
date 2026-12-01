@@ -15,6 +15,20 @@ export const disaridanGizliBilgiler = {
     dosyaDegiskeni: "KARTLA_ODEME_GIZLI_ANAHTARI_DOSYASI",
     dosya: "kartla_odeme_gizli_anahtari",
   },
+  // Trendyol bağlantısı eklentisinin satıcı bilgileri (kart 0385, karar 0228): satıcı panelinde Hesap Bilgilerim ›
+  // Entegrasyon Bilgileri. Deneme ve gerçek ortamın bilgileri ayrıdır; sitenin ortamı trendyolOrtami ayarıdır.
+  TRENDYOL_SATICI_NUMARASI: {
+    dosyaDegiskeni: "TRENDYOL_SATICI_NUMARASI_DOSYASI",
+    dosya: "trendyol_satici_numarasi",
+  },
+  TRENDYOL_API_ANAHTARI: {
+    dosyaDegiskeni: "TRENDYOL_API_ANAHTARI_DOSYASI",
+    dosya: "trendyol_api_anahtari",
+  },
+  TRENDYOL_API_GIZLI_ANAHTARI: {
+    dosyaDegiskeni: "TRENDYOL_API_GIZLI_ANAHTARI_DOSYASI",
+    dosya: "trendyol_api_gizli_anahtari",
+  },
   // E-posta hizmetinin sitenin kendi anahtarı (kart 0060, karar 0225). Her sitenin ayrı anahtarı vardır.
   EPOSTA_ANAHTARI: { dosyaDegiskeni: "EPOSTA_ANAHTARI_DOSYASI", dosya: "eposta_anahtari" },
 } as const satisfies Record<string, { dosyaDegiskeni: string; dosya: string }>;

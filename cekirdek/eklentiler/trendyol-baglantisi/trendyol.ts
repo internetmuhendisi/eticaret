@@ -1,0 +1,479 @@
+// Trendyol satıcı entegrasyonu (kart 0385, karar 0228, plan planlar/trendyol-baglantisi.md). Trendyol'a özgü her şey bu
+// dosyadadır: adresler, kimlik doğrulama, User-Agent, istek sınırı, uçlar ve yanıtların biçimi. Eklentinin servisi ve
+// işleri Trendyol'u yalnız buradan tanır.
+//
+// Kaynak: https://developers.trendyol.com (docs/2-authorization, docs/3-canlı-test-ortam-bilgileri, docs/1-servis-limitleri,
+// reference/getcategorytree, getcategoryattributes, getbrands, createproducts, getbatchrequestresult,
+// updatepriceandinventory, getshipmentpackages); okunma 2026-12-01.
+//
+// Kurallar:
+// - Her istek disServiseIstek ile gider, zaman aşımı trendyolAyari.zamanAsimiMs. Ulaşılamayan, reddedilen ya da beklenen
+//   biçimde olmayan yanıt TrendyolHatasi atar; çağıran işlemi yarım bırakmaz.
+// - Kimlik HTTP Basic: belge hangi bilginin kullanıcı adı olduğunu yazmıyor; kullanıcı adı API anahtarı, şifre API gizli
+//   anahtarı varsayılır (gerçek hesapla ölçülecek, karar kaydı). User-Agent "<Satıcı ID> - SelfIntegration".
+// - Hata iletisi anahtar, satıcı numarası ve yanıt gövdesinin tamamını taşımaz: ucun adı, durum kodu ve Trendyol'un
+//   400'deki hata iletileri yazılır.
+// - İstek sınırı (belge: uç başına 10 saniyede 50): süreç içinde uç başına pencere tutulur, dolunca istek bekler.
+// - Trendyol'a ulaşılamayınca (bağlantı ya da zaman aşımı) aynı adrese sonraki istekler kesintiBeklemeMs boyunca ağa
+//   çıkmadan "ulasilamadi" alır: kuyruk işleri sırayla çalışır, her iş zaman aşımını beklemesin.
+// - Deneme ortamında Trendyol'un adresi yerel bir sahte Trendyol'a çevrilebilir (TRENDYOL_DENEME_ADRESI, yalnız http ve
+//   localhost ya da 127.0.0.1, yalnız deneme ortamında): testler gerçek Trendyol'a gitmez.
+import { z } from "zod";
+import { DisServisHatasi, type DisServisYaniti, disServiseIstek } from "../../dis-servis/istek.ts";
+import {
+  type TrendyolHataTuru,
+  type TrendyolOrtami,
+  trendyolAyari,
+} from "../../kayitlar/eklentiler.ts";
+
+export class TrendyolHatasi extends Error {
+  readonly tur: TrendyolHataTuru;
+  readonly uc: string;
+  readonly durum: number | undefined;
+  constructor(
+    tur: TrendyolHataTuru,
+    uc: string,
+    mesaj: string,
+    secenekler: { durum?: number; cause?: unknown } = {},
+  ) {
+    super(`Trendyol ${uc}: ${mesaj}`, { cause: secenekler.cause });
+    this.name = "TrendyolHatasi";
+    this.tur = tur;
+    this.uc = uc;
+    this.durum = secenekler.durum;
+  }
+}
+
+// Satıcı bilgileri (dışarıdan gelen gizli bilgiler; servis.ts okur).
+export type TrendyolBilgileri = { saticiNumarasi: string; anahtar: string; gizli: string };
+
+const ortamAdresleri: Record<TrendyolOrtami, string> = {
+  deneme: "https://stageapigw.trendyol.com/integration",
+  canli: "https://apigw.trendyol.com/integration",
+};
+
+// Deneme ortamında yerel sahte Trendyol'un adresi (testler). Gerçek ortamda ya da yerel olmayan adreste yok sayılır.
+const denemeAdresi = (): string | undefined => {
+  const adres = process.env["TRENDYOL_DENEME_ADRESI"];
+  if (adres === undefined || adres === "" || !URL.canParse(adres)) return undefined;
+  const { protocol, hostname } = new URL(adres);
+  if (protocol !== "http:" || !["localhost", "127.0.0.1"].includes(hostname)) return undefined;
+  return adres.replace(/\/+$/, "");
+};
+
+export const trendyolAdresi = (ortam: TrendyolOrtami): string =>
+  (ortam === "deneme" ? denemeAdresi() : undefined) ?? ortamAdresleri[ortam];
+
+export const yetkiBasligi = (bilgiler: TrendyolBilgileri): string =>
+  `Basic ${Buffer.from(`${bilgiler.anahtar}:${bilgiler.gizli}`, "utf8").toString("base64")}`;
+
+export const kullaniciAjani = (bilgiler: TrendyolBilgileri): string =>
+  `${bilgiler.saticiNumarasi} - ${trendyolAyari.entegratorAdi}`;
+
+// --- İstek sınırı ve kesinti (süreç içinde) ---
+
+const istekZamanlari = new Map<string, number[]>();
+const kesintiSonlari = new Map<string, number>();
+
+const uyu = (ms: number) => new Promise<void>((coz) => setTimeout(coz, ms));
+
+// Pencere doluysa en eski istek pencereden çıkana kadar bekler.
+const siraBekle = async (anahtar: string): Promise<void> => {
+  for (;;) {
+    const simdi = Date.now();
+    const pencere = (istekZamanlari.get(anahtar) ?? []).filter(
+      (zaman) => simdi - zaman < trendyolAyari.sinirPencereMs,
+    );
+    if (pencere.length < trendyolAyari.sinirIstek) {
+      pencere.push(simdi);
+      istekZamanlari.set(anahtar, pencere);
+      return;
+    }
+    istekZamanlari.set(anahtar, pencere);
+    await uyu(trendyolAyari.sinirPencereMs - (simdi - (pencere[0] as number)) + 1);
+  }
+};
+
+// Testler süreç içindeki pencereyi ve kesintiyi sıfırlar.
+export const trendyolSureciniSifirla = (): void => {
+  istekZamanlari.clear();
+  kesintiSonlari.clear();
+};
+
+// Trendyol'un 400'deki hata gövdesi: {"errors":[{"key","message","errorCode"}]} (belge). İletiler yazılır, en çok üç.
+const hataIletileri = (metin: string): string => {
+  try {
+    const sonuc = z
+      .object({ errors: z.array(z.object({ message: z.string() }).loose()) })
+      .loose()
+      .safeParse(JSON.parse(metin));
+    if (sonuc.success) {
+      return sonuc.data.errors
+        .slice(0, 3)
+        .map((h) => h.message.slice(0, 200))
+        .join("; ");
+    }
+  } catch {
+    // Gövde JSON değil.
+  }
+  return "";
+};
+
+const durumunTuru = (durum: number): TrendyolHataTuru =>
+  durum === 401 || durum === 403
+    ? "yetki"
+    : durum === 429
+      ? "sinir"
+      : durum >= 500
+        ? "sunucu"
+        : "istek";
+
+type Istek = {
+  // Hata iletisinde ve sınır penceresinde kullanılan ucun adı (satıcı numarası taşımaz).
+  uc: string;
+  yontem: "GET" | "POST" | "PUT" | "DELETE";
+  yol: string;
+  govde?: unknown;
+};
+
+const cagir = async <Sema extends z.ZodType>(
+  ortam: TrendyolOrtami,
+  bilgiler: TrendyolBilgileri,
+  istek: Istek,
+  sema: Sema,
+): Promise<z.output<Sema>> => {
+  const adres = trendyolAdresi(ortam);
+  if (Date.now() < (kesintiSonlari.get(adres) ?? 0)) {
+    throw new TrendyolHatasi("ulasilamadi", istek.uc, "az önce ulaşılamadı, istek gönderilmedi");
+  }
+  await siraBekle(`${adres} ${istek.uc}`);
+  // Sırada beklerken kesinti başlamış olabilir.
+  if (Date.now() < (kesintiSonlari.get(adres) ?? 0)) {
+    throw new TrendyolHatasi("ulasilamadi", istek.uc, "az önce ulaşılamadı, istek gönderilmedi");
+  }
+  const govde = istek.govde === undefined ? undefined : JSON.stringify(istek.govde);
+  let yanit: DisServisYaniti;
+  try {
+    yanit = await disServiseIstek(
+      `${adres}${istek.yol}`,
+      {
+        yontem: istek.yontem,
+        basliklar: {
+          Authorization: yetkiBasligi(bilgiler),
+          "User-Agent": kullaniciAjani(bilgiler),
+          Accept: "application/json",
+          ...(govde === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(govde === undefined ? {} : { govde }),
+      },
+      trendyolAyari.zamanAsimiMs,
+    );
+  } catch (hata) {
+    if (hata instanceof DisServisHatasi) {
+      kesintiSonlari.set(adres, Date.now() + trendyolAyari.kesintiBeklemeMs);
+    }
+    throw new TrendyolHatasi("ulasilamadi", istek.uc, "ulaşılamadı", { cause: hata });
+  }
+  kesintiSonlari.delete(adres);
+  if (yanit.durum < 200 || yanit.durum >= 300) {
+    const iletiler = yanit.durum === 400 ? hataIletileri(yanit.metin) : "";
+    throw new TrendyolHatasi(
+      durumunTuru(yanit.durum),
+      istek.uc,
+      `${yanit.durum}${iletiler ? ` (${iletiler})` : ""}`,
+      { durum: yanit.durum },
+    );
+  }
+  let veri: unknown;
+  try {
+    veri = JSON.parse(yanit.metin);
+  } catch {
+    throw new TrendyolHatasi("yanit", istek.uc, `yanıt okunamadı (${yanit.durum})`, {
+      durum: yanit.durum,
+    });
+  }
+  const sonuc = sema.safeParse(veri);
+  if (!sonuc.success) {
+    throw new TrendyolHatasi("yanit", istek.uc, "yanıt beklenen biçimde değil", {
+      durum: yanit.durum,
+    });
+  }
+  return sonuc.data;
+};
+
+// --- Yanıt biçimleri (belgedeki alanlar; belgede olmayan alanlar yok sayılır) ---
+
+type KategoriDugumu = {
+  id: number;
+  name: string;
+  parentId?: number | null | undefined;
+  subCategories: KategoriDugumu[];
+};
+const kategoriSemasi: z.ZodType<KategoriDugumu> = z.lazy(() =>
+  z
+    .object({
+      id: z.int(),
+      name: z.string(),
+      parentId: z.int().nullish(),
+      subCategories: z.array(kategoriSemasi).default([]),
+    })
+    .loose(),
+);
+
+const kategoriOzellikleriSemasi = z
+  .object({
+    id: z.int(),
+    name: z.string(),
+    categoryAttributes: z.array(
+      z
+        .object({
+          attribute: z.object({ id: z.int(), name: z.string() }).loose(),
+          required: z.boolean(),
+          allowCustom: z.boolean(),
+          varianter: z.boolean(),
+          slicer: z.boolean().optional(),
+          allowMultipleAttributeValues: z.boolean().optional(),
+          attributeValues: z.array(z.object({ id: z.int(), name: z.string() }).loose()).optional(),
+        })
+        .loose(),
+    ),
+  })
+  .loose();
+
+const markalarSemasi = z
+  .object({ brands: z.array(z.object({ id: z.int(), name: z.string() }).loose()) })
+  .loose();
+
+const topluIstekNumarasiSemasi = z.object({ batchRequestId: z.string().min(1) }).loose();
+
+const topluIstekSonucuSemasi = z
+  .object({
+    batchRequestId: z.string(),
+    status: z.enum(["COMPLETED", "IN_PROGRESS"]),
+    items: z
+      .array(
+        z
+          .object({
+            requestItem: z.unknown(),
+            status: z.enum(["SUCCESS", "FAILED"]),
+            failureReasons: z.array(z.string()).default([]),
+          })
+          .loose(),
+      )
+      .default([]),
+    itemCount: z.int().optional(),
+    failedItemCount: z.int().optional(),
+  })
+  .loose();
+
+const adresSemasi = z
+  .object({
+    firstName: z.string().nullish(),
+    lastName: z.string().nullish(),
+    city: z.string().nullish(),
+    district: z.string().nullish(),
+    address1: z.string().nullish(),
+    fullAddress: z.string().nullish(),
+    postalCode: z.string().nullish(),
+  })
+  .loose();
+
+const siparisPaketleriSemasi = z
+  .object({
+    page: z.int(),
+    size: z.int(),
+    totalPages: z.int(),
+    totalElements: z.int(),
+    content: z.array(
+      z
+        .object({
+          id: z.int(),
+          orderNumber: z.string(),
+          status: z.string(),
+          totalPrice: z.number().optional(),
+          orderDate: z.int().optional(),
+          cargoTrackingNumber: z.union([z.int(), z.string()]).nullish(),
+          cargoProviderName: z.string().nullish(),
+          shipmentAddress: adresSemasi.nullish(),
+          lines: z.array(
+            z
+              .object({
+                id: z.int(),
+                barcode: z.string(),
+                quantity: z.int(),
+                price: z.number().optional(),
+                amount: z.number().optional(),
+                productName: z.string().optional(),
+              })
+              .loose(),
+          ),
+        })
+        .loose(),
+    ),
+  })
+  .loose();
+
+export type TrendyolKategorisi = KategoriDugumu;
+export type TrendyolKategoriOzellikleri = z.output<typeof kategoriOzellikleriSemasi>;
+export type TrendyolTopluIstekSonucu = z.output<typeof topluIstekSonucuSemasi>;
+export type TrendyolSiparisPaketleri = z.output<typeof siparisPaketleriSemasi>;
+
+// Ürün oluşturmanın kalemi (createProducts v2). Özelliğin biçimi belgede çelişkili (şemada attributeValueIds, kılavuzda
+// attributeValueId ve customAttributeValue): kılavuzdaki biçim kullanılır, gerçek hesapla ölçülecek (karar kaydı).
+export type TrendyolUrunKalemi = {
+  barcode: string;
+  title: string;
+  productMainId: string;
+  brandId: number;
+  categoryId: number;
+  quantity: number;
+  stockCode: string;
+  dimensionalWeight: number;
+  description: string;
+  listPrice: number;
+  salePrice: number;
+  vatRate: number;
+  images: { url: string }[];
+  attributes: { attributeId: number; attributeValueId?: number; customAttributeValue?: string }[];
+};
+
+// Stok ve fiyat kalemi (updatePriceAndInventory): barkod zorunlu, öteki alanlar isteğe bağlı.
+export type TrendyolStokFiyatKalemi = {
+  barcode: string;
+  quantity?: number;
+  salePrice?: number;
+  listPrice?: number;
+};
+
+export const trendyolSinirlari = {
+  // Belge: ürün oluşturma, güncelleme ve stok-fiyat isteğinde en çok 1000 kalem; stok en çok 20.000.
+  topluKalem: 1000,
+  enCokStok: 20_000,
+  // Belge: sipariş paketlerinde sayfa en çok 200.
+  siparisSayfasi: 200,
+} as const;
+
+const enCok = (uc: string, kalemler: readonly unknown[]): void => {
+  if (kalemler.length === 0 || kalemler.length > trendyolSinirlari.topluKalem) {
+    throw new TrendyolHatasi(
+      "istek",
+      uc,
+      `kalem sayısı 1 ile ${trendyolSinirlari.topluKalem} arasında olmalı`,
+    );
+  }
+};
+
+// --- Uçlar ---
+
+export const trendyolIstemcisi = (ortam: TrendyolOrtami, bilgiler: TrendyolBilgileri) => {
+  const satici = encodeURIComponent(bilgiler.saticiNumarasi);
+  return {
+    kategoriAgaci: () =>
+      cagir(
+        ortam,
+        bilgiler,
+        { uc: "kategori-agaci", yontem: "GET", yol: "/product/product-categories" },
+        z.array(kategoriSemasi),
+      ),
+    kategoriOzellikleri: (kategori: number) =>
+      cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "kategori-ozellikleri",
+          yontem: "GET",
+          yol: `/product/categories/${kategori}/attributes`,
+        },
+        kategoriOzellikleriSemasi,
+      ),
+    markalar: (sayfa: number, boyut: number) =>
+      cagir(
+        ortam,
+        bilgiler,
+        { uc: "markalar", yontem: "GET", yol: `/product/brands?page=${sayfa}&size=${boyut}` },
+        markalarSemasi,
+      ),
+    urunleriOlustur: async (kalemler: readonly TrendyolUrunKalemi[]) => {
+      enCok("urun-olusturma", kalemler);
+      return (
+        await cagir(
+          ortam,
+          bilgiler,
+          {
+            uc: "urun-olusturma",
+            yontem: "POST",
+            yol: `/product/sellers/${satici}/v2/products`,
+            govde: { items: kalemler },
+          },
+          topluIstekNumarasiSemasi,
+        )
+      ).batchRequestId;
+    },
+    topluIstekSonucu: (numara: string) =>
+      cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "toplu-istek-sonucu",
+          yontem: "GET",
+          yol: `/product/sellers/${satici}/products/batch-requests/${encodeURIComponent(numara)}`,
+        },
+        topluIstekSonucuSemasi,
+      ),
+    stokVeFiyat: async (kalemler: readonly TrendyolStokFiyatKalemi[]) => {
+      enCok("stok-fiyat", kalemler);
+      if (
+        kalemler.some((k) => k.quantity !== undefined && k.quantity > trendyolSinirlari.enCokStok)
+      ) {
+        throw new TrendyolHatasi(
+          "istek",
+          "stok-fiyat",
+          `stok en çok ${trendyolSinirlari.enCokStok}`,
+        );
+      }
+      return (
+        await cagir(
+          ortam,
+          bilgiler,
+          {
+            uc: "stok-fiyat",
+            yontem: "POST",
+            yol: `/inventory/sellers/${satici}/products/price-and-inventory`,
+            govde: { items: kalemler },
+          },
+          topluIstekNumarasiSemasi,
+        )
+      ).batchRequestId;
+    },
+    // Tarihler an olarak verilir, Trendyol'a Unix milisaniye gider (belge).
+    siparisPaketleri: (secenekler: {
+      baslangic: Date;
+      bitis: Date;
+      sayfa?: number;
+      boyut?: number;
+      durum?: string;
+    }) => {
+      const sorgu = new URLSearchParams({
+        startDate: String(secenekler.baslangic.getTime()),
+        endDate: String(secenekler.bitis.getTime()),
+        page: String(secenekler.sayfa ?? 0),
+        size: String(
+          Math.min(
+            secenekler.boyut ?? trendyolSinirlari.siparisSayfasi,
+            trendyolSinirlari.siparisSayfasi,
+          ),
+        ),
+        orderByField: "PackageLastModifiedDate",
+        orderByDirection: "ASC",
+        ...(secenekler.durum === undefined ? {} : { status: secenekler.durum }),
+      });
+      return cagir(
+        ortam,
+        bilgiler,
+        { uc: "siparis-paketleri", yontem: "GET", yol: `/order/sellers/${satici}/orders?${sorgu}` },
+        siparisPaketleriSemasi,
+      );
+    },
+  };
+};
+export type TrendyolIstemcisi = ReturnType<typeof trendyolIstemcisi>;

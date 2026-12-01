@@ -115,6 +115,7 @@ describe("ayar şeması", () => {
       temaDemosu: false,
       eklentiler: [],
       kartlaOdemeOrtami: "deneme",
+      trendyolOrtami: "deneme",
       excelSatirSiniri: 5000,
     });
   });

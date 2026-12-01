@@ -20,6 +20,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0386 bitmiş olmalı.
 - **Ekran.** Ürün listesinde Trendyol durumu sütunu ve süzgeci, toplu "Trendyol'a gönder", ürün ekranında Trendyol bölümü (durum, neden, son eşitleme). Hepsi taslağa göre (0384), klavyeyle. Ekran görüntüsü taslakla yan yana konur, farklar düzeltilir.
 - **Kayıt ve bildirim.** Gönderim ve sonucu değişiklik kaydına girer. Reddedilen ürün yöneticiye panelde bildirilir (kart 0280'in bildirimleri).
 - **Bağlantı noktası.** Ürün değişikliğini dinlemek için çekirdekte yeni bir bağlantı noktası gerekiyorsa planda ayrı madde olarak yazılır ve kullanıcının onayıyla kurulur (eklenti kuralı: çekirdek eklentiyi tanımaz).
+- **Kaybolan iş.** Eklenti kapalıyken ya da satıcı bilgisi yokken Trendyol işi istek göndermeden biter (karar 0229). Bu kartın her işinin, kaçan değişikliği bulan zamanlı bir taraması olur (eklenti kuralı).
 
 ## Sınırlar
 

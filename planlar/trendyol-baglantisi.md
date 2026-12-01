@@ -72,9 +72,11 @@ Bunlar uydurulmaz. Kod aşağıdaki varsayımla yazılır, varsayım tek yerde d
   - Adresler. Deneme ortamında `TRENDYOL_DENEME_ADRESI` ile yerel adrese çevirme; yalnız `localhost`/`127.0.0.1` ve http, kartla ödemenin kuralı.
   - Basic başlığı ve User-Agent.
   - Uç başına istek sınırı: süreç içinde 10 saniyelik pencere, dolunca bekler.
+  - Kesinti: Trendyol'a ulaşılamayınca aynı adrese sonraki istekler 60 saniye ağa çıkmadan hata alır. Kuyruk işleri sırayla çalışır, öteki işler beklemesin (kurulumda eklendi, karar 0229).
   - Yanıtın zod şemasıyla doğrulanması.
   - `TrendyolHatasi`: tür (ulaşılamadı, yetki, sınır, istek hatası, beklenmeyen yanıt) ve durum kodu. İleti anahtar taşımaz.
   - Bu kartta yazılan uçlar: kategori ağacı, kategori özellikleri, markalar, ürün oluşturma, toplu isteğin sonucu, stok ve fiyat, sipariş paketleri. Ötekiler (güncelleme, arşiv, paket durumu, tedarik edilemedi, fatura, iadeler, bildirim kaydı) kendi kartlarında eklenir.
+- **`durum.ts`:** hazırlık (kapalı, bağlı değil, hazır) ve bağlantı durumunun okunması. Panel ve uçlar Trendyol'u yalnız buradan sorar; dosya `trendyol.ts`'i içe aktarmaz. Vitrin, panel, uçlar ve bileşenlerden `trendyol.ts`, `servis.ts` ve `isler.ts`'e zincir varmaz (test, kurulumda eklendi, karar 0229).
 - **`servis.ts`:**
   - `trendyolServisi(site)`: açıklık (`eklentiAcikMi`) ve anahtar denetimi. Ayrımı: kapalı, bağlı değil, hazır.
   - Bağlantı yoklaması: hafif bir okuma isteği (marka listesinin ilk sayfası, bir kayıt). Sonuç bağlantı durumu tablosuna yazılır.

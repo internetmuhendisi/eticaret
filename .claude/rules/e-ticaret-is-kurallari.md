@@ -100,4 +100,4 @@ paths:
 - Kargo, fatura, pazaryeri ve ödeme bağlantılarını aynı kalıpla yaz: zaman aşımı, yeniden deneme, kayıt ve hata bildirimi her birinde olsun. Sunucunun dış servise isteği yalnız `disServiseIstek` ile gider (`cekirdek/dis-servis/istek.ts`, kart 0215): zaman aşımı zorunlu, gövde okunur.
 - Dış servisten beklenmeyen yanıt gelince işlemi yarım bırakma. Geri al ve yöneticiye bildir.
 - E-posta, fatura, pazaryeri eşitleme gibi uzun işleri kuyrukta yürüt. Başarısız işi sınırlı sayıda yeniden dene, yine olmazsa ayrı listeye düşür ve yöneticiye bildir.
-- Yeni arka plan işi `isTanimla` ile tanımlanır, `cekirdek/arka-plan-isleri/isler.ts` listesine eklenir (karar 0049). Dış servise giden iş, yeniden çalışabileceği için `isKimligi` ile tekrarı önler.
+- Yeni arka plan işi `isTanimla` ile tanımlanır, `cekirdek/arka-plan-isleri/isler.ts` listesine eklenir (karar 0049). Dış servise giden iş, yeniden çalışabileceği için `isKimligi` ile tekrarı önler. Yeniden denemenin düzeltemeyeceği hata (dış servis isteği reddetti) `KaliciIsHatasi` ile atılır: iş hemen hata olarak kalır (kart 0385, karar 0229).

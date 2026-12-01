@@ -16,6 +16,7 @@ import {
   isiBasarisizYap,
   isiBitir,
   isTanimla,
+  KaliciIsHatasi,
   yenidenDenemeGecikmesi,
 } from "../kuyruk.ts";
 import { arkaPlanIsleri } from "../model.ts";
@@ -421,5 +422,28 @@ describe("hata özeti", () => {
   it("maskeli ve sınırlıdır", () => {
     expect(hataOzeti(new Error("x".repeat(9_000))).length).toBe(kuyrukAyari.hataOzetiUzunlugu);
     expect(hataOzeti(new Error("token=abc123"))).not.toContain("abc123");
+  });
+});
+
+describe("kalıcı hata (kart 0385)", () => {
+  it("yeniden denenmez: ilk denemede hata olur, son hata kancası bir kez çağrılır, araca gider", async () => {
+    const sonHata = vi.fn(async () => {});
+    const tanim = isTanimla({
+      tur: "kalici",
+      sema: girdiSemasi,
+      enCokDeneme: 5,
+      calistir: async () => {
+        throw new KaliciIsHatasi("istek reddedildi");
+      },
+      sonHata,
+    });
+    const kimlik = await isEkle(vt, tanim, { deger: 1 });
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    await calistiriciKur({ vt, isler: [tanim] }).birIsCalistir();
+    const is = await satir(kimlik);
+    expect(is).toMatchObject({ durum: isDurumu.hata, deneme_sayisi: 1 });
+    expect(is.son_hata).toContain("istek reddedildi");
+    expect(sonHata).toHaveBeenCalledOnce();
+    expect(izlenenler).toHaveLength(1);
   });
 });

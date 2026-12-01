@@ -24,6 +24,7 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0388 bitmiş olmalı.
 - **E-posta.** Trendyol siparişinin müşterisine sitenin e-postalarının gidip gitmeyeceği 0384'ün kararıyla. Yöneticiye yeni sipariş bildirimi gider.
 - **Ekran.** Sipariş listesinde kaynak işareti ve süzgeci, ayrıntıda Trendyol paket numarası ve durumu, taslağa göre (0384), klavyeyle. Ekran görüntüsü taslakla yan yana konur, farklar düzeltilir.
 - **Mağaza durmasın.** Trendyol kapalıyken çekme iş olarak bekler, sitenin siparişi etkilenmez.
+- **Kaybolan iş.** Eklenti kapalıyken ya da satıcı bilgisi yokken Trendyol işi istek göndermeden biter (karar 0229). Bu kartın her işinin, kaçan değişikliği bulan zamanlı bir taraması olur (eklenti kuralı).
 
 ## Sınırlar
 
