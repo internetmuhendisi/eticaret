@@ -26,6 +26,13 @@ Bölüm: Açılış (on yedinci bölüm). Toprak Atölye'nin satışa açılış
 - İkinci depodan geri yükleme bir kez denendi.
 - Açılış kontrolünün yedek maddesi ikinci kopya varken yeşil, yokken kırmızı (testte).
 
+## Ölçülenler (2026-12-01)
+
+- Gece yedeğiyle: 2026-12-01 00:00 UTC'deki zamanlanmış gece yedeği iki sitenin asıl yedeğinden sonra ikinci kopyayı da gönderdi. Yedek kaydında `"tur":"ikinci"`, `basarili`: Örnek Mağaza 966 dosya (92,5 MB, 00:00:22), Toprak Atölye 310 dosya (39,0 MB, 00:00:31). Sunucunun günlüğünde iki satır "ikinci kopya", hizmet başarıyla bitti. Bir önceki gecenin (2026-11-30) kaydında ikinci kopya yoktu, ilk kopyalar o gün elle (`--ikinci`) alınmıştı.
+- Kilitli ve şifreli: karar 0226'nın "Gerçek depoda ölçülenler" bölümünde (2026-11-30). R2'deki gece yedeğini silme denemesi `409 ObjectLockedByBucketPolicy` ile reddedildi. Dosyalar asıl depodaki aynı `age` şifreli dosyalardır.
+- İkinci depodan geri yükleme: `pnpm yedek-prova siteler/toprak-atolye deneme --yeni --ikinci` ile yedek ve dosya kopyaları R2'den okunup geçici veritabanına açıldı (85 tablo, 1833 satır canlıyla aynı). Canlı veritabanını değiştiren tam geri yükleme yapılmadı; kullanıcı kararıyla prova yeterli sayıldı (2026-11-30).
+- Açılış kontrolü: ikinci kopyanın yokluğu, başarısızlığı ve 26 saatten eskiliği kırmızı (`komutlar/testler/acilis-kurallari.test.ts`), tam kayıt yeşil.
+
 ## Durum
 
 yapılacak
