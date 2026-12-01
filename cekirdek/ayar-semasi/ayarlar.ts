@@ -758,6 +758,12 @@ export const magazaAyarSemasi = z.strictObject({
       .default(stokBildirimiAyari.saklamaGunVarsayilan),
     magazaSahibinin("ayar.aciklama.stokBildirimiSaklamaGun"),
   ),
+  // Kart 0386 (karar 0228): markası olmayan ürünlerin Trendyol'daki markası, Trendyol'un marka kimliği. Boşken
+  // markasız ürün Trendyol'a gönderilemez. Eklenti kapalıyken okunmaz.
+  trendyolVarsayilanMarka: ayar(
+    z.int().positive().optional(),
+    magazaSahibinin("ayar.aciklama.trendyolVarsayilanMarka"),
+  ),
   // Kartla ödeme eklentisi (kart 0215, karar 0142): ürün sayfasında "Kartla N taksite kadar" satırı görünsün mü
   // (karar 0132), müşteriye en çok kaç taksit sunulsun. Eklenti kapalıyken okunmaz.
   kartlaOdemeUrunSayfasindaTaksit: ayar(

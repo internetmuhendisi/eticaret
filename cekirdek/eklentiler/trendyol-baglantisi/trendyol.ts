@@ -233,9 +233,19 @@ const kategoriOzellikleriSemasi = z
           varianter: z.boolean(),
           slicer: z.boolean().optional(),
           allowMultipleAttributeValues: z.boolean().optional(),
-          attributeValues: z.array(z.object({ id: z.int(), name: z.string() }).loose()).optional(),
         })
         .loose(),
+    ),
+  })
+  .loose();
+
+// Özelliğin değerleri ayrı uçtan, sayfa sayfa gelir (reference/getcategoryattributevalues; kart 0386'da okundu: özellik
+// listesinde değer yoktur). Sayfa numarasının sıfırdan mı başladığı belgede yazılı değil: sıfır varsayılır.
+const ozellikDegerleriSemasi = z
+  .object({
+    totalPages: z.int().min(0),
+    content: z.array(
+      z.object({ attributeValueId: z.int(), attributeValueName: z.string() }).loose(),
     ),
   })
   .loose();
@@ -315,6 +325,7 @@ const siparisPaketleriSemasi = z
 
 export type TrendyolKategorisi = KategoriDugumu;
 export type TrendyolKategoriOzellikleri = z.output<typeof kategoriOzellikleriSemasi>;
+export type TrendyolOzellikDegerleri = z.output<typeof ozellikDegerleriSemasi>;
 export type TrendyolTopluIstekSonucu = z.output<typeof topluIstekSonucuSemasi>;
 export type TrendyolSiparisPaketleri = z.output<typeof siparisPaketleriSemasi>;
 
@@ -351,6 +362,12 @@ export const trendyolSinirlari = {
   enCokStok: 20_000,
   // Belge: sipariş paketlerinde sayfa en çok 200.
   siparisSayfasi: 200,
+  // Belge: özellik değerlerinde sayfa en çok 1000 (kart 0386).
+  degerSayfasi: 1000,
+  // Belge: "bir sayfada minimum 1000 marka" (en çok değeri yazılı değil, gerçek hesapla ölçülecek); 1000 istenir.
+  markaSayfasi: 1000,
+  // Marka listesinin en çok sayfası (sayfa numarası yok sayılıp hep dolu sayfa dönerse döngü bitsin).
+  markaEnCokSayfa: 2000,
 } as const;
 
 const enCok = (uc: string, kalemler: readonly unknown[]): void => {
@@ -385,6 +402,17 @@ export const trendyolIstemcisi = (ortam: TrendyolOrtami, bilgiler: TrendyolBilgi
           yol: `/product/categories/${kategori}/attributes`,
         },
         kategoriOzellikleriSemasi,
+      ),
+    ozellikDegerleri: (kategori: number, ozellik: number, sayfa: number) =>
+      cagir(
+        ortam,
+        bilgiler,
+        {
+          uc: "ozellik-degerleri",
+          yontem: "GET",
+          yol: `/product/categories/${kategori}/attributes/${ozellik}/values?page=${sayfa}&size=${trendyolSinirlari.degerSayfasi}`,
+        },
+        ozellikDegerleriSemasi,
       ),
     markalar: (sayfa: number, boyut: number) =>
       cagir(

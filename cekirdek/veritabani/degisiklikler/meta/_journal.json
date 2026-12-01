@@ -568,6 +568,13 @@
       "when": 1796130879826,
       "tag": "0080_hatali-isler",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796132711462,
+      "tag": "0081_trendyol-eslestirme",
+      "breakpoints": true
     }
   ]
 }

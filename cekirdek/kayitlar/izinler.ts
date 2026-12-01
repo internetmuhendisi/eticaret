@@ -3,6 +3,7 @@
 // cekirdek/moduller/ekip/izinler-ve-roller.md.
 import { hataliIsIzinleri } from "../arka-plan-isleri/izinler.ts";
 import { stokBildirimiIzinleri } from "../eklentiler/stoga-gelince-haber-ver/izinler.ts";
+import { trendyolIzinleri } from "../eklentiler/trendyol-baglantisi/izinler.ts";
 import { demoIzinleri } from "../moduller/demo/izinler.ts";
 import { dosyaIzinleri } from "../moduller/dosya/izinler.ts";
 import { duzenIzinleri } from "../moduller/duzen/izinler.ts";
@@ -67,6 +68,7 @@ export const modulIzinleri = {
   stok: stokIzinleri,
   // Eklenti (kart 0144, karar 0117).
   "stok-bildirimi": stokBildirimiIzinleri,
+  trendyol: trendyolIzinleri,
   tema: temaIzinleri,
   // Demo içe aktarma (kart 0347).
   demo: demoIzinleri,
@@ -101,6 +103,7 @@ export const izinler = {
   ...stokIzinleri,
   ...stokBildirimiIzinleri,
   ...temaIzinleri,
+  ...trendyolIzinleri,
   ...urunIzinleri,
   ...vergiIzinleri,
   ...yasalMetinIzinleri,

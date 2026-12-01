@@ -19,7 +19,12 @@ import {
   stokBildirimiTaramasiIsi,
   stokBildirimiTemizligiIsi,
 } from "../eklentiler/stoga-gelince-haber-ver/isler.ts";
-import { trendyolYoklamaIsi } from "../eklentiler/trendyol-baglantisi/isler.ts";
+import {
+  trendyolKategoriTazelemeIsi,
+  trendyolMarkaTazelemeIsi,
+  trendyolOzellikAlmaIsi,
+  trendyolYoklamaIsi,
+} from "../eklentiler/trendyol-baglantisi/isler.ts";
 import { gunluk } from "../izleme/gunluk.ts";
 import { denemeIsaretiBicimi } from "../kayitlar/arka-plan.ts";
 import {
@@ -123,6 +128,9 @@ export const kayitliIsler: readonly IsTanimi[] = [
   excelTemizligiIsi,
   // Trendyol bağlantısı eklentisi (kart 0385, karar 0228).
   trendyolYoklamaIsi,
+  trendyolKategoriTazelemeIsi,
+  trendyolOzellikAlmaIsi,
+  trendyolMarkaTazelemeIsi,
 ];
 
 export const zamanliIsler: readonly ZamanliIs[] = [
@@ -150,4 +158,6 @@ export const zamanliIsler: readonly ZamanliIs[] = [
     },
   ),
   zamanliIs(trendyolYoklamaIsi, {}, { herDakika: trendyolAyari.yoklamaDakika }),
+  zamanliIs(trendyolKategoriTazelemeIsi, {}, { herDakika: trendyolAyari.kategoriTazelemeDakika }),
+  zamanliIs(trendyolMarkaTazelemeIsi, {}, { herDakika: trendyolAyari.markaTazelemeDakika }),
 ];

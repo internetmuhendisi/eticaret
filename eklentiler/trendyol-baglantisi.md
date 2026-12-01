@@ -20,7 +20,7 @@ Temel paketteki ürün, varyant, özellik, kategori, marka, stok, fiyat, sipari�
 
 | Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza |
 |---|---|---|---|
-| Eklenti açık mı (`eklentiler` listesinde) | Altyapı sahibi | Kapalı | Kart 0391'de sorulur |
+| Eklenti açık mı (`eklentiler` listesinde) | Altyapı sahibi | Kapalı | Açık (kart 0386, kullanıcı kararı: tarayıcı testleri için; hesap 0391'de bağlanır) |
 | Trendyol'un ortamı (`trendyolOrtami`: `deneme` ya da `canli`) | Altyapı sahibi | Deneme | Deneme |
 | Gösterilmeyecek son ürün sayısı (`trendyolStokTamponu`) | Mağaza sahibi | 1 | 1 |
 | Fiyat farkı, yüzde (`trendyolFiyatFarki`) | Mağaza sahibi | %0 | %0 |

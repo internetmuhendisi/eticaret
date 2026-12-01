@@ -121,8 +121,20 @@ describe("istemci", () => {
       ozellikler.categoryAttributes.map((o) => [o.attribute.name, o.required, o.varianter]),
     ).toEqual([
       ["Renk", true, true],
+      ["Beden", true, true],
       ["Materyal", true, false],
+      ["Kalıp", true, false],
+      ["Yaka Tipi", false, false],
     ]);
+    // Değerler ayrı uçtan, sayfalı (kart 0386).
+    const degerler = await tr.ozellikDegerleri(600, 47, 0);
+    expect(degerler.content.map((d) => d.attributeValueName)).toEqual([
+      "Siyah",
+      "Lacivert",
+      "Gri",
+      "Beyaz",
+    ]);
+    expect(degerler.totalPages).toBe(1);
     expect((await tr.markalar(0, 2)).brands.map((m) => m.name)).toEqual([
       "Deneme Ses",
       "Deneme Marka",
@@ -171,6 +183,7 @@ describe("istemci", () => {
     expect(sahte.istekler.map((i) => `${i.yontem} ${i.yol.split("?")[0]}`)).toEqual([
       "GET /integration/product/product-categories",
       "GET /integration/product/categories/600/attributes",
+      "GET /integration/product/categories/600/attributes/47/values",
       "GET /integration/product/brands",
       "POST /integration/product/sellers/4821/v2/products",
       "POST /integration/inventory/sellers/4821/products/price-and-inventory",
@@ -184,7 +197,7 @@ describe("istemci", () => {
         `Basic ${Buffer.from(`${hesap.anahtar}:${hesap.gizli}`).toString("base64")}`,
       );
     }
-    expect(sahte.istekler[6]?.yol).toContain(`startDate=${Date.UTC(2026, 11, 1)}`);
+    expect(sahte.istekler[7]?.yol).toContain(`startDate=${Date.UTC(2026, 11, 1)}`);
   });
 
   it("toplu isteğin sonucu sonradan gelir, reddedilen kalem nedeniyle", async () => {

@@ -93,6 +93,11 @@ export const raporAdresi = ({
   return `${raporlarAdresi}?${sorgu.toString()}`;
 };
 export const kuponlarAdresi = `${panelAdresi}/kuponlar`;
+// Trendyol bağlantısı eklentisi (kart 0386): sekmeler ayrı sayfalardır.
+export const trendyolAdresi = `${panelAdresi}/trendyol`;
+export const trendyolKategorileriAdresi = `${trendyolAdresi}/kategoriler`;
+export const trendyolMarkalariAdresi = `${trendyolAdresi}/markalar`;
+export const trendyolAyarlariAdresi = `${trendyolAdresi}/ayarlar`;
 export const yeniKuponAdresi = `${kuponlarAdresi}/yeni`;
 export const kuponAdresi = (kimlik: string, sayfa?: number): string =>
   `${kuponlarAdresi}/kupon?kimlik=${encodeURIComponent(kimlik)}${sayfa === undefined || sayfa <= 1 ? "" : `&sayfa=${sayfa}`}`;

@@ -5,7 +5,23 @@
 //
 // Aranan alan yok: tek satır `tek` ile okunur.
 import { sql } from "drizzle-orm";
-import { boolean, check, pgTable, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
+import { kategoriler } from "../../moduller/kategori/model.ts";
+import { markalar } from "../../moduller/marka/model.ts";
+import { ozellikler } from "../../moduller/ozellik/model.ts";
+import { urunler } from "../../moduller/urun/model.ts";
 import { zaman } from "../../veritabani/turler.ts";
 
 export const trendyolBaglantiDurumu = pgTable(
@@ -28,3 +44,179 @@ export const trendyolBaglantiDurumu = pgTable(
     ),
   ],
 );
+
+// --- Trendyol'un verisi (kart 0386, karar 0231) ---
+// Trendyol'dan arka plan işleriyle alınır, sitede saklanır; panel Trendyol'a istek göndermez. Trendyol'da kalkan kayıt
+// silinmez, kalkma_zamani alır: eşleştirmesi korunur ve ekranda uyarı olur. Trendyol'un kimlikleri tam sayıdır.
+// Değişiklik kaydına girmez: mağazanın verisi değildir.
+//
+// Aranan alanlar:
+// - trendyol_kategoriler.arama_anahtari, trendyol_markalar.arama_anahtari: panelde aramalı seçim (uygulamada
+//   aramaAnahtari ile yazılır; tam tarama, satır sayısı sınırlıdır: kategoriler binlerle, markalar yüz binlerle).
+// - trendyol_kategoriler.ust_kimligi: alt kategoriler (yol kurulurken bellekte; indeks yok).
+
+export const trendyolKategorileri = pgTable("trendyol_kategoriler", {
+  kimlik: integer().primaryKey(),
+  // Değişiklik kaydında kategorinin özellik eşleştirmesinin kimliği (kayıt uuid ister).
+  kayit_kimligi: uuid().notNull().defaultRandom().unique(),
+  ad: text().notNull(),
+  ust_kimligi: integer(),
+  // Ürün yalnız en alt kategoriye bağlanır (Trendyol'un kuralı).
+  yaprak: boolean().notNull(),
+  // Kökten kendisine adlar, " › " ile (ekranda ve aramada).
+  yol: text().notNull(),
+  arama_anahtari: text().notNull(),
+  kalkma_zamani: zaman(),
+  // Özellikler ve değerleri en son ne zaman alındı; boşsa henüz alınmadı (eşleştirilen kategoriler için alınır).
+  ozellik_alinma_zamani: zaman(),
+  guncellenme_zamani: zaman().notNull().defaultNow(),
+});
+
+export const trendyolOzellikleri = pgTable(
+  "trendyol_ozellikleri",
+  {
+    kategori: integer()
+      .notNull()
+      .references(() => trendyolKategorileri.kimlik, { onDelete: "restrict" }),
+    ozellik: integer().notNull(),
+    ad: text().notNull(),
+    zorunlu: boolean().notNull(),
+    // Varyant özelliği (renk, beden): ürünün seçeneğiyle eşleşir.
+    varyant: boolean().notNull(),
+    // Trendyol listesinde olmayan değer kendi adıyla gidebilir mi (allowCustom).
+    ozel_deger: boolean().notNull(),
+    coklu: boolean().notNull(),
+    sira: integer().notNull(),
+    kalkma_zamani: zaman(),
+  },
+  (tablo) => [primaryKey({ columns: [tablo.kategori, tablo.ozellik] })],
+);
+
+export const trendyolOzellikDegerleri = pgTable(
+  "trendyol_ozellik_degerleri",
+  {
+    kategori: integer().notNull(),
+    ozellik: integer().notNull(),
+    deger: integer().notNull(),
+    ad: text().notNull(),
+    arama_anahtari: text().notNull(),
+    kalkma_zamani: zaman(),
+  },
+  (tablo) => [
+    primaryKey({ columns: [tablo.kategori, tablo.ozellik, tablo.deger] }),
+    foreignKey({
+      name: "trendyol_ozellik_degerleri_ozellik",
+      columns: [tablo.kategori, tablo.ozellik],
+      foreignColumns: [trendyolOzellikleri.kategori, trendyolOzellikleri.ozellik],
+    }).onDelete("restrict"),
+    // Aynı adlı değer kendiliğinden eşleşir (ad anahtarıyla).
+    index("trendyol_ozellik_degerleri_ad").on(
+      tablo.kategori,
+      tablo.ozellik,
+      adAnahtariSql(tablo.ad),
+    ),
+  ],
+);
+
+export const trendyolMarkalari = pgTable("trendyol_markalar", {
+  kimlik: integer().primaryKey(),
+  ad: text().notNull(),
+  arama_anahtari: text().notNull(),
+  kalkma_zamani: zaman(),
+  guncellenme_zamani: zaman().notNull().defaultNow(),
+});
+
+// --- Eşleştirme (kart 0386, karar 0228, 0231): mağaza sahibinin verisi, değişiklik kaydına girer. ---
+
+// Mağaza kategorisi → en alt Trendyol kategorisi.
+export const trendyolKategoriEslesmeleri = pgTable("trendyol_kategori_eslesmeleri", {
+  kategori_kimligi: uuid()
+    .primaryKey()
+    .references(() => kategoriler.kimlik, { onDelete: "restrict" }),
+  trendyol_kategori: integer()
+    .notNull()
+    .references(() => trendyolKategorileri.kimlik, { onDelete: "restrict" }),
+  guncellenme_zamani: zaman().notNull().defaultNow(),
+});
+
+// Ürüne özel Trendyol kategorisi (karar 0228): mağaza kategorisinin eşleşmesinden önce gelir. Ürün ekranındaki seçim
+// kart 0387'nin Trendyol bölümüyle gelir.
+export const trendyolUrunKategorileri = pgTable("trendyol_urun_kategorileri", {
+  urun_kimligi: uuid()
+    .primaryKey()
+    .references(() => urunler.kimlik, { onDelete: "restrict" }),
+  trendyol_kategori: integer()
+    .notNull()
+    .references(() => trendyolKategorileri.kimlik, { onDelete: "restrict" }),
+  guncellenme_zamani: zaman().notNull().defaultNow(),
+});
+
+// Trendyol kategorisinin özelliği → mağazadaki karşılığı. Eşleştirme Trendyol kategorisi başınadır: aynı Trendyol
+// kategorisine bağlanan mağaza kategorileri aynı eşleştirmeyi kullanır.
+// - secenek: ürünün seçeneği (adıyla; varyant özelliği için).
+// - ozellik: mağazanın özelliği (ürünün o özellikteki değeri).
+// - sabit: her ürüne aynı değer: Trendyol'un değeri ya da (özel değere izin varsa) kendi metni.
+export const trendyolOzellikEslesmeleri = pgTable(
+  "trendyol_ozellik_eslesmeleri",
+  {
+    kategori: integer().notNull(),
+    ozellik: integer().notNull(),
+    kaynak: text().notNull(),
+    secenek_adi: text(),
+    ozellik_kimligi: uuid().references(() => ozellikler.kimlik, { onDelete: "restrict" }),
+    sabit_deger: integer(),
+    sabit_metin: text(),
+    guncellenme_zamani: zaman().notNull().defaultNow(),
+  },
+  (tablo) => [
+    primaryKey({ columns: [tablo.kategori, tablo.ozellik] }),
+    foreignKey({
+      name: "trendyol_ozellik_eslesmeleri_ozellik",
+      columns: [tablo.kategori, tablo.ozellik],
+      foreignColumns: [trendyolOzellikleri.kategori, trendyolOzellikleri.ozellik],
+    }).onDelete("restrict"),
+    // Kayıtla aynı olduğunu servis testi denetler (trendyolOzellikKaynaklari).
+    check(
+      "trendyol_ozellik_eslesmeleri_kaynak",
+      sql`(${tablo.kaynak} = 'secenek' and ${tablo.secenek_adi} is not null and ${tablo.ozellik_kimligi} is null and ${tablo.sabit_deger} is null and ${tablo.sabit_metin} is null)
+        or (${tablo.kaynak} = 'ozellik' and ${tablo.ozellik_kimligi} is not null and ${tablo.secenek_adi} is null and ${tablo.sabit_deger} is null and ${tablo.sabit_metin} is null)
+        or (${tablo.kaynak} = 'sabit' and ${tablo.secenek_adi} is null and ${tablo.ozellik_kimligi} is null and ((${tablo.sabit_deger} is null) <> (${tablo.sabit_metin} is null)))`,
+    ),
+  ],
+);
+
+// Mağazadaki değer (seçenek değeri ya da özellik değeri, adıyla) → Trendyol'un değeri. Yalnız adı Trendyol'un
+// listesindekiyle aynı olmayan değerler için yazılır; aynı adlı değer kendiliğinden eşleşir.
+export const trendyolDegerEslesmeleri = pgTable(
+  "trendyol_deger_eslesmeleri",
+  {
+    kategori: integer().notNull(),
+    ozellik: integer().notNull(),
+    magaza_degeri: text().notNull(),
+    trendyol_deger: integer().notNull(),
+    guncellenme_zamani: zaman().notNull().defaultNow(),
+  },
+  (tablo) => [
+    uniqueIndex("trendyol_deger_eslesmeleri_deger").on(
+      tablo.kategori,
+      tablo.ozellik,
+      adAnahtariSql(tablo.magaza_degeri),
+    ),
+    foreignKey({
+      name: "trendyol_deger_eslesmeleri_ozellik",
+      columns: [tablo.kategori, tablo.ozellik],
+      foreignColumns: [trendyolOzellikleri.kategori, trendyolOzellikleri.ozellik],
+    }).onDelete("restrict"),
+  ],
+);
+
+// Mağazanın markası → Trendyol'un markası.
+export const trendyolMarkaEslesmeleri = pgTable("trendyol_marka_eslesmeleri", {
+  marka_kimligi: uuid()
+    .primaryKey()
+    .references(() => markalar.kimlik, { onDelete: "restrict" }),
+  trendyol_marka: integer()
+    .notNull()
+    .references(() => trendyolMarkalari.kimlik, { onDelete: "restrict" }),
+  guncellenme_zamani: zaman().notNull().defaultNow(),
+});

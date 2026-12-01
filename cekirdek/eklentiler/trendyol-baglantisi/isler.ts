@@ -12,7 +12,13 @@ import { type IsBaglami, isTanimla, KaliciIsHatasi } from "../../arka-plan-isler
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { gunluk } from "../../izleme/gunluk.ts";
 import { trendyolAyari } from "../../kayitlar/eklentiler.ts";
-import { trendyolServisi } from "./servis.ts";
+import { kategoriTazelemeIlani, markaTazelemeIlani, ozellikAlmaIlani } from "./ilanlar.ts";
+import {
+  kategorileriTazele,
+  markalariTazele,
+  ozellikleriTazele,
+  trendyolServisi,
+} from "./servis.ts";
 import { TrendyolHatasi, type TrendyolIstemcisi } from "./trendyol.ts";
 
 export const trendyolIsiTanimla = <Sema extends z.ZodType>(tanim: {
@@ -51,5 +57,33 @@ export const trendyolYoklamaIsi = isTanimla({
   calistir: async (_, { vt }) => {
     const sonuc = await trendyolServisi(calisanSite()).yokla(vt);
     if (sonuc !== "kapali") gunluk.bilgi("trendyol bağlantı yoklaması", { sonuc });
+  },
+});
+
+// Trendyol'un verisinin tazelenmesi (kart 0386): kategori ağacı her gün (eşleştirilen kategorilerin özelliklerini de
+// kuyruğa koyar), markalar her hafta; panel de isteyebilir (ilanlar.ts). Kategori eşleştirilince özellikleri alınır.
+export const trendyolKategoriTazelemeIsi = trendyolIsiTanimla({
+  tur: kategoriTazelemeIlani.tur,
+  sema: kategoriTazelemeIlani.sema,
+  calistir: async (_, istemci, { vt }) => {
+    const sayi = await kategorileriTazele(vt, istemci);
+    gunluk.bilgi("trendyol kategorileri tazelendi", { sayi });
+  },
+});
+
+export const trendyolOzellikAlmaIsi = trendyolIsiTanimla({
+  tur: ozellikAlmaIlani.tur,
+  sema: ozellikAlmaIlani.sema,
+  calistir: async ({ kategori }, istemci, { vt }) => {
+    await ozellikleriTazele(vt, istemci, kategori);
+  },
+});
+
+export const trendyolMarkaTazelemeIsi = trendyolIsiTanimla({
+  tur: markaTazelemeIlani.tur,
+  sema: markaTazelemeIlani.sema,
+  calistir: async (_, istemci, { vt }) => {
+    const sayi = await markalariTazele(vt, istemci);
+    gunluk.bilgi("trendyol markaları tazelendi", { sayi });
   },
 });

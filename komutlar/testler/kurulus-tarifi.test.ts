@@ -40,7 +40,13 @@ const ornekMagaza: KurulusGirdisi = {
     epostaGonderenAdresi: "ornek-magaza@posta.eticaretmagazasi.com",
     yakindaYazisi: true,
     temalar: ["canli-carsi", "yumusak-mevsim", "keskin-cizgi"],
-    eklentiler: ["stoga-gelince-haber-ver", "kartla-odeme", "excel-ile-toplu-urun-islemleri"],
+    eklentiler: [
+      "stoga-gelince-haber-ver",
+      "kartla-odeme",
+      "excel-ile-toplu-urun-islemleri",
+      // Kart 0386 (kullanıcı kararı): tarayıcı testleri için, hesap bağlı değil.
+      "trendyol-baglantisi",
+    ],
     baslangicDemosu: "demo1",
   },
 };

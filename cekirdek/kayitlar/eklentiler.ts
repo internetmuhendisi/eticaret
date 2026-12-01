@@ -163,4 +163,14 @@ export const trendyolAyari = {
   yoklamaDakika: 15,
   // User-Agent'taki entegratör adı (belge: kendi yazılımı olan satıcı için "SelfIntegration").
   entegratorAdi: "SelfIntegration",
+  // Trendyol'un verisinin tazelenmesi (dakika, kart 0386): kategori ağacı ve eşleştirilen kategorilerin özellikleri her
+  // gün, markalar her hafta (belge kategori ağacı için haftalık önerir; ağaç tek istek olduğu için her gün alınır).
+  kategoriTazelemeDakika: 24 * 60,
+  markaTazelemeDakika: 7 * 24 * 60,
+  // Panelin aramalı seçimlerinde en çok sonuç.
+  aramaSonucu: 50,
 } as const;
+
+// Trendyol özelliğinin mağazadaki karşılığının kaynağı (kart 0386); veritabanı denetimi kayıtla aynıdır (servis testi).
+export const trendyolOzellikKaynaklari = ["secenek", "ozellik", "sabit"] as const;
+export type TrendyolOzellikKaynagi = (typeof trendyolOzellikKaynaklari)[number];

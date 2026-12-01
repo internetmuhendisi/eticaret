@@ -172,7 +172,8 @@
       "raporVarsayilanDonem": "Raporların ve paneldeki satış özetinin açıldığı dönem: bugün, son 7 gün, son 30 gün, bu ay ya da geçen ay.",
       "epostaAltBilgiEki": "Mağazanın müşteriye giden e-postalarının alt bilgisinde satıcı bilgilerinden sonra yazılan metin. Boşsa yazılmaz.",
       "cerezBandi": "Vitrinde çerez bandının ne zaman görüneceği: ölçüm kimliği varken, her zaman ya da hiçbir zaman.",
-      "olcumKodlari": "Google Analytics ölçüm kimliği ve Meta piksel kimliği. Ölçüm araçları yalnız ziyaretçi çerez bandında izin verirse yüklenir."
+      "olcumKodlari": "Google Analytics ölçüm kimliği ve Meta piksel kimliği. Ölçüm araçları yalnız ziyaretçi çerez bandında izin verirse yüklenir.",
+      "trendyolVarsayilanMarka": "Markası olmayan ürünlerin Trendyol'daki markası. Trendyol her ürüne kendi listesinden marka ister; boşken markasız ürün Trendyol'a gönderilemez."
     }
   },
   "tema": {
@@ -399,6 +400,22 @@
       "hataliIsler": {
         "ad": "Hatalı işler",
         "aciklama": "Arka planda yapılamayan işler. Nedenini görüp yeniden deneyin ya da silin."
+      },
+      "trendyol": {
+        "ad": "Trendyol",
+        "aciklama": "Ürünlerinizi Trendyol'da da satın: bağlantının durumu, kategori ve marka eşleştirmesi, ayarlar."
+      },
+      "trendyolKategoriler": {
+        "ad": "Kategori eşleştirme",
+        "aciklama": "Mağazanızın kategorilerini Trendyol'un kategorileriyle, özelliklerini Trendyol'un özellikleriyle eşleştirin."
+      },
+      "trendyolMarkalar": {
+        "ad": "Marka eşleştirme",
+        "aciklama": "Mağazanızın markalarını Trendyol'un marka listesiyle eşleştirin."
+      },
+      "trendyolAyarlari": {
+        "ad": "Trendyol ayarları",
+        "aciklama": "Trendyol'a gönderimin ayarları."
       }
     },
     "eylem": {
@@ -3172,6 +3189,10 @@
       "hatali-is": {
         "gor": "Hatalı arka plan işlerini görür",
         "yonet": "Hatalı işleri yeniden dener ve siler"
+      },
+      "trendyol": {
+        "gor": "Trendyol sayfasını görür",
+        "eslestir": "Trendyol eşleştirmesini ve ayarlarını değiştirir"
       }
     },
     "izinGrubu": {
@@ -3198,7 +3219,8 @@
       "ekip": "Ekip",
       "demo": "Demolar",
       "yasal-metin": "Yasal metinler",
-      "hatali-is": "Hatalı işler"
+      "hatali-is": "Hatalı işler",
+      "trendyol": "Trendyol"
     },
     "ekip": {
       "kullanicilar": "Kullanıcılar",
@@ -4352,10 +4374,193 @@
         "excel-uygulama": "Excel içe aktarma",
         "excel-taramasi": "Excel taraması",
         "excel-temizligi": "Excel dosyalarının temizliği",
-        "trendyol-baglanti-yoklamasi": "Trendyol bağlantı yoklaması"
+        "trendyol-baglanti-yoklamasi": "Trendyol bağlantı yoklaması",
+        "trendyol-kategori-tazeleme": "Trendyol kategorilerinin yenilenmesi",
+        "trendyol-kategori-ozellikleri": "Trendyol kategori özelliklerinin alınması",
+        "trendyol-marka-tazeleme": "Trendyol markalarının yenilenmesi"
       },
       "menuSayisi": "({sayi} hatalı iş)",
       "yenidenDenenemez": "Yeniden denenemez"
+    },
+    "trendyol": {
+      "deger": {
+        "evet": "Evet",
+        "hayir": "Hayır"
+      },
+      "sekmeler": "Trendyol bölümleri",
+      "sekme": {
+        "durum": "Durum",
+        "kategoriler": "Kategori eşleştirme",
+        "markalar": "Marka eşleştirme",
+        "ayarlar": "Ayarlar"
+      },
+      "baglantiYok": {
+        "baslik": "Trendyol hesabı bağlı değil",
+        "aciklama": "Bağlantı için Trendyol satıcı hesabınızın entegrasyon bilgileri gerekir. Bilgiler panelde girilmez, güvenli olarak sunucuya konur.",
+        "adim1": "Trendyol satıcı panelinde Hesap Bilgilerim › Entegrasyon Bilgileri sayfasını açın (yalnız hesabın ana kullanıcısı görür).",
+        "adim2": "Satıcı numarası (Satıcı ID), API anahtarı ve API gizli anahtarını güvenli bir yoldan iletin; e-postayla açık yazmayın.",
+        "adim3": "Hesap bağlanınca bu sayfa Trendyol'un kategori ve markalarını alır; eşleştirmeye buradan başlarsınız."
+      },
+      "durum": {
+        "baslik": "Bağlantı",
+        "bagli": "Bağlı",
+        "ulasilamiyor": "Trendyol'a ulaşılamıyor",
+        "bilinmiyor": "Henüz denenmedi",
+        "ulasilamiyorAciklama": "Son başarılı istek: {an}. Mağazanız bundan etkilenmez; Trendyol'a giden işler sırada bekler, Trendyol açılınca kendiliğinden gider.",
+        "bilinmiyorAciklama": "Bağlantı birkaç dakika içinde denenir.",
+        "sonBasarili": "Son başarılı istek: {an}",
+        "veri": "Trendyol'un verisi",
+        "veriAciklama": "Kategoriler her gün, markalar her hafta Trendyol'dan yenilenir. Yenileme arka planda yapılır, birkaç dakika sürebilir.",
+        "kategoriler": "Kategoriler",
+        "markalar": "Markalar",
+        "sayiVeAn": "{sayi} · son yenileme {an}",
+        "alinmadi": "Henüz alınmadı",
+        "yenile": "Yenile",
+        "yenileAdli": "Yenile: {ne}",
+        "yenilemeIstendi": "Yenileme sıraya alındı. Birkaç dakika içinde tamamlanır."
+      },
+      "veriYok": "Trendyol'un {ne} henüz alınmadı. Hesap bağlanınca birkaç dakika içinde gelir; Durum sekmesinden yenilemeyi de isteyebilirsiniz.",
+      "veriYokNe": {
+        "kategoriler": "kategorileri",
+        "markalar": "markaları"
+      },
+      "kategori": {
+        "aciklama": "Her mağaza kategorisi en alt düzeydeki bir Trendyol kategorisine bağlanır. Alt kategorisi eşleşmeyen ürün üst kategorinin eşleşmesiyle gider; ürün ekranında bir ürüne ayrı Trendyol kategorisi de seçilebilir.",
+        "ad": "Kategori eşleştirme",
+        "sutun": {
+          "magaza": "Mağazanın kategorisi",
+          "trendyol": "Trendyol kategorisi",
+          "ozellikler": "Özellikler",
+          "urun": "Ürün"
+        },
+        "eslesmedi": "Eşleşmedi",
+        "urunSayisi": "{sayi} ürün",
+        "ozelli": "{sayi} ürün · {ozel}'i kendi kategorisinde",
+        "sec": "Kategori seç",
+        "degistir": "Değiştir",
+        "secAdli": "Kategori seç: {ad}",
+        "degistirAdli": "Değiştir: {ad}",
+        "ozellikleri": "Özellikler",
+        "ozellikleriAdli": "Özellikler: {ad}",
+        "kalktiUyari": "Trendyol bu kategoriyi kaldırdı: {yol}. Bu kategoriyle satılan ürünler güncellenemez; Trendyol'daki satışları sürer. Yeni bir kategori seçin.",
+        "bos": "Mağazanızda kategori yok",
+        "bosAciklama": "Önce Katalog › Kategoriler'den kategori ekleyin.",
+        "siralama": {
+          "agac": "Ağaç sırası"
+        },
+        "yok": "—",
+        "yenile": "Trendyol'un kategorilerini yenile",
+        "sonYenileme": "Trendyol'un kategorileri her gün yenilenir; son yenileme {an}."
+      },
+      "ozellikDurumu": {
+        "tamam": "Tamam",
+        "eksik": "{sayi} zorunlu özellik eksik",
+        "aliniyor": "Özellikler alınıyor",
+        "kalkti": "Trendyol'da kalktı"
+      },
+      "kategoriSec": {
+        "baslik": "Trendyol kategorisi seç",
+        "magazaKategorisi": "Mağazanın kategorisi: {ad} · {sayi} ürün",
+        "ara": "Trendyol kategorisi ara",
+        "araAciklama": "Yalnız en alt düzeydeki kategoriler seçilebilir (Trendyol'un kuralı).",
+        "bilgi": "Bu kategorideki ürünler farklıysa her birine ürün ekranında kendi Trendyol kategorisini seçebilirsiniz. Seçilmeyenler buradakiyle gider.",
+        "kaydet": "Seç ve özelliklere geç",
+        "kaldir": "Eşleştirmeyi kaldır",
+        "kaydedildi": "Kategori eşleştirildi.",
+        "kaldirildi": "Kategori eşleştirmesi kaldırıldı."
+      },
+      "ozellik": {
+        "baslik": "Özellik eşleştirme: {ad}",
+        "trendyolKategorisi": "Trendyol kategorisi: {yol}",
+        "aliniyor": "Bu kategorinin özellikleri Trendyol'dan alınıyor. Birkaç saniye içinde burada görünür.",
+        "kalkti": "Trendyol bu kategoriyi kaldırdı. Eşleştirme korunur ama ürünler bu kategoriyle güncellenemez.",
+        "ozellikYok": "Bu kategorinin Trendyol'da özelliği yok.",
+        "tablo": "Trendyol özellikleri ve mağazadaki karşılıkları",
+        "sutunTrendyol": "Trendyol özelliği",
+        "sutunMagaza": "Mağazadaki karşılığı",
+        "zorunlu": "Zorunlu",
+        "varyantZorunlu": "Varyant · zorunlu",
+        "varyant": "Varyant",
+        "istegeBagli": "İsteğe bağlı",
+        "trendyoldaKalkti": "Trendyol'da kalktı",
+        "karsilik": "{ad}: mağazadaki karşılığı",
+        "gonderilmez": "Gönderilmez",
+        "secin": "Seçin: eşleşmezse gönderilemez",
+        "secenek": "Ürün seçeneği: {ad}",
+        "magazaOzelligi": "Özellik: {ad}",
+        "sabit": "Sabit değer",
+        "sabitDeger": "{ad}: sabit değer",
+        "sabitDegerAciklama": "Bu kategorideki her ürün bu değerle gider.",
+        "kendiDegeri": "{ad}: kendi değeri",
+        "kendiDegeriAciklama": "Trendyol bu özellikte listesinde olmayan değeri de kabul eder.",
+        "eslesmeyenler": "Trendyol'un listesinde karşılığı olmayan değerler",
+        "eslesmeyenlerAciklama": "Adı aynı olan değerler kendiliğinden eşleşir. Ötekiler için Trendyol'un listesinden bir değer seçin; seçilmezse o değeri taşıyan ürünler gönderilemez.",
+        "degerAdli": "{ozellik}: {deger} için Trendyol değeri",
+        "elleEslesen": "Elle eşleştirilen değerler",
+        "ipucu": "Varyant özellikleri ürünün seçenekleriyle eşleşir: her birleşim Trendyol'da ayrı bir barkodla satılır.",
+        "urunSayisi": "{sayi} ürün bu eşleştirmeyle gider",
+        "kaydedildi": "Özellik eşleştirmesi kaydedildi.",
+        "eksikUyari": "{sayi} zorunlu özellik eşleşmedi. Kaydedebilirsiniz; eşleşene kadar bu kategorinin ürünleri Trendyol'a gönderilemez.",
+        "alinamadi": "Özellikler henüz alınamadı. Trendyol'a ulaşılamıyor ya da hesap bağlı değil olabilir; Durum sekmesine bakın. Pencereyi daha sonra yeniden açabilirsiniz.",
+        "sabitKalkti": "Seçili değer Trendyol'da kalktı: {deger}. Yeni bir değer seçin; seçilene kadar bu kategorinin ürünleri gönderilemez."
+      },
+      "marka": {
+        "aciklama": "Trendyol her ürüne kendi marka listesinden bir marka ister. Listede olmayan marka için Trendyol'a marka başvurusu yapılır.",
+        "ad": "Marka eşleştirme",
+        "sutun": {
+          "magaza": "Mağazanın markası",
+          "trendyol": "Trendyol markası",
+          "urun": "Ürün"
+        },
+        "markasiz": "Markası olmayan ürünler",
+        "markasizAciklama": "Ayarlar sekmesinde seçilir",
+        "secilmedi": "Seçilmedi",
+        "sec": "Marka seç",
+        "secAdli": "Marka seç: {ad}",
+        "degistirAdli": "Marka seç: {ad}",
+        "kalkti": "Trendyol'da kalktı",
+        "pencereBaslik": "Trendyol markası seç",
+        "pencereAciklama": "Mağazanın markası: {ad} · {sayi} ürün",
+        "ara": "Trendyol markası ara",
+        "kaydet": "Seç",
+        "kaldir": "Eşleştirmeyi kaldır",
+        "kaydedildi": "Marka eşleştirildi.",
+        "kaldirildi": "Marka eşleştirmesi kaldırıldı.",
+        "bos": "Mağazanızda marka yok",
+        "bosAciklama": "Markası olmayan ürünler Ayarlar sekmesinde seçtiğiniz Trendyol markasıyla gider."
+      },
+      "ayarlar": {
+        "varsayilanMarka": "Markası olmayan ürünlerin Trendyol markası",
+        "varsayilanMarkaAciklama": "Trendyol her ürüne marka ister. Seçmezseniz markası olmayan {sayi} ürün gönderilemez.",
+        "varsayilanKalkti": "Seçili marka Trendyol'da kalktı: {ad}. Yeni bir marka seçin.",
+        "kaydedildi": "Trendyol ayarları kaydedildi.",
+        "bosalt": "Seçimi kaldır"
+      },
+      "eksik": {
+        "kategori-yok": "Trendyol kategorisi eşleşmedi",
+        "kategori-belirsiz": "Ürünün kategorileri farklı Trendyol kategorilerine bağlı: ürüne kendi Trendyol kategorisini seçin",
+        "kategori-kalkti": "Trendyol kategorisi kalktı: {kategori}",
+        "ozellikler-alinmadi": "Trendyol kategorisinin özellikleri henüz alınmadı",
+        "ozellik-eslesmedi": "{ozellik}: zorunlu özellik eşleşmedi",
+        "ozellik-degeri-yok": "{ozellik}: üründe değer yok",
+        "deger-eslesmedi": "{ozellik}: \"{deger}\" Trendyol'un listesinde yok",
+        "marka-eslesmedi": "Marka eşleşmedi: {marka}",
+        "marka-yok": "Markası yok ve markasız ürünlerin Trendyol markası seçilmedi",
+        "sabit-deger-kalkti": "{ozellik}: seçilen sabit değer Trendyol'da kalktı"
+      },
+      "hata": {
+        "trendyol-kategori-yok": "Bu Trendyol kategorisi seçilemez: en alt düzeyde değil ya da Trendyol'da kalktı.",
+        "trendyol-marka-yok": "Bu Trendyol markası seçilemez: Trendyol'da kalktı.",
+        "ozellik-yok": "Bu özellik Trendyol kategorisinde yok. Pencereyi kapatıp yeniden açın.",
+        "secenek-gerekli": "Bir ürün seçeneği seçin.",
+        "magaza-ozelligi-yok": "Seçilen özellik mağazada yok ya da silinmiş.",
+        "sabit-gerekli": "Bir değer seçin.",
+        "trendyol-degeri-yok": "Bu değer Trendyol'un listesinde yok. Listeden bir değer seçin.",
+        "ozel-deger-kapali": "Trendyol bu özellikte kendi değerinizi kabul etmez. Listeden bir değer seçin.",
+        "genel": "Kaydedilemedi. Sayfayı yenileyip yeniden deneyin.",
+        "kategori-gerekli": "Bir Trendyol kategorisi seçin.",
+        "marka-gerekli": "Bir Trendyol markası seçin."
+      }
     }
   },
   "vitrin": {

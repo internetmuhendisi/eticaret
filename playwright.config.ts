@@ -49,6 +49,13 @@ Object.assign(process.env, {
   KARTLA_ODEME_GIZLI_ANAHTARI: "tarayici-testi-gizli-anahtari",
   KARTLA_ODEME_DENEME_ADRESI: `http://127.0.0.1:${sahteKurulusPortu}`,
   SITE_ADRESI: process.env["SITE_ADRESI"] || "http://localhost:3000",
+  // Trendyol bağlantısı eklentisi (kart 0386): panel "bağlı" görünsün diye satıcı bilgileri yalnız bu testler içindir.
+  // Sayfalar Trendyol'a istek göndermez (karar 0229) ve testlerde arka plan süreci yoktur: adreste sunucu yoktur,
+  // Trendyol'un verisini test veritabanına kendisi yazar.
+  TRENDYOL_SATICI_NUMARASI: "4821",
+  TRENDYOL_API_ANAHTARI: "tarayici-testi-anahtari",
+  TRENDYOL_API_GIZLI_ANAHTARI: "tarayici-testi-gizli-anahtari",
+  TRENDYOL_DENEME_ADRESI: "http://127.0.0.1:3998/integration",
 });
 // Uygulama e-postayı yerel posta kutusuna gönderebilir sayılır (kart 0240): sipariş alındı sayfası "e-postanıza
 // gönderdik" der. Uygulama yalnız kuyruğa yazar; testlerde arka plan süreci yoktur, e-postayı test kendisi gönderir.

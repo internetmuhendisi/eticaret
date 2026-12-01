@@ -246,7 +246,8 @@ describe("gruplar (kart 0301)", () => {
     expect(kodlar("vitrin")?.at(-1)).toBe("demolar");
     expect(kodlar("vitrin")?.indexOf("tema")).toBe((kodlar("vitrin")?.length ?? 0) - 2);
     // Kuponlar Satış grubundadır, müşterilerden sonra (kart 0313, taslak).
-    expect(kodlar("satis")).toEqual(["siparisler", "musteriler", "kuponlar"]);
+    // Trendyol (kart 0386, karar 0228) Satış grubunun sonunda; eklentiye bağlıdır.
+    expect(kodlar("satis")).toEqual(["siparisler", "musteriler", "kuponlar", "trendyol"]);
     expect(kodlar("ayarlar")).toEqual([
       "magaza-bilgileri",
       // Kart 0368: yasal metinler, mağaza bilgilerinin altında (karar 0215).

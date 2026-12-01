@@ -180,6 +180,10 @@ export const degisiklikIslemleri = [
   // sayısı yazar; işin girdisi kayda girmez (kişisel bilgi taşıyabilir).
   "arka-plan-isi.yeniden-kuyruga-alindi",
   "arka-plan-isi.silindi",
+  // Kart 0386: Trendyol eşleştirmesi. Değerlerde Trendyol'un kimliği ve adı; mağazanın kaydı kayit alanında.
+  "trendyol.kategori-eslestirildi",
+  "trendyol.ozellikler-eslestirildi",
+  "trendyol.marka-eslestirildi",
 ] as const;
 export type DegisiklikIslemi = (typeof degisiklikIslemleri)[number];
 
@@ -242,6 +246,8 @@ export const degisiklikKayitTurleri = [
   "yasal-metin",
   // Kart 0059: arka plan işi (arka_plan_isleri satırı).
   "arka-plan-isi",
+  // Kart 0386: Trendyol kategorisinin özellik eşleştirmesi (trendyol_kategoriler.kayit_kimligi).
+  "trendyol-kategorisi",
 ] as const;
 export type DegisiklikKayitTuru = (typeof degisiklikKayitTurleri)[number];
 

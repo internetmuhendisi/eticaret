@@ -6,7 +6,8 @@
 //   403, Basic yanlışsa 401 ve ClientApiAuthenticationException. Yoldaki satıcı numarası hesabınki değilse de 401
 //   (belgede yazılı değil, sahte Trendyol'un varsayımı).
 // - İstek sınırı: uç başına 10 saniyede 50 istek, fazlası 429 ve "too.many.requests".
-// - Kategori ağacı, kategori özellikleri, markalar: belgedeki örnek biçimlerle.
+// - Kategori ağacı, kategori özellikleri, özellik değerleri (ayrı uç, sayfalı; kart 0386), markalar: belgedeki biçimlerle.
+//   Veri testlerce değiştirilebilir (`veri`).
 // - Ürün oluşturma: en çok 1000 kalem; toplu istek numarası verir. Sonucu ilk soruluşta IN_PROGRESS, sonra COMPLETED;
 //   `reddedilecek` barkodlar FAILED ve nedeniyle.
 // - Stok ve fiyat: en çok 1000 kalem, stok en çok 20.000; aynı gövde 15 dakika içinde ikinci kez 400 alır (belge
@@ -48,6 +49,13 @@ export type SahteTrendyol = {
   reddedilecek: Map<string, string>;
   stoklar: Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>;
   paketler: SahtePaket[];
+  // Trendyol'un verisi; testler değiştirebilir (sifirla başlangıca döndürür).
+  veri: {
+    kategoriAgaci: SahteKategori[];
+    ozellikler: Map<number, SahteOzellik[]>;
+    degerler: Map<string, { id: number; name: string }[]>;
+    markalar: { id: number; name: string }[];
+  };
   sifirla: () => void;
   kapat: () => Promise<void>;
 };
@@ -71,54 +79,147 @@ const yaz = (yanit: ServerResponse, durum: number, govde: unknown): void => {
 const hata400 = (yanit: ServerResponse, mesaj: string) =>
   yaz(yanit, 400, { errors: [{ key: "sahte", message: mesaj, errorCode: "sahte" }] });
 
-// Belgedeki örnek ağaç (getCategoryTree) ve birkaç alt kategori.
-const kategoriAgaci = [
+// Kategori ağacı, özellikler, değerler ve markalar testlerin değiştirebileceği veridir (Trendyol'da kalkan kategori, kart
+// 0386). Başlangıç: belgedeki örnek ağaç (getCategoryTree) ve birkaç alt kategori.
+export type SahteKategori = {
+  id: number;
+  name: string;
+  parentId: number | null;
+  subCategories: SahteKategori[];
+};
+export type SahteOzellik = {
+  allowCustom: boolean;
+  attribute: { id: number; name: string };
+  required: boolean;
+  varianter: boolean;
+  slicer: boolean;
+  allowMultipleAttributeValues: boolean;
+};
+
+const baslangicAgaci = (): SahteKategori[] => [
   {
     id: 1162,
     name: "Atkı & Bere & Eldiven",
     parentId: 368,
-    subCategories: [{ id: 382, name: "Atkı", parentId: 1162, subCategories: [] }],
+    subCategories: [
+      { id: 382, name: "Atkı", parentId: 1162, subCategories: [] },
+      { id: 384, name: "Bere", parentId: 1162, subCategories: [] },
+    ],
   },
   {
     id: 411,
     name: "Giyim",
     parentId: null,
-    subCategories: [{ id: 600, name: "Tişört", parentId: 411, subCategories: [] }],
+    subCategories: [
+      {
+        id: 412,
+        name: "Üst Giyim",
+        parentId: 411,
+        subCategories: [
+          { id: 600, name: "Tişört", parentId: 412, subCategories: [] },
+          { id: 601, name: "Gömlek", parentId: 412, subCategories: [] },
+        ],
+      },
+    ],
   },
 ];
 
-const kategoriOzellikleri = (id: number) => ({
-  id,
-  name: id === 600 ? "Tişört" : "Kategori",
-  displayName: id === 600 ? "Tişört" : "Kategori",
-  categoryAttributes: [
+// Belge (getCategoryAttributes): özellik listesinde değer yoktur; değerler ayrı uçtandır.
+const baslangicOzellikleri = (): Map<number, SahteOzellik[]> => {
+  const giyim: SahteOzellik[] = [
     {
       allowCustom: false,
       attribute: { id: 47, name: "Renk" },
-      categoryId: id,
       required: true,
       varianter: true,
       slicer: true,
       allowMultipleAttributeValues: false,
-      attributeValues: [
-        { id: 1001, name: "Siyah" },
-        { id: 1002, name: "Lacivert" },
-      ],
+    },
+    {
+      allowCustom: false,
+      attribute: { id: 338, name: "Beden" },
+      required: true,
+      varianter: true,
+      slicer: false,
+      allowMultipleAttributeValues: false,
     },
     {
       allowCustom: true,
       attribute: { id: 14, name: "Materyal" },
-      categoryId: id,
       required: true,
       varianter: false,
       slicer: false,
       allowMultipleAttributeValues: false,
-      attributeValues: [],
     },
-  ],
-});
+    {
+      allowCustom: false,
+      attribute: { id: 22, name: "Kalıp" },
+      required: true,
+      varianter: false,
+      slicer: false,
+      allowMultipleAttributeValues: false,
+    },
+    {
+      allowCustom: false,
+      attribute: { id: 31, name: "Yaka Tipi" },
+      required: false,
+      varianter: false,
+      slicer: false,
+      allowMultipleAttributeValues: false,
+    },
+  ];
+  return new Map([
+    [600, giyim],
+    [601, giyim],
+    [
+      382,
+      [
+        {
+          allowCustom: false,
+          attribute: { id: 47, name: "Renk" },
+          required: false,
+          varianter: true,
+          slicer: true,
+          allowMultipleAttributeValues: false,
+        },
+      ],
+    ],
+  ]);
+};
 
-const markalar = [
+const baslangicDegerleri = (): Map<string, { id: number; name: string }[]> => {
+  const renkler = [
+    { id: 1001, name: "Siyah" },
+    { id: 1002, name: "Lacivert" },
+    { id: 1003, name: "Gri" },
+    { id: 1004, name: "Beyaz" },
+  ];
+  const bedenler = ["XS", "S", "M", "L", "XL"].map((name, sira) => ({ id: 2001 + sira, name }));
+  const materyal = [
+    { id: 3001, name: "%100 Pamuk" },
+    { id: 3002, name: "Polyester" },
+  ];
+  const kalip = [
+    { id: 4001, name: "Regular" },
+    { id: 4002, name: "Oversize" },
+  ];
+  const yaka = [
+    { id: 5001, name: "Bisiklet Yaka" },
+    { id: 5002, name: "V Yaka" },
+  ];
+  const degerler = new Map<string, { id: number; name: string }[]>();
+  for (const k of [600, 601]) {
+    degerler.set(`${k}:47`, renkler);
+    degerler.set(`${k}:338`, bedenler);
+    degerler.set(`${k}:14`, materyal);
+    degerler.set(`${k}:22`, kalip);
+    degerler.set(`${k}:31`, yaka);
+  }
+  degerler.set("382:47", renkler);
+  return degerler;
+};
+
+const baslangicMarkalari = () => [
   { id: 10, name: "Deneme Ses" },
   { id: 19, name: "Deneme Marka" },
   { id: 20, name: "Üçüncü Marka" },
@@ -140,6 +241,12 @@ export const sahteTrendyolAc = async (hesap: {
   const reddedilecek = new Map<string, string>();
   const stoklar = new Map<string, { quantity?: number; salePrice?: number; listPrice?: number }>();
   const paketler: SahtePaket[] = [];
+  const veri = {
+    kategoriAgaci: baslangicAgaci(),
+    ozellikler: baslangicOzellikleri(),
+    degerler: baslangicDegerleri(),
+    markalar: baslangicMarkalari(),
+  };
   const topluIstekler = new Map<
     string,
     { soruldu: number; items: { requestItem: unknown; status: string; failureReasons: string[] }[] }
@@ -208,18 +315,45 @@ export const sahteTrendyolAc = async (hesap: {
     }
 
     if (istek.method === "GET" && yol === "/product/product-categories") {
-      yaz(yanit, 200, kategoriAgaci);
+      yaz(yanit, 200, veri.kategoriAgaci);
       return;
     }
     const ozellik = /^\/product\/categories\/(\d+)\/attributes$/.exec(yol);
     if (istek.method === "GET" && ozellik !== null) {
-      yaz(yanit, 200, kategoriOzellikleri(Number(ozellik[1])));
+      const kategori = Number(ozellik[1]);
+      const ozellikler = veri.ozellikler.get(kategori);
+      if (ozellikler === undefined) {
+        hata400(yanit, "kategori bulunamadı");
+        return;
+      }
+      yaz(yanit, 200, {
+        id: kategori,
+        name: String(kategori),
+        displayName: String(kategori),
+        categoryAttributes: ozellikler.map((o) => ({ ...o, categoryId: kategori })),
+      });
+      return;
+    }
+    const degerYolu = /^\/product\/categories\/(\d+)\/attributes\/(\d+)\/values$/.exec(yol);
+    if (istek.method === "GET" && degerYolu !== null) {
+      const degerler = veri.degerler.get(`${degerYolu[1]}:${degerYolu[2]}`) ?? [];
+      const sayfa = Number(adres.searchParams.get("page") ?? 0);
+      const boyut = Math.min(Number(adres.searchParams.get("size") ?? 1000), 1000);
+      yaz(yanit, 200, {
+        totalElements: degerler.length,
+        totalPages: Math.ceil(degerler.length / boyut),
+        page: sayfa,
+        size: boyut,
+        content: degerler
+          .slice(sayfa * boyut, (sayfa + 1) * boyut)
+          .map((d) => ({ attributeValueId: d.id, attributeValueName: d.name })),
+      });
       return;
     }
     if (istek.method === "GET" && yol === "/product/brands") {
       const sayfa = Number(adres.searchParams.get("page") ?? 0);
       const boyut = Number(adres.searchParams.get("size") ?? 1000);
-      yaz(yanit, 200, { brands: markalar.slice(sayfa * boyut, (sayfa + 1) * boyut) });
+      yaz(yanit, 200, { brands: veri.markalar.slice(sayfa * boyut, (sayfa + 1) * boyut) });
       return;
     }
     if (istek.method === "POST" && /^\/product\/sellers\/[^/]+\/v2\/products$/.test(yol)) {
@@ -323,6 +457,7 @@ export const sahteTrendyolAc = async (hesap: {
     reddedilecek,
     stoklar,
     paketler,
+    veri,
     sifirla: () => {
       istekler.length = 0;
       Object.assign(ariza, {
@@ -337,6 +472,12 @@ export const sahteTrendyolAc = async (hesap: {
       paketler.length = 0;
       stokGovdeleri.clear();
       sinirPencereleri.clear();
+      Object.assign(veri, {
+        kategoriAgaci: baslangicAgaci(),
+        ozellikler: baslangicOzellikleri(),
+        degerler: baslangicDegerleri(),
+        markalar: baslangicMarkalari(),
+      });
     },
     kapat: () =>
       new Promise<void>((coz) => {

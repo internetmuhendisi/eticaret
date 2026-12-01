@@ -1881,6 +1881,88 @@ Panelin Yorumlar ekranının listesi (kart 0139; kart 0277'de liste motoruna ta�
 - Başarılı (200): `{ "basarili": true, "veri": { "satirlar": [{ "kimlik", "puan", "puanYazisi", "baslik", "metin", "ad", "dogrulanmisAlici", "durum", "anaSayfada", "zaman", "urun": { "kimlik", "ad", "adresAdi", "vitrinde" } }], "toplam", "sayfa", "sayfaSayisi", "sayfaBoyu", "sekmeSayilari": { "onay-bekliyor", "yayinda", "reddedildi", "": <hepsi> } } }`. Sayılar puana ve aramaya uyar, duruma uymaz.
 - Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
 
+### GET /kapi/yonetici/trendyol-kategorileri
+
+Trendyol'un en alt, kalkmamış kategorileri; aranan yolun içinde geçer (Türkçe harfsiz, büyük harfle), en çok 50 (kart 0386, karar 0228). Trendyol'a istek göndermez: veri sitede saklıdır (karar 0229).
+
+- İzin: `trendyol.gor`. Sınır: `genel`.
+- Girdi: `?ara=` (`trendyolKategoriAramaSemasi`, en çok 100 harf).
+- Servis: `cekirdek/eklentiler/trendyol-baglantisi/eslestirme.ts` (`kategoriAra`).
+- Başarılı (200): `{ "basarili": true, "veri": { "kategoriler": [{ "kimlik": 600, "yol": "Giyim › Üst Giyim › Tişört" }] } }`.
+- Hatalar: `dogrulama`, `oturum-yok`, `yetki`, `bulunamadi` (eklenti kapalı).
+
+### POST /kapi/yonetici/trendyol-kategori-eslestir
+
+Mağaza kategorisini en alt Trendyol kategorisine bağlar ya da (`null`) bağı kaldırır; değişince kayda girer (`trendyol.kategori-eslestirildi`). Kategorinin özellikleri henüz alınmadıysa almayı kuyruğa koyar.
+
+- İzin: `trendyol.eslestir`. Sınır: `genel`.
+- Girdi: `{ "kategori": "<kimlik>", "trendyolKategori": 600 | null }` (`trendyolKategoriEslestirmeSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "ozellikAlinacak": true | false } }`.
+- Hatalar: `dogrulama` (alan `trendyolKategori`: `trendyol-kategori-yok`: en alt değil, yok ya da Trendyol'da kalktı), `bulunamadi` (mağaza kategorisi yok ya da silinmiş; eklenti kapalı), `oturum-yok`, `yetki`.
+
+### GET /kapi/yonetici/trendyol-ozellikleri
+
+Trendyol kategorisinin özellik eşleştirmesinin verisi: Trendyol'un özellikleri (zorunlu, varyant, özel değer), eşleştirmeler, mağazanın özellikleri, bu kategoriyle giden ürünlerin seçenek adları, Trendyol'un listesinde karşılığı bulunmayan mağaza değerleri. Özellikler henüz alınmadıysa `alindi: false`; ekran birkaç saniyede bir sorar.
+
+- İzin: `trendyol.gor`. Sınır: `genel`.
+- Girdi: `?kategori=` (`trendyolOzellikVerisiSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "kategori", "alindi", "urunSayisi", "ozellikler": […], "magazaOzellikleri": […], "secenekAdlari": […] } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (Trendyol kategorisi bilinmiyor; eklenti kapalı), `oturum-yok`, `yetki`.
+
+### GET /kapi/yonetici/trendyol-ozellik-degerleri
+
+Trendyol özelliğinin değerleri, adında arayarak, en çok 50.
+
+- İzin: `trendyol.gor`. Sınır: `genel`.
+- Girdi: `?kategori=&ozellik=&ara=` (`trendyolDegerAramaSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "degerler": [{ "kimlik": 1001, "ad": "Siyah" }] } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-ozellik-eslestir
+
+Trendyol kategorisinin özellik ve değer eşleştirmesini baştan yazar (verilmeyen özelliğin eşleştirmesi kalkar). Eksik zorunlu eşleştirmeyle de kaydedilir (karar 0228). Değişince kayda girer (`trendyol.ozellikler-eslestirildi`, kayıt türü `trendyol-kategorisi`).
+
+- İzin: `trendyol.eslestir`. Sınır: `genel`.
+- Girdi: `{ "kategori": 600, "ozellikler": [{ "ozellik", "kaynak": "secenek" | "ozellik" | "sabit", "secenekAdi"?, "ozellikKimligi"?, "sabitDeger"?, "sabitMetin"? }], "degerler": [{ "ozellik", "magazaDegeri", "trendyolDeger" }] }` (`trendyolOzellikEslestirmeSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: `dogrulama` (bütün kural hataları birlikte, alanın yoluyla: `ozellikler.<sıra>`: `ozellik-yok`; `.secenekAdi`: `secenek-gerekli`; `.ozellikKimligi`: `magaza-ozelligi-yok`; `.sabitDeger`: `sabit-gerekli`, `trendyol-degeri-yok`; `.sabitMetin`: `ozel-deger-kapali`; `degerler.<sıra>`: `trendyol-degeri-yok`; hiçbir şey yazılmaz), `bulunamadi`, `oturum-yok`, `yetki`.
+
+### GET /kapi/yonetici/trendyol-markalari
+
+Trendyol'un kalkmamış markaları, adında arayarak (Türkçe harfsiz), tam eşleşen önce, en çok 50.
+
+- İzin: `trendyol.gor`. Sınır: `genel`.
+- Girdi: `?ara=` (`trendyolMarkaAramaSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "markalar": [{ "kimlik": 10, "ad": "Deneme Ses" }] } }`.
+- Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-marka-eslestir
+
+Mağazanın markasını Trendyol markasına bağlar ya da (`null`) bağı kaldırır; değişince kayda girer (`trendyol.marka-eslestirildi`).
+
+- İzin: `trendyol.eslestir`. Sınır: `genel`.
+- Girdi: `{ "marka": "<kimlik>", "trendyolMarka": 10 | null }` (`trendyolMarkaEslestirmeSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: `dogrulama` (alan `trendyolMarka`: `trendyol-marka-yok`), `bulunamadi` (marka yok ya da silinmiş; eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-yenile
+
+Trendyol'un kategorilerinin ya da markalarının yenilenmesini kuyruğa koyar (aynı dakikada bir kez). Trendyol'u beklemez.
+
+- İzin: `trendyol.eslestir`. Sınır: `genel`.
+- Girdi: `{ "ne": "kategoriler" | "markalar" }` (`trendyolYenilemeSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: `dogrulama`, `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/trendyol-ayarlari
+
+Markası olmayan ürünlerin Trendyol markası (mağaza ayarı `trendyolVarsayilanMarka`); `null` boşaltır. Ayar servisi kayda yazar.
+
+- İzin: `trendyol.eslestir`. Sınır: `genel`.
+- Girdi: `{ "varsayilanMarka": 19 | null }` (`trendyolAyarlariSemasi`).
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: `dogrulama` (alan `trendyolMarka`: `trendyol-marka-yok`), `bulunamadi` (eklenti kapalı), `oturum-yok`, `yetki`.
+
 ### POST /kapi/yonetici/hatali-isler-toplu
 
 Seçilen hatalı arka plan işlerini yeniden kuyruğa alır ya da siler (kart 0059, karar 0228). Her iş kendi işleminde, değişiklik kaydıyla (`arka-plan-isi.yeniden-kuyruga-alindi`, `arka-plan-isi.silindi`; değerlerde tür ve deneme sayısı, girdi yok). Yeniden kuyruğa alınan işin deneme hakkı yenilenir, hemen çalışır.

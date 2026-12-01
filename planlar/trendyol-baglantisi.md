@@ -24,7 +24,7 @@ Yollar adresin sonuna eklenir. `{s}` satıcı numarasıdır.
 |---|---|---|---|---|
 | Kategori ağacı | `GET /product/product-categories` | `[{id, name, parentId, subCategories[]}]`; en alt kategorinin `id`'si kullanılır; haftalık tazeleme önerilir | 0386 | `ref/getcategorytree.md` |
 | Kategori özellikleri | `GET /product/categories/{id}/attributes` | `categoryAttributes[]: {attribute{id,name}, required, allowCustom, varianter, slicer, allowMultipleAttributeValues}` | 0386 | `ref/getcategoryattributes.md` |
-| Özellik değerleri | `getCategoryAttributeValues` | Ayrı uç; sayfası 0386'da okunur | 0386 | `ref/getcategoryattributevalues.md` |
+| Özellik değerleri | `GET /product/categories/{id}/attributes/{özellik}/values?page&size` | `content[]{attributeValueId, attributeValueName}`, `totalPages`; sayfa en çok 1000. Kategori özelliklerinin yanıtında değer yoktur (2026-12-01'de okundu, karar 0231) | 0386 | `ref/getcategoryattributevalues.md` |
 | Markalar | `GET /product/brands?page&size`, `GET /product/brands/by-name?name=` | `{brands:[{id,name}]}`; adla arama harf büyüklüğüne duyarlı | 0386 | `ref/getbrands.md`, `ref/getbrandsbyname.md` |
 | Ürün oluşturma | `POST /product/sellers/{s}/v2/products` | `items[]` en çok 1000: barcode (≤40), title (≤100), productMainId (≤40, varyantlarda ortak), brandId, categoryId, quantity, stockCode, dimensionalWeight (desi), description (≤30000, HTML), listPrice ≥ salePrice, images (≤8, https), vatRate, attributes. Yanıt `{batchRequestId}`; ürün onaya girer | 0387 | `ref/createproducts.md`, `docs/ürün-yaratma-v2.md` |
 | Onaysız ürün güncelleme | `POST /product/sellers/{s}/products/unapproved-bulk-update` | `items[]` ≤1000, `barcode` zorunlu; fiyat ve stok yok | 0387 | `ref/updateunapprovedproducts.md` |
