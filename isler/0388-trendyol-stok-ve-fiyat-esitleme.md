@@ -1,0 +1,49 @@
+# 0388 · Trendyol'la stok ve fiyat eşitleme
+
+## Amaç
+
+Stok tek yerde tutulur: sitenin stoğu kaynaktır, Trendyol yalnız onun yansımasıdır. Sitede satılan, iade edilen ya da elle düzeltilen her stok Trendyol'a gider. Son ürün sitede satıldıysa Trendyol'da da tükenir. Fiyat değişikliği de Trendyol'a gider.
+
+Bölüm: Dış dünyaya bağlanmak. Önce 0387 bitmiş olmalı.
+
+## Olmazsa olmazlar
+
+- **Stok.** Stok değişikliği `cekirdek/eklentiler/stok-kancalari.ts` kancasıyla, stoğu değiştiren işlemin içinde yalnız işi kuyruğa koyar. Bunlara sipariş, iptal, iade, elle düzeltme, Excel ve toplu düzenleme dahildir.
+  - İş Trendyol'a birimin o anki satılabilir stoğunu gönderir. Gönderilen değer stokDurumu'nun kuralıyla bulunur: ayrılanlar düşülür, fiyatsız ya da satılamayan birim 0 olur.
+  - Gönderilen değerden 0384'te önerilen stok tamponu düşülür.
+  - Geri alınan işlem iş bırakmaz.
+- **Toplama.** Aynı birim için art arda gelen değişiklikler tek istekte gider, son değer kazanır. Eski bir değer yenisinin üstüne yazılmaz.
+- **Fiyat.** Fiyat ve indirimli fiyat değişince (panel, toplu düzenleme, Excel, fiyat girişinin çevrilmesi) yeni fiyat Trendyol'a gider. Trendyol fiyatı 0384'ün kararıyla bulunur.
+  - Fiyat yazımını dinleyecek bağlantı noktası çekirdekte yoksa kullanıcının onayıyla kurulur.
+  - Zamanlı indirimin başlaması ve bitmesi de gider, zamanlı bir taramayla (eklenti kuralı: kancanın anı kaçabilir).
+- **Tarama.** Belirli aralıkla bütün eşleşmiş birimlerin stok ve fiyatı karşılaştırılır. Kaçan değişiklik gönderilir, uyuşmazlık sayılır.
+- **Mağaza durmasın.** Trendyol kapalıyken sipariş, panel ve stok yazımı etkilenmez. İş kuyrukta bekler, sınırlı yeniden denemeden sonra hatalı işler listesine düşer (kart 0059) ve yöneticiye bildirilir.
+- **Ekran.** Bağlantı durumunda son eşitleme ve bekleyen iş sayısı, taslağa göre (0384).
+
+## Sınırlar
+
+- Trendyol'dan gelen siparişin stoğu düşürmesi 0389'dadır.
+- Trendyol'daki stok ya da fiyat siteye geri yazılmaz: yön tektir, siteden Trendyol'a.
+
+## Bitti sayılır
+
+- Gerçek veritabanı ve sahte Trendyol ile test edildi:
+  - sitede son ürün satılınca Trendyol'a 0 gitmesi;
+  - iptal ve iadede stoğun geri gitmesi;
+  - stok tamponu;
+  - ayrılan ve fiyatsız birim;
+  - art arda değişikliklerde son değerin kazanması (sıra kurularak);
+  - geri alınan işlemde iş olmaması;
+  - fiyat ve zamanlı indirim;
+  - taramanın kaçan değişikliği bulması;
+  - Trendyol kapalı ve yavaşken siparişin süresinin değişmemesi;
+  - hatalı işe düşme ve bildirim;
+  - kapalı eklenti;
+  - iki site.
+- Her yeni denetim bilerek bozulunca kırmızıya düşüyor.
+- Taslakla karşılaştırma yapıldı.
+- Bağımsız kontrol yapıldı.
+
+## Durum
+
+yapılacak
