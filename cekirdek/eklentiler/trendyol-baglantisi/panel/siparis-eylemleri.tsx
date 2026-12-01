@@ -100,3 +100,19 @@ export function TedarikEdilemediDugmesi({
     </>
   );
 }
+
+// "Stok yetmedi" uyarısının düğmeleri ve ne yaptıklarının açıklaması (taslak).
+export function StokYetmediEylemleri({ numara, tedarik }: { numara: string; tedarik: boolean }) {
+  const metin = usePanelMetni();
+  return (
+    <span className="flex flex-col gap-2">
+      <span className="flex flex-wrap gap-2">
+        {tedarik ? <TedarikEdilemediDugmesi numara={numara} birincil /> : null}
+        <StokTamamlaDugmesi numara={numara} />
+      </span>
+      <span className="text-kucuk">
+        {metin("yonetim.trendyol.siparisIslemi.stokYetmediAciklama")}
+      </span>
+    </span>
+  );
+}

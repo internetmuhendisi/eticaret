@@ -87,7 +87,7 @@ export function SiparisAyrintisi({
                 </ul>
               )}
               {stokYetmediEylemleri.length === 0 ? null : (
-                <span className="flex flex-wrap gap-2">{stokYetmediEylemleri}</span>
+                <span className="flex flex-col gap-2">{stokYetmediEylemleri}</span>
               )}
             </span>
           </Uyari>

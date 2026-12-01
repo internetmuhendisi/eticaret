@@ -1829,11 +1829,11 @@
         "kaynak": "Kanal",
         "numara": "Kanaldaki sipariş no",
         "tutarlar": "Tutarlar satış kanalının gönderdiği gibidir; ödeme kanalda alınmıştır.",
-        "islemler": "Bu siparişin hazırlanması ve kargosu satış kanalının akışıyla yapılır."
+        "islemler": "Bu siparişin kargosu satış kanalının akışıyla yapılır; kargo ve teslim bilgisi satış kanalından gelir."
       },
       "stokYetmedi": {
         "baslik": "Stok yetmedi",
-        "metin": "Bu sipariş satış kanalından geldiğinde sitenin stoğu yetmedi; stok düşmedi. Elinizde ürün varsa stoğu düzeltin; yoksa siparişi satış kanalında iptal edin.",
+        "metin": "Bu sipariş satış kanalından geldiğinde sitenin stoğu yetmedi; stok düşmedi. Elinizde ürün varsa stoğu düzeltip siparişi hazırlayın; yoksa siparişi iptal edip satış kanalına bildirin.",
         "urun": "Stoğa git: {ad}",
         "satir": "{ad}: {adet} adet istendi, sitede satılabilir stok {stok}.",
         "satirStokSatirsiz": "{ad}: {adet} adet istendi."
@@ -4790,7 +4790,8 @@
           "stokYetmedi": "Bu siparişin stoğu yetmedi; önce \"Stoğu düzeltip hazırla\"yı kullanın.",
           "durumDegisti": "Siparişin durumu değişti; sayfa yenilendi.",
           "genel": "İşlem yapılamadı. Sayfayı yenileyip yeniden deneyin."
-        }
+        },
+        "stokYetmediAciklama": "\"Tedarik edilemedi\" siparişi iptal eder, Trendyol müşteriye bildirir. Elinizde ürün varsa stoğu düzeltip siparişi hazırlayın."
       }
     }
   },

@@ -12,8 +12,7 @@ import type { Veritabani } from "../veritabani/baglanti.ts";
 import { eklentiAcikMi } from "./acik.ts";
 import {
   HazirlaDugmesi,
-  StokTamamlaDugmesi,
-  TedarikEdilemediDugmesi,
+  StokYetmediEylemleri,
 } from "./trendyol-baglantisi/panel/siparis-eylemleri.tsx";
 import { TrendyolSiparisKarti } from "./trendyol-baglantisi/panel/siparis-karti.tsx";
 import { trendyolSiparisKartiVerisi } from "./trendyol-baglantisi/siparis-karti-verisi.ts";
@@ -46,11 +45,12 @@ export const siparisAyrintisiEkBolumleri = async (
         ekler.eylemler.push(<HazirlaDugmesi key="trendyol-hazirla" numara={veri.numara} />);
       }
       if (veri.stokTamamlanabilir) {
-        ekler.stokYetmedi.push(<StokTamamlaDugmesi key="trendyol-stok" numara={veri.numara} />);
-      }
-      if (veri.stokTamamlanabilir && veri.tedarikEdilemediBildirilebilir) {
-        ekler.stokYetmedi.unshift(
-          <TedarikEdilemediDugmesi key="trendyol-tedarik" numara={veri.numara} birincil />,
+        ekler.stokYetmedi.push(
+          <StokYetmediEylemleri
+            key="trendyol"
+            numara={veri.numara}
+            tedarik={veri.tedarikEdilemediBildirilebilir}
+          />,
         );
       }
     }

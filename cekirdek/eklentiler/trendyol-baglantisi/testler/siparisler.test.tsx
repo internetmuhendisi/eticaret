@@ -1392,6 +1392,15 @@ describe("kargo ve teslim (kart 0390)", () => {
     Object.assign(p, { status: "Shipped", lastModifiedDate: Date.now() });
     await cek(a.vt);
     expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("hazirlaniyor");
+    // Bekleme hata değildir: paketin satırı hatasız kalır.
+    expect(
+      (
+        await a.vt
+          .select({ hata: trendyolSiparisleri.hata })
+          .from(trendyolSiparisleri)
+          .where(eq(trendyolSiparisleri.paket_kimligi, String(p.id)))
+      )[0]?.hata,
+    ).toBeNull();
     Object.assign(p, kargolu("Shipped"));
     await cek(a.vt);
     expect((await kanalSiparisi(a.vt, p.id))?.durum).toBe("kargoda");

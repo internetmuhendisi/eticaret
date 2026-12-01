@@ -150,7 +150,8 @@ test("Trendyol siparişi: klavyeyle kaynak süzgeci, rozet ve işaret, ayrıntı
   page,
 }) => {
   test.setTimeout(240_000);
-  const konsol = konsoluDinle(page);
+  // Stok yokken "Stoğu düzeltip hazırla" bilerek denenir: ucun 422'si (iş kuralı) beklenir.
+  const konsol = konsoluDinle(page, { haric: (m) => m.includes("status of 422") });
   await ayriBaglanti(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await paneleGir(page, yoneticiAc());
@@ -209,7 +210,7 @@ test("Trendyol siparişi: klavyeyle kaynak süzgeci, rozet ve işaret, ayrıntı
   await expect(page.getByText(metin("yonetim.siparis.kanal.islemler"))).toBeVisible();
   await expect(page.getByText(metin("yonetim.siparis.kanal.tutarlar"))).toBeVisible();
   const kart = page
-    .getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik") })
+    .getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik"), exact: true })
     .locator("..");
   await expect(kart).toContainText(trendyolNumarasi);
   await expect(kart).toContainText(paket);
@@ -224,7 +225,7 @@ test("Trendyol siparişi: klavyeyle kaynak süzgeci, rozet ve işaret, ayrıntı
     0,
   );
   await expect(
-    page.getByRole("button", { name: metin("yonetim.siparis.adres.duzelt") }),
+    page.getByRole("button", { name: metin("yonetim.siparis.adres.duzelt"), exact: true }),
   ).toHaveCount(0);
   // Fatura panelden eklenir, Trendyol'a bağlantı olarak gider (kart 0390); müşteriye not seçilemez (müşteriye
   // sitenin e-postası ve takibi yoktur).
@@ -308,7 +309,7 @@ test("Trendyol siparişi: klavyeyle hazırlamaya alma ve onaylı tedarik edileme
   await expect(page.getByText(metin("yonetim.trendyol.siparisIslemi.hazirlandi"))).toBeVisible();
   await expect(hazirla).toHaveCount(0);
   const kart = page
-    .getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik") })
+    .getByRole("heading", { name: metin("yonetim.trendyol.siparisKarti.baslik"), exact: true })
     .locator("..");
   await expect(kart).toContainText(metin("yonetim.trendyol.siparisKarti.bildirimTuru.hazirla"));
   await ikiRenkUcGenislik(page, "Trendyol kartı bildirimiyle");
