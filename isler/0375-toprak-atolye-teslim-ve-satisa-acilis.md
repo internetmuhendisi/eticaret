@@ -39,11 +39,11 @@ Adımlar ve öğrenilenler `planlar/komutlar.md`, "Teslim: ilk kez elle, Toprak 
 - Satışta ve arama motoruna açık: satışta; arama motorlarına bilerek kapalı (satıcısız mağaza, karar 0227; açılış kontrolü kapalılığı ölçer).
 - Kimlikte "teslim edildi" ve tarih: kimlikte böyle bir alan yok; `teslimDurumu` yazıldı (sahip hesabı tamam, belgeler gerekmez), tarih bu kartta ve tarifte. Alan kart 0382.
 - Sahip panelinde canlı ve teslim edilmiş: sahip paneli henüz yok, sunucu denetimi ve sağlık ucu canlılığı ölçer.
-- Teslim e-postası: kullanıcının ayrı onayına bağlı.
+- Teslim e-postası gitti: kullanıcı onayıyla 2026-12-01'de mağaza sahibinin adresine, sitenin gönderen adresinden (Resend kabul etti, 250); panel adresi, giriş, örnek mağaza bilgisi, ilk günler.
 - Tarihçeye giriş: `/is-bitti` yazar.
 
 Elle bulunanlar: KVKK metninin şablonun yeni sürümüne geçirilmesi ve yönetici bildirimlerinin uydurma adrese gitmesi (alıcılar mağaza sahibine indirildi); açılış kontrolünün ölçmesi kart 0383.
 
 ## Durum
 
-yapılacak
+bitti
