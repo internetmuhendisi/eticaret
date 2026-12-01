@@ -184,6 +184,7 @@ const calistir = async (klasor: string): Promise<boolean> => {
     an: new Date(),
     site: {
       tur: kimlik.tur,
+      saticisiz: kimlik.saticisiz,
       teslimDurumu: kimlik.teslimDurumu,
       aramaMotorlarinaAcik: ayarlar.aramaMotorlarinaAcik,
       epostaGonderenAdresi: ayarlar.epostaGonderenAdresi,
@@ -201,12 +202,17 @@ const calistir = async (klasor: string): Promise<boolean> => {
   };
   const maddeler = acilisMaddeleri(girdi);
   for (const madde of maddeler) {
-    console.log(
-      `${madde.gecti ? "geçti  " : "KIRMIZI"}  ${madde.ad}${madde.gecti ? "" : `\n         ${madde.neden}`}`,
-    );
+    const durum = madde.uygulanmaz ? "UYGULANMAZ" : madde.gecti ? "geçti" : "KIRMIZI";
+    const ayrinti = madde.uygulanmaz ?? (madde.gecti ? "" : madde.neden);
+    console.log(`${durum.padEnd(10)} ${madde.ad}${ayrinti ? `\n           ${ayrinti}` : ""}`);
   }
   const kirmizi = maddeler.filter((m) => !m.gecti).length;
-  console.log(kirmizi === 0 ? "\nAçılışa hazır." : `\n${kirmizi} madde kırmızı: satışa açılmaz.`);
+  const uygulanmayan = maddeler.filter((m) => m.uygulanmaz !== undefined).length;
+  const ek =
+    uygulanmayan > 0 ? ` (${uygulanmayan} madde satıcısız mağaza olduğu için uygulanmadı)` : "";
+  console.log(
+    kirmizi === 0 ? `\nAçılışa hazır${ek}.` : `\n${kirmizi} madde kırmızı: satışa açılmaz${ek}.`,
+  );
   return kirmizi === 0;
 };
 

@@ -70,6 +70,7 @@ describe("kaldırma kuralı", () => {
       yurtDisiAktarimBelgeleri: "bekliyor" as const,
       hukukcuOnayi: "bekliyor" as const,
     },
+    saticisiz: false,
   });
 
   it("komutla kurulmuş teslim edilmemiş site kaldırılır; teslim edilmiş ve komutla kurulmamış site kaldırılmaz", () => {

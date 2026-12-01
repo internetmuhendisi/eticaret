@@ -6,10 +6,11 @@
     "deneme": "https://toprak-atolye.deneme.eticaretmagazasi.com",
     "canli": "https://seramik.eticaretmagazasi.com"
   },
-  "cekirdekSurumu": "0.84.0",
+  "cekirdekSurumu": "0.85.0",
   "teslimDurumu": {
     "magazaSahibiHesabi": "bekliyor",
     "yurtDisiAktarimBelgeleri": "bekliyor",
     "hukukcuOnayi": "bekliyor"
-  }
+  },
+  "saticisiz": true
 }

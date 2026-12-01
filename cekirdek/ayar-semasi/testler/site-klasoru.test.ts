@@ -179,6 +179,8 @@ describe("örnek klasörler", () => {
     ],
     ["ulke-listesi-bozuk", "ayarlar.json: satisUlkeleri.1: Ülke listesinde olmayan kod"],
     ["uzun-gorunen-ad", "kimlik.json: gorunenAd: mağaza adı olarak kullanılamaz"],
+    // Satıcısız mağaza işareti yalnız gerçek mağazada (karar 0227).
+    ["isaretli-demo", "kimlik.json: saticisiz: Satıcısız mağaza işareti yalnız gerçek mağazada"],
     // İlk logo (kart 0073).
     ["marka-iki-logo", "marka/: birden çok logo var"],
     ["marka-uzanti-uyusmuyor", "marka/logo.png: içeriği uzantısıyla uyuşmuyor"],

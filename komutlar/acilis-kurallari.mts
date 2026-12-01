@@ -29,6 +29,8 @@ export type AcilisGirdisi = {
   an: Date;
   site: {
     tur: "gercek" | "demo";
+    // Satıcısız mağaza (kimlikte saticisiz, karar 0227): beyan maddesi uygulanmaz, arama motorlarına kapalılık ölçülür.
+    saticisiz: boolean;
     teslimDurumu: { yurtDisiAktarimBelgeleri: TeslimAdimiDurumu; hukukcuOnayi: TeslimAdimiDurumu };
     aramaMotorlarinaAcik: boolean;
     epostaGonderenAdresi: string | undefined;
@@ -54,7 +56,23 @@ export type AcilisGirdisi = {
   epostaKayitlari: { spf: boolean; dmarc: boolean; dkim: boolean | null } | null;
 };
 
-export type AcilisMaddesi = { kod: string; ad: string; gecti: boolean; neden: string };
+// Uygulanmayan madde geçmiş sayılır, nedeni `uygulanmaz`'da yazar (karar 0227).
+export type AcilisMaddesi = {
+  kod: string;
+  ad: string;
+  gecti: boolean;
+  neden: string;
+  uygulanmaz?: string;
+};
+
+const saticisizdaUygulanmaz = "satıcısız mağaza (kimlikte saticisiz, karar 0227)";
+const uygulanmayan = (kod: string, ad: string): AcilisMaddesi => ({
+  kod,
+  ad,
+  gecti: true,
+  neden: "",
+  uygulanmaz: saticisizdaUygulanmaz,
+});
 
 const madde = (kod: string, ad: string, sorunlar: string[]): AcilisMaddesi => ({
   kod,
@@ -199,17 +217,26 @@ export const acilisMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
         ? ["asıl adres yok (kimlikte canlı adres)"]
         : girdi.adresSorunlari,
     ),
-    madde("arama-motoru", "arama motorlarına açık, site haritası erişilebilir", [
-      ...(site.aramaMotorlarinaAcik ? [] : ["aramaMotorlarinaAcik ayarı kapalı"]),
-      ...(girdi.siteHaritasi.durum === 200 && girdi.siteHaritasi.xml
-        ? []
-        : [`site haritası açılmıyor (${girdi.siteHaritasi.durum ?? "bağlanılamadı"})`]),
-    ]),
-    madde("beyanlar", "yurt dışı aktarım belgeleri ve hukukçu onayı tamam", [
-      ...(site.teslimDurumu.yurtDisiAktarimBelgeleri === "tamam"
-        ? []
-        : ["yurt dışı aktarım belgeleri tamam değil"]),
-      ...(site.teslimDurumu.hukukcuOnayi === "tamam" ? [] : ["hukukçu onayı tamam değil"]),
-    ]),
+    // Satıcısız mağaza arama motorlarına kapalı kalır: uydurma satıcı bilgileri dizine girmesin (karar 0227).
+    site.saticisiz
+      ? madde(
+          "arama-motoru",
+          "satıcısız mağaza arama motorlarına kapalı",
+          site.aramaMotorlarinaAcik ? ["aramaMotorlarinaAcik ayarı açık"] : [],
+        )
+      : madde("arama-motoru", "arama motorlarına açık, site haritası erişilebilir", [
+          ...(site.aramaMotorlarinaAcik ? [] : ["aramaMotorlarinaAcik ayarı kapalı"]),
+          ...(girdi.siteHaritasi.durum === 200 && girdi.siteHaritasi.xml
+            ? []
+            : [`site haritası açılmıyor (${girdi.siteHaritasi.durum ?? "bağlanılamadı"})`]),
+        ]),
+    site.saticisiz
+      ? uygulanmayan("beyanlar", "yurt dışı aktarım belgeleri ve hukukçu onayı tamam")
+      : madde("beyanlar", "yurt dışı aktarım belgeleri ve hukukçu onayı tamam", [
+          ...(site.teslimDurumu.yurtDisiAktarimBelgeleri === "tamam"
+            ? []
+            : ["yurt dışı aktarım belgeleri tamam değil"]),
+          ...(site.teslimDurumu.hukukcuOnayi === "tamam" ? [] : ["hukukçu onayı tamam değil"]),
+        ]),
   ];
 };

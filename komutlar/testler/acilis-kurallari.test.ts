@@ -40,6 +40,7 @@ const tamam: AcilisGirdisi = {
   an,
   site: {
     tur: "gercek",
+    saticisiz: false,
     teslimDurumu: { yurtDisiAktarimBelgeleri: "tamam", hukukcuOnayi: "tamam" },
     aramaMotorlarinaAcik: true,
     epostaGonderenAdresi: "bildirim@magaza.test",
@@ -281,5 +282,44 @@ describe("açılış kuralları", () => {
     expect(acilisMaddeleri(girdi).find((m) => m.kod === "yasal-metinler")?.neden).toMatch(
       /ölçülemedi: site açılışını bitirmemiş/,
     );
+  });
+  // Karar 0227: satıcısız mağazada beyanlar uygulanmaz, arama motorlarına kapalılık ölçülür, öteki maddeler aynen.
+  const saticisizSite: AcilisGirdisi = {
+    ...tamam,
+    site: {
+      ...tamam.site,
+      saticisiz: true,
+      aramaMotorlarinaAcik: false,
+      teslimDurumu: { yurtDisiAktarimBelgeleri: "bekliyor", hukukcuOnayi: "gerekmez" },
+    },
+    siteHaritasi: { durum: 404, xml: false },
+  };
+
+  it("satıcısız mağazada beyanlar uygulanmaz, arama motorlarına kapalı site geçer", () => {
+    expect(kirmizilar(saticisizSite)).toEqual([]);
+    const uygulanmayanlar = acilisMaddeleri(saticisizSite).filter(
+      (m) => m.uygulanmaz !== undefined,
+    );
+    expect(uygulanmayanlar.map((m) => m.kod)).toEqual(["beyanlar"]);
+    expect(uygulanmayanlar[0]?.uygulanmaz).toMatch(/satıcısız mağaza/);
+  });
+
+  it("satıcısız mağaza arama motorlarına açıksa kırmızı", () => {
+    const girdi = { ...saticisizSite, site: { ...saticisizSite.site, aramaMotorlarinaAcik: true } };
+    expect(kirmizilar(girdi)).toEqual(["arama-motoru"]);
+    expect(acilisMaddeleri(girdi).find((m) => m.kod === "arama-motoru")?.neden).toMatch(/açık/);
+  });
+
+  it("satıcısız mağaza işareti öteki maddeleri değiştirmez", () => {
+    const girdi: AcilisGirdisi = {
+      ...olcumle({ ornekUrunSayisi: 3, kullanilabilirYontemSayisi: 0 }),
+      site: { ...saticisizSite.site, asilAdres: undefined },
+      yedek: { ...tamam.yedek, sonIkinci: undefined },
+    };
+    expect(kirmizilar(girdi)).toEqual(["odeme-ve-kargo", "ornek-urun", "yedek", "asil-adres"]);
+  });
+
+  it("satıcısız mağaza değilken uygulanmayan madde yoktur", () => {
+    expect(acilisMaddeleri(tamam).some((m) => m.uygulanmaz !== undefined)).toBe(false);
   });
 });
