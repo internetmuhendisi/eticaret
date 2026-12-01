@@ -80,7 +80,21 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0384 bitmiş olmalı.
   - **Sızma:** anahtar, gizli anahtar ve Basic başlığı hata iletisinde, günlükte ve hata izleme olayında yok (test, `gizliGeciyor`). Tamam.
   - **Mağaza durmasın:** Trendyol kapalıyken iş kuyrukta 9 denemeyle bekliyor. Trendyol yavaşken öteki işler her Trendyol işinin zaman aşımını beklemiyor (test).
   - **Vitrin ve panel:** "vitrin ve panel açılıyor" maddesi gerçek süreçle değil yapıyla ölçüldü: hiçbir sayfa, uç ve bileşen Trendyol'a istek gönderen dosyaya ulaşamıyor (test). Nedeni karar 0229'da: bugün sayfaların Trendyol'a yolu yok, gerçek süreçle ölçüm boş olurdu.
-  - **Ölçülecekler:** gerçek hesap gelince ölçülecek 13 madde karar 0229'da yazılı. Tamam.
+  - **Ölçülecekler:** gerçek hesap gelince ölçülecek 13 madde (karar 0229'da da):
+    1. Basic'te kullanıcı adı API anahtarı, şifre API gizli anahtarıdır (belge hangisinin hangisi olduğunu yazmıyor).
+    2. 429'un başlıkları ve gövdesi (bekleme süresi verip vermediği).
+    3. 401, 403, 404 ve 500'ün gövdeleri.
+    4. Ürün özelliğinin biçimi: şemada `attributeValueIds[]`, kılavuzda `attributeValueId` ve `customAttributeValue`. Kılavuzdaki biçim kullanıldı.
+    5. `vatRate`'in izin verilen değerleri (belgede yalnız örnek: 0, 1, 10, 20).
+    6. Ürün güncellemesinin yeniden onaya girip girmediği.
+    7. Toplu isteğin sonucundaki `requestItem`'ın biçimi; kalem barkoduyla eşlenecek.
+    8. Sipariş paketinde satırın kimliği (`lines[].id` ya da bildirimdeki `lineId`).
+    9. Sipariş tarihlerinin saat dilimi (Unix milisaniye olduğu için an olarak okunur).
+    10. `reasonId` (tedarik edilemedi) değerlerinin anlamları.
+    11. Deneme ortamının sahte veriyle mi gerçek katalogla mı çalıştığı.
+    12. Yoldaki satıcı numarası hesabınki değilse yanıtın kodu; sahte Trendyol 401 verir.
+    13. Stok ve fiyatta 15 dakika tekrar kuralının yanıtı; sahte Trendyol 400 ve iletiyle verir.
+  - **Kullanıcı kararı (2026-12-01):** vitrin ve panelin yapıyla ölçülmesi yeterli sayıldı.
 - **Bağımsız denetim.** Yüksek önemde bulgu yok: gizli bilgi sızmıyor, deneme adresi gerçek ortama yönlenemiyor. Orta önemdeki bulgular ve yapılanlar:
   - **Hata izleme testi yoktu:** eklendi.
   - **Reddedilen istek 3 saat deneniyordu:** artık kalıcı hata; kuyruğa `KaliciIsHatasi` eklendi, testi var. Stok kartında (0388) 15 dakika kuralının reddi ayrıca ele alınacak, karta yazıldı.
@@ -97,4 +111,4 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0384 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
