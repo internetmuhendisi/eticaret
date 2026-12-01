@@ -51,4 +51,4 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0388 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
