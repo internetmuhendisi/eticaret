@@ -35,4 +35,4 @@ Bölüm: Açılış (on yedinci bölüm). Toprak Atölye'nin satışa açılış
 
 ## Durum
 
-yapılacak
+bitti
