@@ -60,4 +60,4 @@ Bölüm: Dış dünyaya bağlanmak (on sekizinci bölüm). Bölümün ilk işi.
 
 ## Durum
 
-yapılacak
+bitti
