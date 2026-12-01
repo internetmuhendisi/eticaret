@@ -47,4 +47,4 @@ Bölüm: Dış dünyaya bağlanmak. Önce 0386 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
