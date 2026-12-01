@@ -65,9 +65,12 @@ export const siparisEpostasiYaz = async (
   if (siparis === undefined) throw new Error("E-postanın siparişi yok.");
   const s = siparis.kayit;
   if (s.kisisel_veri_silinme_zamani !== null) return;
+  // Dış satış kanalının siparişinde e-posta yoktur (kart 0389, karar 0228): müşteriye kanal bildirir.
+  const kime = s.eposta;
+  if (kime === null) return;
   // E-posta siparişin değişikliğini düşürmez: adres e-posta şemasından geçmiyorsa (şemayı atlayan yol) e-posta yazılmaz,
   // hata kaydedilir, değişiklik yazılır.
-  if (!epostaGirdisi.shape.kime.safeParse(s.eposta).success) {
+  if (!epostaGirdisi.shape.kime.safeParse(kime).success) {
     hatayiKaydet(new Error("Sipariş e-postasının adresi geçersiz."), {
       kaynak: "siparis-epostasi",
       sablon: g.sablon,
@@ -185,7 +188,7 @@ export const siparisEpostasiYaz = async (
     };
   }
   await epostaGonder(islem, {
-    kime: s.eposta,
+    kime,
     sablon: g.sablon,
     veri: veri as unknown as Record<string, unknown>,
     olayAnahtari: g.olayAnahtari,

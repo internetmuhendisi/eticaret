@@ -1,6 +1,7 @@
 // Panelin sipariş ekranlarının verisi (kart 0234, karar 0145; kart 0233'ün taslağı): sunucuda sipariş yönetimi
 // servisiyle okunur, tutar ve zaman sitenin biçimleyicisiyle yazıya çevrilir (tarayıcı biçimlemez). Hangi işlemin
 // görüneceği siparişin durumundan, ödeme yönteminden ve yöneticinin izinlerinden çıkar (siparisIslemleri).
+import { inArray, sql } from "drizzle-orm";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
 import { adresYazisi, type YazilacakAdres } from "../../bolgeler/adres-yazisi";
 import { eklentiliMi } from "../../eklentiler/odeme-yontemleri";
@@ -39,6 +40,7 @@ import type { HesapSiparisi, OncekiIade } from "../../moduller/siparis/iade-hesa
 import { calisanDisaAktarmaServisi } from "../../moduller/siparis/isler";
 import type { Siparis, SiparisKalemi } from "../../moduller/siparis/model";
 import { siparisYonetimi } from "../../moduller/siparis/yonetim";
+import { birimStoklari, stokAyirmalari } from "../../moduller/stok/model";
 import {
   type SiparisSozlesmesi,
   siparisinSozlesmeleri,
@@ -46,7 +48,7 @@ import {
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import type { BolgeUlkesi } from "../../vitrin/odeme/alanlar";
 import { teslimatUlkeleri } from "../../vitrin/odeme/ulkeler";
-import { musteriAyrintisiAdresi } from "../adresler";
+import { musteriAyrintisiAdresi, urunEkraniAdresi } from "../adresler";
 import { type ListeDurumu, type ListeVerisi, tarihSuzgecininAyrikGunleri } from "../liste/tanim";
 import type { DisaAktarmaKutusuVerisi } from "./disa-aktarma";
 import { bakilacakSekmesi, siparisListesiGirdisi } from "./liste-tanimi";
@@ -66,6 +68,9 @@ export type SiparisSatiri = {
   iadeBekliyor: boolean;
   talepOnaylandi: boolean;
   iadeBasarisiz: boolean;
+  // Kart 0389: siparişin kaynağı (dış satış kanalının siparişi listede işaretlidir) ve stok yetmedi işareti.
+  kaynak: string;
+  stokYetmedi: boolean;
 };
 
 // Listenin bir sayfası (kart 0258): sayfa ve liste ucu (aranan metinle) aynı işlevden okur. Sayfa başına satır
@@ -99,6 +104,8 @@ export const siparisListesiVerisi = async (
       iadeBekliyor: satir.iadeBekliyor,
       talepOnaylandi: satir.talepOnaylandi,
       iadeBasarisiz: satir.iadeBasarisiz,
+      kaynak: satir.kaynak,
+      stokYetmedi: satir.stokYetmedi,
     })),
     toplam: liste.toplam,
     sayfa: liste.sayfa,
@@ -137,8 +144,17 @@ export type SatirYazani =
   | { tur: "sistem"; ad: string };
 
 export type SiparisAyrintisiVerisi = {
+  kimlik: string;
   numara: string;
   durum: SiparisDurumu;
+  // Dış satış kanalının siparişi (kart 0389): kaynağı (siparisKaynaklari) ve kanaldaki numarası; sitenin ve panelin
+  // siparişinde null. stokYetmedi: kanaldan geldiğinde sitenin stoğu yetmedi, stok düşmedi.
+  kanal: { kaynak: string; numara: string } | null;
+  stokYetmedi: boolean;
+  // Stoğu yetmeyen kanal siparişinin ürünleri ve ürün ekranındaki stok bölümleri (yalnız urun.gor izni olana).
+  // Kalem başına: ürünün adı (seçimiyle), istenen adet, sitedeki bugünkü satılabilir stok (ayrılanlar düşülmüş; stok
+  // satırı yoksa null) ve stok bölümü.
+  stokUrunleri: { ad: string; adet: string; stok: string | null; adres: string }[];
   ust: { zaman: string; yontem: string; secenek: string | null };
   kalemler: {
     ad: string;
@@ -168,7 +184,8 @@ export type SiparisAyrintisiVerisi = {
   // ayrintiAdresi: üye müşterinin panel ayrıntısı (kart 0271), yalnız musteri.gor izni olana; yoksa null.
   musteri: {
     ad: string;
-    eposta: string;
+    // Dış satış kanalının siparişinde yoktur (kart 0389).
+    eposta: string | null;
     telefon: string | null;
     uye: boolean;
     ayrintiAdresi: string | null;
@@ -232,7 +249,8 @@ export type SiparisAyrintisiVerisi = {
     zaman: string;
     tur: IadeTuru;
     durum: "bekliyor" | "tamamlandi" | "basarisiz";
-    yontem: "kurulus" | "elle" | "yok";
+    // kanal: dış satış kanalında iptal edilen sipariş (kart 0389), para kanalda döner.
+    yontem: "kurulus" | "elle" | "yok" | "kanal";
     tutar: string;
     vergiler: { ad: string | null; oran: string; tutar: string }[];
     kalemler: { ad: string; adet: number }[];
@@ -261,6 +279,8 @@ export type SiparisAyrintisiVerisi = {
   // Bekleyen iadeyi yeniden deneyebilir mi (izin).
   iadeYenidenDenenebilir: boolean;
   notEkleyebilir: boolean;
+  // Müşteriye not seçilebilir: dış satış kanalının siparişinde değil (kart 0389).
+  musteriyeNotVerilebilir: boolean;
   kargoFirmalari: { kimlik: string; ad: string }[];
   // Siparişin faturası (kart 0268, karar 0170): numara, takvim günü ve sitenin biçimiyle tarihi, dosyası (boyutu
   // sitenin biçimiyle); yoksa null.
@@ -419,7 +439,7 @@ const faturaBelgesiVerisi = (
 export const siparisAyrintisiVerisi = async (
   numara: string,
   yetkili: (
-    izin: "siparis.yonet" | "siparis.havale-onayla" | "siparis.iade" | "musteri.gor",
+    izin: "siparis.yonet" | "siparis.havale-onayla" | "siparis.iade" | "musteri.gor" | "urun.gor",
   ) => boolean,
 ): Promise<SiparisAyrintisiVerisi | null> => {
   const site = calisanSite();
@@ -436,9 +456,11 @@ export const siparisAyrintisiVerisi = async (
     yetkili("musteri.gor") &&
     (await musteriYonetimi(site).acikMi(vt, siparis.musteri_kimligi));
   // Kuruluşun yanıtını bekleyen iade varken durum işlemi yapılmaz (sunucu da reddeder): düğmeler görünmez.
-  const islemler = ayrinti.iadeler.some((iade) => iade.durum === "bekliyor")
-    ? []
-    : yapilabilirIslemler(durum, siparis.odeme_yontemi, yetkili);
+  // Dış satış kanalının siparişinde panelin durum işlemi yoktur (kart 0390); servis de reddeder.
+  const islemler =
+    siparis.kanal_numarasi !== null || ayrinti.iadeler.some((iade) => iade.durum === "bekliyor")
+      ? []
+      : yapilabilirIslemler(durum, siparis.odeme_yontemi, yetkili);
   const yazan = (y: (typeof ayrinti.gecmis)[number]["yazan"]): SatirYazani => y;
   const gecmis: SiparisAyrintisiVerisi["gecmis"] = [
     ...ayrinti.gecmis.map((satir) => ({
@@ -483,9 +505,49 @@ export const siparisAyrintisiVerisi = async (
   const onayliTalep = ayrinti.talepler.find(
     (talep) => talep.durum === "onaylandi" && !talep.iadeYapildi,
   );
+  const kanal = siparis.kanal_numarasi === null ? null : siparis.kanal_numarasi;
   return {
+    kimlik: siparis.kimlik,
     numara: siparis.numara,
     durum,
+    kanal: kanal === null ? null : { kaynak: siparis.kaynak, numara: kanal },
+    // İptal edilen siparişte uyarı yoktur (listenin "Bakılması gereken" koşuluyla aynı).
+    stokYetmedi: siparis.stok_yetmedi && durum !== "iptal",
+    stokUrunleri:
+      siparis.stok_yetmedi && durum !== "iptal" && yetkili("urun.gor")
+        ? await (async () => {
+            const stoklar = new Map(
+              // Satılabilir stok: süresi dolmamış ödeme ayırmaları düşülür (stokDus'un kuralı).
+              (
+                await vt
+                  .select({
+                    birim: birimStoklari.birim_kimligi,
+                    miktar: sql<number>`(${birimStoklari.miktar} - coalesce((select sum(${stokAyirmalari.adet}) from ${stokAyirmalari} where ${stokAyirmalari.birim_kimligi} = ${birimStoklari.birim_kimligi} and ${stokAyirmalari.bitis_zamani} > now()), 0))::int`,
+                  })
+                  .from(birimStoklari)
+                  .where(
+                    inArray(
+                      birimStoklari.birim_kimligi,
+                      ayrinti.kalemler.map((kalem) => kalem.birim_kimligi),
+                    ),
+                  )
+              ).map((s) => [s.birim, Math.max(0, s.miktar)]),
+            );
+            return ayrinti.kalemler.map((kalem) => {
+              const stok = stoklar.get(kalem.birim_kimligi);
+              return {
+                ad: [
+                  kalem.urun_adi,
+                  ...kalem.secim.map(({ secenek, deger }) => `${secenek}: ${deger}`),
+                ].join(" · "),
+                adet: b.sayi(kalem.adet),
+                stok: stok === undefined ? null : b.sayi(stok),
+                // Seçenekli ürünün stoğu seçenekler tablosundadır.
+                adres: `${urunEkraniAdresi(kalem.urun_kimligi)}#${kalem.secim.length > 0 ? "urun-secenekler" : "urun-stok"}`,
+              };
+            });
+          })()
+        : [],
     ust: {
       zaman: b.tarihSaat(siparis.olusturma_zamani),
       yontem: siparis.odeme_yontemi,
@@ -539,6 +601,7 @@ export const siparisAyrintisiVerisi = async (
     gecmis,
     islemler,
     adresDuzeltme:
+      kanal === null &&
       yetkili("siparis.yonet") &&
       !kisiselSilindi &&
       (adresDuzeltilebilirDurumlar as readonly string[]).includes(durum)
@@ -559,7 +622,9 @@ export const siparisAyrintisiVerisi = async (
       const turler = iadeTurleri.filter((tur) =>
         (iadeyeAcikDurumlar[tur] as readonly SiparisDurumu[]).includes(durum),
       );
-      if (bekleyen || turler.length === 0 || !yetkili("siparis.iade")) return null;
+      // Dış satış kanalının siparişinin iptali ve iadesi kanaldandır (kart 0389, 0390).
+      if (bekleyen || turler.length === 0 || !yetkili("siparis.iade") || kanal !== null)
+        return null;
       const tamamlanan = ayrinti.iadeler.filter((iade) => iade.durum === "tamamlandi");
       const odenen =
         siparis.odeme_zamani === null ? null : (siparis.tahsilat?.odenen ?? siparis.toplam);
@@ -619,7 +684,7 @@ export const siparisAyrintisiVerisi = async (
       zaman: b.tarihSaat(iade.olusturma_zamani),
       tur: iade.tur as IadeTuru,
       durum: iade.durum as "bekliyor" | "tamamlandi" | "basarisiz",
-      yontem: iade.yontem as "kurulus" | "elle" | "yok",
+      yontem: iade.yontem as "kurulus" | "elle" | "yok" | "kanal",
       tutar: b.para(iade.tutar),
       vergiler: iade.vergi_dokumu.map((satir) => ({
         ad: satir.ad ?? null,
@@ -658,7 +723,8 @@ export const siparisAyrintisiVerisi = async (
     })),
     faturaBelgesi: faturaBelgesiVerisi(faturaBelgesi, b),
     bugun: takvimGunu(new Date(), site.ayarlar.saatDilimi),
-    faturaDuzenlenebilir: yetkili("siparis.yonet"),
+    // Dış satış kanalının siparişinin faturası kanalın akışıyladır (kart 0389, 0390).
+    faturaDuzenlenebilir: kanal === null && yetkili("siparis.yonet"),
     faturaDosyasiEklenebilir: !kisiselSilindi,
     faturaEpostasiGidebilir: !kisiselSilindi && epostaGidebilirMi(site.ayarlar),
     belge: {
@@ -669,6 +735,7 @@ export const siparisAyrintisiVerisi = async (
     iadeKargosu,
     iadeYenidenDenenebilir: yetkili("siparis.iade"),
     notEkleyebilir: yetkili("siparis.yonet"),
+    musteriyeNotVerilebilir: kanal === null,
     kargoFirmalari: kargoFirmalari.map(({ kimlik, ad }) => ({ kimlik, ad })),
   };
 };

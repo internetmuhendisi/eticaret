@@ -38,6 +38,11 @@ export type SahtePaket = {
   orderDate: number;
   totalPrice: number;
   lines: { id: number; barcode: string; quantity: number; price: number }[];
+  // Kart 0389: paketin son değişme anı (tarih aralığı buna göre süzülür, yoksa sipariş anına), teslimat adresi ve para
+  // birimi.
+  lastModifiedDate?: number;
+  shipmentAddress?: Record<string, string>;
+  currencyCode?: string;
 };
 
 export type SahteUrun = {
@@ -627,7 +632,12 @@ export const sahteTrendyolAc = async (hesap: {
       const bit = Number(adres.searchParams.get("endDate") ?? Number.MAX_SAFE_INTEGER);
       const sayfa = Number(adres.searchParams.get("page") ?? 0);
       const boyut = Math.min(Number(adres.searchParams.get("size") ?? 200), 200);
-      const uyan = paketler.filter((p) => p.orderDate >= bas && p.orderDate <= bit);
+      const uyan = paketler
+        .filter((p) => {
+          const an = p.lastModifiedDate ?? p.orderDate;
+          return an >= bas && an <= bit;
+        })
+        .sort((x, y) => (x.lastModifiedDate ?? x.orderDate) - (y.lastModifiedDate ?? y.orderDate));
       yaz(yanit, 200, {
         page: sayfa,
         size: boyut,

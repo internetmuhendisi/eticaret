@@ -71,12 +71,13 @@ export const siparisler = pgTable(
   {
     kimlik: kimlik(),
     numara: text().notNull(),
-    oturum_kimligi: uuid()
-      .notNull()
-      .references(() => odemeOturumlari.kimlik, { onDelete: "restrict" }),
+    // Vitrin ve panelin siparişi ödeme oturumundan kurulur; dış satış kanalının siparişinde oturum yoktur (kart 0389).
+    oturum_kimligi: uuid().references(() => odemeOturumlari.kimlik, { onDelete: "restrict" }),
     // Giriş yapmış ya da ödemede hesap açan müşteri; üye olmayan müşteride boştur.
     musteri_kimligi: uuid().references(() => musteriler.kimlik, { onDelete: "restrict" }),
-    eposta: text().notNull(),
+    // Dış satış kanalının siparişinde yoktur: kanalın verdiği adres saklanmaz (karar 0228). Kişisel veri temizliği boş
+    // yazı yazar.
+    eposta: text(),
     teslimat: jsonb().$type<Teslimat>().notNull(),
     fatura: jsonb().$type<Fatura>().notNull(),
     not: text(),
@@ -119,11 +120,26 @@ export const siparisler = pgTable(
     fatura_dosyasi: uuid().references(() => dosyalar.kimlik, { onDelete: "restrict" }),
     fatura_zamani: zaman(),
     erisim_ozeti: text().notNull(),
+    // Kart 0389 (karar 0234): siparişin kaynağı (siparisKaynaklari): vitrin, panel ya da dış satış kanalı. Kanalın
+    // siparişinde kanal_numarasi kanaldaki numaradır (Trendyol'un paket numarası): aranır, kanal başına tekildir.
+    // stok_yetmedi: kanalın siparişine stok yetmedi, stok düşmedi (mağaza sahibi karar verir, "Bakılması gereken").
+    kaynak: text().notNull().default("vitrin"),
+    kanal_numarasi: text(),
+    stok_yetmedi: boolean().notNull().default(false),
     olusturma_zamani: zaman().notNull().defaultNow(),
   },
   (tablo) => [
     uniqueIndex("siparisler_numara").on(tablo.numara),
     uniqueIndex("siparisler_oturum").on(tablo.oturum_kimligi),
+    uniqueIndex("siparisler_kanal_numarasi")
+      .on(tablo.kaynak, tablo.kanal_numarasi)
+      .where(sql`${tablo.kanal_numarasi} is not null`),
+    // Kayıtla aynıdır (siparisKaynaklari, servis testi denetler). Vitrin ve panelin siparişinin oturumu ve e-postası
+    // vardır, kanal numarası yoktur; kanalın siparişinde tersi ve ödemesi kanaldadır. Stok yetmedi yalnız kanalda.
+    check(
+      "siparisler_kaynak",
+      sql`${tablo.kaynak} in ('vitrin', 'panel', 'trendyol') and (case when ${tablo.kaynak} in ('vitrin', 'panel') then ${tablo.oturum_kimligi} is not null and ${tablo.eposta} is not null and ${tablo.kanal_numarasi} is null and ${tablo.odeme_yontemi} <> 'kanal' and not ${tablo.stok_yetmedi} else ${tablo.oturum_kimligi} is null and ${tablo.kanal_numarasi} is not null and ${tablo.odeme_yontemi} = 'kanal' end)`,
+    ),
     index("siparisler_musteri").on(tablo.musteri_kimligi, tablo.olusturma_zamani),
     index("siparisler_erisim").on(tablo.erisim_ozeti),
     index("siparisler_durum_zaman").on(tablo.durum, tablo.olusturma_zamani),
@@ -170,7 +186,7 @@ export const siparisler = pgTable(
     ),
     check(
       "siparisler_odeme_yontemi",
-      sql`(${tablo.odeme_yontemi} = 'havale' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is not null) or (${tablo.odeme_yontemi} = 'kapida-odeme' and ${tablo.kapida_secenegi} in ('nakit', 'kart') and ${tablo.odeme_son_zamani} is null) or (${tablo.odeme_yontemi} = 'kart' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is null and ${tablo.tahsilat} is not null) or (${tablo.odeme_yontemi} = 'elden' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is null and ${tablo.odeme_zamani} is not null)`,
+      sql`(${tablo.odeme_yontemi} = 'havale' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is not null) or (${tablo.odeme_yontemi} = 'kapida-odeme' and ${tablo.kapida_secenegi} in ('nakit', 'kart') and ${tablo.odeme_son_zamani} is null) or (${tablo.odeme_yontemi} = 'kart' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is null and ${tablo.tahsilat} is not null) or (${tablo.odeme_yontemi} = 'elden' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is null and ${tablo.odeme_zamani} is not null) or (${tablo.odeme_yontemi} = 'kanal' and ${tablo.kapida_secenegi} is null and ${tablo.odeme_son_zamani} is null and ${tablo.odeme_zamani} is not null)`,
     ),
     // Tahsilat yalnız kartla ödemede vardır (yukarıdaki denetim kartta ister).
     check("siparisler_tahsilat", sql`${tablo.tahsilat} is null or ${tablo.odeme_yontemi} = 'kart'`),
@@ -268,7 +284,7 @@ export const siparisGecmisi = pgTable(
     index("siparis_gecmisi_siparis").on(tablo.siparis_kimligi, tablo.zaman),
     check(
       "siparis_gecmisi_neden",
-      sql`${tablo.neden} in ('olusturuldu', 'panelden-olusturuldu', 'havale-suresi-doldu', 'havale-bildirildi', 'havale-onaylandi', 'hazirlamaya-alindi', 'kargoya-verildi', 'kargo-duzeltildi', 'teslim-edildi', 'yonetici-iptali', 'iade-yapildi', 'iade-talebi-alindi', 'iade-talebi-onaylandi', 'iade-talebi-reddedildi', 'musteri-iptali', 'adres-duzeltildi')`,
+      sql`${tablo.neden} in ('olusturuldu', 'panelden-olusturuldu', 'havale-suresi-doldu', 'havale-bildirildi', 'havale-onaylandi', 'hazirlamaya-alindi', 'kargoya-verildi', 'kargo-duzeltildi', 'teslim-edildi', 'yonetici-iptali', 'iade-yapildi', 'iade-talebi-alindi', 'iade-talebi-onaylandi', 'iade-talebi-reddedildi', 'musteri-iptali', 'adres-duzeltildi', 'kanaldan-geldi', 'stok-yetmedi', 'kanalda-iptal')`,
     ),
     check(
       "siparis_gecmisi_durum",
@@ -463,7 +479,10 @@ export const siparisIadeleri = pgTable(
     uniqueIndex("siparis_iadeleri_tek_talep")
       .on(tablo.talep_kimligi)
       .where(sql`${tablo.talep_kimligi} is not null and ${tablo.durum} <> 'basarisiz'`),
-    check("siparis_iadeleri_kaynak", sql`${tablo.kaynak} in ('yonetici', 'musteri', 'sistem')`),
+    check(
+      "siparis_iadeleri_kaynak",
+      sql`${tablo.kaynak} in ('yonetici', 'musteri', 'sistem', 'kanal')`,
+    ),
     check(
       "siparis_iadeleri_talep",
       sql`${tablo.talep_kimligi} is null or (${tablo.tur} = 'iade' and ${tablo.kaynak} = 'yonetici')`,
@@ -482,10 +501,11 @@ export const siparisIadeleri = pgTable(
       .where(sql`${tablo.durum} = 'bekliyor'`),
     check("siparis_iadeleri_tur", sql`${tablo.tur} in ('iptal', 'iade')`),
     check("siparis_iadeleri_durum", sql`${tablo.durum} in ('bekliyor', 'tamamlandi', 'basarisiz')`),
-    check("siparis_iadeleri_yontem", sql`${tablo.yontem} in ('kurulus', 'elle', 'yok')`),
+    // kanal (kart 0389): para dış satış kanalında döner.
+    check("siparis_iadeleri_yontem", sql`${tablo.yontem} in ('kurulus', 'elle', 'yok', 'kanal')`),
     check(
       "siparis_iadeleri_neden",
-      sql`${tablo.neden} in ('musteri-vazgecti', 'beklentiyi-karsilamadi', 'kusurlu-hasarli', 'yanlis-urun', 'beden-uymadi', 'stok-yok', 'diger', 'odeme-alinmadi')`,
+      sql`${tablo.neden} in ('musteri-vazgecti', 'beklentiyi-karsilamadi', 'kusurlu-hasarli', 'yanlis-urun', 'beden-uymadi', 'stok-yok', 'diger', 'odeme-alinmadi', 'kanalda-iptal')`,
     ),
     check(
       "siparis_iadeleri_tutar",

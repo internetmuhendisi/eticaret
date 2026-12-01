@@ -515,7 +515,12 @@ export const musteriSiparisleri = () => {
       .select({ kimlik: siparisler.kimlik, eposta: siparisler.eposta })
       .from(siparisler)
       .where(eq(siparisler.numara, girdi.numara));
-    if (siparis === undefined || siparis.eposta === "" || siparis.eposta.toLowerCase() !== eposta) {
+    if (
+      siparis === undefined ||
+      siparis.eposta === null ||
+      siparis.eposta === "" ||
+      siparis.eposta.toLowerCase() !== eposta
+    ) {
       throw new BilinenHata("bulunamadi");
     }
     const anahtar = randomBytes(32).toString("base64url");

@@ -77,6 +77,10 @@ const olaylar: Record<SiparisGecmisiNedeni, MetinAnahtari | null> = {
   "musteri-iptali": null,
   // Kart 0269: mağaza teslimat ya da fatura bilgilerini düzeltti.
   "adres-duzeltildi": "vitrin.siparis.olay.adres-duzeltildi",
+  // Kart 0389: dış satış kanalının siparişi müşteriye sitede görünmez (hesabı ve takibi yoktur).
+  "kanaldan-geldi": null,
+  "stok-yetmedi": null,
+  "kanalda-iptal": null,
 };
 
 // Müşterinin talep nedenlerinin metni (kayıttaki musteriIadeNedenleri).

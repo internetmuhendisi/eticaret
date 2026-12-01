@@ -292,6 +292,7 @@ const adresSemasi = z
     address1: z.string().nullish(),
     fullAddress: z.string().nullish(),
     postalCode: z.string().nullish(),
+    countryCode: z.string().nullish(),
   })
   .loose();
 
@@ -309,8 +310,10 @@ const siparisPaketleriSemasi = z
           status: z.string(),
           totalPrice: z.number().optional(),
           orderDate: z.int().optional(),
+          lastModifiedDate: z.int().optional(),
           cargoTrackingNumber: z.union([z.int(), z.string()]).nullish(),
           cargoProviderName: z.string().nullish(),
+          currencyCode: z.string().nullish(),
           shipmentAddress: adresSemasi.nullish(),
           lines: z.array(
             z

@@ -195,7 +195,46 @@ export const trendyolAyari = {
   stokTaramaSiniri: 2000,
   // Belge: aynı stok ve fiyat isteği 15 dakika içinde tekrarlanamaz.
   stokTekrarDakika: 15,
+  // Siparişlerin çekilmesi (kart 0389, karar 0234): zamanlı çekmenin aralığı (dakika). Pencere son başarılı çekmenin
+  // sonundan örtüşme kadar önce başlar (paketin değişme anıyla gecikerek görünen paket kaçmasın); ilk çekme ve uzun
+  // kesintiden sonraki çekme en çok geriGun gün geriye bakar (belge: aralık en çok iki hafta).
+  siparisCekmeDakika: 5,
+  // Günde bir geniş tarama bütün geri pencereyi (siparisGeriGun) okur (kart 0389, bağımsız kontrolün bulgusu).
+  siparisOrtusmeDakika: 60,
+  siparisIlkCekmeSaat: 24,
+  siparisGeriGun: 14,
+  // Trendyol'un paket durumları (belge): Awaiting ödemesi onaylanmamış pakettir, işlenmez (Created olunca kurulur);
+  // iptal durumlarında sipariş iptal edilir, hiç kurulmamışsa kurulmaz.
+  siparisKurulmayanDurumlar: ["Awaiting"],
+  siparisIptalDurumlari: ["Cancelled", "UnSupplied"],
 } as const;
+
+// Trendyol'un paket durumları (belge; panelde adlarıyla, metin yonetim.trendyol.paketDurumu.<durum>). Listede olmayan
+// durum Trendyol'un yazdığı gibi görünür.
+export const trendyolPaketDurumlari = [
+  "Awaiting",
+  "Created",
+  "Picking",
+  "Invoiced",
+  "Shipped",
+  "Delivered",
+  "UnDelivered",
+  "Returned",
+  "Cancelled",
+  "UnSupplied",
+] as const;
+
+// Trendyol paketinin siparişe çevrilemediği nedenler (kart 0389). trendyol_siparisleri_hata denetimi bu listeyle
+// aynıdır (servis testi denetler). barkod-yok: bir kalemin barkodu sitenin hiçbir biriminde yok; para-birimi: paketin
+// para birimi sitenin para birimi değil; kalem-yok: pakette kalem yok; kurulamadi: beklenmeyen hata (geçersiz adet ya
+// da tutar, veritabanı hatası), ayrıntısı hata kaydındadır.
+export const trendyolSiparisHatalari = [
+  "barkod-yok",
+  "para-birimi",
+  "kalem-yok",
+  "kurulamadi",
+] as const;
+export type TrendyolSiparisHatasi = (typeof trendyolSiparisHatalari)[number];
 
 // Ürünün Trendyol durumu (kart 0387, karar 0232). "gonderilmedi" satırı olmayan üründür, veritabanına yazılmaz;
 // öteki durumlar trendyol_urunleri.durum'dadır (veritabanı denetimi bu listeyle aynıdır, servis testi denetler).

@@ -4,6 +4,7 @@ import type {
   IadeTalebiDurumu,
   SiparisDurumu,
   SiparisGecmisiNedeni,
+  SiparisKaynagi,
   TumIadeNedeni,
 } from "../../kayitlar/siparis";
 import type { MetinAnahtari } from "../../metinler/metin";
@@ -25,6 +26,7 @@ const yontemler: Record<string, MetinAnahtari> = {
   "kapida-odeme": "ortak.odemeYontemi.kapidaOdeme",
   kart: "ortak.odemeYontemi.kartla",
   elden: "ortak.odemeYontemi.elden",
+  kanal: "ortak.odemeYontemi.kanal",
 };
 const secenekler: Record<string, MetinAnahtari> = {
   nakit: "ortak.odemeYontemi.nakit",
@@ -32,6 +34,15 @@ const secenekler: Record<string, MetinAnahtari> = {
 };
 
 // "Kapıda ödeme · Nakit" gibi: yöntem ve (kapıda ödemede) seçenek.
+// Siparişin kaynağının adı (kart 0389): site, panel ya da dış satış kanalının adı (siparisKanallari).
+const kaynaklar: Record<SiparisKaynagi, MetinAnahtari> = {
+  vitrin: "yonetim.siparis.kaynak.vitrin",
+  panel: "yonetim.siparis.kaynak.panel",
+  trendyol: "ortak.siparisKanali.trendyol",
+};
+export const kaynakMetni = (kaynak: string): MetinAnahtari =>
+  kaynaklar[kaynak as SiparisKaynagi] ?? "ortak.siparisKanali.genel";
+
 export const odemeYazisi = (
   metin: (anahtar: MetinAnahtari) => string,
   yontem: string,
@@ -59,6 +70,9 @@ const nedenler: Record<SiparisGecmisiNedeni, MetinAnahtari> = {
   "iade-talebi-reddedildi": "yonetim.siparis.neden.iade-talebi-reddedildi",
   "musteri-iptali": "yonetim.siparis.neden.musteri-iptali",
   "adres-duzeltildi": "yonetim.siparis.neden.adres-duzeltildi",
+  "kanaldan-geldi": "yonetim.siparis.neden.kanaldan-geldi",
+  "stok-yetmedi": "yonetim.siparis.neden.stok-yetmedi",
+  "kanalda-iptal": "yonetim.siparis.neden.kanalda-iptal",
 };
 export const nedenMetni = (neden: string): MetinAnahtari =>
   nedenler[neden as SiparisGecmisiNedeni] ?? "yonetim.siparis.neden.olusturuldu";
@@ -67,6 +81,8 @@ const sistemYazanlari: Record<string, MetinAnahtari> = {
   "havale-suresi": "yonetim.siparis.yazan.sistem.havale-suresi",
   "uye-olmayan-musteri": "yonetim.siparis.yazan.sistem.uye-olmayan-musteri",
   "kartla-odeme-taramasi": "yonetim.siparis.yazan.sistem.kartla-odeme-taramasi",
+  // Kart 0389: dış satış kanalının yazdığı geçmiş satırları kanalın adıyla.
+  trendyol: "yonetim.siparis.yazan.sistem.trendyol",
 };
 
 export const yazanYazisi = (
@@ -93,6 +109,7 @@ const iadeNedenleri: Record<TumIadeNedeni, MetinAnahtari> = {
   "stok-yok": "yonetim.iade.neden.stok-yok",
   diger: "yonetim.iade.neden.diger",
   "odeme-alinmadi": "yonetim.iade.neden.odeme-alinmadi",
+  "kanalda-iptal": "yonetim.iade.neden.kanalda-iptal",
 };
 export const iadeNedenMetni = (neden: TumIadeNedeni): MetinAnahtari => iadeNedenleri[neden];
 

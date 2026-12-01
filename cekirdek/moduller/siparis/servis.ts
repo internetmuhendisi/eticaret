@@ -344,7 +344,7 @@ export const siparisServisi = (site: Site) => {
         siparis !== undefined &&
         (sahip.tur === "musteri"
           ? siparis.musteri === sahip.musteri
-          : siparis.eposta.toLowerCase() === sahip.eposta.toLowerCase());
+          : siparis.eposta !== null && siparis.eposta.toLowerCase() === sahip.eposta.toLowerCase());
       if (siparis === undefined || !sahibi) throw new BilinenHata("bulunamadi");
       if (siparis.yontem !== "havale" || siparis.durum !== "odeme-bekleniyor") {
         throw new BilinenHata("is-kurali", [{ alan: "numara", kod: "havale-beklemiyor" }]);
@@ -425,5 +425,7 @@ export const siparisServisi = (site: Site) => {
     erisimleOku,
     sonTeslimat,
     numaraAl,
+    // Dış satış kanalının siparişi de kalemlerini aynı yoldan yazar (kanal.ts, kart 0389).
+    kalemBilgileri,
   };
 };

@@ -94,7 +94,14 @@ export type OdemeYontemi = (typeof odemeYontemleri)[number];
 // sahibinin yöntem ayarlarında yoktur; yalnız siparişin yöntemi olarak saklanır.
 export const paneldenOdemeYontemleri = ["elden"] as const;
 export type PaneldenOdemeYontemi = (typeof paneldenOdemeYontemleri)[number];
-export const siparisOdemeYontemleri = [...odemeYontemleri, ...paneldenOdemeYontemleri] as const;
+// Dış satış kanalından (pazaryeri, kart 0389, karar 0234) gelen siparişin yöntemi: müşteri kanalda ödedi, ödeme
+// kanaldadır. Sipariş "hazırlanıyor" kurulur, ödeme anı kanalın sipariş anıdır.
+export const kanalOdemeYontemleri = ["kanal"] as const;
+export const siparisOdemeYontemleri = [
+  ...odemeYontemleri,
+  ...paneldenOdemeYontemleri,
+  ...kanalOdemeYontemleri,
+] as const;
 export type SiparisOdemeYontemi = (typeof siparisOdemeYontemleri)[number];
 
 // Bir eklentiyle gelen yöntemler: eklentisi sitede kapalıysa yöntem kapalı sayılır, ödeme adımında ve panelde görünmez

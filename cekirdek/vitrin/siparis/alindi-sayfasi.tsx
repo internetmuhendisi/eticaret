@@ -51,6 +51,10 @@ export async function SiparisAlindiSayfasi() {
   const okunan = await siparisServisi(site).erisimleOku(vt, anahtar);
   if (okunan === null) notFound();
   const { siparis, kalemler } = okunan;
+  // Sipariş alındı yalnız vitrinin siparişidir: dış satış kanalının siparişinde oturum ve e-posta yoktur (kart 0389).
+  const oturum = siparis.oturum_kimligi;
+  const eposta = siparis.eposta;
+  if (oturum === null || eposta === null) notFound();
   const ayarlar = await siteninMagazaAyarlari(vt, site);
   const bicim = siteninBicimleyicisi(site.ayarlar);
   const toplam = bicim.para(siparis.toplam);
@@ -66,10 +70,7 @@ export async function SiparisAlindiSayfasi() {
   return (
     <main className="mx-auto flex w-full max-w-icerik flex-col gap-6 px-4 pt-5 pb-12 tablet:px-6">
       {tahsilat === null ? null : (
-        <SepetiTemizle
-          oturum={siparis.oturum_kimligi}
-          birimler={kalemler.map((kalem) => kalem.birim_kimligi)}
-        />
+        <SepetiTemizle oturum={oturum} birimler={kalemler.map((kalem) => kalem.birim_kimligi)} />
       )}
       <div className="flex flex-col items-center gap-2 py-4 text-center">
         <span className="flex size-12 items-center justify-center rounded-dugme bg-basari-zemin text-basari-yazi">
@@ -86,7 +87,7 @@ export async function SiparisAlindiSayfasi() {
           {epostaGidebilirMi(site.ayarlar)
             ? doldur(metin("vitrin.siparisAlindi.tesekkurEposta"), {
                 ad: siparis.teslimat.ad,
-                eposta: siparis.eposta,
+                eposta,
               })
             : doldur(metin("vitrin.siparisAlindi.tesekkur"), { ad: siparis.teslimat.ad })}
         </p>

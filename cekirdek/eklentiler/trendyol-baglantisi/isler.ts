@@ -17,6 +17,7 @@ import {
   kategoriTazelemeIlani,
   markaTazelemeIlani,
   ozellikAlmaIlani,
+  siparisCekmeIlani,
   stokFiyatEsitlemeIlani,
   urunEsitlemeIlani,
 } from "./ilanlar.ts";
@@ -26,6 +27,7 @@ import {
   ozellikleriTazele,
   trendyolServisi,
 } from "./servis.ts";
+import { trendyolSiparisCekmesi } from "./siparisler.ts";
 import { trendyolStokFiyatEsitlemesi } from "./stok-fiyat.ts";
 import { TrendyolHatasi, type TrendyolIstemcisi } from "./trendyol.ts";
 
@@ -121,5 +123,19 @@ export const trendyolStokFiyatEsitlemeIsi = trendyolIsiTanimla({
       tarama: tarama === true,
       isKimligi,
     });
+  },
+});
+
+// Siparişlerin çekilmesi (kart 0389, karar 0234): zamanlı iş her siparisCekmeDakika'da paketleri çeker, kurar ve iptal
+// eder (siparisler.ts). Trendyol'a ulaşılamazsa iş hata verir, kuyruk yeniden dener; sitenin siparişi etkilenmez.
+export const trendyolSiparisCekmeIsi = trendyolIsiTanimla({
+  tur: siparisCekmeIlani.tur,
+  sema: siparisCekmeIlani.sema,
+  calistir: async ({ genis }, istemci, { vt }) => {
+    const sonuc = await trendyolSiparisCekmesi(calisanSite()).cek(vt, istemci, {
+      genis: genis === true,
+    });
+    if (sonuc.kurulan + sonuc.iptal + sonuc.hatali > 0)
+      gunluk.bilgi("trendyol siparişleri çekildi", sonuc);
   },
 });

@@ -42,6 +42,12 @@ const veri = (
     hataliIs: 0,
     hataliIsYazi: "0",
     bekleyenToplamYazi: "0",
+    siparisler: {
+      son: "1 Aralık 2026 10.50",
+      bugunYazi: "3",
+      kurulamayan: 0,
+      kurulamayanYazi: "0",
+    },
     ...degisiklik,
   },
 });
@@ -64,6 +70,16 @@ describe("Durum sekmesinin eşitleme kartı", () => {
     expect(k.getByText("Yok")).toBeDefined();
     expect(k.getByText("Güncel")).toBeDefined();
     expect(k.queryByRole("link")).toBeNull();
+    // Siparişler (kart 0389): son çekme ve bugünkü sipariş sayısı; kurulamayan paket yokken uyarı yok.
+    expect(k.getByText("Son çekme 1 Aralık 2026 10.50 · bugün 3 sipariş")).toBeDefined();
+    expect(k.queryByText(/siparişe çevrilemedi/)).toBeNull();
+  });
+
+  it("siparişe çevrilemeyen paketlerin sayısını ve ne yapılacağını söyler", () => {
+    const v = veri();
+    v.esitleme.siparisler = { son: null, bugunYazi: "0", kurulamayan: 2, kurulamayanYazi: "2" };
+    ciz(v);
+    expect(within(kart()).getByText(/^2 Trendyol paketi siparişe çevrilemedi/)).toBeDefined();
   });
 
   it("bekleyen değişiklik ve hatalı iş bağlantısı; rozet gönderiliyor", () => {

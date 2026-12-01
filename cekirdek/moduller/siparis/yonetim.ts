@@ -29,6 +29,7 @@ import {
   isNotNull,
   lt,
   min,
+  ne,
   notExists,
   notInArray,
   or,
@@ -104,6 +105,9 @@ export type SiparisListesiSatiri = {
   // Onaylanmış ve iadesi yapılmamış talebi var; son iadesi başarısız (kart 0267, kullanıcı kararı).
   talepOnaylandi: boolean;
   iadeBasarisiz: boolean;
+  // Kart 0389: siparişin kaynağı (siparisKaynaklari) ve dış satış kanalından gelip stoğu yetmedi mi.
+  kaynak: string;
+  stokYetmedi: boolean;
 };
 
 export type SiparisListesi = {
@@ -178,6 +182,8 @@ const siparisAramaKosulu = (metin: string) => {
   const aranan = aramaAnahtari(metin);
   return or(
     sql`strpos(${aramaAnahtariSql(siparisler.numara)}, ${aranan}) > 0`,
+    // Dış satış kanalındaki numara (kart 0389: Trendyol'un paket numarası).
+    sql`strpos(coalesce(${siparisler.kanal_numarasi}, ''), ${aranan}) > 0`,
     sql`strpos(${aramaAnahtariSql(siparisler.eposta)}, ${aranan}) > 0`,
     sql`strpos(${aramaAnahtariSql(sql`(${siparisler.teslimat}->>'ad') || ' ' || (${siparisler.teslimat}->>'soyad')`)}, ${aranan}) > 0`,
   );
@@ -263,12 +269,15 @@ export const siparisYonetimi = (site: Site) => {
           ),
         ),
     );
+    // Dış satış kanalından gelip sitenin stoğu yetmeyen sipariş (kart 0389), iptal edilene kadar.
+    const stokYetmedi = and(eq(siparisler.stok_yetmedi, true), ne(siparisler.durum, "iptal"));
     const bakilacak = or(
       havaleBekliyor,
       talepBekliyor,
       iadeBekliyor,
       talepOnaylandi,
       iadeBasarisiz,
+      stokYetmedi,
     );
     // Sekmenin dışındaki süzgeçler (ödeme yöntemi, tarih, kargo firması) sekme sayılarına da uygulanır.
     const suzgecler: SQL[] = [];
@@ -284,6 +293,7 @@ export const siparisYonetimi = (site: Site) => {
       }
     }
     if (girdi.kargo !== undefined) suzgecler.push(inArray(siparisler.kargo_firmasi, girdi.kargo));
+    if (girdi.kaynak !== undefined) suzgecler.push(inArray(siparisler.kaynak, girdi.kaynak));
     const kosullar: (SQL | undefined)[] = [...suzgecler];
     if (girdi.durum !== undefined) kosullar.push(eq(siparisler.durum, girdi.durum));
     if (girdi.bakilacak === true) kosullar.push(bakilacak);
@@ -297,6 +307,7 @@ export const siparisYonetimi = (site: Site) => {
       iadeBekliyor,
       talepOnaylandi,
       iadeBasarisiz,
+      stokYetmedi,
     };
   };
 
@@ -310,6 +321,7 @@ export const siparisYonetimi = (site: Site) => {
       iadeBekliyor,
       talepOnaylandi,
       iadeBasarisiz,
+      stokYetmedi,
     } = listeKosullari(vt, girdi);
     const [sayim] = await vt.select({ adet: count() }).from(siparisler).where(nerede);
     const toplam = sayim?.adet ?? 0;
@@ -332,6 +344,8 @@ export const siparisYonetimi = (site: Site) => {
         iadeBekliyor,
         talepOnaylandi: sql<boolean>`coalesce(${talepOnaylandi}, false)`,
         iadeBasarisiz,
+        kaynak: siparisler.kaynak,
+        stokYetmedi: sql<boolean>`coalesce(${stokYetmedi}, false)`,
       })
       .from(siparisler)
       .where(nerede)
@@ -375,6 +389,7 @@ export const siparisYonetimi = (site: Site) => {
           iadeBekliyor: Boolean(iadeBekliyor),
           talepOnaylandi: Boolean(talepOnaylandi),
           iadeBasarisiz: Boolean(iadeBasarisiz),
+          stokYetmedi: Boolean(satir.stokYetmedi),
         }),
       ),
       toplam,
@@ -642,7 +657,8 @@ export const siparisYonetimi = (site: Site) => {
       if (bekleyen !== undefined) {
         throw new BilinenHata("cakisma", [{ alan: "iade", kod: "iade-bekliyor" }]);
       }
-      if (siparis.durum !== tanim.onceki) {
+      // Dış satış kanalının siparişinin hazırlanması ve kargosu kanalın akışıyladır (kart 0390); panelin işlemi yoktur.
+      if (siparis.durum !== tanim.onceki || siparis.yontem === "kanal") {
         throw new BilinenHata("is-kurali", [{ alan: "islem", kod: "gecis-yok" }]);
       }
       if (tanim.yontem !== null && siparis.yontem !== tanim.yontem) {
@@ -687,10 +703,18 @@ export const siparisYonetimi = (site: Site) => {
     girdi: SiparisNotuGirdisi,
   ): Promise<{ numara: string }> => {
     const [siparis] = await vt
-      .select({ kimlik: siparisler.kimlik, numara: siparisler.numara })
+      .select({
+        kimlik: siparisler.kimlik,
+        numara: siparisler.numara,
+        kanalNumarasi: siparisler.kanal_numarasi,
+      })
       .from(siparisler)
       .where(eq(siparisler.numara, girdi.numara));
     if (siparis === undefined) throw new BilinenHata("bulunamadi");
+    // Dış satış kanalının müşterisine sitenin e-postası ve takibi yoktur (kart 0389): müşteriye not yazılmaz.
+    if (girdi.tur === "musteri" && siparis.kanalNumarasi !== null) {
+      throw new BilinenHata("is-kurali", [{ alan: "tur", kod: "kanal-siparisi" }]);
+    }
     // Müşteriye not e-postayla da gider (kart 0240), notla aynı işlemde ve notun kimliğiyle.
     await vt.transaction(async (islem) => {
       const [not] = await islem
@@ -771,12 +795,25 @@ export const siparisYonetimi = (site: Site) => {
   // bekleyen ve ödemesi beklenen siparişler. Her işin ilk birkaç numarası en eskiden; ödeme bekleyenin tutarı yalnız
   // sitenin para birimindekilerdir. Süzgeç yoktur.
   const panoSayilari = async (vt: Veritabani, ornek = 3) => {
-    const { havaleBekliyor, talepBekliyor, iadeBekliyor, talepOnaylandi, iadeBasarisiz } =
-      listeKosullari(vt, {});
+    const {
+      havaleBekliyor,
+      talepBekliyor,
+      iadeBekliyor,
+      talepOnaylandi,
+      iadeBasarisiz,
+      stokYetmedi,
+    } = listeKosullari(vt, {});
     // "bakilacak" sipariş listesinin "Bakılması gereken" sekmesinin koşuludur (sayı sekmeyle aynı); havale, talep ve
     // iade onun dökümüdür (bir sipariş birden çoğunda olabilir).
     const isler = {
-      bakilacak: or(havaleBekliyor, talepBekliyor, iadeBekliyor, talepOnaylandi, iadeBasarisiz),
+      bakilacak: or(
+        havaleBekliyor,
+        talepBekliyor,
+        iadeBekliyor,
+        talepOnaylandi,
+        iadeBasarisiz,
+        stokYetmedi,
+      ),
       havale: havaleBekliyor,
       talep: talepBekliyor,
       iade: or(iadeBekliyor, talepOnaylandi, iadeBasarisiz),

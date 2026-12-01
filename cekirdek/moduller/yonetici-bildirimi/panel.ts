@@ -24,10 +24,11 @@ import { birimBilgileri } from "./stok-uyarisi.ts";
 
 // Satırın kişisel olmayan özeti: bildirimin türüne göre.
 export type PanelBildirimOzeti = {
-  "yeni-siparis": Record<string, never>;
+  // Kart 0389: dış satış kanalının siparişinde kanal ve stok yetmedi.
+  "yeni-siparis": { kanal?: string; stokYetmedi?: boolean };
   "havale-bildirimi": { tutar: number };
   "iade-talebi": { adet: number };
-  iptal: { neden: "havale-suresi-doldu" | "musteri-iptali" };
+  iptal: { neden: "havale-suresi-doldu" | "musteri-iptali" | "kanalda-iptal" };
   stok: { tur: StokUyarisiTuru; miktar: number };
   yorum: { puan: number };
   "kartla-odeme-uyusmazligi": { gun: string; sayi: number };

@@ -68,7 +68,8 @@
       "nakit": "Nakit",
       "kart": "Kart",
       "kartla": "Kartla öde",
-      "elden": "Ödeme alındı (elden)"
+      "elden": "Ödeme alındı (elden)",
+      "kanal": "Satış kanalında ödendi"
     },
     "siparisDurumu": {
       "odeme-bekleniyor": "Ödeme bekleniyor",
@@ -78,6 +79,10 @@
       "kismi-iade": "Kısmi iade",
       "iade-edildi": "İade edildi",
       "iptal": "İptal edildi"
+    },
+    "siparisKanali": {
+      "trendyol": "Trendyol",
+      "genel": "Satış kanalı"
     }
   },
   "ayar": {
@@ -246,7 +251,7 @@
       },
       "siparisler": {
         "ad": "Siparişler",
-        "aciklama": "Müşterilerin verdiği siparişler. Bir siparişe girip ödemesini onaylayın, kargoya verin ya da teslim edildi işaretleyin."
+        "aciklama": "Müşterilerin verdiği, panelden girilen ve satış kanallarından gelen siparişler. Bir siparişe girip ödemesini onaylayın, kargoya verin ya da teslim edildi işaretleyin."
       },
       "siparisAyrintisi": {
         "ad": "Sipariş ayrıntısı",
@@ -1545,7 +1550,7 @@
       "tarihSuzgeci": "Tarih",
       "kargoSuzgeci": "Kargo firması",
       "ara": "Sipariş ara",
-      "araYer": "Sipariş no, müşteri adı ya da e-posta",
+      "araYer": "Sipariş no, kanaldaki no, müşteri adı ya da e-posta",
       "siralama": {
         "en-yeni": "En yeni",
         "en-eski": "En eski",
@@ -1566,7 +1571,9 @@
           "bulunamadi": "sipariş bulunamadı",
           "genel": "işlem yapılamadı, siparişin ayrıntısından yeniden deneyin"
         }
-      }
+      },
+      "stokYetmedi": "Stok yetmedi",
+      "kaynakSuzgeci": "Kaynak"
     },
     "siparis": {
       "baslik": "Sipariş {numara}",
@@ -1641,7 +1648,8 @@
           "dosyaKullanimda": "Bu dosya başka bir siparişin faturası. Bu siparişin faturasını yükleyin.",
           "kisiselSilindi": "Siparişin kişisel bilgileri silindiği için dosya eklenemez.",
           "cakisma": "Fatura bu arada değişti. Pencereyi kapatıp güncel faturaya bakın, sonra yeniden deneyin."
-        }
+        },
+        "kanalda": "Bu siparişin faturası satış kanalının kendi panelinden yüklenir."
       },
       "bildirimler": {
         "baslik": "Havale bildirimleri",
@@ -1672,7 +1680,10 @@
         "iade-talebi-onaylandi": "İade talebi onaylandı",
         "iade-talebi-reddedildi": "İade talebi reddedildi",
         "musteri-iptali": "Müşteri siparişi iptal etti",
-        "adres-duzeltildi": "Teslimat ve fatura bilgileri düzeltildi"
+        "adres-duzeltildi": "Teslimat ve fatura bilgileri düzeltildi",
+        "kanaldan-geldi": "Satış kanalından geldi",
+        "stok-yetmedi": "Stok yetmedi",
+        "kanalda-iptal": "Satış kanalında iptal edildi"
       },
       "yazan": {
         "musteri": "Müşteri",
@@ -1680,7 +1691,8 @@
         "sistem": {
           "havale-suresi": "Otomatik iptal",
           "uye-olmayan-musteri": "Müşteri (üye değil)",
-          "kartla-odeme-taramasi": "Kartla ödeme taraması"
+          "kartla-odeme-taramasi": "Kartla ödeme taraması",
+          "trendyol": "Trendyol"
         },
         "sistemGenel": "Sistem"
       },
@@ -1691,7 +1703,8 @@
         "telefon": "Telefon",
         "uye": "Üye",
         "uyeDegil": "Üye değil",
-        "hesap": "Hesap"
+        "hesap": "Hesap",
+        "epostaKanal": "Gönderilmez: müşteriye satış kanalı bildirir"
       },
       "teslimat": {
         "baslik": "Teslimat ve fatura",
@@ -1802,6 +1815,24 @@
         "baslik": "Onaylanan metinler",
         "musteri": "Müşteri ödeme adımında onayladı. Metin onay anındaki hâliyle saklanır.",
         "beyan": "Sipariş panelden girildi: yönetici metinlerin müşteriye iletildiğini beyan etti."
+      },
+      "kaynak": {
+        "vitrin": "Site",
+        "panel": "Panel"
+      },
+      "kanal": {
+        "baslik": "Satış kanalı",
+        "kaynak": "Kanal",
+        "numara": "Kanaldaki sipariş no",
+        "tutarlar": "Tutarlar satış kanalının gönderdiği gibidir; ödeme kanalda alınmıştır.",
+        "islemler": "Bu siparişin hazırlanması ve kargosu satış kanalının akışıyla yapılır."
+      },
+      "stokYetmedi": {
+        "baslik": "Stok yetmedi",
+        "metin": "Bu sipariş satış kanalından geldiğinde sitenin stoğu yetmedi; stok düşmedi. Elinizde ürün varsa stoğu düzeltin; yoksa siparişi satış kanalında iptal edin.",
+        "urun": "Stoğa git: {ad}",
+        "satir": "{ad}: {adet} adet istendi, sitede satılabilir stok {stok}.",
+        "satirStokSatirsiz": "{ad}: {adet} adet istendi."
       }
     },
     "siparisFisi": {
@@ -2032,12 +2063,14 @@
         "stok-yok": "Stokta yok",
         "diger": "Diğer",
         "beden-uymadi": "Bedeni uymadı",
-        "odeme-alinmadi": "Ödeme süresinde alınmadı"
+        "odeme-alinmadi": "Ödeme süresinde alınmadı",
+        "kanalda-iptal": "Satış kanalında iptal edildi"
       },
       "yontem": {
         "kurulus": "Ödeme kuruluşundan",
         "elle": "Elle geri ödenir",
-        "yok": "Ödeme alınmamıştı"
+        "yok": "Ödeme alınmamıştı",
+        "kanal": "Satış kanalında döner"
       },
       "durum": {
         "bekliyor": "Bekliyor",
@@ -3956,7 +3989,8 @@
       },
       "iptalNedeni": {
         "havale-suresi-doldu": "Ödeme süresi doldu",
-        "musteri-iptali": "Müşteri iptal etti"
+        "musteri-iptali": "Müşteri iptal etti",
+        "kanalda-iptal": "Satış kanalında iptal edildi"
       },
       "bekleyenIadeNedeni": {
         "raporda-yok": "Kuruluşun raporunda bulunamadı, elle bakın",
@@ -3985,7 +4019,8 @@
       "okunduHatasi": "Bildirimler okundu yapılamadı. Yeniden deneyin.",
       "zilCokOkunmamis": "Bildirimler, {sayi}'dan fazla okunmamış",
       "rozetFazla": "{sayi}+",
-      "trendyolRetAlt": "Nedeni ürünün Trendyol bölümünde"
+      "trendyolRetAlt": "Nedeni ürünün Trendyol bölümünde",
+      "stokYetmedi": "Stok yetmedi"
     },
     "pano": {
       "selam": {
@@ -4385,7 +4420,8 @@
         "trendyol-kategori-ozellikleri": "Trendyol kategori özelliklerinin alınması",
         "trendyol-marka-tazeleme": "Trendyol markalarının yenilenmesi",
         "trendyol-urun-esitleme": "Trendyol ürünlerinin eşitlenmesi",
-        "trendyol-stok-fiyat-esitleme": "Trendyol stok ve fiyat eşitlemesi"
+        "trendyol-stok-fiyat-esitleme": "Trendyol stok ve fiyat eşitlemesi",
+        "trendyol-siparis-cekme": "Trendyol siparişlerinin çekilmesi"
       },
       "menuSayisi": "({sayi} hatalı iş)",
       "yenidenDenenemez": "Yeniden denenemez"
@@ -4443,7 +4479,10 @@
         "hataliIsYok": "Yok",
         "hataliIsSayisi": "{sayi} iş",
         "aciklama": "Stok sitede tutulur. Trendyol'a giden stoktan sepette ayrılanlar ve Ayarlar'daki gösterilmeyecek son ürün sayısı düşülür. Fiyata Trendyol fiyat farkı eklenir. Trendyol'daki stok ve fiyat siteye geri yazılmaz.",
-        "ulasilamiyorBekleyen": "Sırada {sayi} stok ve fiyat değişikliği bekliyor; yaklaşık üç saat içinde gönderilemeyen iş Hatalı işler'e düşer ve size bildirilir."
+        "ulasilamiyorBekleyen": "Sırada {sayi} stok ve fiyat değişikliği bekliyor; yaklaşık üç saat içinde gönderilemeyen iş Hatalı işler'e düşer ve size bildirilir.",
+        "siparisler": "Siparişler",
+        "siparisSatiri": "Son çekme {an} · bugün {sayi} sipariş",
+        "kurulamayan": "{sayi} Trendyol paketi siparişe çevrilemedi: barkodu sitede bulunamadı ya da para birimi farklı. Ürünün barkodunu düzeltin; sipariş bir sonraki çekmede kurulur."
       },
       "veriYok": "Trendyol'un {ne} henüz alınmadı. Hesap bağlanınca birkaç dakika içinde gelir; Durum sekmesinden yenilemeyi de isteyebilirsiniz.",
       "veriYokNe": {
@@ -4692,6 +4731,27 @@
         "kaldirOnay": "Ürün Trendyol'da satıştan kaldırılsın mı?",
         "kaldirildi": "Ürün Trendyol'da satıştan kaldırılıyor.",
         "ipucu": "Ad, açıklama, görseller ve özellikler sitedeki ürünle aynıdır; burada değiştirdiğiniz her şey Trendyol'a da gider. Ürünü arşive alır ya da silerseniz Trendyol'da satıştan kalkar."
+      },
+      "siparisKarti": {
+        "baslik": "Trendyol",
+        "siparisNumarasi": "Sipariş no",
+        "paketNumarasi": "Paket no",
+        "durum": "Trendyol durumu",
+        "kargo": "Kargo",
+        "kargoTrendyol": "Trendyol'un anlaşmalı kargosu",
+        "guncellenme": "Trendyol'dan son okunduğu an: {zaman}"
+      },
+      "paketDurumu": {
+        "Awaiting": "Ödeme onayı bekleniyor",
+        "Created": "Yeni",
+        "Picking": "Hazırlanıyor",
+        "Invoiced": "Faturalandı",
+        "Shipped": "Kargoda",
+        "Delivered": "Teslim edildi",
+        "UnDelivered": "Teslim edilemedi",
+        "Returned": "İade edildi",
+        "Cancelled": "İptal edildi",
+        "UnSupplied": "Tedarik edilemedi"
       }
     }
   },
@@ -5916,7 +5976,8 @@
       "siparisleriAc": "Siparişleri panelde aç",
       "yeniSiparis": {
         "konu": "Yeni sipariş: {numara} · {toplam}",
-        "baslik": "Yeni sipariş: {numara}"
+        "baslik": "Yeni sipariş: {numara}",
+        "stokYetmedi": "Stok yetmedi: bu siparişin ürünlerinden en az birinin sitede stoğu yetmedi, stok düşmedi. Siparişi açıp ne yapılacağına karar verin."
       },
       "havale": {
         "konu": "Havale bildirimi: {numara} · {tutar}",
@@ -5940,7 +6001,8 @@
         "konu": "Sipariş iptal edildi: {numara}",
         "baslik": "Sipariş iptal edildi",
         "sureDoldu": "{numara} numaralı sipariş ({toplam}) ödeme süresi dolduğu için kendiliğinden iptal edildi, ürünler stoğa döndü.",
-        "musteri": "{numara} numaralı siparişi ({toplam}) müşteri iptal etti, ürünler stoğa döndü."
+        "musteri": "{numara} numaralı siparişi ({toplam}) müşteri iptal etti, ürünler stoğa döndü.",
+        "kanal": "{numara} numaralı sipariş ({toplam}) satış kanalında iptal edildi; siparişin düşürdüğü stok geri kondu."
       },
       "stok": {
         "konu": "Stok uyarısı: {sayi} ürün",

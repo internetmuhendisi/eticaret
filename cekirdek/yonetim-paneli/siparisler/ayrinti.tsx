@@ -3,6 +3,8 @@
 // siparişin saklanan değerleridir, yeniden hesaplanmaz. Not ekleme yalnız yönetim izni olana görünür. Müşterinin
 // bekleyen ya da onaylanıp iadesi yapılmamış iade talebi en üstte kutudur (kart 0239); kapanmış talepler (reddedilen
 // açıklamasıyla, iadesi yapılan) ayrı bölümde.
+
+import type { ReactNode } from "react";
 import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { Rozet } from "../../../bilesenler/parcalar/rozet";
@@ -20,6 +22,7 @@ import { IadeTalebiKutusu } from "./iade-talebi-kutusu";
 import {
   durumMetni,
   iadeNedenMetni,
+  kaynakMetni,
   nedenMetni,
   odemeYazisi,
   talepDurumRozeti,
@@ -28,7 +31,14 @@ import {
 import { NotFormu } from "./not-formu";
 import type { SiparisAyrintisiVerisi } from "./veri";
 
-export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
+// ekBolumler: eklentilerin bölümleri (cekirdek/eklentiler/siparis-ayrintisi-bolumleri.tsx), sağ sütunun başında.
+export function SiparisAyrintisi({
+  veri,
+  ekBolumler = [],
+}: {
+  veri: SiparisAyrintisiVerisi;
+  ekBolumler?: ReactNode[];
+}) {
   const { tutarlar } = veri;
   const vergiSatiri = (vergi: SiparisAyrintisiVerisi["tutarlar"]["vergiler"][number]) =>
     doldur(
@@ -47,6 +57,38 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
   return (
     <div className="flex flex-col gap-4 masaustu:flex-row masaustu:items-start">
       <div className="flex min-w-0 flex-col gap-4 masaustu:w-2/3">
+        {/* Dış satış kanalından gelen siparişe sitenin stoğu yetmedi (kart 0389): stok düşmedi, karar mağazanın. */}
+        {veri.stokYetmedi ? (
+          <Uyari tur="tehlike" baslik={metin("yonetim.siparis.stokYetmedi.baslik")}>
+            <span className="flex flex-col gap-2">
+              <span>{metin("yonetim.siparis.stokYetmedi.metin")}</span>
+              {veri.stokUrunleri.length === 0 ? null : (
+                <ul className="flex flex-col gap-1">
+                  {veri.stokUrunleri.map((urun) => (
+                    <li key={`${urun.adres}-${urun.ad}`} className="flex flex-wrap gap-x-2">
+                      <span>
+                        {doldur(
+                          metin(
+                            urun.stok === null
+                              ? "yonetim.siparis.stokYetmedi.satirStokSatirsiz"
+                              : "yonetim.siparis.stokYetmedi.satir",
+                          ),
+                          { ad: urun.ad, adet: urun.adet, stok: urun.stok ?? "" },
+                        )}
+                      </span>
+                      <Baglanti href={urun.adres}>
+                        {doldur(metin("yonetim.siparis.stokYetmedi.urun"), { ad: urun.ad })}
+                      </Baglanti>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </span>
+          </Uyari>
+        ) : null}
+        {veri.kanal === null ? null : (
+          <Uyari tur="bilgi">{metin("yonetim.siparis.kanal.islemler")}</Uyari>
+        )}
         {acikTalepler.map((talep) => (
           <IadeTalebiKutusu
             key={talep.kimlik}
@@ -192,11 +234,14 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
             <Satir ad={metin("yonetim.siparis.kargo")}>
               {tutarlar.kargo.tur === "ucretli"
                 ? tutarlar.kargo.tutar
-                : metin(
-                    tutarlar.kargo.tur === "ucretsiz"
-                      ? "yonetim.siparis.kargoUcretsiz"
-                      : "yonetim.siparis.kargoYok",
-                  )}
+                : // Dış satış kanalının siparişinde kargo kanalındır (kart 0389).
+                  veri.kanal !== null
+                  ? metin(kaynakMetni(veri.kanal.kaynak))
+                  : metin(
+                      tutarlar.kargo.tur === "ucretsiz"
+                        ? "yonetim.siparis.kargoUcretsiz"
+                        : "yonetim.siparis.kargoYok",
+                    )}
             </Satir>
             {tutarlar.vergiDahil
               ? null
@@ -216,6 +261,9 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
                 ))
               : null}
           </dl>
+          {veri.kanal === null ? null : (
+            <p className="text-kucuk text-soluk-yazi">{metin("yonetim.siparis.kanal.tutarlar")}</p>
+          )}
         </Bolum>
         {veri.iadeler.length === 0 ? null : (
           <Bolum baslik={metin("yonetim.iade.liste.baslik")} kimlik="siparis-iadeleri">
@@ -303,7 +351,13 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
           }
         >
           {veri.faturaBelgesi === null ? (
-            <p className="text-kucuk text-soluk-yazi">{metin("yonetim.siparis.fatura.yok")}</p>
+            <p className="text-kucuk text-soluk-yazi">
+              {metin(
+                veri.kanal === null
+                  ? "yonetim.siparis.fatura.yok"
+                  : "yonetim.siparis.fatura.kanalda",
+              )}
+            </p>
           ) : (
             <dl className="flex flex-col gap-3">
               <Bilgi ad={metin("yonetim.siparis.fatura.numara")}>{veri.faturaBelgesi.numara}</Bilgi>
@@ -420,7 +474,9 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
           </Bolum>
         )}
         <Bolum baslik={metin("yonetim.siparis.gecmis.baslik")} kimlik="siparis-gecmisi">
-          {veri.notEkleyebilir ? <NotFormu numara={veri.numara} /> : null}
+          {veri.notEkleyebilir ? (
+            <NotFormu numara={veri.numara} musteriyeNot={veri.musteriyeNotVerilebilir} />
+          ) : null}
           <ol className="flex flex-col gap-4">
             {veri.gecmis.map((satir, sira) => (
               <li
@@ -496,6 +552,7 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
         </Bolum>
       </div>
       <div className="flex min-w-0 flex-col gap-4 masaustu:w-1/3">
+        {ekBolumler}
         <Bolum baslik={metin("yonetim.siparis.musteri.baslik")} kimlik="siparis-musterisi">
           <dl className="flex flex-col gap-2">
             <Bilgi ad={metin("yonetim.siparis.musteri.ad")}>
@@ -509,9 +566,11 @@ export function SiparisAyrintisi({ veri }: { veri: SiparisAyrintisiVerisi }) {
               )}
             </Bilgi>
             <Bilgi ad={metin("yonetim.siparis.musteri.eposta")}>
-              {veri.musteri.eposta === ""
-                ? metin("yonetim.siparisler.kisiselSilindi")
-                : veri.musteri.eposta}
+              {veri.musteri.eposta === null
+                ? metin("yonetim.siparis.musteri.epostaKanal")
+                : veri.musteri.eposta === ""
+                  ? metin("yonetim.siparisler.kisiselSilindi")
+                  : veri.musteri.eposta}
             </Bilgi>
             {veri.musteri.telefon === null ? null : (
               <Bilgi ad={metin("yonetim.siparis.musteri.telefon")}>{veri.musteri.telefon}</Bilgi>
@@ -600,7 +659,11 @@ export function AyrintiBasligi({ veri }: { veri: SiparisAyrintisiVerisi }) {
       <span className="text-kucuk text-soluk-yazi">
         {doldur(metin("yonetim.siparis.ust"), {
           zaman: veri.ust.zaman,
-          yontem: odemeYazisi(metin, veri.ust.yontem, veri.ust.secenek),
+          // Dış satış kanalının siparişinde ödemenin yerine kanalın adı (kart 0389).
+          yontem:
+            veri.kanal === null
+              ? odemeYazisi(metin, veri.ust.yontem, veri.ust.secenek)
+              : metin(kaynakMetni(veri.kanal.kaynak)),
         })}
       </span>
     </span>

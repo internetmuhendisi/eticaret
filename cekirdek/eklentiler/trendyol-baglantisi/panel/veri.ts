@@ -1,13 +1,20 @@
 // Trendyol sayfasının sunucuda okunan verisi (kart 0386). Trendyol'a istek göndermez: bağlantı durumu ve Trendyol'un
 // verisi sitede saklıdır (durum.ts, model.ts). Tarih ve sayı sitenin biçimiyle burada yazılır.
-import { and, eq, like, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { arkaPlanIsleri } from "../../../arka-plan-isleri/model";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
 import { isDurumu } from "../../../kayitlar/arka-plan";
+import { gununBasi, takvimGunu } from "../../../metinler/bicimleyici";
 import { bicim } from "../../../metinler/site-metni";
+import { siparisler } from "../../../moduller/siparis/model";
 import { siteninVeritabani, type Veritabani } from "../../../veritabani/baglanti";
 import { trendyolBaglantiDurumunuOku, trendyolHazirligi } from "../durum";
-import { trendyolKategorileri, trendyolMarkalari, trendyolStokFiyatDegisiklikleri } from "../model";
+import {
+  trendyolKategorileri,
+  trendyolMarkalari,
+  trendyolSiparisleri,
+  trendyolStokFiyatDegisiklikleri,
+} from "../model";
 
 export type TrendyolDurumVerisi = {
   hazirlik: "bagli-degil" | "hazir";
@@ -24,6 +31,14 @@ export type TrendyolDurumVerisi = {
     hataliIs: number;
     hataliIsYazi: string;
     bekleyenToplamYazi: string;
+    // Siparişler (kart 0389): son başarılı çekme, bugün (sitenin saat diliminde) gelen Trendyol siparişi ve siparişe
+    // çevrilemeyen paket sayısı (eşleşmeyen barkod, başka para birimi).
+    siparisler: {
+      son: string | null;
+      bugunYazi: string;
+      kurulamayan: number;
+      kurulamayanYazi: string;
+    };
   };
 };
 
@@ -46,22 +61,42 @@ export const trendyolDurumVerisi = async (
 ): Promise<TrendyolDurumVerisi> => {
   const site = calisanSite();
   const b = bicim();
-  const [durum, kategoriler, markalar, bekleyenler, hatalilar] = await Promise.all([
-    trendyolBaglantiDurumunuOku(vt),
-    ozet(vt, trendyolKategorileri),
-    ozet(vt, trendyolMarkalari),
-    vt
-      .select({
-        tur: trendyolStokFiyatDegisiklikleri.tur,
-        sayi: sql<number>`count(distinct ${trendyolStokFiyatDegisiklikleri.birim_kimligi})::int`,
-      })
-      .from(trendyolStokFiyatDegisiklikleri)
-      .groupBy(trendyolStokFiyatDegisiklikleri.tur),
-    vt
-      .select({ sayi: sql<number>`count(*)::int` })
-      .from(arkaPlanIsleri)
-      .where(and(eq(arkaPlanIsleri.durum, isDurumu.hata), like(arkaPlanIsleri.tur, "trendyol-%"))),
-  ]);
+  const bugununBasi = gununBasi(
+    takvimGunu(new Date(), site.ayarlar.saatDilimi),
+    site.ayarlar.saatDilimi,
+  );
+  const [durum, kategoriler, markalar, bekleyenler, hatalilar, bugunku, kurulamayanlar] =
+    await Promise.all([
+      trendyolBaglantiDurumunuOku(vt),
+      ozet(vt, trendyolKategorileri),
+      ozet(vt, trendyolMarkalari),
+      vt
+        .select({
+          tur: trendyolStokFiyatDegisiklikleri.tur,
+          sayi: sql<number>`count(distinct ${trendyolStokFiyatDegisiklikleri.birim_kimligi})::int`,
+        })
+        .from(trendyolStokFiyatDegisiklikleri)
+        .groupBy(trendyolStokFiyatDegisiklikleri.tur),
+      vt
+        .select({ sayi: sql<number>`count(*)::int` })
+        .from(arkaPlanIsleri)
+        .where(
+          and(eq(arkaPlanIsleri.durum, isDurumu.hata), like(arkaPlanIsleri.tur, "trendyol-%")),
+        ),
+      vt
+        .select({ sayi: sql<number>`count(*)::int` })
+        .from(siparisler)
+        .where(
+          and(eq(siparisler.kaynak, "trendyol"), gte(siparisler.olusturma_zamani, bugununBasi)),
+        ),
+      vt
+        .select({ sayi: sql<number>`count(*)::int` })
+        .from(trendyolSiparisleri)
+        .where(
+          and(isNull(trendyolSiparisleri.siparis_kimligi), isNotNull(trendyolSiparisleri.hata)),
+        ),
+    ]);
+  const kurulamayan = kurulamayanlar[0]?.sayi ?? 0;
   const bekleyen = (tur: string) => bekleyenler.find((x) => x.tur === tur)?.sayi ?? 0;
   const hataliIs = hatalilar[0]?.sayi ?? 0;
   const basarili = durum?.son_basarili_zaman ?? null;
@@ -101,6 +136,15 @@ export const trendyolDurumVerisi = async (
       hataliIs,
       hataliIsYazi: b.sayi(hataliIs),
       bekleyenToplamYazi: b.sayi(bekleyen("stok") + bekleyen("fiyat")),
+      siparisler: {
+        son:
+          durum?.son_siparis_cekme_zamani == null
+            ? null
+            : b.tarihSaat(durum.son_siparis_cekme_zamani),
+        bugunYazi: b.sayi(bugunku[0]?.sayi ?? 0),
+        kurulamayan,
+        kurulamayanYazi: b.sayi(kurulamayan),
+      },
     },
   };
 };

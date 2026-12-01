@@ -38,6 +38,13 @@ export const urunEsitlemeIlani = ilan(
   z.strictObject({ tarama: z.boolean().optional() }),
 );
 
+// Siparişlerin çekilmesi (kart 0389, karar 0234): zamanlı iş çalıştırır (isler.ts), 5 dakikada bir; günde bir kez
+// geniş tarama (genis) bütün geri pencereyi okur.
+export const siparisCekmeIlani = ilan(
+  "trendyol-siparis-cekme",
+  z.strictObject({ genis: z.boolean().optional() }),
+);
+
 // Panelin gönderimi hemen, ürün kancasının değişikliği kısa bir gecikmeyle (art arda kayıtlar tek istekte gider)
 // kuyruğa girer. Aynı pencerede tek iş.
 export const esitlemeyiIste = (

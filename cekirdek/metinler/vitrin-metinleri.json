@@ -69,7 +69,8 @@
         "nakit": "Nakit",
         "kart": "Kart",
         "kartla": "Kartla öde",
-        "elden": "Ödeme alındı (elden)"
+        "elden": "Ödeme alındı (elden)",
+        "kanal": "Satış kanalında ödendi"
       },
       "siparisDurumu": {
         "odeme-bekleniyor": "Ödeme bekleniyor",
@@ -79,6 +80,10 @@
         "kismi-iade": "Kısmi iade",
         "iade-edildi": "İade edildi",
         "iptal": "İptal edildi"
+      },
+      "siparisKanali": {
+        "trendyol": "Trendyol",
+        "genel": "Satış kanalı"
       }
     },
     "vitrin": {

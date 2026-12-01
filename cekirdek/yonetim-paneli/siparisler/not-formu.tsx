@@ -23,7 +23,15 @@ const turAdlari: Record<SiparisNotTuru, MetinAnahtari> = {
 const hataMetni = (hata: PanelHatasi): MetinAnahtari =>
   hata.kod === "yetki" ? "yonetim.siparis.notlar.yetki" : "yonetim.siparis.notlar.genel";
 
-export function NotFormu({ numara }: { numara: string }) {
+// musteriyeNot: "Müşteriye not" seçilebilir mi (dış satış kanalının siparişinde değil, kart 0389); değilse tür seçimi
+// yoktur, not iç nottur.
+export function NotFormu({
+  numara,
+  musteriyeNot = true,
+}: {
+  numara: string;
+  musteriyeNot?: boolean;
+}) {
   const metin = usePanelMetni();
   const islem = usePanelIslemi(hataMetni);
   const [tur, setTur] = useState<SiparisNotTuru>("ic");
@@ -84,14 +92,16 @@ export function NotFormu({ numara }: { numara: string }) {
           />
         )}
       </PanelAlani>
-      <SecenekGrubu
-        baslik={metin("yonetim.siparis.notlar.tur")}
-        etiket={metin("yonetim.siparis.notlar.tur")}
-        ogeler={siparisNotTurleri.map((deger) => ({ deger, ad: metin(turAdlari[deger]) }))}
-        deger={tur}
-        onDegerDegisti={(deger) => setTur(deger as SiparisNotTuru)}
-        secilemezEki=""
-      />
+      {musteriyeNot ? (
+        <SecenekGrubu
+          baslik={metin("yonetim.siparis.notlar.tur")}
+          etiket={metin("yonetim.siparis.notlar.tur")}
+          ogeler={siparisNotTurleri.map((deger) => ({ deger, ad: metin(turAdlari[deger]) }))}
+          deger={tur}
+          onDegerDegisti={(deger) => setTur(deger as SiparisNotTuru)}
+          secilemezEki=""
+        />
+      ) : null}
       <GonderDugmesi tur="sade" className="w-fit" disabled={pf.gonderiliyor}>
         {metin("yonetim.siparis.notlar.kaydet")}
       </GonderDugmesi>

@@ -4,6 +4,7 @@
 // ve geçiş tetikleyicisi (siparis_durum_gecisi) bu listelerle aynıdır, bunu
 // cekirdek/moduller/siparis/testler/servis.test.ts ve durum.test.ts denetler.
 
+import type { EklentiKodu } from "./eklentiler.ts";
 import type { EpostaSablonu } from "./eposta.ts";
 import type { YoneticiBildirimi } from "./yonetici-bildirimi.ts";
 
@@ -57,6 +58,9 @@ export const satinAlmaDurumlari = [
 // - musteri-iptali: müşteri siparişini kendisi iptal etti (kart 0239, iadeYap'ın iptal akışıyla).
 // - adres-duzeltildi: mağaza teslimat ya da fatura bilgilerini düzeltti (kart 0269, karar 0180); durum değişmez, önceki
 //   ve yeni bilgiler siparis_adres_duzeltmeleri tablosundadır.
+// - kanaldan-geldi (kart 0389, karar 0234): dış satış kanalının (Trendyol) siparişi panele düştü; "hazırlanıyor" kurulur.
+// - stok-yetmedi: kanalın siparişine stok yetmedi, stok düşmedi; durum değişmez, sipariş "Bakılması gereken"dedir.
+// - kanalda-iptal: sipariş kanalda iptal edildi; yalnız siparişin düşürdüğü stok geri gelir.
 export const siparisGecmisiNedenleri = [
   "olusturuldu",
   "panelden-olusturuldu",
@@ -74,6 +78,9 @@ export const siparisGecmisiNedenleri = [
   "iade-talebi-reddedildi",
   "musteri-iptali",
   "adres-duzeltildi",
+  "kanaldan-geldi",
+  "stok-yetmedi",
+  "kanalda-iptal",
 ] as const;
 export type SiparisGecmisiNedeni = (typeof siparisGecmisiNedenleri)[number];
 
@@ -101,6 +108,11 @@ export const siparisGecmisiEpostalari = {
   "musteri-iptali": "siparis-iptali",
   // Kart 0269: panelde kutu işaretliyse (varsayılan); işaretsizse gecmiseYaz e-postasız çağrılır.
   "adres-duzeltildi": "adres-guncellendi",
+  // Kart 0389 (karar 0228): dış satış kanalının müşterisine sitenin e-postası gitmez, kanal kendisi bildirir. Kanalın
+  // siparişinde e-posta adresi de yoktur (siparisEpostasiYaz e-postasız siparişe yazmaz).
+  "kanaldan-geldi": null,
+  "stok-yetmedi": null,
+  "kanalda-iptal": null,
 } as const satisfies Record<SiparisGecmisiNedeni, EpostaSablonu | "iade" | null>;
 
 // Yönetici bildirimleri (kart 0241, karar 0154): geçmişin her nedeni ya bir bildirim doğurur ya da doğurmaz (null).
@@ -123,6 +135,11 @@ export const siparisGecmisiYoneticiBildirimleri = {
   "iade-talebi-reddedildi": null,
   "musteri-iptali": "iptal",
   "adres-duzeltildi": null,
+  // Kart 0389: dış satış kanalının siparişi yeni sipariş bildirimi alır (kanal ve stok yetmedi bilgisiyle); kanaldaki
+  // iptal iptal bildirimi alır. Stok yetmedi satırı ayrı bildirim değildir: yeni sipariş bildirimi onu söyler.
+  "kanaldan-geldi": "yeni-siparis",
+  "stok-yetmedi": null,
+  "kanalda-iptal": "iptal",
 } as const satisfies Record<SiparisGecmisiNedeni, YoneticiBildirimi | null>;
 
 // Teslimat ve fatura bilgilerinin panelden düzeltilebildiği durumlar (kart 0269, karar 0157 ve 0180): kargoya verilene
@@ -235,12 +252,14 @@ export const iadeNedenleri = [
 ] as const;
 export type IadeNedeni = (typeof iadeNedenleri)[number];
 // Panelde seçilmeyen, sistemin yazdığı nedenler (kart 0246): süresinde ödenmeyen havalenin kendiliğinden iptali.
-export const sistemIadeNedenleri = ["odeme-alinmadi"] as const;
+// Kart 0389: dış satış kanalında iptal edilen siparişin iptali (para kanalda döner).
+export const sistemIadeNedenleri = ["odeme-alinmadi", "kanalda-iptal"] as const;
 export const tumIadeNedenleri = [...iadeNedenleri, ...sistemIadeNedenleri] as const;
 export type TumIadeNedeni = (typeof tumIadeNedenleri)[number];
 // İadeyi kim başlattı (kart 0239): mağaza (panelden), müşteri (kendi iptali) ya da sistem (kart 0246: süresi dolan
 // havalenin iptali). Geçmişin nedenini seçer (yonetici-iptali, musteri-iptali, havale-suresi-doldu).
-export const iadeKaynaklari = ["yonetici", "musteri", "sistem"] as const;
+// Kart 0389: "kanal": dış satış kanalında iptal edildi (geçmişin nedeni kanalda-iptal).
+export const iadeKaynaklari = ["yonetici", "musteri", "sistem", "kanal"] as const;
 export type IadeKaynagi = (typeof iadeKaynaklari)[number];
 // Hangi durumdaki siparişte hangi tür yapılır.
 export const iadeyeAcikDurumlar: Record<IadeTuru, readonly SiparisDurumu[]> = {
@@ -387,3 +406,18 @@ export const siparisNumarasiKalibi = /^[A-Z]{2,5}-[1-9][0-9]{0,11}$/;
 
 // İptal taramasının bir çalışmada iptal ettiği en çok sipariş: kalan bir sonraki çalışmaya kalır.
 export const havaleIptalPartisi = 100;
+
+// Siparişin kaynağı (kart 0389, karar 0234): vitrin (müşteri sitede verdi), panel (yönetici elle girdi) ya da bir dış
+// satış kanalı. Kanal bir eklentiye bağlıdır: siparişi eklenti kurar (cekirdek/moduller/siparis/kanal.ts ile), eklenti
+// kapalıyken de siparişleri listede kalır. Veritabanındaki denetim (siparisler_kaynak) bu listeyle aynıdır (test).
+// Yeni kanal: buraya, panelin metnine (kaynakMetni, tür kontrolü ister) ve yeni bir veritabanı değişikliğiyle denetime.
+export const siparisKanallari = {
+  trendyol: "trendyol-baglantisi",
+} as const satisfies Record<string, EklentiKodu>;
+export type SiparisKanali = keyof typeof siparisKanallari;
+export const siparisKaynaklari = [
+  "vitrin",
+  "panel",
+  ...(Object.keys(siparisKanallari) as SiparisKanali[]),
+] as const;
+export type SiparisKaynagi = "vitrin" | "panel" | SiparisKanali;

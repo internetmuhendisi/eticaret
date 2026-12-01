@@ -128,6 +128,27 @@ export function TrendyolDurumu({
                 deger: esitlemeSatiri(veri.esitleme.fiyat),
               },
               {
+                kod: "siparisler",
+                ad: metin("yonetim.trendyol.esitleme.siparisler"),
+                deger: (
+                  <>
+                    {veri.esitleme.siparisler.son === null
+                      ? metin("yonetim.trendyol.esitleme.henuzYok")
+                      : doldur(metin("yonetim.trendyol.esitleme.siparisSatiri"), {
+                          an: veri.esitleme.siparisler.son,
+                          sayi: veri.esitleme.siparisler.bugunYazi,
+                        })}
+                    {veri.esitleme.siparisler.kurulamayan === 0 ? null : (
+                      <span className="block text-tehlike-yazi">
+                        {doldur(metin("yonetim.trendyol.esitleme.kurulamayan"), {
+                          sayi: veri.esitleme.siparisler.kurulamayanYazi,
+                        })}
+                      </span>
+                    )}
+                  </>
+                ),
+              },
+              {
                 kod: "tarama",
                 ad: metin("yonetim.trendyol.esitleme.tarama"),
                 deger:

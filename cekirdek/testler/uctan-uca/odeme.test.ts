@@ -332,7 +332,7 @@ test("üye olmayan müşteri formu klavyeyle doldurur, kapıda nakit seçer; sip
     await vt
       .select()
       .from(stokAyirmalari)
-      .where(eq(stokAyirmalari.oturum_kimligi, kayit.oturum_kimligi)),
+      .where(eq(stokAyirmalari.oturum_kimligi, kayit.oturum_kimligi as string)),
   ).toEqual([]);
   expect(
     await page.evaluate((anahtar) => window.localStorage.getItem(anahtar), sepetDepoAnahtari),
@@ -344,7 +344,10 @@ test("üye olmayan müşteri formu klavyeyle doldurur, kapıda nakit seçer; sip
   // E-posta gönderilebilen sitede sipariş e-postasının gittiği söylenir (kart 0240); e-posta kuyrukta.
   await expect(
     page.getByText(
-      doldur(metin("vitrin.siparisAlindi.tesekkurEposta"), { ad: "Deniz", eposta: kayit.eposta }),
+      doldur(metin("vitrin.siparisAlindi.tesekkurEposta"), {
+        ad: "Deniz",
+        eposta: kayit.eposta as string,
+      }),
     ),
   ).toBeVisible();
   expect(
@@ -352,7 +355,7 @@ test("üye olmayan müşteri formu klavyeyle doldurur, kapıda nakit seçer; sip
       await vt
         .select({ sablon: epostaKayitlari.sablon })
         .from(epostaKayitlari)
-        .where(eq(epostaKayitlari.alici, kayit.eposta))
+        .where(eq(epostaKayitlari.alici, kayit.eposta as string))
     ).map((satir) => satir.sablon),
   ).toEqual(["siparis-alindi"]);
   await expect(
@@ -482,7 +485,7 @@ test("stok sepetteki adedin altına indiyse adet stoğa iner, söylenir ve müş
   const [oturum] = await vt
     .select()
     .from(odemeOturumlari)
-    .where(eq(odemeOturumlari.kimlik, kayit.oturum_kimligi));
+    .where(eq(odemeOturumlari.kimlik, kayit.oturum_kimligi as string));
   expect(oturum?.kalemler).toEqual([{ birim: azBirim, adet: 2 }]);
 });
 

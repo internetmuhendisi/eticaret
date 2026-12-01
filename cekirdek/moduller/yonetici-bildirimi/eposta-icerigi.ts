@@ -31,6 +31,11 @@ const yontemAdlari: Record<string, MetinAnahtari> = {
   "kapida-odeme": "ortak.odemeYontemi.kapidaOdeme",
   kart: "ortak.odemeYontemi.kart",
   elden: "ortak.odemeYontemi.elden",
+  kanal: "ortak.odemeYontemi.kanal",
+};
+// Kart 0389: dış satış kanalının adı (siparisKanallari).
+const kanalAdlari: Record<string, MetinAnahtari> = {
+  trendyol: "ortak.siparisKanali.trendyol",
 };
 const kapidaSecenekleri: Record<string, MetinAnahtari> = {
   nakit: "ortak.odemeYontemi.nakit",
@@ -74,6 +79,10 @@ const yeniSiparis: IcerikUretici = (veri, b) => {
     b.satir("eposta.yonetici.yeniSiparis.konu", { numara: v.numara, toplam }),
     b.satir("eposta.yonetici.yeniSiparis.baslik", { numara: v.numara }),
     [
+      // Kart 0389: dış satış kanalının siparişine stok yetmedi.
+      ...(v.stokYetmedi === true
+        ? [{ tur: "paragraf" as const, metin: b.satir("eposta.yonetici.yeniSiparis.stokYetmedi") }]
+        : []),
       {
         tur: "tablo",
         satirlar: [
@@ -87,6 +96,9 @@ const yeniSiparis: IcerikUretici = (veri, b) => {
             b.satir("eposta.yonetici.odeme"),
             [
               yontem === undefined ? v.odemeYontemi : b.satir(yontem),
+              v.kanal === undefined
+                ? ""
+                : b.satir(kanalAdlari[v.kanal] ?? "ortak.siparisKanali.genel"),
               secenek === undefined ? "" : b.satir(secenek),
             ]
               .filter((p) => p !== "")
@@ -186,7 +198,9 @@ const iptal: IcerikUretici = (veri, b) => {
         metin: b.satir(
           v.neden === "havale-suresi-doldu"
             ? "eposta.yonetici.iptal.sureDoldu"
-            : "eposta.yonetici.iptal.musteri",
+            : v.neden === "kanalda-iptal"
+              ? "eposta.yonetici.iptal.kanal"
+              : "eposta.yonetici.iptal.musteri",
           { numara: v.numara, toplam: b.bicim.para(v.toplam) },
         ),
       },

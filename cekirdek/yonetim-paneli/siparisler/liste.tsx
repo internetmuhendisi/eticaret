@@ -7,6 +7,7 @@
 // Masaüstünde tablo, telefonda her sipariş bir kart (.claude/rules/telefon-gorunumu.md).
 import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
+import { Rozet } from "../../../bilesenler/parcalar/rozet";
 import type { SiparisDurumu, SiparisListesiSiralamasi } from "../../kayitlar/siparis";
 import { doldur } from "../../metinler/doldur";
 import type { MetinAnahtari } from "../../metinler/metin";
@@ -18,7 +19,7 @@ import type { ListeDurumu, ListeVerisi } from "../liste/tanim";
 import { DisaAktarmaPenceresi } from "./disa-aktarma";
 import { DurumRozeti } from "./durum-rozeti";
 import { bakilacakSekmesi, siparisListesiTanimi } from "./liste-tanimi";
-import { durumMetni, odemeYazisi } from "./metinler";
+import { durumMetni, kaynakMetni, odemeYazisi } from "./metinler";
 import type { SiparisSatiri } from "./veri";
 
 function Musteri({ satir }: { satir: SiparisSatiri }) {
@@ -28,7 +29,10 @@ function Musteri({ satir }: { satir: SiparisSatiri }) {
       <span>
         {satir.musteri === "" ? metin("yonetim.siparisler.kisiselSilindi") : satir.musteri}
       </span>
-      {satir.uye ? null : (
+      {/* Dış satış kanalının müşterisi kanalın adıyla (kart 0389): sitede hesabı yoktur, "üye değil" yazılmaz. */}
+      {satir.kaynak !== "vitrin" && satir.kaynak !== "panel" ? (
+        <span className="text-kucuk text-soluk-yazi">{metin(kaynakMetni(satir.kaynak))}</span>
+      ) : satir.uye ? null : (
         <span className="text-kucuk text-soluk-yazi">{metin("yonetim.siparisler.uyeDegil")}</span>
       )}
     </span>
@@ -63,6 +67,12 @@ function Isaretler({ satir }: { satir: SiparisSatiri }) {
           {metin("yonetim.siparisler.talepOnaylandi")}
         </span>
       ) : null}
+      {satir.stokYetmedi ? (
+        <span className="flex items-center gap-1 text-kucuk font-kalin text-uyari-yazi">
+          <Ikon ad="uyari" />
+          {metin("yonetim.siparisler.stokYetmedi")}
+        </span>
+      ) : null}
       {satir.iadeBasarisiz ? (
         <span className="flex items-center gap-1 text-kucuk font-kalin text-tehlike-yazi">
           <Ikon ad="iade" />
@@ -76,13 +86,19 @@ function Isaretler({ satir }: { satir: SiparisSatiri }) {
 function Numara({ satir }: { satir: SiparisSatiri }) {
   const metin = usePanelMetni();
   return (
-    <Baglanti
-      href={siparisAyrintisiAdresi(satir.numara)}
-      aria-label={doldur(metin("yonetim.siparisler.ayrintiAdi"), { numara: satir.numara })}
-      className="w-fit"
-    >
-      {satir.numara}
-    </Baglanti>
+    <span className="flex flex-wrap items-center gap-2">
+      <Baglanti
+        href={siparisAyrintisiAdresi(satir.numara)}
+        aria-label={doldur(metin("yonetim.siparisler.ayrintiAdi"), { numara: satir.numara })}
+        className="w-fit"
+      >
+        {satir.numara}
+      </Baglanti>
+      {/* Dış satış kanalının siparişi kanalın adıyla işaretlidir (kart 0389). */}
+      {satir.kaynak === "vitrin" || satir.kaynak === "panel" ? null : (
+        <Rozet tur="birincil">{metin(kaynakMetni(satir.kaynak))}</Rozet>
+      )}
+    </span>
   );
 }
 
@@ -252,6 +268,10 @@ export function SiparisListesi({
           secenek: (deger) => odemeYazisi(metin, deger, null),
         },
         kargo: { ad: metin("yonetim.siparisler.kargoSuzgeci"), secenek: (deger) => deger },
+        kaynak: {
+          ad: metin("yonetim.siparisler.kaynakSuzgeci"),
+          secenek: (deger) => metin(kaynakMetni(deger)),
+        },
       }}
       kayitSecenekleri={kayitSecenekleri}
       gunYazilari={gunYazilari}

@@ -15,6 +15,7 @@ import {
   musteriIptaliSecenekleri,
   siparisDisaAktarmaDuzenleri,
   siparisDurumlari,
+  siparisKaynaklari,
   siparisListesiSiralamalari,
   siparisNotTurleri,
   siparisSinirlari,
@@ -46,6 +47,8 @@ export const siparisListesiSemasi = z.strictObject({
   // beklenen iadesi olan, onaylanmış ve iadesi yapılmamış talebi olan ya da son iadesi başarısız olan siparişler.
   bakilacak: z.literal(true).optional(),
   odeme: z.array(z.enum(siparisOdemeYontemleri)).min(1).optional(),
+  // Siparişin kaynağı (kart 0389): site, panel ya da dış satış kanalı.
+  kaynak: z.array(z.enum(siparisKaynaklari)).min(1).optional(),
   // Oluşturulduğu gün, sitenin saat dilimiyle (kart 0267): iki uç da dahil, boş uç sınırsız.
   tarih: z
     .strictObject({

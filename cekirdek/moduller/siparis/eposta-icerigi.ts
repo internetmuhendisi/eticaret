@@ -100,6 +100,7 @@ const yontemAdlari: Record<string, MetinAnahtari> = {
   "kapida-odeme": "ortak.odemeYontemi.kapidaOdeme",
   kart: "ortak.odemeYontemi.kart",
   elden: "ortak.odemeYontemi.elden",
+  kanal: "ortak.odemeYontemi.kanal",
 };
 const kapidaSecenekleri: Record<string, MetinAnahtari> = {
   nakit: "ortak.odemeYontemi.nakit",

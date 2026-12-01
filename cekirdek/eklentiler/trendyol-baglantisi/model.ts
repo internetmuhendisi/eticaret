@@ -21,6 +21,7 @@ import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kategoriler } from "../../moduller/kategori/model.ts";
 import { markalar } from "../../moduller/marka/model.ts";
 import { ozellikler } from "../../moduller/ozellik/model.ts";
+import { siparisler } from "../../moduller/siparis/model.ts";
 import { urunler } from "../../moduller/urun/model.ts";
 import { zaman } from "../../veritabani/turler.ts";
 
@@ -41,6 +42,9 @@ export const trendyolBaglantiDurumu = pgTable(
     son_fiyat_zamani: zaman(),
     son_stok_taramasi_zamani: zaman(),
     son_stok_taramasi_uyusmazlik: integer(),
+    // Siparişlerin çekilmesi (kart 0389): son başarılı çekmenin penceresinin sonu (bir sonraki çekme oradan, örtüşerek
+    // başlar).
+    son_siparis_cekme_zamani: zaman(),
   },
   (tablo) => [
     check("trendyol_baglanti_durumu_tek", sql`${tablo.tek}`),
@@ -346,3 +350,42 @@ export const trendyolStokIstekleri = pgTable("trendyol_stok_istekleri", {
   is_kimligi: text(),
   kabul: boolean().notNull().default(false),
 });
+
+// --- Siparişler (kart 0389, karar 0234) ---
+// Trendyol'un her sipariş paketinin bir satırı vardır: siparişin kendisi çekirdeğin siparişidir (kaynak "trendyol",
+// kanal numarası paketin numarası); bu satır Trendyol'un numaralarını ve durumunu tutar. Kişisel veri yoktur (ad, adres,
+// e-posta, kimlik numarası siparişin teslimatında ya da hiç saklanmaz).
+// - paket_kimligi: Trendyol'un paket numarası (shipmentPackageId), tekil.
+// - trendyol_numarasi: Trendyol'un sipariş numarası (orderNumber); bir sipariş birden çok pakete bölünebilir.
+// - durum: Trendyol'daki son durum (Trendyol'un yazdığı gibi: Created, Picking, Cancelled...).
+// - siparis_kimligi: kurulan sipariş; kurulamadıysa (eşleşmeyen barkod, para birimi, beklenmeyen hata) boş ve hata
+//   yazılır. Kurulamayan paket her çekmede yeniden denenir: çekmenin penceresi en eski kurulamayan paketin anından
+//   başlar (en çok siparisGeriGun geriye).
+// - paket_zamani: paketin Trendyol'daki son değişme anı (yoksa sipariş anı), pencerenin hesabı için.
+// Aranan alanlar: siparis_kimligi (ayrıntının kartı; tekil indeks), hata (Durum sekmesinin sayısı; satır az).
+export const trendyolSiparisleri = pgTable(
+  "trendyol_siparisleri",
+  {
+    paket_kimligi: text().primaryKey(),
+    trendyol_numarasi: text().notNull(),
+    durum: text().notNull(),
+    paket_zamani: zaman().notNull(),
+    siparis_kimligi: uuid().references(() => siparisler.kimlik, { onDelete: "restrict" }),
+    // trendyolSiparisHatalari (kayıt).
+    hata: text(),
+    hata_ayrintisi: text(),
+    ilk_gorulme_zamani: zaman().notNull().defaultNow(),
+    guncellenme_zamani: zaman().notNull().defaultNow(),
+  },
+  (tablo) => [
+    uniqueIndex("trendyol_siparisleri_siparis").on(tablo.siparis_kimligi),
+    check(
+      "trendyol_siparisleri_hata",
+      sql`${tablo.hata} is null or ${tablo.hata} in ('barkod-yok', 'para-birimi', 'kalem-yok', 'kurulamadi')`,
+    ),
+    check(
+      "trendyol_siparisleri_kurulum",
+      sql`(${tablo.siparis_kimligi} is null) or (${tablo.hata} is null)`,
+    ),
+  ],
+);

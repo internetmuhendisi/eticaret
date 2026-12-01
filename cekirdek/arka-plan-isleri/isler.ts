@@ -23,6 +23,7 @@ import {
   trendyolKategoriTazelemeIsi,
   trendyolMarkaTazelemeIsi,
   trendyolOzellikAlmaIsi,
+  trendyolSiparisCekmeIsi,
   trendyolStokFiyatEsitlemeIsi,
   trendyolUrunEsitlemeIsi,
   trendyolYoklamaIsi,
@@ -135,6 +136,7 @@ export const kayitliIsler: readonly IsTanimi[] = [
   trendyolMarkaTazelemeIsi,
   trendyolUrunEsitlemeIsi,
   trendyolStokFiyatEsitlemeIsi,
+  trendyolSiparisCekmeIsi,
 ];
 
 export const zamanliIsler: readonly ZamanliIs[] = [
@@ -174,4 +176,6 @@ export const zamanliIsler: readonly ZamanliIs[] = [
     { tarama: true },
     { herDakika: trendyolAyari.stokTaramasiDakika },
   ),
+  zamanliIs(trendyolSiparisCekmeIsi, {}, { herDakika: trendyolAyari.siparisCekmeDakika }),
+  zamanliIs(trendyolSiparisCekmeIsi, { genis: true }, { herDakika: 24 * 60 }),
 ];

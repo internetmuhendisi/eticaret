@@ -2,9 +2,12 @@
 // numara yoksa, kalıba uymuyorsa ya da sipariş yoksa bulunamadı. İşlemler yöneticinin izinlerine göre gelir.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { calisanSite } from "../../../../../../ayar-semasi/calisan-site";
+import { siparisAyrintisiEkBolumleri } from "../../../../../../eklentiler/siparis-ayrintisi-bolumleri";
 import { doldur } from "../../../../../../metinler/doldur";
 import { metin } from "../../../../../../metinler/site-metni";
 import { siparisNumarasiSemasi } from "../../../../../../moduller/siparis/havale-bildirimi-semalari";
+import { siteninVeritabani } from "../../../../../../veritabani/baglanti";
 import { siparisFisiAdresi } from "../../../../../../yonetim-paneli/adresler";
 import { EylemBaglantisi } from "../../../../../../yonetim-paneli/eylem-dugmesi";
 import { panelOturumu } from "../../../../../../yonetim-paneli/panel-oturumu";
@@ -68,7 +71,17 @@ export default async function SiparisAyrintisiSayfasi({
       }
     >
       <AyrintiBasligi veri={veri} />
-      <SiparisAyrintisi veri={veri} />
+      <SiparisAyrintisi
+        veri={veri}
+        ekBolumler={
+          await siparisAyrintisiEkBolumleri(
+            siteninVeritabani(),
+            calisanSite(),
+            veri.kimlik,
+            yetkili,
+          )
+        }
+      />
     </PanelSayfasi>
   );
 }

@@ -43,3 +43,7 @@ Her sorunun yanında bugünkü davranış ve cevaba göre neyin değişeceği ya
 18. **Siparişteki kişisel bilgiler.** Siparişteki ad, adres, telefon ve e-posta altyapı sahibinin ayarındaki süreden (taslakta 10 yıl) sonra silinir; tutarlar ve vergi dökümü kalır (karar 0145). Süre ve kapsam uygun mu?
 19. **Sipariş takibi.** Üye olmayan müşterinin sipariş takibinde (numara ve e-postayla) adres kısaltılmış gösterilir. Yeterli mi?
 20. **Stok bildirimi.** "Stoğa gelince haber ver" formunda onay kutusu yok; KVKK aydınlatma bağlantısı ve "yalnız bu bildirim için" cümlesi var (`planlar/stoga-gelince-haber-ver.md`). Uygun mu?
+
+## Pazaryeri siparişleri (kart 0389)
+
+21. **Trendyol müşterisinin bilgileri.** Trendyol'da verilen sipariş sitenin panelinde sipariş olarak durur (karar 0234): teslimatın adı, soyadı ve adresi siparişe yazılır ve siparişin saklama süresine uyar; telefon, e-posta ve kimlik numarası hiç saklanmaz, müşteriye sitenin e-postası gitmez. Bu veriler için veri sorumlusu kimdir (mağaza, Trendyol)? Mağazanın aydınlatma metni Trendyol'dan gelen veriyi anmalı mı? Değişirse: KVKK aydınlatma şablonuna pazaryeri bölümü eklenir.

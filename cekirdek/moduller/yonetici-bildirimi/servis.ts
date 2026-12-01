@@ -16,7 +16,10 @@ const panelOzetleri: {
     veri: YoneticiBildirimVerisi[B],
   ) => PanelBildirimOzeti[B];
 } = {
-  "yeni-siparis": () => ({}),
+  "yeni-siparis": (veri) => ({
+    ...(veri.kanal === undefined ? {} : { kanal: veri.kanal }),
+    ...(veri.stokYetmedi === true ? { stokYetmedi: true } : {}),
+  }),
   "havale-bildirimi": (veri) => ({ tutar: veri.tutar }),
   "iade-talebi": (veri) => ({ adet: veri.kalemler.reduce((toplam, k) => toplam + k.adet, 0) }),
   iptal: (veri) => ({ neden: veri.neden }),

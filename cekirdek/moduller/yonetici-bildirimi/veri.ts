@@ -29,6 +29,9 @@ export type YoneticiBildirimVerisi = {
     adet: number;
     kalem: number;
     toplam: number;
+    // Kart 0389: dış satış kanalının siparişi (kanalın kodu) ve stoğu yetmedi mi.
+    kanal?: string;
+    stokYetmedi?: boolean;
   };
   "havale-bildirimi": {
     numara: string;
@@ -38,7 +41,11 @@ export type YoneticiBildirimVerisi = {
     tutar: number;
   };
   "iade-talebi": { numara: string; kalemler: KalemVerisi[]; neden: string; teslim: string | null };
-  iptal: { numara: string; neden: "havale-suresi-doldu" | "musteri-iptali"; toplam: number };
+  iptal: {
+    numara: string;
+    neden: "havale-suresi-doldu" | "musteri-iptali" | "kanalda-iptal";
+    toplam: number;
+  };
   stok: {
     uyarilar: {
       ad: string;

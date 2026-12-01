@@ -26,7 +26,7 @@ import {
   yorumlarAdresi,
 } from "../adresler";
 import { isTuruAdi } from "../hatali-isler/is-turu";
-import { odemeYazisi } from "../siparisler/metinler";
+import { kaynakMetni, odemeYazisi } from "../siparisler/metinler";
 
 export type PanelBildirimi = {
   kimlik: string;
@@ -92,6 +92,9 @@ export const panelBildiriminiKur = (
           ad,
           siparis === undefined ? undefined : tutar(siparis.toplam),
           siparis === undefined ? undefined : odemeYazisi(metin, siparis.odemeYontemi, null),
+          // Kart 0389: dış satış kanalının siparişi kanalıyla, stoğu yetmediyse bunu da söyler.
+          satir.ozet.kanal === undefined ? undefined : metin(kaynakMetni(satir.ozet.kanal)),
+          satir.ozet.stokYetmedi === true ? metin("yonetim.bildirimler.stokYetmedi") : undefined,
         ]),
         adres: siparisAdresi,
       };

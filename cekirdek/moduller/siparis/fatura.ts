@@ -33,6 +33,8 @@ export type SiparisFaturasi = {
 
 type Satir = {
   kimlik: string;
+  // Dış satış kanalının siparişi (kart 0389): faturası kanalın akışıyladır (kart 0390), burada yazılmaz.
+  kanalNumarasi: string | null;
   numara: string;
   faturaNumarasi: string | null;
   faturaTarihi: string | null;
@@ -42,6 +44,7 @@ type Satir = {
 
 const satirSutunlari = {
   kimlik: siparisler.kimlik,
+  kanalNumarasi: siparisler.kanal_numarasi,
   numara: siparisler.numara,
   faturaNumarasi: siparisler.fatura_numarasi,
   faturaTarihi: siparisler.fatura_tarihi,
@@ -79,6 +82,9 @@ const kilitle = async (islem: VeritabaniIslemi, numara: string): Promise<Satir> 
     .where(eq(siparisler.numara, numara))
     .for("update");
   if (satir === undefined) throw new BilinenHata("bulunamadi");
+  if (satir.kanalNumarasi !== null) {
+    throw new BilinenHata("is-kurali", [{ alan: "fatura", kod: "kanal-siparisi" }]);
+  }
   return satir;
 };
 

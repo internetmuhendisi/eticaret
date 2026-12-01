@@ -11,9 +11,11 @@ import type { PanelSayfaBoyu } from "../../kayitlar/liste";
 import { type SiparisOdemeYontemi, siparisOdemeYontemleri } from "../../kayitlar/odeme";
 import {
   type SiparisDurumu,
+  type SiparisKaynagi,
   type SiparisListesiSiralamasi,
   siparisDurumlari,
   siparisIslemleri,
+  siparisKaynaklari,
   siparisListesiSiralamalari,
   siparisSinirlari,
   siparisTopluIslemleri,
@@ -46,6 +48,8 @@ export const siparisListesiTanimi = {
     },
     { kod: "tarih", tur: "tarih", secenekler: ["bugun", "son-7-gun", "son-30-gun"] },
     { kod: "odeme", tur: "secenekler", secenekler: siparisOdemeYontemleri },
+    // Kaynak (kart 0389): site, panel, dış satış kanalı.
+    { kod: "kaynak", tur: "secenekler", secenekler: siparisKaynaklari },
     {
       kod: "kargo",
       tur: "deger",
@@ -79,6 +83,7 @@ export const siparisListesiGirdisi = (
 ) => {
   const sekme = durum.suzgecler["durum"]?.[0];
   const odeme = durum.suzgecler["odeme"] as SiparisOdemeYontemi[] | undefined;
+  const kaynak = durum.suzgecler["kaynak"] as SiparisKaynagi[] | undefined;
   const kargo = durum.suzgecler["kargo"];
   const tarihDegeri = durum.suzgecler["tarih"]?.[0];
   const tarih = tarihDegeri === undefined ? undefined : tarihDegeriniCoz(tarihDegeri);
@@ -90,6 +95,7 @@ export const siparisListesiGirdisi = (
         : { durum: sekme as SiparisDurumu }),
     ...(tarih === undefined ? {} : { tarih: tarihSuzgecininGunleri(tarih, bugun) }),
     ...(odeme === undefined ? {} : { odeme }),
+    ...(kaynak === undefined ? {} : { kaynak }),
     ...(kargo === undefined ? {} : { kargo }),
     ...(durum.ara === "" ? {} : { ara: durum.ara }),
     siralama: durum.siralama as SiparisListesiSiralamasi,

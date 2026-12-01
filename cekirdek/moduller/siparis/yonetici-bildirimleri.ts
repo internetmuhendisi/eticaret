@@ -41,6 +41,9 @@ export const siparisYoneticiBildirimiYaz = async (
           adet: kalemler.reduce((toplam, k) => toplam + k.adet, 0),
           kalem: kalemler.length,
           toplam: s.toplam,
+          // Kart 0389: dış satış kanalının siparişi kanalıyla, stok yetmediyse bunu da söyler.
+          ...(s.kanal_numarasi === null ? {} : { kanal: s.kaynak }),
+          ...(s.stok_yetmedi ? { stokYetmedi: true } : {}),
         },
       });
       return;
@@ -104,7 +107,10 @@ export const siparisYoneticiBildirimiYaz = async (
         kayit: s.kimlik,
         veri: {
           numara: s.numara,
-          neden: g.neden === "havale-suresi-doldu" ? "havale-suresi-doldu" : "musteri-iptali",
+          neden:
+            g.neden === "havale-suresi-doldu" || g.neden === "kanalda-iptal"
+              ? g.neden
+              : "musteri-iptali",
           toplam: s.toplam,
         },
       });

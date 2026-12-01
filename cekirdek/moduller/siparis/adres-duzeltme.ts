@@ -118,6 +118,7 @@ export const siparisAdresServisi = (site: Site) => {
           gosterim: siparisler.gosterim,
           vergiDokumu: siparisler.vergi_dokumu,
           kisiselVeriSilinme: siparisler.kisisel_veri_silinme_zamani,
+          kanalNumarasi: siparisler.kanal_numarasi,
         })
         .from(siparisler)
         .where(eq(siparisler.numara, girdi.numara))
@@ -131,7 +132,11 @@ export const siparisAdresServisi = (site: Site) => {
         throw new BilinenHata("cakisma", [{ alan: "siparis", kod: "adres-degisti" }]);
       }
       const durum = satir.durum as SiparisDurumu;
-      if (!(adresDuzeltilebilirDurumlar as readonly string[]).includes(durum)) {
+      // Dış satış kanalının siparişinin teslimatı kanalındır (kart 0389): düzeltilmez.
+      if (
+        !(adresDuzeltilebilirDurumlar as readonly string[]).includes(durum) ||
+        satir.kanalNumarasi !== null
+      ) {
         throw new BilinenHata("is-kurali", [{ alan: "siparis", kod: "adres-duzeltilemez" }]);
       }
       const eski = { teslimat: satir.teslimat, fatura: satir.fatura };

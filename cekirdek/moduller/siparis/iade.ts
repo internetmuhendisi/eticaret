@@ -108,6 +108,7 @@ const gecmisNedeni = {
   yonetici: "yonetici-iptali",
   musteri: "musteri-iptali",
   sistem: "havale-suresi-doldu",
+  kanal: "kanalda-iptal",
 } as const satisfies Record<"iade" | IadeKaynagi, SiparisGecmisiNedeni>;
 
 // Siparişin saklanan kalemleri ve önceki iadeleriyle iadenin tutarı ve vergisi (iade-hesabi.ts). Çağıranın işleminde,
@@ -320,6 +321,60 @@ export const odemesiAlinmayaniIptalEt = async (
   await tamamla(islem, iade, kim);
 };
 
+// Dış satış kanalında iptal edilen siparişin iptali (kart 0389, karar 0234; kanal.ts). Panelin iptaliyle aynı akış:
+// iade satırı (kanalın, "kanalda-iptal"; tutar ödenen tutardır, para kanalda döner), yalnız siparişin düşürdüğü stoğun
+// geri konması ve geçmiş ("kanalda-iptal", yönetici bildirimi geçmişin kaydından) tamamla ile yazılır. Çağıranın
+// işleminde, siparişin satırı kilitli. Stok yetmediği için hiç düşmemiş sipariş stoğa bir şey koymaz.
+export const kanaldaIptalEt = async (
+  islem: VeritabaniIslemi,
+  siparisKimligi: string,
+  kim: DegisikligiYapan,
+): Promise<void> => {
+  const [siparis] = await islem
+    .select()
+    .from(siparisler)
+    .where(eq(siparisler.kimlik, siparisKimligi));
+  if (siparis === undefined) throw new Error("İptal edilecek sipariş yok.");
+  if (siparis.kanal_numarasi === null)
+    throw new Error("Yalnız kanalın siparişi kanalda iptal edilir.");
+  const oncekiler = await islem
+    .select()
+    .from(siparisIadeleri)
+    .where(
+      and(
+        eq(siparisIadeleri.siparis_kimligi, siparis.kimlik),
+        inArray(siparisIadeleri.durum, ["tamamlandi", "bekliyor"]),
+      ),
+    );
+  if (oncekiler.some((iade) => iade.durum === "bekliyor"))
+    throw new Error("Siparişte bekleyen iade var.");
+  const { hesap } = await hesabiKur(islem, siparis, oncekiler, "iptal", {
+    kalemler: [],
+    kargo: false,
+  });
+  const [iade] = await islem
+    .insert(siparisIadeleri)
+    .values({
+      siparis_kimligi: siparis.kimlik,
+      tur: "iptal",
+      durum: "bekliyor",
+      yontem: hesap.tutar > 0 ? "kanal" : "yok",
+      tutar: hesap.tutar,
+      vergi_dokumu: hesap.vergiDokumu,
+      kalemler: hesap.kalemler,
+      kargo_tutari: hesap.kargoTutari,
+      stoga_konacak: true,
+      neden: "kanalda-iptal",
+      aciklama: null,
+      kaynak: "kanal",
+      talep_kimligi: null,
+      ...kimSutunlari(kim),
+    })
+    .returning();
+  if (iade === undefined) throw new Error("İptal yazılamadı.");
+  await tamamla(islem, iade, kim);
+};
+
 export const iadeServisi = (site: Site) => {
   const iadeYap = async (
     vt: Veritabani,
@@ -344,7 +399,11 @@ export const iadeServisi = (site: Site) => {
       if (siparis.durum !== girdi.gorulenDurum) {
         throw new BilinenHata("cakisma", [{ alan: "durum", kod: "durum-degisti" }]);
       }
-      if (!(iadeyeAcikDurumlar[girdi.tur] as readonly string[]).includes(siparis.durum)) {
+      // Dış satış kanalının siparişinin iptali kanaldan gelir (kanaldaIptalEt), iadesi kanalın akışıyladır (kart 0390).
+      if (
+        !(iadeyeAcikDurumlar[girdi.tur] as readonly string[]).includes(siparis.durum) ||
+        siparis.kanal_numarasi !== null
+      ) {
         throw new BilinenHata("is-kurali", [{ alan: "tur", kod: "gecis-yok" }]);
       }
       if (girdi.musteriIptali !== undefined) {

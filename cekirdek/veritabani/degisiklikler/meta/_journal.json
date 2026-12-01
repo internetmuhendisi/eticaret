@@ -589,6 +589,20 @@
       "when": 1796158132721,
       "tag": "0083_trendyol-stok-fiyat",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796160696397,
+      "tag": "0084_dis-kanal-siparisi",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1796163542390,
+      "tag": "0085_trendyol-siparisleri",
+      "breakpoints": true
     }
   ]
 }
