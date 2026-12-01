@@ -25,6 +25,8 @@ Bölüm: Dış dünyaya bağlanmak (2026-12-01'de bu bölüme alındı). Trendyo
 - Hatalı iş yöneticiye bildiriliyor.
 - Ekran görüntüsü taslakla (kart 0384) yan yana kondu, farklar düzeltildi.
 
+Not (2026-12-01, kullanıcı kararı): taslaktan üç fark kabul edildi. Satır başına "Yeniden dene" ve sil düğmesi yerine satırlar seçilip toplu işlem yapılır (panelin öteki listeleri gibi); "İş türü" süzgeci yoktur; satırda işin konusu (ürün adı, sipariş numarası) yoktur, çünkü işin içeriğinden gelir (karar 0228).
+
 ## Durum
 
-yapılacak
+bitti
