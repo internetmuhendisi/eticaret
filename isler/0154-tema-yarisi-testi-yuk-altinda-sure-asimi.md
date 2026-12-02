@@ -32,4 +32,4 @@ Bölüm: Altyapı (testler). Benzer kartlar: 0152, 0149, 0088.
 
 ## Durum
 
-yapılacak
+bitti
