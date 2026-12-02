@@ -36,6 +36,8 @@
     "veritabani-baslat": "docker compose -f sunucu/compose.yaml --env-file .env up -d --wait",
     "veritabani-durdur": "docker compose -f sunucu/compose.yaml --env-file .env down",
     "site-veritabani-ac": "node --env-file=.env komutlar/site-veritabani-ac.mts",
+    "sahip-veritabani-ac": "node --env-file=.env komutlar/sahip-veritabani-ac.mts",
+    "sahip-gelistir": "pnpm --filter ./sahip-paneli gelistir",
     "yonetici-ac": "node --env-file=.env komutlar/yonetici-ac.mts",
     "sunucu-yonetici-ac": "node komutlar/sunucu-yonetici-ac.mts",
     "sunucu-sahip-daveti": "node komutlar/sunucu-sahip-daveti.mts",

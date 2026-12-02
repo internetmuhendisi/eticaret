@@ -6799,5 +6799,18 @@
     "kaydet": "Seçimi kaydet",
     "hepsi": "Hepsini kabul et",
     "tercihler": "Çerez tercihleri"
+  },
+  "sahip": {
+    "ad": "Sahip paneli",
+    "giris": {
+      "baslik": "Sahip paneline giriş",
+      "aciklama": "Bütün siteleri tek yerden izlemek için altyapı sahibinin girişi."
+    },
+    "siteler": {
+      "baslik": "Siteler",
+      "aciklama": "Bütün siteler tek ekranda.",
+      "bosBaslik": "Sitelerin listesi henüz burada değil",
+      "bosAciklama": "Sitelerin durumu, yedeği ve sürümü bu ekrana sonraki bir sürümde gelecek."
+    }
   }
 }

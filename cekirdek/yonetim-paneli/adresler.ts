@@ -131,19 +131,24 @@ export const adimAdresi = (durum: "kod" | "kurulum"): string =>
 // Bu kök yalnız adresi çözmek içindir, hiçbir yere istek gitmez.
 const cozumKoku = "http://panel.invalid";
 
-// Girişten sonra yalnız panelin içine dönülür: başka siteye yönlendirme yapılamaz.
-export const guvenliDonus = (deger: string | null | undefined): string => {
-  if (!deger?.startsWith("/") || deger.startsWith("//") || deger.includes("\\")) return panelAdresi;
+// Girişten sonra yalnız panelin içine dönülür: başka siteye yönlendirme yapılamaz. Sahip panelinin kökü "/"dur,
+// kendi adreslerini verir (kart 0398).
+export const guvenliDonus = (
+  deger: string | null | undefined,
+  adresler: { panel: string; giris: string } = { panel: panelAdresi, giris: girisAdresi },
+): string => {
+  const { panel, giris } = adresler;
+  if (!deger?.startsWith("/") || deger.startsWith("//") || deger.includes("\\")) return panel;
   let adres: URL;
   try {
     adres = new URL(deger, cozumKoku);
   } catch {
-    return panelAdresi;
+    return panel;
   }
   const { origin, pathname, search } = adres;
-  const panelde = pathname === panelAdresi || pathname.startsWith(`${panelAdresi}/`);
-  const girisOncesi = pathname === girisAdresi || pathname.startsWith(`${girisAdresi}/`);
-  if (origin !== cozumKoku || !panelde || girisOncesi) return panelAdresi;
+  const panelde = panel === "/" || pathname === panel || pathname.startsWith(`${panel}/`);
+  const girisOncesi = pathname === giris || pathname.startsWith(`${giris}/`);
+  if (origin !== cozumKoku || !panelde || girisOncesi) return panel;
   return `${pathname}${search}`;
 };
 

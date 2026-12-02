@@ -82,23 +82,56 @@ export async function PanelSayfasi({
   // Kök, grup (bağlantısız), üst sayfalar ve sayfanın kendisi (kart 0301).
   const yol = sayfaYoluAdimlari(agac, kod);
   return (
+    <PanelSayfaIskeleti
+      yol={yol.map(({ ad, adres }) => ({
+        ad: metin(ad),
+        ...(adres === undefined ? {} : { adres }),
+      }))}
+      sayfaYoluEtiketi={metin("ortak.parca.sayfaYolu")}
+      sayfaYoluAyraci={metin("ortak.parca.sayfaYoluAyraci")}
+      baslik={baslik ?? metin(sayfa.ad)}
+      aciklama={altBaslik ?? metin(sayfa.aciklama)}
+      eylemler={eylemler}
+    >
+      {children}
+    </PanelSayfaIskeleti>
+  );
+}
+
+// Sayfanın görünüşü: komut çubuğu (sayfa yolu, başlık, açıklama, eylemler) ve içerik. Sahip paneli de bunu kullanır
+// (kart 0398): yolu ve metinleri kendisi verir.
+export function PanelSayfaIskeleti({
+  yol,
+  sayfaYoluEtiketi,
+  sayfaYoluAyraci,
+  baslik,
+  aciklama,
+  eylemler,
+  children,
+}: {
+  yol: readonly { ad: string; adres?: string }[];
+  sayfaYoluEtiketi: string;
+  sayfaYoluAyraci: string;
+  baslik: string;
+  aciklama: string;
+  eylemler?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
     <>
       {/* Yazdırırken komut çubuğu çıkmaz (sipariş fişi, kart 0270). */}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-kenar bg-zemin px-4 py-4 masaustu:px-8 masaustu:py-5 print:hidden">
         <div className="flex min-w-0 max-w-metin flex-col gap-1">
           {yol.length > 1 ? (
             <SayfaYolu
-              etiket={metin("ortak.parca.sayfaYolu")}
-              ayrac={metin("ortak.parca.sayfaYoluAyraci")}
-              adimlar={yol.map(({ ad, adres }) => ({
-                ad: metin(ad),
-                ...(adres === undefined ? {} : { adres }),
-              }))}
+              etiket={sayfaYoluEtiketi}
+              ayrac={sayfaYoluAyraci}
+              adimlar={yol}
               className="hidden tablet:block"
             />
           ) : null}
-          <SayfaBasligi baslik={baslik ?? metin(sayfa.ad)} gorunum="panel" />
-          <p className="text-kucuk text-soluk-yazi">{altBaslik ?? metin(sayfa.aciklama)}</p>
+          <SayfaBasligi baslik={baslik} gorunum="panel" />
+          <p className="text-kucuk text-soluk-yazi">{aciklama}</p>
         </div>
         {eylemler === undefined ? null : (
           <div className="flex w-full flex-wrap gap-2 tablet:w-auto">{eylemler}</div>

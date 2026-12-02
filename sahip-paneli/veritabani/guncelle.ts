@@ -11,6 +11,9 @@ export const sahipDegisiklikKlasoru = join(import.meta.dirname, "degisiklikler")
 // Veritabanı kimliğinde yazan ad. İki tireli adı hiçbir site alamaz (komutlar/on-kapi.mts).
 export const sahipPaneliAdi = "sahip--paneli";
 
+// Veritabanının ve veritabanı kullanıcısının adı. Sitelerinki site_ ile başlar (siteVeritabaniAdi): çakışmaz.
+export const sahipVeritabaniAdi = "sahip_paneli";
+
 export const sahipVeritabaniniGuncelle = (
   veritabani: Veritabani,
 ): Promise<{ once: number; sonra: number }> =>

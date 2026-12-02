@@ -4,7 +4,7 @@
 // panelde yalnız giriş sayfasında ve burada, alt köşede küçük görünür (karar 0004).
 import { usePanelMetni } from "../metinler/panel-metni";
 import { vitrinAdresleri } from "../vitrin/adresler";
-import { CikisDugmesi } from "./cikis-dugmesi";
+import { CikisDugmesi, type CikisYolu } from "./cikis-dugmesi";
 import { EylemBaglantisi } from "./eylem-dugmesi";
 import { type CizilenMenuGrubu, PanelMenusu } from "./panel-menusu";
 
@@ -34,12 +34,17 @@ export function MenuIcerigi({
   gruplar,
   altyapiAdi,
   tiklayinca,
+  cikis,
+  vitrineGit = true,
 }: {
   magaza: MagazaGorunumu;
   eposta: string;
   gruplar: readonly CizilenMenuGrubu[];
   altyapiAdi: string;
   tiklayinca?: () => void;
+  // Sahip panelinde vitrin yoktur, çıkış kendi ucundadır (kart 0398).
+  cikis?: CikisYolu;
+  vitrineGit?: boolean;
 }) {
   const metin = usePanelMetni();
   return (
@@ -54,15 +59,20 @@ export function MenuIcerigi({
         <span className="max-w-full truncate px-3 text-kucuk text-soluk-yazi" title={eposta}>
           {eposta}
         </span>
-        <EylemBaglantisi
-          eylem="vitrine-git"
-          href={vitrinAdresleri.anasayfa}
-          target="_blank"
-          rel="noopener"
-          aria-label={metin("yonetim.eylem.vitrineGitYeniSekme")}
-          className="w-full justify-start px-3 font-orta no-underline"
+        {vitrineGit ? (
+          <EylemBaglantisi
+            eylem="vitrine-git"
+            href={vitrinAdresleri.anasayfa}
+            target="_blank"
+            rel="noopener"
+            aria-label={metin("yonetim.eylem.vitrineGitYeniSekme")}
+            className="w-full justify-start px-3 font-orta no-underline"
+          />
+        ) : null}
+        <CikisDugmesi
+          className="w-full justify-start px-3 font-orta"
+          {...(cikis === undefined ? {} : { yol: cikis })}
         />
-        <CikisDugmesi className="w-full justify-start px-3 font-orta" />
         <small className="px-3 pt-2 text-kucuk text-soluk-yazi">{altyapiAdi}</small>
       </div>
     </div>

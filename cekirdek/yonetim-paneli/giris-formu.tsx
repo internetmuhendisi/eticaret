@@ -9,12 +9,17 @@ import { Uyari } from "../../bilesenler/parcalar/uyari";
 import { kapiyaIstek } from "../kapi/istemci";
 import { usePanelMetni } from "../metinler/panel-metni";
 import { girisSemasi } from "../moduller/oturum/semalar";
-import { adimAdresi, donusParametresi, sifremiUnuttumAdresi } from "./adresler";
+import { donusParametresi } from "./adresler";
+import { type GirisYollari, yoneticiGirisYollari } from "./giris-yollari";
 import { stil } from "./stil";
 
-const girisUcu = "/kapi/herkese-acik/yonetici-giris";
-
-export function GirisFormu({ donus }: { donus: string }) {
+export function GirisFormu({
+  donus,
+  yollar = yoneticiGirisYollari,
+}: {
+  donus: string;
+  yollar?: GirisYollari;
+}) {
   const metin = usePanelMetni();
   const [hata, setHata] = useState<string | null>(null);
   const gonderiliyor = useRef(false);
@@ -33,7 +38,7 @@ export function GirisFormu({ donus }: { donus: string }) {
       return;
     }
     try {
-      const yanit = await kapiyaIstek(girisUcu, {
+      const yanit = await kapiyaIstek(yollar.girisUcu, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(girdi.data),
@@ -42,7 +47,8 @@ export function GirisFormu({ donus }: { donus: string }) {
         // Şifre yalnız ilk aşamadır: oturum kod ya da kurulum ekranından sonra başlar (kart 0028).
         const { veri } = (await yanit.json()) as { veri: { sonraki: "kod" | "kurulum" } };
         const sorgu = new URLSearchParams({ [donusParametresi]: donus });
-        window.location.assign(`${adimAdresi(veri.sonraki)}?${sorgu}`);
+        const adim = veri.sonraki === "kod" ? yollar.kodAdresi : yollar.kurulumAdresi;
+        window.location.assign(`${adim}?${sorgu}`);
         return;
       }
       if (yanit.status === 429) setHata(metin("yonetim.giris.hataSinir"));
@@ -82,7 +88,9 @@ export function GirisFormu({ donus }: { donus: string }) {
         )}
       </FormAlani>
       <GonderDugmesi>{metin("yonetim.giris.gonder")}</GonderDugmesi>
-      <Baglanti href={sifremiUnuttumAdresi}>{metin("ortak.sifirlama.baglanti")}</Baglanti>
+      {yollar.sifremiUnuttumAdresi === null ? null : (
+        <Baglanti href={yollar.sifremiUnuttumAdresi}>{metin("ortak.sifirlama.baglanti")}</Baglanti>
+      )}
     </Form>
   );
 }

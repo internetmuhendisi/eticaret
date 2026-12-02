@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import { sahipVeritabaniAdi } from "../sahip-paneli/veritabani/guncelle.ts";
 
 const kok = join(import.meta.dirname, "..");
 const envYolu = join(kok, ".env");
@@ -38,11 +39,20 @@ adres.password = sifre();
 adres.port = veritabaniPortu;
 adres.pathname = `/${ad}`;
 
+// Sahip panelinin veritabanı (kart 0398): hiçbir sitenin değildir.
+const sahipAdresi = new URL("postgres://localhost");
+sahipAdresi.username = sahipVeritabaniAdi;
+sahipAdresi.password = sifre();
+sahipAdresi.port = veritabaniPortu;
+sahipAdresi.pathname = `/${sahipVeritabaniAdi}`;
+
 const degerler: Record<string, string> = {
   VERITABANI_PORTU: veritabaniPortu,
   VERITABANI_YONETICI_SIFRESI: sifre(),
   VERITABANI_ADRESI: adres.href,
   IKI_ASAMA_ANAHTARI: randomBytes(32).toString("hex"),
+  SAHIP_VERITABANI_ADRESI: sahipAdresi.href,
+  SAHIP_IKI_ASAMA_ANAHTARI: randomBytes(32).toString("hex"),
   YEREL_ORTAM_PORTU: port("YEREL_ORTAM_PORTU"),
   POSTA_SMTP_PORTU: port("POSTA_SMTP_PORTU"),
   POSTA_KUTUSU_PORTU: port("POSTA_KUTUSU_PORTU"),

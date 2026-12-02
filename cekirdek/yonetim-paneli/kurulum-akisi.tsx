@@ -4,10 +4,19 @@
 import { type ReactNode, useState } from "react";
 import { Dugme } from "../../bilesenler/parcalar/dugme";
 import { usePanelMetni } from "../metinler/panel-metni";
+import { type GirisYollari, yoneticiGirisYollari } from "./giris-yollari";
 import { KodFormu } from "./kod-formu";
 import { stil } from "./stil";
 
-export function KurulumAkisi({ donus, hazirlik }: { donus: string; hazirlik: ReactNode }) {
+export function KurulumAkisi({
+  donus,
+  hazirlik,
+  yollar = yoneticiGirisYollari,
+}: {
+  donus: string;
+  hazirlik: ReactNode;
+  yollar?: GirisYollari;
+}) {
   const metin = usePanelMetni();
   const [yedekKodlari, setYedekKodlari] = useState<string[] | null>(null);
 
@@ -17,7 +26,8 @@ export function KurulumAkisi({ donus, hazirlik }: { donus: string; hazirlik: Rea
         {hazirlik}
         <p>{metin("yonetim.kurulum.adim3")}</p>
         <KodFormu<{ yedekKodlari: string[] }>
-          uc="/kapi/herkese-acik/yonetici-kurulum-onay"
+          uc={yollar.kurulumUcu}
+          girisAdresi={yollar.girisAdresi}
           etiket={metin("yonetim.kurulum.alan")}
           dugme={metin("yonetim.kurulum.gonder")}
           basarili={(veri) => setYedekKodlari(veri.yedekKodlari)}
