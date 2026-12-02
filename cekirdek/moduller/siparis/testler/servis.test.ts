@@ -24,6 +24,7 @@ import { BilinenHata } from "../../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../../kayitlar/degisiklik-islemleri.ts";
 import { kapidaOdemeSecenekleri, odemeYontemleri } from "../../../kayitlar/odeme.ts";
 import { siparisDurumlari, siparisGecmisiNedenleri } from "../../../kayitlar/siparis.ts";
+import { sonHarfiDegistir } from "../../../testler/anahtari-boz.ts";
 import { baglantiyiKapat, type Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
@@ -889,7 +890,7 @@ describe("erişim ve ayrım", () => {
     expect(await siparis.erisimleOku(a.vt, undefined)).toBeNull();
     expect(await siparis.erisimleOku(a.vt, "kisa")).toBeNull();
     expect(
-      await siparis.erisimleOku(a.vt, `${sonucA.siparis.erisimAnahtari.slice(0, -1)}x`),
+      await siparis.erisimleOku(a.vt, sonHarfiDegistir(sonucA.siparis.erisimAnahtari)),
     ).toBeNull();
     // A'nın müşterisi B'nin siparişine bildirim yazamaz.
     expect(

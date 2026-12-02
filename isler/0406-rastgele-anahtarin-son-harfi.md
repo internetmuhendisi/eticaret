@@ -19,6 +19,12 @@
 - İki test son harfi "A" ve "x" olan anahtarla da geçiyor (geçici olarak sabit anahtarla ölçülerek).
 - Kalıp aramasının sonucu kartta yazılı.
 
+## Sonuç
+
+- Ortak yardımcı `sonHarfiDegistir` (`cekirdek/testler/anahtari-boz.ts`) son harfi "A" ise "B", değilse "A" yapar ve bozulan anahtar asıl anahtara eşitse hata verir. İki test onu kullanır.
+- Yardımcının testi "A" ve "x" ile biten anahtarları da bozar (`anahtari-boz.test.ts`); yardımcı eski kalıba (her zaman "A") döndürülünce kırmızıya düştü. Asıl anahtarı sabit son harfle üretmek uygulama koduna dokunmayı gerektirdiği için iki test o yolla ayrıca ölçülmedi; düzeltilen iki test ve yardımcının testi yerelde 73/73 geçti.
+- Kalıp araması: `slice(...)` ile kesilip sabit harf eklenen başka anahtar yok (`cekirdek`, `komutlar`, `sahip-paneli`, `bilesenler`; `rapor/donem.ts`'teki eşleşmeler tarih yazılışıdır). Kart 0238'deki aynı hata başka biçimde düzeltilmişti.
+
 ## Durum
 
 yapılacak
