@@ -55,6 +55,7 @@ import {
   yayinOrtami,
 } from "./on-kapi.mts";
 import { onKapiyiOlc, yayindakiSiteleriOlc } from "./on-kapi-olcumleri.mts";
+import { sahipOlcumOneki } from "./sahip-paneli-adlari.mts";
 import { sahipPaneliniOlc } from "./sahip-paneli-olcumleri.mts";
 import { guvenliOturum, ustBilgiAcikOlanlarSql, ustBilgiHatalari } from "./site-ust-bilgi.mts";
 import {
@@ -102,6 +103,7 @@ import {
   depoAnahtarlari,
   ikinciDepoAnahtarlari,
   kayittaYedekSizintisi,
+  sahipYedekSorunlariniAyir,
   yedekDenetimi,
 } from "./yedek.mts";
 
@@ -589,11 +591,18 @@ const denetle = async (kayit: SunucuKaydi, hizli: boolean): Promise<string[]> =>
   }
 
   // Gece yedeği (karar 0037).
-  const yedekSorunlari = yedekDenetimi(kayit.ipv4);
+  // Sahip panelinin yedeği kendi ölçümündedir (kart 0398): yayın komutu yalnız sahip panelinin ölçümleri kırmızıyken
+  // sürer, ilk yayından önce panelin yedeği olamaz.
+  const yedekSorunlari = sahipYedekSorunlariniAyir(yedekDenetimi(kayit.ipv4));
   olcum(
-    yedekSorunlari.length === 0,
+    yedekSorunlari.siteler.length === 0,
     "gece yedeği çalışıyor, son yedek 26 saatten yeni, depo ayrı veri merkezinde",
-    yedekSorunlari.join("; "),
+    yedekSorunlari.siteler.join("; "),
+  );
+  olcum(
+    yedekSorunlari.sahip.length === 0,
+    `${sahipOlcumOneki} gece yedeği ve ikinci kopyası çalışıyor, son yedek 26 saatten yeni`,
+    yedekSorunlari.sahip.join("; "),
   );
 
   // Ön kapı ve deneme adresleri (karar 0032).

@@ -27,7 +27,12 @@ import {
 } from "../sahip-paneli-yayini.mts";
 import { agHatalari, veritabaniTanimi } from "../sunucu-veritabani.mts";
 import { butunKayitlarBetigi, kayitlariCoz, type YayinKaydi } from "../yayin.mts";
-import { kayitHatalari, veritabaniHatalari, yedekAyariHatalari } from "../yedek.mts";
+import {
+  kayitHatalari,
+  sahipYedekSorunlariniAyir,
+  veritabaniHatalari,
+  yedekAyariHatalari,
+} from "../yedek.mts";
 
 const kok = join(import.meta.dirname, "..", "..");
 
@@ -289,6 +294,36 @@ describe("gece yedeği", () => {
     expect(kayitHatalari([satir("gece"), satir("ikinci")] as never, siteler, simdi)).toEqual([]);
     expect(kayitHatalari([satir("ikinci")] as never, siteler, simdi)).not.toEqual([]);
     expect(kayitHatalari([satir("gece")] as never, siteler, simdi)).not.toEqual([]);
+  });
+
+  // İlk yayından önce sahip panelinin yedeği olamaz: sorunları kendi ölçümündedir, yayın komutu onları tanır.
+  it("sahip panelinin yedek sorunları sitelerinkinden ayrılır", () => {
+    const simdi = Date.parse("2026-12-02T12:00:00Z");
+    const siteler = [
+      { ortam: "deneme", kodAdi: "ornek-magaza" },
+      { ortam: "deneme", kodAdi: sahipAdi },
+    ];
+    const hatalar = [...kayitHatalari([], siteler, simdi), "yedek kaydı okunamadı"];
+    const { sahip, siteler: oteki } = sahipYedekSorunlariniAyir(hatalar);
+    expect(sahip).toEqual([
+      `deneme/${sahipAdi}: gece yedeği kaydı yok`,
+      `deneme/${sahipAdi}: ikinci kopya kaydı yok`,
+    ]);
+    expect(oteki).toEqual([
+      "deneme/ornek-magaza: gece yedeği kaydı yok",
+      "deneme/ornek-magaza: dosya yedeği kaydı yok",
+      "deneme/ornek-magaza: ikinci kopya kaydı yok",
+      "yedek kaydı okunamadı",
+    ]);
+    // Adı sahip panelinin adıyla başlayan başka bir ad sahibinki sayılmaz.
+    expect(sahipYedekSorunlariniAyir([`deneme/${sahipAdi}x: y`]).sahip).toEqual([]);
+  });
+
+  it("sunucu denetimi sahip panelinin yedeğini yayın komutunun tanıdığı önekle ölçer", () => {
+    const kaynak = readFileSync(join(kok, "komutlar", "sunucu-denetle.mts"), "utf8");
+    expect(kaynak).toContain("sahipYedekSorunlariniAyir(yedekDenetimi(");
+    expect(kaynak).toMatch(/yedekSorunlari\.sahip\.length === 0,\s*`\$\{sahipOlcumOneki\} /);
+    expect(kaynak).toMatch(/yedekSorunlari\.siteler\.length === 0,/);
   });
 
   it("sahip panelinin anahtarı veritabanı listesini bozmaz", () => {

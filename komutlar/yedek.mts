@@ -1526,6 +1526,19 @@ export const anahtarHatalari = (
 
 export const siteBilgileriKomutu = `sudo sh -c 'cd ${yedekKoku}/siteler && for f in */*; do [ -f "$f" ] && echo "$f $(cut -d" " -f1 "$f")"; done'`;
 
+// Sahip panelinin yedek sorunları sitelerinkinden ayrı ölçülür (kart 0398): yayın komutu sahip panelinin kendi
+// ölçümleri kırmızıyken sürer, ilk yayından önce panelin yedeklenecek veritabanı yoktur. Sahip panelinin her sorunu
+// "<ortam>/<sahipAdi>:" ile başlar (kayitHatalari, anahtarHatalari); sitelerin sorunları ve genel sorunlar ötekilerdedir.
+export const sahipYedekSorunlariniAyir = (
+  sorunlar: string[],
+): { sahip: string[]; siteler: string[] } => {
+  const onek = `${sahipOrtami}/${sahipAdi}:`;
+  return {
+    sahip: sorunlar.filter((s) => s.startsWith(onek)),
+    siteler: sorunlar.filter((s) => !s.startsWith(onek)),
+  };
+};
+
 // Sunucu denetiminin ölçümü (sunucu-denetle.mts).
 export const yedekDenetimi = (ipv4: string, simdi = Date.now()): string[] => {
   const ayar = ayariOku();
