@@ -1,0 +1,24 @@
+// Sahip panelinin adresleri (kart 0398). Panelin kökü "/"dur; giriş ekranları çekirdeğin formlarını bu adreslerle
+// kullanır (cekirdek/yonetim-paneli/giris-yollari.ts).
+import type { GirisYollari } from "../cekirdek/yonetim-paneli/giris-yollari";
+
+export const panelAdresi = "/";
+export const girisAdresi = "/giris";
+export const kodAdresi = `${girisAdresi}/kod`;
+export const kurulumAdresi = `${girisAdresi}/kurulum`;
+export const donusParametresi = "donus";
+
+export const sahipGirisYollari: GirisYollari = {
+  girisUcu: "/kapi/herkese-acik/giris",
+  kodUcu: "/kapi/herkese-acik/kod",
+  kurulumUcu: "/kapi/herkese-acik/kurulum-onay",
+  girisAdresi,
+  kodAdresi,
+  kurulumAdresi,
+  // Şifremi unuttum yoktur (karar 0236): hesap sunucudaki komutla yenilenir.
+  sifremiUnuttumAdresi: null,
+};
+
+export const sahipCikisYolu = { uc: "/kapi/herkese-acik/cikis", giris: girisAdresi };
+
+export const sahipAdresleri = { panel: panelAdresi, giris: girisAdresi };

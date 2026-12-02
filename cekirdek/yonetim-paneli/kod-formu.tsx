@@ -9,7 +9,7 @@ import { Uyari } from "../../bilesenler/parcalar/uyari";
 import { kapiyaIstek } from "../kapi/istemci";
 import { usePanelMetni } from "../metinler/panel-metni";
 import { kodSemasi } from "../moduller/oturum/semalar";
-import { girisAdresi } from "./adresler";
+import { girisAdresi as yoneticiGirisAdresi } from "./adresler";
 import { stil } from "./stil";
 
 export function KodFormu<Veri>({
@@ -17,8 +17,11 @@ export function KodFormu<Veri>({
   etiket,
   dugme,
   basarili,
+  girisAdresi = yoneticiGirisAdresi,
 }: {
   uc: string;
+  // Ara adımın süresi dolunca dönülen giriş sayfası (sahip panelinde kendi adresi, kart 0398).
+  girisAdresi?: string;
   etiket: string;
   dugme: string;
   basarili: (veri: Veri) => void;

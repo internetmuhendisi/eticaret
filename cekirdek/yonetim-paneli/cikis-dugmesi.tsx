@@ -8,18 +8,29 @@ import { usePanelMetni } from "../metinler/panel-metni";
 import { girisAdresi } from "./adresler";
 import { EylemDugmesi } from "./eylem-dugmesi";
 
-const cikisUcu = "/kapi/herkese-acik/yonetici-cikis";
+// Çıkışın ucu ve sonra açılan giriş sayfası; sahip paneli kendininkileri verir (kart 0398).
+export type CikisYolu = { uc: string; giris: string };
+export const yoneticiCikisYolu: CikisYolu = {
+  uc: "/kapi/herkese-acik/yonetici-cikis",
+  giris: girisAdresi,
+};
 
-export function CikisDugmesi({ className }: { className?: string }) {
+export function CikisDugmesi({
+  className,
+  yol = yoneticiCikisYolu,
+}: {
+  className?: string;
+  yol?: CikisYolu;
+}) {
   const metin = usePanelMetni();
   const [hata, setHata] = useState(false);
 
   const cik = async () => {
     setHata(false);
     try {
-      const yanit = await kapiyaIstek(cikisUcu, { method: "POST" });
+      const yanit = await kapiyaIstek(yol.uc, { method: "POST" });
       if (yanit.ok) {
-        window.location.assign(girisAdresi);
+        window.location.assign(yol.giris);
         return;
       }
     } catch {

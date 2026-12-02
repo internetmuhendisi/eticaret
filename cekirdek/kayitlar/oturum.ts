@@ -76,3 +76,12 @@ export const oturumCerezAdlari = {
   yonetici: { kisa: "__Host-yonetici-oturum", yenileme: "__Host-yonetici-yenileme" },
   musteri: { kisa: "__Host-musteri-oturum", yenileme: "__Host-musteri-yenileme" },
 } as const satisfies Record<HesapTuru, { kisa: string; yenileme: string }>;
+
+// Sahip panelinin oturumu (kart 0398, karar 0237). Sahip paneli kendi veritabanında sitelerin yönetici tablolarının
+// aynısını kullanır, motor aynıdır; çerez adları sitelerinkinden ayrıdır. Oturum sitelerdeki gibi hareketsizlikle
+// sayılır: 12 saat hiç kullanılmazsa kapanır (karar 0236).
+export const sahipOturumu = {
+  cerezAdlari: { kisa: "__Host-sahip-oturum", yenileme: "__Host-sahip-yenileme" },
+  girisAdimiCerezi: "__Host-sahip-giris-adimi",
+  sureSaniye: 12 * 60 * 60,
+} as const;

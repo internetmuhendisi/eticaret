@@ -1,6 +1,7 @@
-/* Sahip panelinin stil girişi (karar 0076). Sahip paneli uygulaması yazılınca kök düzeni bunu içe aktarır.
-   Değerler ve Tailwind ayarı ortak kütüphanededir. */
+/* Sahip panelinin stil girişi (karar 0076, kart 0398). Değerler ve Tailwind ayarı ortak kütüphanededir; burada yalnız
+   Tailwind'in sınıf arayacağı klasörler yazılır: sahip paneli, çekirdeğin panel parçaları ve ortak bileşenler. */
 @import "../bilesenler/tasarim-degerleri/tailwind.css";
 
 @source ".";
 @source "../bilesenler";
+@source "../cekirdek/yonetim-paneli";

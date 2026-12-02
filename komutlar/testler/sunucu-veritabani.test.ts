@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { sablonParcalari } from "../gizli-bilgi.mts";
 import { kodAdiGecerli } from "../on-kapi.mts";
+import { sahipAgi } from "../sahip-paneli-adlari.mts";
 import {
   agHatalari,
   guncellemeBetigi,
@@ -46,14 +47,18 @@ describe("veritabanı kutusunun tanımı", () => {
     expect(kutu.networks).toEqual({
       "site-deneme-ornek-magaza": { aliases: ["veritabani"] },
       "site-deneme-vt-deneme": { aliases: ["veritabani"] },
+      // Sahip panelinin ağı (kart 0398): sahip panelinin ortamında her zaman.
+      [sahipAgi]: { aliases: ["veritabani"] },
     });
     expect(Object.keys(tanim.networks ?? {})).toEqual(Object.keys(kutu.networks ?? {}));
   });
 
-  it("site yoksa ağ tanımlanmaz", () => {
+  it("site yoksa yalnız sahip panelinin ağı, sahip panelinin olmadığı ortamda ağ tanımlanmaz", () => {
     const bos = veritabaniTanimi("deneme", []);
-    expect("networks" in bos).toBe(false);
-    expect("networks" in bos.services.veritabani).toBe(false);
+    expect(bos.services.veritabani.networks).toEqual({ [sahipAgi]: { aliases: ["veritabani"] } });
+    const canli = veritabaniTanimi("canli", []);
+    expect("networks" in canli).toBe(false);
+    expect("networks" in canli.services.veritabani).toBe(false);
   });
 
   it("yönetici şifresi dosyadan gelir, ortam değişkeninde değer yok", () => {
@@ -81,8 +86,13 @@ describe("veritabanı kutusunun ağları", () => {
   it("yalnız o ortamdaki sitelerin ağları geçer", () => {
     const siteler = ["ornek-magaza", "vt-deneme"];
     expect(
-      agHatalari(["site-deneme-ornek-magaza", "site-deneme-vt-deneme"], "deneme", siteler),
+      agHatalari(
+        ["site-deneme-ornek-magaza", "site-deneme-vt-deneme", sahipAgi],
+        "deneme",
+        siteler,
+      ),
     ).toEqual([]);
+    expect(agHatalari([sahipAgi], "canli", [])).toEqual([`beklenmeyen ağ ${sahipAgi}`]);
   });
 
   it.each([

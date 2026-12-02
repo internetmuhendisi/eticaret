@@ -11,7 +11,8 @@ import { afterAll, describe, expect, it } from "vitest";
 const kok = join(import.meta.dirname, "..", "..");
 
 // Komut kendi klasörüne göre çalışır; proje kopyalanır, paketler bağlanır. Site klasörünü okuyan kod
-// temaların değerleri için ortak tasarım değerlerini de alır (kart 0105).
+// temaların değerleri için ortak tasarım değerlerini de alır (kart 0105); sahip panelinin veritabanının adı kendi
+// klasöründedir (kart 0398).
 const kopyalar: string[] = [];
 afterAll(() => {
   for (const kopya of kopyalar) rmSync(kopya, { recursive: true, force: true });
@@ -24,6 +25,8 @@ const kopyaHazirla = (): string => {
     "komutlar/hat-ortami-hazirla.mts",
     "cekirdek",
     "bilesenler/tasarim-degerleri",
+    "sahip-paneli/veritabani",
+    "sahip-paneli/ad.ts",
     "siteler",
     "package.json",
   ]) {

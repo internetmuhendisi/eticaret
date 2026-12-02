@@ -25,6 +25,7 @@ import {
   yayinKilidiyle,
   yayinOrtami,
 } from "./on-kapi.mts";
+import { sahipAdi, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { guvenliOturum, ustBilgiKapatmaSql } from "./site-ust-bilgi.mts";
 import { kok, sshKomutu, sunucuTanimi } from "./sunucu.mts";
 import {
@@ -86,7 +87,8 @@ export const yedekAyariHatalari = (ayar: YedekAyari, canliKonum: string): string
   for (const [ortam, siteler] of Object.entries(ayar.siteler)) {
     for (const [kodAdi, site] of Object.entries(siteler ?? {})) {
       const ad = `${ortam}/${kodAdi}`;
-      if (!kodAdiGecerli(kodAdi)) hatalar.push(`${ad}: geçersiz kod adı`);
+      if (!kodAdiGecerli(kodAdi) && !(kodAdi === sahipAdi && ortam === sahipOrtami))
+        hatalar.push(`${ad}: geçersiz kod adı`);
       if (!/^age1[0-9a-z]{58}$/.test(site.acik_anahtar))
         hatalar.push(`${ad}: geçersiz açık anahtar`);
       if (!gunGecerli(site.saklama_gun)) hatalar.push(`${ad}: geçersiz saklama süresi`);
@@ -1370,11 +1372,14 @@ export const kayitHatalari = (
       hatalar.push(`${ortam}/${kodAdi}: son gece yedeği başarısız (${son.sebep})`);
     else if (simdi - Date.parse(son.zaman) > gecerlilikSiniri)
       hatalar.push(`${ortam}/${kodAdi}: son gece yedeği 26 saatten eski (${son.zaman})`);
-    // Dosya yedeği (kart 0093, karar 0207): gece işinde ya da elle (--dosya), aynı sınırla.
+    // Dosya yedeği (kart 0093, karar 0207): gece işinde ya da elle (--dosya), aynı sınırla. Sahip panelinin dosyası
+    // yoktur (kart 0398): yalnız veritabanı ve ikinci kopya.
     const dosya = kayitlar
       .filter((k) => k.ortam === ortam && k.site === kodAdi && k.tur === "dosya")
       .at(-1);
-    if (!dosya) hatalar.push(`${ortam}/${kodAdi}: dosya yedeği kaydı yok`);
+    if (kodAdi === sahipAdi) {
+      // dosya yedeği yok
+    } else if (!dosya) hatalar.push(`${ortam}/${kodAdi}: dosya yedeği kaydı yok`);
     else if (dosya.sonuc !== "basarili")
       hatalar.push(`${ortam}/${kodAdi}: son dosya yedeği başarısız (${dosya.sebep})`);
     else if (simdi - Date.parse(dosya.zaman) > gecerlilikSiniri)
@@ -1481,7 +1486,11 @@ export const kayittaYedekSizintisi = (metin: string, degerler: string[]): string
 // karşılaştırılır: anahtarı olmayan site de yarım geri yüklemenin artığı da kırmızıdır.
 export const veritabaniHatalari = (satirlar: string[], ayar: YedekAyari): string[] => {
   const hatalar: string[] = [];
-  const bilinen = new Set(sitelerDuz(ayar).map((s) => `${s.ortam} ${siteVeritabaniAdi(s.kodAdi)}`));
+  const bilinen = new Set(
+    sitelerDuz(ayar)
+      .filter((s) => s.kodAdi !== sahipAdi)
+      .map((s) => `${s.ortam} ${siteVeritabaniAdi(s.kodAdi)}`),
+  );
   for (const satir of satirlar.filter(Boolean)) {
     if (satir.includes("__")) hatalar.push(`${satir}: yarım kalmış geri yüklemenin artığı`);
     else if (!bilinen.has(satir)) hatalar.push(`${satir}: yedek anahtarı yok, önce pnpm yedek-kur`);

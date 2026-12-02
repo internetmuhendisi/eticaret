@@ -22,6 +22,7 @@ import { epostaHizmetiDegiskeni, epostaHizmetleri } from "../cekirdek/kayitlar/e
 import { govdeSinirlari, type HataKodu } from "../cekirdek/kayitlar/kapi.ts";
 import { type Dil, diller, metinOkuyucu } from "../cekirdek/metinler/metin.ts";
 import { bellekBaytlari, kaliciKutu, kutuKuraliDogru, yenidenBaslama } from "./kutu-kurali.mts";
+import { sahipAdi, sahipAgi, sahipKlasoru, sahipKutusu } from "./sahip-paneli-adlari.mts";
 import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 
 // --- Adresler ---
@@ -31,6 +32,8 @@ export const altyapiAlanAdi = "eticaretmagazasi.com";
 // (karar 0202), hiçbir siteye asıl adres olarak verilmez.
 export const postaAlanAdi = `posta.${altyapiAlanAdi}`;
 export const denemeAlani = `deneme.${altyapiAlanAdi}`;
+// Sahip panelinin adresi (kart 0398, karar 0237): altyapının adıdır, hiçbir siteye alt adres olarak verilmez.
+export const sahipAdresi = `sahip.${altyapiAlanAdi}`;
 
 // Kod adının kuralı yalnız kimlik şemasındadır (cekirdek/ayar-semasi/kimlik.ts).
 export const kodAdiGecerli = (kodAdi: string): boolean =>
@@ -590,7 +593,8 @@ const siteAglari = (siteler: YayindakiSiteler): string[] =>
     .sort()
     .map((kodAdi) => siteAgiAdi(yayinOrtami, kodAdi));
 
-export const onKapiTanimi = (siteler: YayindakiSiteler = {}) => ({
+// sahip: yayındaki sahip panelinin numarası (kart 0398); varsa ön kapı onun ağına da bağlanır.
+export const onKapiTanimi = (siteler: YayindakiSiteler = {}, sahip?: number) => ({
   name: proje,
   services: {
     caddy: {
@@ -610,6 +614,7 @@ export const onKapiTanimi = (siteler: YayindakiSiteler = {}) => ({
         [agAdi]: { gw_priority: 100 },
         [hataIzlemeAgi]: {},
         ...Object.fromEntries(siteAglari(siteler).map((ag) => [ag, {}])),
+        ...(sahip === undefined ? {} : { [sahipAgi]: {} }),
       },
     },
     yoklama: {
@@ -640,6 +645,8 @@ export const onKapiTanimi = (siteler: YayindakiSiteler = {}) => ({
     [hataIzlemeAgi]: { name: hataIzlemeAgi, internal: true },
     // Site ağlarını veritabanı kutusunun tanımı kurar (sunucu-veritabani.mts); burada dışarıdandır.
     ...Object.fromEntries(siteAglari(siteler).map((ag) => [ag, { name: ag, external: true }])),
+    // Sahip panelinin ağını da veritabanı kutusunun tanımı kurar.
+    ...(sahip === undefined ? {} : { [sahipAgi]: { name: sahipAgi, external: true } }),
   },
 });
 
@@ -649,6 +656,7 @@ export const onKapiTanimi = (siteler: YayindakiSiteler = {}) => ({
 export const kurmaBetigi = (
   siteSatirlari: Record<string, string>,
   siteler: YayindakiSiteler = {},
+  sahip?: number,
 ): string => {
   for (const ad of Object.keys(siteSatirlari)) {
     // Site satırı kod adıyla, altyapının satırı iki tireli adıyla (yoklama, hata izleme, alan adı denemesi).
@@ -659,7 +667,7 @@ export const kurmaBetigi = (
   const dosyalar: Record<string, string> = {
     "caddy/Caddyfile": kaynak("Caddyfile"),
     "yoklama/Caddyfile": kaynak("yoklama.Caddyfile"),
-    "compose.json": `${JSON.stringify(onKapiTanimi(siteler), null, 2)}\n`,
+    "compose.json": `${JSON.stringify(onKapiTanimi(siteler, sahip), null, 2)}\n`,
     ...Object.fromEntries(
       Object.entries(siteSatirlari).map(([ad, satir]) => [onKapiSatirDosyasi(ad), satir]),
     ),
@@ -709,6 +717,76 @@ for kutu in on-kapi on-kapi-yoklama; do
 done
 echo on-kapi=hazir
 `;
+};
+
+// Sahip panelinin satırı (kart 0398, karar 0237). Arama motorlarına kapalıdır; yükleme yoktur, her gövde genel sınırla
+// okunur. Sağlık ucu sitelerinki gibi her zaman kutuya gider. Kutu kapalıyken düz yazıyla 503 döner (bakım sayfası
+// mağazanındır, burada yoktur); kapının yolunda zarfla.
+export const sahipSatiri = (hedef: string): string => {
+  if (!/^[a-z0-9-]+:\d+$/.test(hedef)) throw new Error(`Geçersiz kutu hedefi: ${hedef}`);
+  return `${sahipAdresi} {
+\timport arama-kapali
+\t@saglik {
+\t\tmethod GET HEAD
+\t\texpression \`{http.request.uri} == "${saglikYolu}"\`
+\t}
+\thandle @saglik {
+\t\treverse_proxy ${hedef} {
+\t\t\ttransport http {
+\t\t\t\tresponse_header_timeout 30s
+\t\t\t}
+\t\t}
+\t}
+\thandle {
+\t\trequest_body {
+\t\t\tmax_size ${genelGovdeSiniri}
+\t\t}
+\t\treverse_proxy ${hedef} {
+\t\t\thealth_uri ${saglikYolu}
+\t\t\thealth_interval 5s
+\t\t\thealth_timeout 4s
+\t\t\thealth_fails 6
+\t\t\ttransport http {
+\t\t\t\tresponse_header_timeout 30s
+\t\t\t}
+\t\t}
+\t}
+\thandle_errors 413 {
+\t\t@kapi path /kapi/*
+\t\thandle @kapi {
+\t\t\theader Content-Type "application/json"
+\t\t\trespond \`${hataZarfi("govde-cok-buyuk")}\` 413
+\t\t}
+\t\trespond 413
+\t}
+\thandle_errors 502 503 504 {
+\t\timport bakim-basliklari
+\t\t@kapi path /kapi/*
+\t\thandle @kapi {
+\t\t\theader Content-Type "application/json"
+\t\t\trespond \`${bakimZarfi()}\` 503
+\t\t}
+\t\trespond 503
+\t}
+}
+`;
+};
+
+// Sahip panelinin yayındaki numarası: /srv/altyapi/sahip/etkin. Dosya yoksa sahip paneli yayında değildir; okunamazsa
+// hata (satırı sessizce silmek paneli kapatırdı).
+export const sahipEtkinKomutu = `sudo sh -c 'if [ -f ${sahipKlasoru}/etkin ]; then cat ${sahipKlasoru}/etkin; else echo yok; fi'`;
+export const sahipEtkiniCoz = (cikti: string): number | undefined => {
+  const deger = cikti.trim();
+  if (deger === "yok") return undefined;
+  if (!/^[1-9]\d*$/.test(deger))
+    throw new Error(`Sahip panelinin etkin yayını okunamadı: ${deger}`);
+  return Number(deger);
+};
+export const sahipEtkiniOku = (ipv4: string): number | undefined => {
+  const sonuc = sshKomutu(ipv4, sahipEtkinKomutu);
+  if (sonuc.status !== 0)
+    throw new Error(`Sahip panelinin etkin yayını okunamadı: ${sonuc.stderr.trim()}`);
+  return sahipEtkiniCoz(sonuc.stdout);
 };
 
 // Kutu kapalıyken kapıdaki istek bakım zarfıyla 503 alır; süslü ayraçlar Caddy yer tutucusu sanılmasın diye kaçırılır.
@@ -952,12 +1030,21 @@ export const onKapiyiKur = (
   siteler = yayindakiSiteleriOku(ipv4),
   // Siteye bağlı olmayan ek satırlar (yalnız deneme komutu, alan-adi-denemesi.mts).
   ekSatirlar: Record<string, string> = {},
+  // Sahip panelinin yayındaki numarası (kart 0398): verilmezse sunucudan okunur, yayında değilse satırı yazılmaz. Her
+  // ön kapı kurulumu onu taşır: bir sitenin yayını sahip panelinin satırını silmez.
+  secenek?: { sahip: number | undefined },
 ): void => {
   for (const ad of Object.keys(ekSatirlar)) {
-    if (ad === yoklamaAdi || ad === hataIzlemeAdi || Object.hasOwn(siteler, ad)) {
+    if (
+      ad === yoklamaAdi ||
+      ad === hataIzlemeAdi ||
+      ad === sahipAdi ||
+      Object.hasOwn(siteler, ad)
+    ) {
       throw new Error(`Ek satır var olan bir satırın adını taşıyor: ${ad}`);
     }
   }
+  const sahip = secenek === undefined ? sahipEtkiniOku(ipv4) : secenek.sahip;
   const bilgiler = Object.fromEntries(
     Object.entries(siteler).map(([kodAdi, no]) => [kodAdi, bakimBilgisiOku(ipv4, kodAdi, no)]),
   );
@@ -966,6 +1053,7 @@ export const onKapiyiKur = (
       {
         [yoklamaAdi]: denemeSatiri(yoklamaAdresi, yoklamaHedefi),
         [hataIzlemeAdi]: hataIzlemeSatiri(),
+        ...(sahip === undefined ? {} : { [sahipAdi]: sahipSatiri(`${sahipKutusu(sahip)}:3000`) }),
         ...ekSatirlar,
         ...siteSatirlari(
           siteler,
@@ -975,6 +1063,7 @@ export const onKapiyiKur = (
         ),
       },
       siteler,
+      sahip,
     ),
     sure: 300_000,
   });

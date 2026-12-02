@@ -34,6 +34,8 @@ describe("parmak izinin kapsamı: görüntünün izin listesi ve demo paketleri"
     "cekirdek/metinler/tr.json",
     "bilesenler/parcalar/dugme.tsx",
     "sahip-paneli/package.json",
+    // Sahip paneli görüntüdedir (kart 0398): değişince parmak izi de değişir.
+    "sahip-paneli/app/(panel)/page.tsx",
   ])("görüntüye girer: %s", (yol) => {
     expect(goruntuyeGirerMi(gercekKurallar, yol)).toBe(true);
   });
@@ -51,7 +53,8 @@ describe("parmak izinin kapsamı: görüntünün izin listesi ve demo paketleri"
     "cekirdek/uygulama/.next/server/a.js",
     ".env",
     "cekirdek/.env.local",
-    "sahip-paneli/app/page.tsx",
+    "sahip-paneli/testler/uctan-uca/giris.test.ts",
+    "sahip-paneli/.next/server/a.js",
     dockerignoreYolu,
   ])("görüntüye girmez: %s", (yol) => {
     expect(goruntuyeGirerMi(gercekKurallar, yol)).toBe(false);

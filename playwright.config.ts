@@ -66,7 +66,12 @@ if (process.env["EPOSTA_SUNUCUSU"] === undefined) {
   if (smtpPortu !== undefined) process.env["EPOSTA_SUNUCUSU"] = `smtp://localhost:${smtpPortu}`;
 }
 
-const ortakDislananlar = ["**/node_modules/**", `${import.meta.dirname}/.claude/**`];
+// Sahip panelinin testleri kendi ayarıyla çalışır (playwright.sahip.config.ts, kart 0398).
+const ortakDislananlar = [
+  "**/node_modules/**",
+  `${import.meta.dirname}/.claude/**`,
+  `${import.meta.dirname}/sahip-paneli/**`,
+];
 const temaDegisikligiTesti = "**/uctan-uca/tema.test.ts";
 // Vergi ekranı fiyatın gösterimini değiştirir (kart 0322): bütün vitrinin fiyatları değişir, tema testinden de sonra çalışır.
 const vitrinAyariTesti = "**/uctan-uca/vergi.test.ts";

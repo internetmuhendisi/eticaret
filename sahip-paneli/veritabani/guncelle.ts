@@ -1,0 +1,15 @@
+// Sahip panelinin veritabanını güncelleyen tek yol (kart 0398). Sitelerin güncellemesiyle aynı kurallar: notsuz,
+// sırası bozuk ya da içeriği değişmiş değişiklik varsa hiçbiri uygulanmaz; veritabanı bir siteninse hiçbir şey
+// uygulanmaz.
+import { join } from "node:path";
+import type { Veritabani } from "../../cekirdek/veritabani/baglanti.ts";
+import { siteVeritabaniniGuncelle } from "../../cekirdek/veritabani/guncelle.ts";
+import { sahipPaneliAdi } from "../ad.ts";
+
+// drizzle.config.ts aynı klasörü gösterir; bunu bir test denetler.
+export const sahipDegisiklikKlasoru = join(import.meta.dirname, "degisiklikler");
+
+export const sahipVeritabaniniGuncelle = (
+  veritabani: Veritabani,
+): Promise<{ once: number; sonra: number }> =>
+  siteVeritabaniniGuncelle(veritabani, sahipPaneliAdi, sahipDegisiklikKlasoru);

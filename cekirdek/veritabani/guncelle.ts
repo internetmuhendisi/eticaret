@@ -114,14 +114,18 @@ export const uygulananDegisiklikler = async (
 };
 
 // Notu olmayan, sırası bozuk ya da uygulanmış hâli değişmiş bir değişiklik varsa hiçbirini uygulamaz.
-export const degisiklikleriUygula = async (veritabani: Veritabani): Promise<void> => {
-  const notsuzlar = notuOlmayanlar(degisiklikKlasoru);
+// klasor: sahip panelinin kendi değişiklikleri ayrı klasördedir (kart 0398).
+export const degisiklikleriUygula = async (
+  veritabani: Veritabani,
+  klasor: string = degisiklikKlasoru,
+): Promise<void> => {
+  const notsuzlar = notuOlmayanlar(klasor);
   if (notsuzlar.length > 0) {
     throw new Error(
       `Geri dönüş notu olmayan değişiklik uygulanmaz: ${notsuzlar.join(", ")}. İlk satıra "-- Geri dönüş: geri alınabilir." ya da "-- Geri dönüş: yedekten." yazın.`,
     );
   }
-  const dosyalar = degisiklikDosyalari(degisiklikKlasoru);
+  const dosyalar = degisiklikDosyalari(klasor);
   const hatalar = [
     ...siraHatalari(dosyalar),
     ...kayitHatalari(dosyalar, await uygulananDegisiklikler(veritabani)),
@@ -130,7 +134,7 @@ export const degisiklikleriUygula = async (veritabani: Veritabani): Promise<void
     throw new Error(`Değişiklikler uygulanmadı:\n${hatalar.join("\n")}`);
   }
   await migrate(veritabani, {
-    migrationsFolder: degisiklikKlasoru,
+    migrationsFolder: klasor,
     migrationsTable: uygulananDegisiklikTablosu.tablo,
     migrationsSchema: uygulananDegisiklikTablosu.sema,
   });
@@ -148,10 +152,12 @@ const baskaSiteninMi = (siteler: string[], kodAdi: string): boolean =>
   siteler.some((kayitli) => kayitli !== kodAdi);
 
 // Bir sitenin veritabanını günceller. Veritabanı başka bir siteye aitse hiçbir şey uygulamaz.
-// İlk güncellemede veritabanına sitenin kod adını yazar.
+// İlk güncellemede veritabanına sitenin kod adını yazar. Sahip paneli kendi veritabanını kendi klasörü ve iki tireli
+// adıyla (hiçbir sitenin kod adı olamaz) aynı yoldan günceller: biri ötekinin değişikliklerini alamaz (kart 0398).
 export const siteVeritabaniniGuncelle = async (
   veritabani: Veritabani,
   kodAdi: string,
+  klasor: string = degisiklikKlasoru,
 ): Promise<{ once: number; sonra: number }> => {
   const onceki = await kayitliSiteler(veritabani);
   if (baskaSiteninMi(onceki, kodAdi)) {
@@ -160,7 +166,7 @@ export const siteVeritabaniniGuncelle = async (
     );
   }
   const once = (await uygulananDegisiklikler(veritabani)).length;
-  await degisiklikleriUygula(veritabani);
+  await degisiklikleriUygula(veritabani, klasor);
   await veritabani.insert(veritabaniKimligi).values({ site_kod_adi: kodAdi }).onConflictDoNothing();
   const sonra = (await uygulananDegisiklikler(veritabani)).length;
   return { once, sonra };

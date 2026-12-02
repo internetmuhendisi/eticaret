@@ -20,6 +20,7 @@ import type { PanelAramaTuru } from "../kayitlar/panel-arama";
 import { usePanelMetni } from "../metinler/panel-metni";
 import { PanelAramaKutusu, TelefonAramaKapat, useAramaKisayolu } from "./arama/panel-aramasi";
 import { BildirimZili, useBildirimSayisi } from "./bildirimler/zil";
+import type { CikisYolu } from "./cikis-dugmesi";
 import { CikisKorumasi } from "./form/cikis-korumasi";
 import { type MagazaGorunumu, MagazaIsareti, MenuIcerigi } from "./menu-icerigi";
 import type { CizilenMenuGrubu } from "./panel-menusu";
@@ -31,8 +32,13 @@ export function PanelCercevesi({
   altyapiAdi,
   aramaTurleri,
   bildirimler,
+  cikis,
+  vitrineGit = true,
   children,
 }: {
+  // Sahip paneli (kart 0398): kendi çıkışı, vitrin bağlantısı yok.
+  cikis?: CikisYolu;
+  vitrineGit?: boolean;
   magaza: MagazaGorunumu;
   eposta: string;
   gruplar: readonly CizilenMenuGrubu[];
@@ -71,7 +77,14 @@ export function PanelCercevesi({
     setAcik(false);
     setTelefondaAcik(false);
   }
-  const menu = { magaza, eposta, gruplar, altyapiAdi };
+  const menu = {
+    magaza,
+    eposta,
+    gruplar,
+    altyapiAdi,
+    vitrineGit,
+    ...(cikis === undefined ? {} : { cikis }),
+  };
   // Bildirim zilinin sayısı (kart 0280): iki zil (şerit ve telefonun üst çubuğu) aynı sayıyı paylaşır.
   const okunmamis = useBildirimSayisi(bildirimler?.ilkSayi ?? 0, bildirimler !== null);
   const zil =

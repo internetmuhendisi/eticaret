@@ -36,6 +36,7 @@ import {
   onKapiKutusu,
   saglikYolu,
 } from "./on-kapi.mts";
+import { sahipAdi } from "./sahip-paneli-adlari.mts";
 import { sshKomutu } from "./sunucu.mts";
 
 // --- Görüntü ---
@@ -334,8 +335,10 @@ export const hataIzlemeyiKur = (
 
 // Sitenin projesini (yoksa) açar ve gönderim adresini döndürür. Adres hata izleme adresini
 // göstermiyorsa (kutunun adresi yanlış kurulmuşsa) hata verir.
+// Proje sitenin kod adıyla ya da sahip panelinin adıyla (kart 0398) açılır: iki tireli ad hiçbir sitenin projesiyle
+// çakışmaz.
 export const projeAdresiniHazirla = (ipv4: string, ortam: Ortam, kodAdi: string): string => {
-  if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
+  if (!kodAdiGecerli(kodAdi) && kodAdi !== sahipAdi) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
   const cikti = sunucudaCalistir(ipv4, yonetimBetigi(ortam, ["proje", kodAdi]));
   const adres = cikti.match(/^adres=(\S+)$/m)?.[1] ?? "";
   const cozulen = gonderimAdresiniCoz(adres);

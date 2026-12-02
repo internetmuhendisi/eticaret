@@ -15,24 +15,28 @@ import type { Veritabani } from "../veritabani/baglanti.ts";
 const cerez = (ad: string, deger: string, azamiYasSaniye: number): string =>
   `${ad}=${deger}; Path=/; Max-Age=${azamiYasSaniye}; HttpOnly; Secure; SameSite=Lax`;
 
+// Çerez adları: sitede hesap türünün adları; sahip paneli kendi adlarını verir (sahipOturumu, kart 0398).
+export type CerezAdlari = { kisa: string; yenileme: string };
+
 export const oturumCerezleri = (
   tur: HesapTuru,
   anahtarlar: Anahtarlar,
   sureSaniye: number,
+  adlar: CerezAdlari = oturumCerezAdlari[tur],
 ): string[] => [
-  cerez(oturumCerezAdlari[tur].kisa, anahtarlar.kisaAnahtar, kisaAnahtarSuresiSaniye),
-  cerez(oturumCerezAdlari[tur].yenileme, anahtarlar.yenilemeAnahtari, sureSaniye),
+  cerez(adlar.kisa, anahtarlar.kisaAnahtar, kisaAnahtarSuresiSaniye),
+  cerez(adlar.yenileme, anahtarlar.yenilemeAnahtari, sureSaniye),
 ];
 
-export const oturumCerezleriniSil = (tur: HesapTuru): string[] => [
-  cerez(oturumCerezAdlari[tur].kisa, "", 0),
-  cerez(oturumCerezAdlari[tur].yenileme, "", 0),
-];
+export const oturumCerezleriniSil = (
+  tur: HesapTuru,
+  adlar: CerezAdlari = oturumCerezAdlari[tur],
+): string[] => [cerez(adlar.kisa, "", 0), cerez(adlar.yenileme, "", 0)];
 
 // Şifreden sonraki ara adımın çerezi (kart 0028). Oturum değildir, panele girmez.
-export const girisAdimiCereziYaz = (anahtar: string): string =>
-  cerez(girisAdimiCerezi, anahtar, girisAdimiSuresiSaniye);
-export const girisAdimiCereziniSil = (): string => cerez(girisAdimiCerezi, "", 0);
+export const girisAdimiCereziYaz = (anahtar: string, ad: string = girisAdimiCerezi): string =>
+  cerez(ad, anahtar, girisAdimiSuresiSaniye);
+export const girisAdimiCereziniSil = (ad: string = girisAdimiCerezi): string => cerez(ad, "", 0);
 
 // Çerez başlığında yalnız boşluk ve sekme kırpılır; trim() başka karakterleri de siler,
 // "\xA0__Host-..." gibi bir ad da __Host- çerezi sanılırdı.
@@ -48,9 +52,13 @@ export const cerezOku = (istek: Request, ad: string): string | undefined => {
   return undefined;
 };
 
-export const istektekiAnahtarlar = (istek: Request, tur: HesapTuru): Partial<Anahtarlar> => {
-  const kisaAnahtar = cerezOku(istek, oturumCerezAdlari[tur].kisa);
-  const yenilemeAnahtari = cerezOku(istek, oturumCerezAdlari[tur].yenileme);
+export const istektekiAnahtarlar = (
+  istek: Request,
+  tur: HesapTuru,
+  adlar: CerezAdlari = oturumCerezAdlari[tur],
+): Partial<Anahtarlar> => {
+  const kisaAnahtar = cerezOku(istek, adlar.kisa);
+  const yenilemeAnahtari = cerezOku(istek, adlar.yenileme);
   return {
     ...(kisaAnahtar === undefined ? {} : { kisaAnahtar }),
     ...(yenilemeAnahtari === undefined ? {} : { yenilemeAnahtari }),
@@ -71,8 +79,9 @@ export const istektenOturumAl = async (
   tur: HesapTuru,
   istek: Request,
   sureSaniye: number,
+  adlar: CerezAdlari = oturumCerezAdlari[tur],
 ): Promise<{ hesapKimligi: string | null; cerezler: string[] }> => {
-  const { kisaAnahtar, yenilemeAnahtari } = istektekiAnahtarlar(istek, tur);
+  const { kisaAnahtar, yenilemeAnahtari } = istektekiAnahtarlar(istek, tur, adlar);
 
   if (kisaAnahtar !== undefined) {
     const oturum = await oturumuDogrula(vt, tur, kisaAnahtar);
@@ -83,7 +92,7 @@ export const istektenOturumAl = async (
     if (sonuc.durum === "yenilendi") {
       return {
         hesapKimligi: sonuc.hesapKimligi,
-        cerezler: oturumCerezleri(tur, sonuc.anahtarlar, sureSaniye),
+        cerezler: oturumCerezleri(tur, sonuc.anahtarlar, sureSaniye, adlar),
       };
     }
     if (sonuc.durum === "tolerans") return { hesapKimligi: sonuc.hesapKimligi, cerezler: [] };
@@ -91,6 +100,8 @@ export const istektenOturumAl = async (
   return {
     hesapKimligi: null,
     cerezler:
-      kisaAnahtar === undefined && yenilemeAnahtari === undefined ? [] : oturumCerezleriniSil(tur),
+      kisaAnahtar === undefined && yenilemeAnahtari === undefined
+        ? []
+        : oturumCerezleriniSil(tur, adlar),
   };
 };

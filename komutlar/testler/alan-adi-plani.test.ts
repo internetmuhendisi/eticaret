@@ -7,6 +7,7 @@ import {
   denemeAciklamasi,
   istenenKayitlar,
   kendiAlanAdiKayitlari,
+  sahipAciklamasi,
   siteAciklamaOneki,
   siteAciklamasi,
 } from "../alan-adi-plani.mts";
@@ -34,6 +35,26 @@ const joker: CloudflareKaydi[] = [
     comment: denemeAciklamasi,
   },
 ];
+// Sahip panelinin adresi (kart 0398, karar 0237).
+const sahipKayitlari: CloudflareKaydi[] = [
+  {
+    id: "s1",
+    type: "A",
+    name: "sahip.eticaretmagazasi.com",
+    content: ipv4,
+    proxied: false,
+    comment: sahipAciklamasi,
+  },
+  {
+    id: "s2",
+    type: "AAAA",
+    name: "sahip.eticaretmagazasi.com",
+    content: ipv6,
+    proxied: false,
+    comment: sahipAciklamasi,
+  },
+];
+const bugun = [...joker, ...sahipKayitlari];
 
 const plan = (siteler: Parameters<typeof istenenKayitlar>[2], mevcut: CloudflareKaydi[]) =>
   alanAdiPlani(istenenKayitlar(ipv4, ipv6, siteler), mevcut, siteAciklamaOneki);
@@ -62,17 +83,27 @@ describe("istenen kayıtlar", () => {
         comment: "altyapi: site seramik (karar 0202)",
       },
     ]);
-    expect(istenenler).toHaveLength(4);
+    expect(istenenler).toHaveLength(6);
   });
 });
 
 describe("plan", () => {
+  it("sahip panelinin adresi yoksa iki kayıt eklenir; açıklaması site önekiyle başlamaz, plan onu silmez", () => {
+    const { isler, hatalar } = plan([], joker);
+    expect(hatalar).toEqual([]);
+    expect(isler.map((is) => is.metin)).toEqual([
+      `eklenecek   A sahip.eticaretmagazasi.com → ${ipv4} (vekil kapalı)`,
+      `eklenecek   AAAA sahip.eticaretmagazasi.com → ${ipv6} (vekil kapalı)`,
+    ]);
+    expect(sahipAciklamasi.startsWith(siteAciklamaOneki)).toBe(false);
+  });
+
   it("bugünkü alan adında hiçbir iş yok", () => {
-    expect(plan([], joker)).toEqual({ isler: [], hatalar: [] });
+    expect(plan([], bugun)).toEqual({ isler: [], hatalar: [] });
   });
 
   it("yeni alt adres iki kayıt ekler, joker kayda dokunmaz", () => {
-    const { isler, hatalar } = plan([seramik], joker);
+    const { isler, hatalar } = plan([seramik], bugun);
     expect(hatalar).toEqual([]);
     expect(isler.map((is) => is.tur)).toEqual(["ekle", "ekle"]);
     expect(isler.map((is) => is.metin)).toEqual([
@@ -83,7 +114,7 @@ describe("plan", () => {
 
   it("vekili açılmış ya da adresi değişmiş kendi kaydı düzeltilir", () => {
     const mevcut: CloudflareKaydi[] = [
-      ...joker,
+      ...bugun,
       {
         id: "3",
         type: "A",
@@ -108,7 +139,7 @@ describe("plan", () => {
 
   it("artık istenmeyen kendi kaydı silinir, başkasınınki silinmez", () => {
     const mevcut: CloudflareKaydi[] = [
-      ...joker,
+      ...bugun,
       {
         id: "3",
         type: "A",
@@ -147,7 +178,7 @@ describe("plan", () => {
       content: "x.com",
       proxied: false,
     };
-    expect(plan([seramik], [...joker, cname]).hatalar[0]).toContain("Aynı adda başka kayıt var");
+    expect(plan([seramik], [...bugun, cname]).hatalar[0]).toContain("Aynı adda başka kayıt var");
     const elle: CloudflareKaydi = {
       id: "8",
       type: "A",
@@ -156,7 +187,7 @@ describe("plan", () => {
       proxied: false,
       comment: "elle açıldı",
     };
-    expect(plan([seramik], [...joker, elle]).hatalar[0]).toContain("başka bir açıklama taşıyor");
+    expect(plan([seramik], [...bugun, elle]).hatalar[0]).toContain("başka bir açıklama taşıyor");
     const iki: CloudflareKaydi[] = [
       {
         id: "9",
@@ -175,7 +206,7 @@ describe("plan", () => {
         comment: siteAciklamasi("seramik"),
       },
     ];
-    expect(plan([seramik], [...joker, ...iki]).hatalar[0]).toContain("2 kayıt var");
+    expect(plan([seramik], [...bugun, ...iki]).hatalar[0]).toContain("2 kayıt var");
     const deneme = [
       { ...joker[0], comment: "başka" } as CloudflareKaydi,
       joker[1] as CloudflareKaydi,
@@ -192,7 +223,7 @@ describe("plan", () => {
       proxied: false,
       comment: siteAciklamasi("eski"),
     };
-    expect(plan([], [...joker, kendi, kendi]).isler).toHaveLength(1);
+    expect(plan([], [...bugun, kendi, kendi]).isler).toHaveLength(1);
   });
 });
 

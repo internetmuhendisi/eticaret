@@ -53,8 +53,11 @@ cekirdek/
 bilesenler/            ortak bileşen kütüphanesi: parcalar/ (shadcn/ui'dan uyarlanmış parçalar), form/,
                        ikonlar/ (ikon sözlüğü), tasarim-degerleri/ (tasarım değerleri),
                        shadcn-kaynagi/ (parçaların asıl hâlleri, kod değil; karar 0077)
-sahip-paneli/          ayrı Next.js uygulaması
-komutlar/              site kurma, güncelleme, teslim, yayın
+sahip-paneli/          ayrı Next.js uygulaması (kart 0398, karar 0237): app/ (giris/, (panel)/, kapi/herkese-acik/),
+                       kapi/ (uçlar, ara katmanın kapısı, uç belgesi uclar.md), veritabani/ (tablolar, numaralı
+                       değişiklikler), testler/ (uctan-uca/, hiz/; ayarı playwright.sahip.config.ts), ad.ts
+                       (veritabanındaki adlar), sunucuda.ts (görüntüdeki sunucu aracı)
+komutlar/              site kurma, güncelleme, teslim, yayın; sahip panelinin yayını (sahip-paneli-*.mts)
 siteler/<kod-adi>/     kimlik.json, ayarlar.json, baslangic/, marka/, tema/, vitrin/,
                        testler/, KURALLAR.md
 sunucu/                Docker, Caddy (yerel caddy/, sunucudaki ön kapı on-kapi/), sunucu kurulumu

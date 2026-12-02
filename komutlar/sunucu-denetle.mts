@@ -55,6 +55,7 @@ import {
   yayinOrtami,
 } from "./on-kapi.mts";
 import { onKapiyiOlc, yayindakiSiteleriOlc } from "./on-kapi-olcumleri.mts";
+import { sahipPaneliniOlc } from "./sahip-paneli-olcumleri.mts";
 import { guvenliOturum, ustBilgiAcikOlanlarSql, ustBilgiHatalari } from "./site-ust-bilgi.mts";
 import {
   acikKapilar,
@@ -601,6 +602,9 @@ const denetle = async (kayit: SunucuKaydi, hizli: boolean): Promise<string[]> =>
   // Yayındaki sitelerin dışarıdan görünüşü (kart 0023).
   console.log("yayındaki siteler");
   await yayindakiSiteleriOlc(kayit, olcum);
+  // Sahip paneli (kart 0398, karar 0237).
+  console.log("sahip paneli");
+  await sahipPaneliniOlc(kayit, olcum);
 
   // Kapılar. IPv4'te bütün kapılar; IPv6'da ilk 1024 kapı ve bilinen kapılar (aynı duvar
   // kuralları iki adrese birlikte uygulanır, kuralların kendisi yukarıda Hetzner'den denetlendi).

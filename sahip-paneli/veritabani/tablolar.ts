@@ -1,0 +1,15 @@
+// Sahip panelinin kendi veritabanının tabloları (kart 0398, karar 0237). Hiçbir sitenin veritabanı değildir.
+// Altyapı sahibinin hesabı, oturumu ve iki aşamalı girişi sitelerin yönetici tablolarının aynısıdır: çekirdeğin giriş
+// motoru (cekirdek/moduller/oturum/) bu tablolarla değişmeden çalışır. Aranan alanlar ve indeksler
+// cekirdek/moduller/oturum/model.ts ve cekirdek/moduller/ekip/model.ts'de yazar.
+// Veritabanı kimliği tablosu sahip panelinin adını taşır: sitelerin değişiklikleri bu veritabanına, sahip panelinin
+// değişiklikleri bir sitenin veritabanına uygulanmaz (cekirdek/veritabani/guncelle.ts).
+// Değişiklik üretmek: pnpm sahip-veritabani-degisikligi-uret --name <kisa-ad>
+export {
+  yoneticiGirisAdimlari,
+  yoneticiIkiAsama,
+  yoneticiler,
+  yoneticiOturumlari,
+  yoneticiYedekKodlari,
+} from "../../cekirdek/moduller/ekip/model.ts";
+export { veritabaniKimligi } from "../../cekirdek/veritabani/tablolar/veritabani-kimligi.ts";

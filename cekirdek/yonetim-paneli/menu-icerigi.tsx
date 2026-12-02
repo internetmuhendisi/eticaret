@@ -4,11 +4,12 @@
 // panelde yalnız giriş sayfasında ve burada, alt köşede küçük görünür (karar 0004).
 import { usePanelMetni } from "../metinler/panel-metni";
 import { vitrinAdresleri } from "../vitrin/adresler";
-import { CikisDugmesi } from "./cikis-dugmesi";
+import { CikisDugmesi, type CikisYolu } from "./cikis-dugmesi";
 import { EylemBaglantisi } from "./eylem-dugmesi";
 import { type CizilenMenuGrubu, PanelMenusu } from "./panel-menusu";
 
-export type MagazaGorunumu = { ad: string; logoAdresi?: string };
+// isaret: logo yokken adın yanındaki harf (sahip paneli, kart 0398: altyapının baş harfi).
+export type MagazaGorunumu = { ad: string; logoAdresi?: string; isaret?: string };
 
 export function MagazaIsareti({ magaza }: { magaza: MagazaGorunumu }) {
   // Logo adın yanında süstür (taslak): adı yazı söyler, logo ekran okuyucuya okunmaz. Geniş logo yerin yarısını
@@ -23,6 +24,14 @@ export function MagazaIsareti({ magaza }: { magaza: MagazaGorunumu }) {
           className="h-8 w-auto max-w-1/2 object-contain object-left"
         />
       )}
+      {magaza.logoAdresi === undefined && magaza.isaret !== undefined ? (
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-kucuk bg-birincil font-baslik text-buyuk font-en-kalin text-birincil-ustu"
+        >
+          {magaza.isaret}
+        </span>
+      ) : null}
       <span className="min-w-0 truncate font-en-kalin">{magaza.ad}</span>
     </span>
   );
@@ -34,12 +43,17 @@ export function MenuIcerigi({
   gruplar,
   altyapiAdi,
   tiklayinca,
+  cikis,
+  vitrineGit = true,
 }: {
   magaza: MagazaGorunumu;
   eposta: string;
   gruplar: readonly CizilenMenuGrubu[];
   altyapiAdi: string;
   tiklayinca?: () => void;
+  // Sahip panelinde vitrin yoktur, çıkış kendi ucundadır (kart 0398).
+  cikis?: CikisYolu;
+  vitrineGit?: boolean;
 }) {
   const metin = usePanelMetni();
   return (
@@ -54,15 +68,20 @@ export function MenuIcerigi({
         <span className="max-w-full truncate px-3 text-kucuk text-soluk-yazi" title={eposta}>
           {eposta}
         </span>
-        <EylemBaglantisi
-          eylem="vitrine-git"
-          href={vitrinAdresleri.anasayfa}
-          target="_blank"
-          rel="noopener"
-          aria-label={metin("yonetim.eylem.vitrineGitYeniSekme")}
-          className="w-full justify-start px-3 font-orta no-underline"
+        {vitrineGit ? (
+          <EylemBaglantisi
+            eylem="vitrine-git"
+            href={vitrinAdresleri.anasayfa}
+            target="_blank"
+            rel="noopener"
+            aria-label={metin("yonetim.eylem.vitrineGitYeniSekme")}
+            className="w-full justify-start px-3 font-orta no-underline"
+          />
+        ) : null}
+        <CikisDugmesi
+          className="w-full justify-start px-3 font-orta"
+          {...(cikis === undefined ? {} : { yol: cikis })}
         />
-        <CikisDugmesi className="w-full justify-start px-3 font-orta" />
         <small className="px-3 pt-2 text-kucuk text-soluk-yazi">{altyapiAdi}</small>
       </div>
     </div>
