@@ -26,8 +26,10 @@ import { siteninUrunServisi } from "../../../moduller/urun/servis.ts";
 import { vergiBaslangicSemasi } from "../../../moduller/vergi/semalar.ts";
 import { siteninVergiServisi } from "../../../moduller/vergi/servis.ts";
 import { panelBildirimleri } from "../../../moduller/yonetici-bildirimi/model.ts";
-import type { Veritabani } from "../../../veritabani/baglanti.ts";
+import { baglan, type Veritabani } from "../../../veritabani/baglanti.ts";
+import { yoneticiAdresi } from "../../../veritabani/testler/adresler.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
+import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
 import { trendyolEsitlemesi } from "../esitleme.ts";
 import { trendyolEslestirmeServisi } from "../eslestirme.ts";
 import {
@@ -929,6 +931,75 @@ describe("ürün kancası: güncelleme ve satıştan kaldırma", () => {
       islenen: [],
       islenemeyen: [{ anahtar: u.urun, kod: "kaldirildi" }],
     });
+  });
+});
+
+describe("ürün kancasının kilidi (kart 0393)", () => {
+  // Bu veritabanında verilmemiş (beklenen) kilitlerin türü. Site kullanıcısı öteki oturumları göremez (karar 0053):
+  // gözlem yönetici bağlantısıyla yapılır.
+  const beklenenKilitler = async (vt: Veritabani): Promise<string[]> => {
+    const ad = (await vt.execute<{ ad: string }>(sql`select current_database() as ad`)).rows[0]?.ad;
+    const yonetici = baglan(yoneticiAdresi("postgres"));
+    try {
+      return (
+        await yonetici.execute<{ tur: string }>(sql`
+          select l.locktype as tur from pg_locks l join pg_stat_activity s on s.pid = l.pid
+          where s.datname = ${ad} and not l.granted`)
+      ).rows.map((r) => r.tur);
+    } finally {
+      await yonetici.$client.end();
+    }
+  };
+
+  // Kanca işi 30 saniyelik pencere anahtarıyla (tekil) değişikliği yapan işlemin içinde koyar. Aynı anahtarı koyan
+  // ikinci işlem birincinin işlemi bitene kadar beklerdi; bekleyen işlem başka bir satırı tutuyorsa kilitlenme olurdu
+  // (kart 0388'deki stok kancası gibi). Ürün yazımları kancadan önce ortak ürün kilidini (urun/kilit.ts) alır ve işlem
+  // bitene kadar tutar: anahtarı koymuş açık bir işlem varken öteki ürün yazımı kancaya varmadan ürün kilidinde bekler,
+  // anahtar hiçbir işlemi ayrıca bekletmez. Kancayı ürün kilidi olmadan çağıran yol bu testi kırmızı yapar (beklenen
+  // kilit "transactionid" olur).
+  it("açık duran ürün yazımının yanında öteki ürün yazımı anahtarda değil ürün kilidinde bekler (sıra kurularak)", async () => {
+    const vt = a.vt;
+    const { aksesuar } = await hazirla(vt);
+    const p = await basitUrun(vt, { kategori: aksesuar });
+    const q = await basitUrun(vt, { kategori: aksesuar });
+    await vt.execute(sql`truncate arka_plan_isleri, trendyol_urun_degisiklikleri`);
+    // İki yazım aynı pencereye düşsün (anahtar Date.now ile kurulur): kilitsiz hâlde ikinci yazım her zaman anahtarda
+    // bekler, test rastlantıya bağlı kalmaz (bağımsız kontrolün bulgusu).
+    const an = Date.now();
+    const saat = vi.spyOn(Date, "now").mockReturnValue(an - (an % 30_000) + 1_000);
+    const urunServisi = siteninUrunServisi(site());
+    let birak: () => void = () => undefined;
+    const bekle = new Promise<void>((c) => {
+      birak = c;
+    });
+    let yazildi: () => void = () => undefined;
+    const yazdi = new Promise<void>((c) => {
+      yazildi = c;
+    });
+    // Birinci işlem p'yi değiştirir: kanca izi ve işi (tekil anahtarla) yazar, işlem açık durur.
+    const birinci = vt.transaction(async (islem) => {
+      await urunServisi.urunDegistir(islem, kim(), p.urun, { ad: "Açık duran değişiklik" });
+      yazildi();
+      await bekle;
+    });
+    await Promise.race([yazdi, birinci]);
+    // İkinci işlem q'yu değiştirir: kancaya varmadan ürün kilidinde bekler.
+    const ikinci = urunServisi.urunDegistir(vt, kim(), q.urun, { ad: "Bekleyen değişiklik" });
+    await kilitBekleyeniGor(vt);
+    expect(await beklenenKilitler(vt)).toEqual(["advisory"]);
+    birak();
+    await birinci;
+    await ikinci;
+    saat.mockRestore();
+    expect(
+      (await vt.select().from(trendyolUrunDegisiklikleri)).map((i) => i.urun_kimligi).toSorted(),
+    ).toEqual([p.urun, q.urun].toSorted());
+    const isler = await vt
+      .select()
+      .from(arkaPlanIsleri)
+      .where(eq(arkaPlanIsleri.tur, urunEsitlemeIlani.tur));
+    // İki yazım aynı pencerede tek iş koyar.
+    expect(isler).toHaveLength(1);
   });
 });
 

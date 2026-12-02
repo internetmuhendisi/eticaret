@@ -20,6 +20,10 @@ import {
   trendyolUrunleri,
 } from "./model.ts";
 
+// İş 30 saniyelik pencere anahtarıyla (tekil) değişikliği yapan işlemin içinde konur. Anahtar başka işlemi bekletmez,
+// çünkü kanca yalnız ortak ürün kilidi (urun/kilit.ts) tutulurken çağrılır: aynı anahtarı koyan iki açık işlem olamaz
+// (kart 0393, sırayı kuran testi testler/urunler.test.ts). Kancayı ürün kilidi olmadan çağıracak yol 0388'in yolunu
+// (iz yalnız eklenir, iş tekil anahtarsız) almalıdır.
 export const trendyolUrunDegisti = async (
   islem: VeritabaniIslemi,
   urunler: readonly string[],
