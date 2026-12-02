@@ -1,14 +1,11 @@
-// Giriş, kod ve kurulum sayfalarının sade düzeni: mağaza panelininkiyle aynı (cekirdek/yonetim-paneli/stil.ts),
-// altyapı adı alt köşede küçük.
+// Giriş, kod ve kurulum sayfalarının düzeni (kart 0398): taslaktaki kart, başında altyapının işareti ve adı. Mağaza
+// adı yoktur; altyapı adı kartın başındadır, alt köşede ayrıca yazılmaz.
 import type { ReactNode } from "react";
 import { altyapiAdi } from "../../../cekirdek/kayitlar/altyapi";
-import { stil } from "../../../cekirdek/yonetim-paneli/stil";
+import { GirisKarti } from "../../../cekirdek/yonetim-paneli/giris-karti";
 
 export default function GirisDuzeni({ children }: { children: ReactNode }) {
   return (
-    <div className={stil.sarmal}>
-      <div className={stil.icerik}>{children}</div>
-      <small className={stil.altyapiAdi}>{altyapiAdi}</small>
-    </div>
+    <GirisKarti magaza={{ ad: altyapiAdi, isaret: altyapiAdi.slice(0, 1) }}>{children}</GirisKarti>
   );
 }

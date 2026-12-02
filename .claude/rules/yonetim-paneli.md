@@ -229,3 +229,11 @@ paths:
 - Kurallar `cekirdek/moduller/yasal-metinler/panel.ts`'tedir. Metin sunucuda bilgi işaretleriyle saklanır; ekran onu `isaretlerdenDuzenleyiciye` ile kutulara çevirir, gönderirken `duzenleyicidenIsaretlere` ile geri çevirir (`isaretler.ts`). Yayın ve şablona dönüş ekranın gördüğü sürümü (`gorulen`) gönderir, arada yayın olduysa çakışır.
 - Ekranın başında "hukukçu onayından geçmemiş şablon" uyarısı, boş zorunlu bilgi varsa adlarıyla tehlike uyarısı durur. Sürüm geçmişinin "Oku"su `yasal-metin-surumu` ucundan sürümü bugünkü bilgilerle dolu pencerede gösterir.
 
+
+## Sahip paneli (karar 0236, 0237)
+
+- Sahip paneli `sahip-paneli/` altında ayrı Next.js uygulamasıdır (kart 0398). Kendi veritabanı (`sahip_paneli`, kimliği `sahip--paneli`) mağaza panelinin yönetici tablolarıyla aynı adlı tabloları taşır; oturum, deneme sınırı ve iki aşamalı giriş çekirdeğin motorudur. Çerezleri `sahipOturumu`'nun adlarıyladır. Hiçbir sitenin veritabanına bağlanmaz.
+- Tek hesap vardır, yalnız `sahipHesabiAc` ile açılır (`sahip-paneli/hesap.ts`); kayıt, şifremi unuttum ve davet yoktur.
+- Giriş ekranları çekirdeğin formlarıdır, adresleri `GirisYollari` ile verilir (`cekirdek/yonetim-paneli/giris-yollari.ts`); çerçevenin çıkışı `CikisYolu`, "Vitrine git" yoktur (`vitrineGit={false}`). Giriş sayfaları kartlı düzendedir (`GirisKarti`), sayfalar komut çubuğunu `PanelSayfaIskeleti` ile çizer.
+- Ara katmanın kapısı `sahip-paneli/kapi/korumasi.ts`'tir (mağaza panelininkiyle aynı kural); her yanıt arama motorlarına kapalıdır, robots.txt ara katmandan verilir. Uç belgesi `sahip-paneli/kapi/uclar.md`.
+- Tarayıcı testleri ve hız ölçümü kendi ayarıyla çalışır (`pnpm sahip-tarayici-testleri`, `playwright.sahip.config.ts`): her çalışma geçici sahip veritabanı kurar ve paneli canlıdaki gibi derler.

@@ -8,7 +8,8 @@ import { CikisDugmesi, type CikisYolu } from "./cikis-dugmesi";
 import { EylemBaglantisi } from "./eylem-dugmesi";
 import { type CizilenMenuGrubu, PanelMenusu } from "./panel-menusu";
 
-export type MagazaGorunumu = { ad: string; logoAdresi?: string };
+// isaret: logo yokken adın yanındaki harf (sahip paneli, kart 0398: altyapının baş harfi).
+export type MagazaGorunumu = { ad: string; logoAdresi?: string; isaret?: string };
 
 export function MagazaIsareti({ magaza }: { magaza: MagazaGorunumu }) {
   // Logo adın yanında süstür (taslak): adı yazı söyler, logo ekran okuyucuya okunmaz. Geniş logo yerin yarısını
@@ -23,6 +24,14 @@ export function MagazaIsareti({ magaza }: { magaza: MagazaGorunumu }) {
           className="h-8 w-auto max-w-1/2 object-contain object-left"
         />
       )}
+      {magaza.logoAdresi === undefined && magaza.isaret !== undefined ? (
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-kucuk bg-birincil font-baslik text-buyuk font-en-kalin text-birincil-ustu"
+        >
+          {magaza.isaret}
+        </span>
+      ) : null}
       <span className="min-w-0 truncate font-en-kalin">{magaza.ad}</span>
     </span>
   );

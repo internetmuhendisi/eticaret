@@ -20,6 +20,12 @@ export async function proxy(istek: NextRequest) {
 async function yonlendir(istek: NextRequest): Promise<NextResponse> {
   // Site ikonu yoktur: tarayıcının kendiliğinden istediği adres gövdesiz 404 alır.
   if (istek.nextUrl.pathname === "/favicon.ico") return new NextResponse(null, { status: 404 });
+  // Arama motorlarına bütün site kapalıdır. Adres dosyası yazılmaz: kapı dışında adres olmaz (rol-uc-erisimi.test.ts).
+  if (istek.nextUrl.pathname === "/robots.txt") {
+    return new NextResponse("User-agent: *\nDisallow: /\n", {
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
   // Sayfa POST kabul etmez: kodu yüklenmeden gönderilen form (kart 0057) temiz açılır, şifre yeniden gönderilmez.
   if (istek.method !== "GET" && istek.method !== "HEAD") {
     return NextResponse.redirect(new URL(istek.nextUrl.pathname, istek.url), 303);

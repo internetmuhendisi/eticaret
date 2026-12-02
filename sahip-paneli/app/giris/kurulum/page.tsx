@@ -1,6 +1,7 @@
 // İki aşamalı girişin kurulum ekranı (kart 0398). Doğrulama uygulamasında hesabın adı sahip panelinin adıdır.
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { SayfaBasligi } from "../../../../bilesenler/parcalar/sayfa-basligi";
 import { kurulumuHazirla } from "../../../../cekirdek/moduller/oturum/iki-asamali-giris";
 import { guvenliDonus } from "../../../../cekirdek/yonetim-paneli/adresler";
 import { Karekod } from "../../../../cekirdek/yonetim-paneli/karekod";
@@ -30,9 +31,9 @@ export default async function KurulumSayfasi({
   if (kurulum === null) redirect(kodAdresi);
   const donus = (await searchParams)[donusParametresi];
   return (
-    <main>
-      <h1>{metin("yonetim.kurulum.baslik")}</h1>
-      <p>{metin("yonetim.kurulum.aciklama")}</p>
+    <main className="flex flex-col gap-4">
+      <SayfaBasligi baslik={metin("yonetim.kurulum.baslik")} gorunum="panel" />
+      <p>{metin("sahip.kurulum.aciklama")}</p>
       <KurulumAkisi
         donus={guvenliDonus(typeof donus === "string" ? donus : null, sahipAdresleri)}
         yollar={sahipGirisYollari}

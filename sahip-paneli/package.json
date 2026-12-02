@@ -1,10 +1,11 @@
 {
   "name": "sahip-paneli",
   "private": true,
+  "type": "module",
   "scripts": {
-    "gelistir": "NEXT_TELEMETRY_DISABLED=1 next dev --port 3100",
+    "gelistir": "NEXT_TELEMETRY_DISABLED=1 next dev --port 3400",
     "derle": "NEXT_TELEMETRY_DISABLED=1 next build",
-    "baslat": "NEXT_TELEMETRY_DISABLED=1 next start --port 3100",
+    "baslat": "NEXT_TELEMETRY_DISABLED=1 next start --port 3400",
     "tur-kontrolu": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

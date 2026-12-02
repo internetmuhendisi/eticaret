@@ -14,7 +14,7 @@ export default async function PanelDuzeni({ children }: { children: ReactNode })
   if (oturum === null) redirect(girisAdresi);
   return (
     <PanelCercevesi
-      magaza={{ ad: metin("sahip.ad") }}
+      magaza={{ ad: metin("sahip.ad"), isaret: altyapiAdi.slice(0, 1) }}
       eposta={oturum.eposta}
       gruplar={[
         {

@@ -18,6 +18,11 @@ export const hizHedefleri = {
 // kod sınırına (hizHedefleri.kod) girmez, kendi sınırıyla ölçülür: yasal olarak gereken bant sayfaların payını
 // yemesin, sayfanın kendi kodu bandsız sınırda kalsın. Ölçülen 2,2 KB (2026-11-30). Parça içindeki işaretle (bandın
 // başlığının kimliği, cerez-bandi-icerigi.tsx) tanınır.
+// Sahip panelinin kod sınırı (kart 0398, karar 0237). Panelin ekranları bütün metin dosyasını taşır (karar 0152:
+// vitrine yalnız vitrin metinleri gider, panele hepsi); vitrinin sınırı burada anlamlı değildir. Giriş sayfası 308 KB
+// ölçüldü (2026-12-02, sıkıştırılmış metin dosyası 118 KB): sınır büyümeyi yakalar. Öteki hedefler vitrininkidir.
+export const sahipPaneliKodu = 315;
+
 export const cerezBandiKodu = 2.5;
 export const cerezBandiIsareti = "cerez-bandi-basligi";
 

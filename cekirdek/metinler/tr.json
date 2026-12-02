@@ -6803,14 +6803,16 @@
   "sahip": {
     "ad": "Sahip paneli",
     "giris": {
-      "baslik": "Sahip paneline giriş",
-      "aciklama": "Bütün siteleri tek yerden izlemek için altyapı sahibinin girişi."
+      "baslik": "Sahip paneline giriş"
     },
     "siteler": {
       "baslik": "Siteler",
       "aciklama": "Bütün siteler tek ekranda.",
       "bosBaslik": "Sitelerin listesi henüz burada değil",
       "bosAciklama": "Sitelerin durumu, yedeği ve sürümü bu ekrana sonraki bir sürümde gelecek."
+    },
+    "kurulum": {
+      "aciklama": "Sahip paneline girmek için şifrenizin yanında telefonunuzdaki doğrulama uygulamasının kodu da gerekir. Bu adım bir kez yapılır."
     }
   }
 }

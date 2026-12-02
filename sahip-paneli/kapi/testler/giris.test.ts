@@ -17,7 +17,9 @@ import {
   denemeVeritabaniAc,
   denemeVeritabaniniKaldir,
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
+import { sahipHesabiAc } from "../../hesap";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
+import { yoneticiler } from "../../veritabani/tablolar";
 import { cikisUcu, girisUcu, kodUcu, kurulumOnayUcu, saglikUcu } from "../giris";
 import { sahipYoklamasi } from "../korumasi";
 
@@ -92,7 +94,7 @@ beforeAll(async () => {
   const sahipAdresi = adres(ad, sifre, ad);
   vt = baglan(sahipAdresi);
   await sahipVeritabaniniGuncelle(vt);
-  await hesapAc(vt, "yonetici", { eposta, sifre: hesapSifresi });
+  await sahipHesabiAc(vt, { eposta, sifre: hesapSifresi });
   // Uçlar ve kapı sahip panelinin havuzunu kullanır: havuz bu veritabanıyla yeniden açılır.
   await baglantiyiKapat();
   process.env["VERITABANI_ADRESI"] = sahipAdresi;
@@ -173,6 +175,29 @@ describe("sahip panelinin girişi", () => {
     expect((await yokla("/giris")).yonlendir).toBeNull();
     // Başka adrese dönüş kabul edilmez.
     expect((await yokla("/giris/kod?donus=https://kotu.test")).yonlendir).toBe("/giris");
+  });
+
+  it("ikinci hesap açılmaz, aynı anda iki çağrıda da tek hesap kalır", async () => {
+    await expect(
+      sahipHesabiAc(vt, { eposta: "ikinci@sahip.test", sifre: hesapSifresi }),
+    ).rejects.toMatchObject({ kod: "cakisma" });
+    // Boş bir veritabanında aynı anda iki açma: biri geçer.
+    const bosAd = `${ad}_bos`;
+    await denemeVeritabaniAc(bosAd, sifre);
+    const bos = baglan(adres(bosAd, sifre, bosAd));
+    try {
+      await sahipVeritabaniniGuncelle(bos);
+      const sonuclar = await Promise.allSettled(
+        ["a@sahip.test", "b@sahip.test"].map((e) =>
+          sahipHesabiAc(bos, { eposta: e, sifre: hesapSifresi }),
+        ),
+      );
+      expect(sonuclar.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+      expect(await bos.select({ kimlik: yoneticiler.kimlik }).from(yoneticiler)).toHaveLength(1);
+    } finally {
+      await bos.$client.end();
+      await denemeVeritabaniniKaldir(bosAd);
+    }
   });
 
   it("sağlık ucu veritabanının durumunu söyler", async () => {

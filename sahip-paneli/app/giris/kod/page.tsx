@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SayfaBasligi } from "../../../../bilesenler/parcalar/sayfa-basligi";
 import { guvenliDonus } from "../../../../cekirdek/yonetim-paneli/adresler";
 import { KodGirisi } from "../../../../cekirdek/yonetim-paneli/kod-girisi";
 import {
@@ -26,8 +27,8 @@ export default async function KodSayfasi({
   if (adim.durum === "kurulum") redirect(kurulumAdresi);
   const donus = (await searchParams)[donusParametresi];
   return (
-    <main>
-      <h1>{metin("yonetim.kod.baslik")}</h1>
+    <main className="flex flex-col gap-4">
+      <SayfaBasligi baslik={metin("sahip.ad")} gorunum="panel" />
       <p>{metin("yonetim.kod.aciklama")}</p>
       <KodGirisi
         donus={guvenliDonus(typeof donus === "string" ? donus : null, sahipAdresleri)}
