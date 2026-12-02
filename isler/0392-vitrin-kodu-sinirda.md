@@ -60,4 +60,4 @@ Aynı birim takımında "müşteri girişindeki her ucun başka müşteri senary
 
 ## Durum
 
-yapılacak
+bitti
