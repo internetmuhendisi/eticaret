@@ -51,6 +51,7 @@ import { stokServisi } from "../../../moduller/stok/servis.ts";
 import { urunBirimleri } from "../../../moduller/urun/model.ts";
 import { siteninUrunServisi } from "../../../moduller/urun/servis.ts";
 import { panelBildirimleri } from "../../../moduller/yonetici-bildirimi/model.ts";
+import { sonHarfiDegistir } from "../../../testler/anahtari-boz.ts";
 import { gizliGeciyor } from "../../../testler/gizli-deger.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { baglantiyiKapat } from "../../../veritabani/baglanti.ts";
@@ -1322,7 +1323,7 @@ describe("fatura (kart 0390)", () => {
     siteyiCalistir(siteKur(false));
     expect(await trendyolFaturaDosyasi(a.vt, site(), belirtec)).toBeDefined();
     siteyiCalistir(siteKur(true));
-    expect(await trendyolFaturaDosyasi(a.vt, site(), `${belirtec.slice(0, 42)}A`)).toBeUndefined();
+    expect(await trendyolFaturaDosyasi(a.vt, site(), sonHarfiDegistir(belirtec))).toBeUndefined();
     expect(await trendyolFaturaDosyasi(a.vt, site(), "kisa")).toBeUndefined();
     // Gönderilen fatura değiştirilemez ve kaldırılamaz.
     const gorulen = { numara: "ABC2026000000123", tarih: "2026-12-01", dosya };
