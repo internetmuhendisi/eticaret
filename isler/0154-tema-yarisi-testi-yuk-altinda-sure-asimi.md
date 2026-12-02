@@ -23,6 +23,13 @@ Bölüm: Altyapı (testler). Benzer kartlar: 0152, 0149, 0088.
 - Sebep ölçüldü ve yazıldı.
 - Test yük altında art arda en az beş çalışmada geçiyor.
 
+## Ölçüm ve sonuç (2026-12-02, kart 0133 ile)
+
+- Sebep: kontrol hattının bazı çalışmalarında bütün takım iki kat yavaş (on bir hattın üçünde: takım 815 yerine 1377–1510 sn, 1242 testin ortancası 2,1–2,2 kat). Tema testi bu üç hatta düştü (5,3–5,9 sn'de kesildi), olağan hatlarda 2,6–2,9 sn. Kilit beklemesi uzamıyor, iş uzuyor: test öteki testlerle aynı oranda yavaşlıyor. Bir deneme ~1 sn (her denemede bir deneme sitesi açılır, ~0,5 sn); test tek başına yüksüz 2,7 sn.
+- Düzeltme kart 0133'te: birim testinin sınırı `vitest.config.ts`'te 15 sn, ölçümü orada. Test gövdesi değişmedi.
+- Yük altında (iki işlemcide sekiz işçiyle bütün takım, yük ortalaması 10–11; yavaş hattın iki katı yerelde kurulamıyor, 1,2 kat): yeni sınırla art arda beş çalışmada test geçti (2,9–3,2 sn); eski sınırla bir çalışmada da geçti (3,3 sn). Yerelde düşüş üretilemedi; yeniden üretim hattın üç düşen çalışmasıdır.
+- Kilidin korunması: düzen kilidi (`duzenKilidiAl`) etkisiz bırakılınca aynı dosyadaki sırayı kuran "tema değişikliği açık duran düzen işlemini bekler, onun yazdığı düzene uygulanır" testi üç denemenin üçünde kırmızı; bu kartın testi yarışı kendiliğinden kurduğu için yalnız ikinci ağdır (bozuk kilitle tek başına üç denemenin birinde kırmızı). Kilit geri konunca dosya yeşil.
+
 ## Durum
 
 yapılacak
