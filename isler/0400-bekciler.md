@@ -23,7 +23,7 @@ Bölüm: Tek yerden yönetim. Önce 0397, 0399, 0353 ve 0363 bitmiş olmalı.
 - **Ortak ölçüm.** Ölçüm kuralları sunucu denetimi ve açılış kontrolüyle ortaktır, ikinci kez yazılmaz.
 - **Sunucuyu yormaz.** Sunucu başka projelerle paylaşılıyor. Ağır kontrol (prova) aynı anda tek çalışır, yoğun saatte çalışmaz. Bir kontrolün süresi ve kaynak kullanımı sınırlıdır. Takılan kontrol ötekileri durdurmaz.
 - **Rapor.** Her çalışma bir rapor satırı yazar: kontrol, site, sonuç, neden, an, süre. Raporda gizli bilgi ve kişisel veri yoktur. Sahip paneli raporu okur (kart 0399'un kaynağı). Eski raporlar belirli süre sonra silinir.
-- **Uyarı.** Kırmızıya düşen kontrol altyapı sahibine karar 0397'deki yoldan bildirilir. Aynı sorun tekrar tekrar bildirilmez, düzelince "düzeldi" bildirilir. Bildirim gidemezse bu da kayda geçer.
+- **Uyarı.** Kırmızıya düşen kontrol altyapı sahibine e-postayla bildirilir (karar 0236). Aynı sorun bir kez bildirilir, düzelince "düzeldi" gider. Uyarı panelde elle kapatılmaz, kontrol yeşile dönünce kapanır. Bildirim gidemezse bu da kayda geçer.
 - **Bekçiyi kim bekler.** Bekçilerin kendisi durursa (zamanlayıcı kapalı, rapor eskidi) bu fark edilir: sahip paneli raporun yaşını gösterir, sunucu denetimi zamanlayıcıyı ölçer.
 
 ## Sınırlar

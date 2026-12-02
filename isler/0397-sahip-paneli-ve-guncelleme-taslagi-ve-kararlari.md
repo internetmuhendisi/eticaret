@@ -43,6 +43,34 @@ Bölüm: Tek yerden yönetim (on dokuzuncu bölüm). Bölümün ilk işi.
 - Bölümün kartları kararlara göre güncellendi.
 - Ölçümler ve tarayıcı tek tek çalıştırıldı, sunucu paylaşılıyor.
 
+## Sonuç (2026-12-02)
+
+- **Taslak.** `planlar/tasarim-yonu/sahip-paneli.html`. Stiller `trendyol.html`'den alındı, o dosya değişmedi. Altı ekranda 19 hâl:
+  - **Giriş:** şifre, kod, yanlış kod.
+  - **Siteler:** liste ve sorunlu süzgeci; bugünkü 3, 10 ve 50 site.
+  - **Site ayrıntısı:** sağlıklı, cevap vermiyor, eski sürüm ve güvenlik bekliyor.
+  - **Sürümler:** liste, sürüm notu, aradaki sürümlerin özeti.
+  - **Güncelleme sırası:** plan, sürüyor, güvenlik, bir site geri döndü, tamamlandı.
+  - **Uyarılar:** liste, bildirim, boş.
+- **Gerçek ve uydurma.** Üç gerçek site ve sürümleri gerçektir: Tema Galerisi 0.76.0'da, 0.78.0'ın kapattığı Next.js açığı onda açık. Öteki yedi site, sayılar ve saatler uydurmadır. 0.87.0 bölümün sürümünü temsil eder.
+- **Kararlar (2026-12-02).** Kullanıcı önerilerin hepsini ve taslağı onayladı, karar 0236'ya yazıldı:
+  - güncellemeyi bilgisayardaki komut başlatır, panel gösterir;
+  - deneme sitesinde 24 saat, güvenlikte 1 saat bekleme;
+  - bozulan site döner, sıra durur;
+  - sıra demolar, teslim bekleyenler, satıştakiler;
+  - uyarı e-postayla, sorun başına bir kez;
+  - panel her yerden, iki aşamalı girişle açılır;
+  - mağaza sahibine yalnız göreceği yenilik varsa panelde haber gider.
+  Site ayarı "Güncelleme saati" `planlar/site-ayarlari.md`'nin Güncelleme bölümünde. Kaynak tablosu `planlar/cekirdek-ve-siteler.md`'de güncellendi. Kartlar 0398–0405 kararlara göre düzeldi.
+- **Ölçümler.** Her ekran, her hâl, her kararın her değeri, iki temada ve iki genişlikte gerçek tarayıcıda açıldı: 300 ölçüm.
+  - Sayfa hatası, yana kayma, axe taraması (WCAG 2.2 AA) ve 44 px temiz.
+  - Betik `sunucu/olusan/taslak-0397.mts`'tir, kayda girmez.
+  - İlk ölçüm site ayrıntısında taşan uzun adresi buldu, düzeldi.
+- **Görüntüler.** Ölçümün göremediği iki sorun bulundu:
+  - Siteler tablosunun son iki sütunu kabının içinde kesiliyordu. Son yayın ve satış sütunu ayrıntıya alındı, hücreler iki satıra bölündü.
+  - Telefonda rapor satırının uzun yazısı sağdaki zamanın üstüne biniyordu.
+  Ölçüme üç yeni denetim eklendi: kabın gizlediği taşma, bilgisayarda tablonun kabına sığması, telefon listesinde binen yazı. Binme denetimi düzeltme geri alınınca kırmızı, düzeltmeyle yeşil (ilk yazılışı kutuya baktığı için yakalamıyordu, yazının konumuna çevrildi).
+
 ## Durum
 
 yapılacak

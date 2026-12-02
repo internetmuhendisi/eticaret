@@ -16,7 +16,7 @@ Bölüm: Tek yerden yönetim. Bölümün son işi. Önce bu bölümün öteki ka
 - **Sürüm.** Bölümün çekirdek sürümünün notu yazılır, güvenlik işareti ve sitelere etkisiyle.
 - **Deneme sitesi.** Önce deneme sitesi (Örnek Mağaza, karar 0007) güncellenir. Bekleme süresi dolana kadar bekçi raporları izlenir.
 - **Öteki siteler.** Sıra planı gösterilir, onayla başlar. Tema Galerisi ve Toprak Atölye güncelleme sırasıyla geçirilir: her birinden önce yedek, sonra sağlık kontrolü ve gözlem.
-- **Gerçek mağaza.** Toprak Atölye satıştaki gerçek mağazadır. Güncelleme saati ve mağaza sahibine haber karar 0397'ye göredir. Güncellemeden hemen önce kullanıcıdan ayrıca onay alınır.
+- **Gerçek mağaza.** Toprak Atölye satıştaki gerçek mağazadır. Gece 02.00–05.00 penceresinde güncellenir; mağaza sahibine yalnız göreceği yenilik varsa panelde haber gider (karar 0236). Güncellemeden hemen önce kullanıcıdan ayrıca onay alınır.
 - **Sahip paneli.** Sahip paneli sunucuda en yeni hâliyle yayında. Bekçiler çalışıyor. Üç sitenin satırı doğru.
 - **Gezinti.** Telefon ve bilgisayarda sahip paneli ve güncellenen sitelerin vitrini ve paneli gezilir (kart 0391'in yolu).
 

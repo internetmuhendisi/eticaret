@@ -17,7 +17,7 @@ Bölüm: Tek yerden yönetim. Önce 0402, 0046 ve 0355 bitmiş olmalı.
 - **Tek tanım.** Adımlar kuruluş tarifi gibi tek tanımda durur: komutu, öncekileri, denetimi, geri alışı. Plandaki tablo bu tanımın metnidir.
 - **Önkoşullar.** Bunlardan biri tutmazsa komut durur:
   - Site açık, son bekçi raporu yeşil, çalışan sürüm kimliktekiyle aynı.
-  - Hedef sürüm deneme sitesinde (karar 0007) sorunsuz çalışıyor ve karar 0397'deki bekleme süresi doldu. Güvenlik güncellemesinde süre kısalır ama bu koşul atlanmaz.
+  - Hedef sürüm deneme sitesinde (karar 0007) sorunsuz çalışıyor ve bekleme süresi doldu: 24 saat, güvenlik güncellemesinde 1 saat (karar 0236). Bu koşul atlanmaz.
   - Hedef sürümün sitelerden istediği yapıldı (kart 0402'nin özeti).
   - Site klasörü hedef sürümün şemasından geçiyor. Sitenin kendi testleri hedef sürümle geçiyor.
 - **Sıra.**
@@ -25,14 +25,14 @@ Bölüm: Tek yerden yönetim. Önce 0402, 0046 ve 0355 bitmiş olmalı.
   2. Yayından hemen önce yedek alınır.
   3. Yayın, sağlık kontrolü, gözlem süresi gelir. Gözlem süresinde bekçinin kontrolleri ve hata izleme aracındaki yeni hatalar izlenir.
   4. Kayıt yazılır.
-  Güncelleme saati sitenin ayarından okunur (karar 0397).
+  Satıştaki mağaza yalnız sitenin güncelleme saatinde güncellenir (site ayarı, varsayılan 02.00–05.00; karar 0236).
 - **Bozulursa.**
   - Sağlık ya da gözlem geçmezse yalnız bu site önceki yayına döner (`pnpm geri-don`). Öteki sitelere dokunulmaz.
   - "Yedekten" notlu değişiklik varsa komut kendiliğinden dönmez, durur. Neden yedekten dönülmesi gerektiğini ve hangi yedekten dönüleceğini söyler, geri yükleme onayla yapılır (karar 0037).
   - Kimliğin ana daldaki durumu ne olacağı kararlaştırılır ve yazılır.
 - **Yarıda kalma.** Komut yarıda kalırsa kaldığı yerden sürer ya da güvenle durur (kart 0350'nin yolu). Yayın kilidi tutulur. Aynı anda iki güncelleme olmaz.
 - **İz.** Her çalıştırma yayın kaydına, sahip panelinin okuduğu güncelleme kaydına ve tarihçeye yazılır.
-- **Mağaza sahibi.** Karar 0397'ye göre haber verilir.
+- **Mağaza sahibi.** Yalnız sürüm notunda göreceği bir yenilik varsa panelde bildirim alır, e-posta gitmez (karar 0236).
 - **Önce elle.** `planlar/komutlar.md`'nin kuralıyla komut, Tema Galerisi'nin (0.76.0) güncellemesinde önce tarifle bir kez elle izlenir. Öğrenilenler tarife yazılır.
 
 ## Sınırlar

@@ -8,7 +8,7 @@ Bölüm: Tek yerden yönetim. Önce 0398, 0399, 0400, 0382 ve 0383 bitmiş olmal
 
 ## Olmazsa olmazlar
 
-- **Siteler ekranı (taslak 0397).** Her site bir satırdır. Satırda canlı mı, son yedek, kimlikteki ve çalışan sürüm, güncelleme ve güvenlik işareti, açılış kontrolü, hatalı işler, bekçi raporu, son yayın, satış özeti ve teslim durumu görünür.
+- **Siteler ekranı (taslak `planlar/tasarim-yonu/sahip-paneli.html`, karar 0236).** Üstte sunucunun özeti ve sayı kutuları (site, sorunlu, güncelleme bekleyen, satışta). Her site bir satırdır: canlı mı, son yedek, kimlikteki ve çalışan sürüm, güncelleme ve güvenlik işareti, açılış kontrolü, hatalı işler, bekçi raporu; site adının altında teslim durumu. Son yayın ve satış özeti site ayrıntısındadır.
   - İki sürüm farklıysa uyarı çıkar.
   - Sorunlu satır öne alınır. Süzgeç ve arama vardır.
   - Elli sitede ekran hızlıdır, sayfalanır ya da süzülür.
@@ -20,7 +20,7 @@ Bölüm: Tek yerden yönetim. Önce 0398, 0399, 0400, 0382 ve 0383 bitmiş olmal
 ## Sınırlar
 
 - Sürümler ve güncelleme ekranı 0402 ve 0404'tedir.
-- Panelden siteye yazılmaz, hiçbir şey başlatılmaz (karar 0397 aksini söylemezse).
+- Panelden siteye yazılmaz, hiçbir şey başlatılmaz (karar 0236).
 
 ## Bitti sayılır
 

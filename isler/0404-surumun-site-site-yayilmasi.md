@@ -5,9 +5,9 @@
 Elli sitede bir sürümü elle site site geçirmek hem uzun hem hataya açık. Bu kart güncelleme komutunu (0403) sıraya koyar:
 
 - yeni sürüm önce deneme sitesine gider;
-- bekleme süresi dolunca uygun siteler karar 0397'deki sırayla birer birer güncellenir;
+- 24 saatlik bekleme dolunca uygun siteler birer birer, 30 dakika arayla güncellenir: öteki demolar, teslim edilmemiş mağazalar, en son satıştaki mağazalar kendi güncelleme saatinde (karar 0236);
 - her siteden önce yedek alınır, sonra sağlık kontrolü yapılır;
-- bir site bozulursa yalnız o site geri döner, sıra karar 0397'deki kurala göre durur ya da sürer.
+- bir site bozulursa yalnız o site geri döner ve sıra durur.
 
 Güvenlik güncellemesi aynı sırayı kısaltır ama atlamaz. Sahip paneli sıranın ilerleyişini gösterir.
 
@@ -17,9 +17,9 @@ Bölüm: Tek yerden yönetim. Önce 0403 bitmiş olmalı.
 
 - **Sıra planı.** Hangi sitelerin hedef sürüme uygun olduğu ve sırası çıkarılır: hedef sürüm, sitenin kimliği, sürüm notlarının gerekleri, güncelleme saati. Uygun olmayan site nedeniyle yazılır. Örneğin büyük sürümde site klasörü değişikliği gerekir, son bekçi raporu kırmızıdır ya da site bakımdadır. Plan önce gösterilir, onayla başlar.
 - **Birer birer.** Aynı anda tek site güncellenir: sunucu paylaşılıyor, yayın kilidi tek. Her site 0403'ün bütün adımlarından geçer.
-- **Bozulma.** Bozulan site geri döner. Sıra karar 0397'deki kurala göre durur ya da sürer. Durduysa kaldığı yerden onayla sürdürülür.
-- **Güvenlik güncellemesi.** Kısalan tek şey bekleme süreleridir: deneme sitesindeki bekleme ve siteler arası aralık. Deneme sitesi, yedek, sağlık kontrolü ve gözlem atlanmaz. Bunu test ve kod yapısı korur: kısaltma seçeneği bir adımı kaldıramaz.
-- **Sahip panelinde.** Güncelleme sırası ekranı (taslak 0397) planı, her sitenin aşamasını, sonucunu ve geri dönüşünü gösterir. Panel yalnız gösterir. Başlatma karar 0397'ye göre komuttan ya da panelden olur.
+- **Bozulma.** Bozulan site geri döner, sıra durur (karar 0236). Altyapı sahibi nedene bakıp komutla kaldığı yerden sürdürür.
+- **Güvenlik güncellemesi.** Kısalan tek şey bekleme süreleridir: deneme sitesindeki bekleme 24 saatten 1 saate, siteler arası aralık 30 dakikadan 10 dakikaya iner (karar 0236). Deneme sitesi, yedek, sağlık kontrolü ve gözlem atlanmaz. Bunu test ve kod yapısı korur: kısaltma seçeneği bir adımı kaldıramaz.
+- **Sahip panelinde.** Güncelleme sırası ekranı (taslak `planlar/tasarim-yonu/sahip-paneli.html`) planı, her sitenin aşamasını, sonucunu, geri dönüşünü ve sıranın dışında kalanları nedeniyle gösterir. Panel yalnız gösterir. Başlatma, durdurma ve sürdürme bilgisayardaki komuttadır (karar 0236), ekran komutu yazar.
 - **Yarıda kalma.** Sıranın durumu sunucuda tek yerde durur. Bilgisayar kapanırsa ya da bağlantı koparsa sıra güvenle durur ve kaldığı yerden sürer. Yarım yayın kalmaz.
 
 ## Sınırlar

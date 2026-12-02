@@ -199,3 +199,9 @@ Durum: 2026-10-28 tarihinde kullanıcı onayıyla yazıldı. Aynı gün ilk site
 | Trendyol: yeni ürünler kendiliğinden gönderilsin | Mağaza sahibi | Kapalı | Kapalı | Açıkken yayına alınan ve eşleştirmesi tamam olan ürün Trendyol'a da gider (karar 0228) |
 | Trendyol: markası olmayan ürünlerin markası | Mağaza sahibi | Boş | Boş | Trendyol her ürüne kendi listesinden marka ister; boşken markasız ürün gönderilemez (karar 0228) |
 | Trendyol: ortam | Altyapı sahibi | Deneme | Deneme | Deneme (yerel sahte Trendyol ya da Trendyol'un deneme ortamı) ya da canlı. Anahtarlar gizli bilgidir, panelde girilmez (kart 0385, karar 0228) |
+
+## Güncelleme
+
+| Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza | Not |
+|---|---|---|---|---|
+| Güncelleme saati | Altyapı sahibi | Gerçek mağazada 02.00–05.00, demo sitede her saat (sitenin saat diliminde) | — (deneme sitesi, her saat) | Çekirdek güncellemesi siteye yalnız bu saatlerde yayınlanır; güncelleme sırası satıştaki mağazayı bu pencereye kadar bekletir (kart 0403, 0404, karar 0236). Mağaza sahibi değiştirmez. Satıştaki her mağazanın en az ziyaret aldığı saat farklı olabileceği için site ayarıdır |

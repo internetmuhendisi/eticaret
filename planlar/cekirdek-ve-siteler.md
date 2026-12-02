@@ -135,19 +135,21 @@ Sahip paneli hiçbir sitenin veritabanına doğrudan bağlanmaz. Her siteye kap�
 | Bilgi | Kaynak |
 |---|---|
 | Site listesi, adresler, kayıtlı çekirdek sürümü, teslim durumu | Site klasörlerindeki `kimlik` dosyaları |
-| Çalışan sürüm, açık eklentiler | Sitenin durum ucu (sahip girişi) |
+| Çalışan sürüm, açık eklentiler, hatalı işler, kuyruk | Sitenin durum ucu (sahip girişi) |
 | Satış ve sipariş özeti | Sitenin durum ucu: yalnız toplamlar (ciro, sipariş sayısı, ödeme bekleyen, iade) |
-| Site açık mı | Zamanlanmış kontroller: siteyi dışarıdan yoklar |
-| Ödeme ve e-posta çalışıyor mu | Zamanlanmış kontroller |
+| Site açık mı | Bekçiler (zamanlanmış kontroller, kart 0400): siteyi dışarıdan yoklar |
+| Ödeme ve e-posta çalışıyor mu, kutular, sertifika, sunucunun diski ve belleği | Bekçilerin raporu |
+| Açılış kontrolünün durumu | `pnpm acilis-kontrolu`'nun son sonucu, sunucuda saklanır (kart 0399) |
 | Son yayın: ne zaman, hangi sürüm, sonuç | Yayın komutunun kaydı |
 | Hatalar | Hata izleme aracı: her hata site adıyla etiketlenir |
-| Son yedek ve son geri yükleme provası | Yedek işlerinin kaydı |
+| Son yedek, ikinci kopya ve son geri yükleme provası | Yedek işlerinin kaydı ve bekçilerin raporu |
 | Bekleyen güvenlik güncellemesi | Sürüm notları ile kayıtlı sürümün karşılaştırması |
 
 - **Kişisel veri sahip paneline gelmez.** Durum ucu müşteri adı, e-posta ya da adres döndürmez, yalnız sayı ve tutar döndürür. Neden: Müşteri verisinin sorumlusu her mağazanın kendisidir.
 - **Site kapalıyken de bilgi görünür.** Sahip paneli son cevapları kendi küçük kaydında saklar. Örnek Mağaza çökse bile son bilinen sürümü, son satış özeti ve "en son ne zaman açıktı" bilgisi panelde kalır.
 - Her sitenin durum ucuna yalnız sahip paneli girebilir, her sitenin anahtarı ayrıdır ve gizli bilgi olarak saklanır.
 - Sahip paneli birkaç dakikada bir sorar, istenince hemen yeniler.
+- Ekranlar ve ürün kararları: taslak `planlar/tasarim-yonu/sahip-paneli.html`, karar 0236 (2026-12-02). Sahip paneli yalnız gösterir; güncelleme sırasını bilgisayardaki komut yürütür.
 - Tutarlar her sitenin kendi para biriminde gösterilir. Para birimi farklı sitelerin tutarları toplanmaz.
 
 Örnek Mağaza için sahip panelinde görünen satır şöyle olur:

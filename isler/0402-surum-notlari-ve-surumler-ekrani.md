@@ -11,7 +11,7 @@ Bölüm: Tek yerden yönetim. Önce 0397 ve 0401 bitmiş olmalı.
 ## Olmazsa olmazlar
 
 - **Okunur bilgi.** Her sürüm için tek kaynaktan şunlar okunur:
-  - güvenlik açığı kapatıyor mu, ne kadar acil (karar 0397);
+  - güvenlik açığı kapatıyor mu, ne kadar acil (güvenlik sürümü bekleme sürelerini kısaltır, karar 0236);
   - sitelerden istenenler: site klasöründe değişiklik, yeni ayar, yeni gizli bilgi;
   - veritabanı değişiklikleri ve "yedekten" notu olanlar;
   - mağaza sahibinin göreceği değişiklik var mı.

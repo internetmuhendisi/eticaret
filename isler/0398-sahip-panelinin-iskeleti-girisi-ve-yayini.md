@@ -9,7 +9,7 @@ Bölüm: Tek yerden yönetim. Önce 0397 bitmiş olmalı.
 ## Olmazsa olmazlar
 
 - **Hiçbir sitenin parçası değil (karar 0012).** Ayrı yayınlanır, en yeni hâliyle çalışır, hiçbir sitenin veritabanına bağlanmaz. Kendi küçük veritabanı vardır: son cevaplar, oturumlar, altyapı sahibinin hesabı. Bu veritabanı sitelerin veritabanlarından ve kullanıcılarından ayrıdır.
-- **Giriş.** Yalnız altyapı sahibinin hesabı vardır. Şifre ve iki aşamalı giriş zorunludur. Mağaza sahiplerinin ve yöneticilerin hesabı burada geçmez (test). Hesap sunucudaki bir komutla açılır, panelden kayıt olunmaz. Erişim yolu karar 0397'ye göre kurulur.
+- **Giriş.** Yalnız altyapı sahibinin hesabı vardır. Şifre ve iki aşamalı giriş zorunludur. Mağaza sahiplerinin ve yöneticilerin hesabı burada geçmez (test). Hesap sunucudaki bir komutla açılır, panelden kayıt olunmaz. Panel her yerden, telefondan da açılır; şifremi unuttum yoktur, oturum 12 saattir, deneme sınırı vardır (karar 0236).
 - **Ortak parçalar.** Çekirdeğin oturum, iki aşamalı giriş, günlük, hata katmanı ve bileşen kütüphanesi yeniden yazılmaz, ortak kullanılır. Çekirdekte site adı geçmez, sahip panelinde de mağaza teması ve adı geçmez.
 - **Yayın.** Kendi kutusu, kendi ön kapı satırı ve adresi, sağlık ucu, yedeği ve hata izleme projesi olur. Kutu tanımı tek yerdedir. Sağlık geçmezse eski kutu çalışmaya devam eder (karar 0035'in yolu). Yayın kilidine ve sunucu denetimine girer.
 - **Güvenlik.** Arama motorlarına kapalıdır, oturum çerezi sitelerinkinden ayrıdır. İstek sınırı ve sahte istek koruması vardır. Ön kapı ve kutu ayarı sunucu denetiminde ölçülür.
@@ -18,7 +18,7 @@ Bölüm: Tek yerden yönetim. Önce 0397 bitmiş olmalı.
 ## Sınırlar
 
 - Siteler ekranı, durum ucu, bekçiler ve sürümler kendi kartlarındadır (0399–0402).
-- Sahip paneli sitelere yazmaz, sunucuda komut çalıştırmaz (karar 0397 aksini söylemezse).
+- Sahip paneli sitelere yazmaz, sunucuda komut çalıştırmaz, yayın yetkisi taşımaz (karar 0236).
 
 ## Bitti sayılır
 
