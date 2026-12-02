@@ -31,6 +31,18 @@ Kart 0388'in kontrol hattında (46748571920, b1d658ff, 2026-12-01) `cekirdek/mod
 
 - Bütün birim takımı yük ortalaması 40'ın üstündeyken art arda beş kez bu dört testte düşmeden geçiyor; ölçüm kartın kapanışında yazılı.
 
+## Ölçüm ve sonuç (2026-12-02)
+
+- Hat 46874847408 (b0d30eff) aynı iki testle düştü: tema testi ve kayıt araması (`Test timed out in 5000ms`).
+- Bir deneme sitesinin açılışı yüksüz makinede beş ölçümde 0,48–0,56 sn: veritabanı ve kullanıcı 118–170 ms, değişikliklerin uygulanması 345–408 ms. Kartın yedi testi tek başına 1,2–2,7 sn (tema testi 2,7 sn: üç kez site açar).
+- On bir hattın birim günlüğü test test karşılaştırıldı. Olağan hatlarda (takım ~815 sn) süre ayarı olmayan dosyalardaki en uzun test 2,59–2,85 sn. Düşen üç hatta (46671212006, 46748571920, 46874847408; takım 1377–1510 sn) bütün takım yavaş: 1242 testin ortancası 2,13 kat (öteki yavaş hatta 2,20), tek testte en çok 4,27 kat. Kilit beklemesi değil: tema testi de ötekiler gibi ~2 kat uzar. Yavaş hatlarda ayarsız dosyalarda 23–24 test 3–5,4 sn'ye çıkar, en uzunları 5 sn'yi aşar; düşenler her seferinde bunların en uzunlarıdır.
+- Düzeltme: birim testinin süre sınırı `vitest.config.ts`'te tek yerde 15 sn (2,85 × 4,27 ≈ 12,2 sn), ölçüm ayar dosyasında, kural `.claude/rules/test.md`'de. Kendi sınırını veren dosyalar değişmedi. Test gövdelerine dokunulmadı.
+- Yük altında yerelde: bu makinede varsayılan işçi sayısı veritabanının kilit tablosunu tükettiği için (kart 0378, 573 test `Failed query` ile düştü) takım `--maxWorkers=8` ile çalıştı. Yük ortalaması 40 ancak öteki projelerin yüküyle olur, kurulmadı (makine paylaşılıyor). Hattın yavaşlığına yaklaşmak için takım `taskset -c 0,1` ile iki işlemciye sıkıştırıldı: yük ortalaması 10–11, olağan hatta göre ortanca 1,20–1,25 kat; veritabanı kutusu sıkıştırılmadığı için 2 kat kurulamadı (dört işlemcide 1,00).
+  - Eski 5 sn sınırla bir çalışma: `rol-uc-erisimi.test.ts` "müşteri girişindeki her ucun başka müşteri senaryosu var" 5 sn'de düştü (kart 0395'in testi).
+  - Yeni sınırla art arda beş çalışma: kartın testlerinin hepsi ve öteki bütün testler geçti; her çalışmada yalnız `site-kataloglari.test.ts` "ornek-magaza boş veritabanına kurulur" kendi 120 sn sınırında düştü (iki işlemcide; dört işlemcide 70 sn, hatta 47 sn). Bu ayrı iştir, kart 0407.
+- Hattın yavaş çalışmasında yeni sınırın tuttuğu bu kartta ölçülmedi: yavaş hat yerelde üretilemiyor, ilk kanıtı sonraki gönderimlerin hatlarıdır.
+- Kart 0154 ve 0247 aynı tema testinin süre aşımıdır; bu değişiklik onları da karşılar, kapatılmaları kullanıcının kararıdır.
+
 ## Durum
 
 yapılacak

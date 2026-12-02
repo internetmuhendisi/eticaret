@@ -14,5 +14,13 @@ export default defineConfig({
     // Tarayıcı testleri (uctan-uca/) ve hız ölçümü (hiz/) Playwright'ındır.
     exclude: [...configDefaults.exclude, "**/uctan-uca/**", "**/hiz/**", ".claude/**"],
     passWithNoTests: false,
+    // Kart 0133: Vitest'in varsayılanı 5 saniyedir. Deneme sitesi açan testlerin süresi işten
+    // gelir, kilit beklemesinden değil: bir deneme sitesi yüksüz makinede ~0,5 sn (veritabanı
+    // 0,13, değişiklikler 0,38). Kontrol hattının olağan çalışmalarında süre ayarı olmayan
+    // dosyalardaki en uzun test 2,85 sn; bazı çalışmalarda hattın makinesi bütünüyle yavaş
+    // (takım 815 yerine 1510 sn, 1242 testin ortancası 2,1–2,2 kat, en çok 4,3 kat) ve 23 test
+    // 3–5,4 sn'ye çıkıp en uzunları sınıra takılıyordu (hatlar 46671212006, 46748571920,
+    // 46874847408). 2,85 × 4,3 ≈ 12,2 sn; sınır 15 sn. Kendi sınırını veren dosya onu kullanır.
+    testTimeout: 15_000,
   },
 });
