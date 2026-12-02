@@ -17,8 +17,9 @@ import {
   denemeVeritabaniAc,
   denemeVeritabaniniKaldir,
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi.ts";
+import { sahipPaneliAdi } from "../../ad.ts";
 import ayar from "../../drizzle.config.ts";
-import { sahipDegisiklikKlasoru, sahipPaneliAdi, sahipVeritabaniniGuncelle } from "../guncelle.ts";
+import { sahipDegisiklikKlasoru, sahipVeritabaniniGuncelle } from "../guncelle.ts";
 
 describe("değişiklik klasörü", () => {
   it("araç ile uygulama aynı klasörü kullanır, her dosyada geri dönüş notu var, sıra doğru", () => {

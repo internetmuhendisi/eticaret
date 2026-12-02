@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
-import { sahipVeritabaniAdi } from "../sahip-paneli/veritabani/guncelle.ts";
+import { sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
 
 const kok = join(import.meta.dirname, "..");
 const envYolu = join(kok, ".env");

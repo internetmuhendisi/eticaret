@@ -26,6 +26,7 @@ const kopyaHazirla = (): string => {
     "cekirdek",
     "bilesenler/tasarim-degerleri",
     "sahip-paneli/veritabani",
+    "sahip-paneli/ad.ts",
     "siteler",
     "package.json",
   ]) {

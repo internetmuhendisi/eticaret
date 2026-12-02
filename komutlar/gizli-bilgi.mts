@@ -20,6 +20,7 @@ import {
 import { dosyaEki, type GizliBilgi, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import type { SiteOrtami } from "../cekirdek/kayitlar/site.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import { sahipAdi, sahipKullanicisi, sahipVeritabani } from "./sahip-paneli-adlari.mts";
 
 const kok = join(import.meta.dirname, "..");
 export const siteKullanicilariDosyasi = join(kok, "sunucu", "site-kullanicilari.json");
@@ -65,8 +66,17 @@ export const yedekDeposuGizliBilgisi = {
   sahip: 0,
 } as const;
 
+// Sahip panelinin gizli bilgileri (kart 0398, karar 0237): veritabanı adresi ve iki aşamalı giriş anahtarı, kutunun
+// kullanıcısına aittir. Kurulum yeri: sahip-paneli-yayini.mts.
+const sahipGizliKlasoru = {
+  [sahipAdi]: Object.fromEntries(
+    Object.values(gizliBilgiler).map(({ dosya }) => [dosya, sahipKullanicisi]),
+  ),
+};
+
 // Altyapının gizli bilgi klasörleri: klasör adı → dosya adı → sahibin numarası.
 const altyapiGizliKlasorleri: Record<string, Record<string, number>> = {
+  ...sahipGizliKlasoru,
   [yoneticiGizliBilgisi.klasor]: { [yoneticiGizliBilgisi.dosya]: yoneticiGizliBilgisi.sahip },
   [hataIzlemeGizliBilgisi.klasor]: hataIzlemeGizliBilgisi.dosyalar,
   [yedekDeposuGizliBilgisi.klasor]: {
@@ -157,7 +167,13 @@ const adlar = Object.keys(gizliBilgiler) as GizliBilgi[];
 // verilen karakterlerle girer.
 export const sablonParcalari = (ad: GizliBilgi, kodAdi: string): [string, string] => {
   kodAdiniDenetle(kodAdi);
-  const doldur = (parca: string) => parca.replaceAll("{veritabani}", siteVeritabaniAdi(kodAdi));
+  return veritabaniParcalari(ad, siteVeritabaniAdi(kodAdi));
+};
+
+// Parçalar verilen veritabanı adıyla: sitenin (site_<kod adı>) ya da sahip panelinin (kart 0398).
+export const veritabaniParcalari = (ad: GizliBilgi, veritabani: string): [string, string] => {
+  if (!/^[a-z0-9_]+$/.test(veritabani)) throw new Error(`Geçersiz veritabanı adı: ${veritabani}`);
+  const doldur = (parca: string) => parca.replaceAll("{veritabani}", veritabani);
   const parcalar = [doldur(gizliBilgiler[ad].on), doldur(gizliBilgiler[ad].son)];
   for (const parca of parcalar) {
     if (!/^[A-Za-z0-9:/@._-]*$/.test(parca)) throw new Error(`${ad} şablonunda izinsiz karakter.`);
@@ -177,9 +193,43 @@ export const uretmeBetigi = (
   kodAdi: string,
   siteNumarasi: number,
   { yenile = false } = {},
-): string => {
-  const klasor = gizliKlasor(ortam, kodAdi);
-  const kullanici = kutuKullanicisi(ortam, siteNumarasi);
+): string =>
+  gizliUretmeBetigi({
+    ortam,
+    ad: kodAdi,
+    klasor: gizliKlasor(ortam, kodAdi),
+    kullanici: kutuKullanicisi(ortam, siteNumarasi),
+    parcalar: (bilgi) => sablonParcalari(bilgi, kodAdi),
+    yenile,
+  });
+
+// Sahip panelinin gizli bilgileri (kart 0398): sitelerinkiyle aynı dosyalar, sahip panelinin klasöründe, kutusunun
+// kullanıcısıyla; veritabanı adresi sahip panelinin veritabanını gösterir.
+export const sahipUretmeBetigi = (ortam: Ortam, { yenile = false } = {}): string =>
+  gizliUretmeBetigi({
+    ortam,
+    ad: sahipAdi,
+    klasor: `${gizliKok}/${ortam}/${sahipAdi}`,
+    kullanici: sahipKullanicisi,
+    parcalar: (bilgi) => veritabaniParcalari(bilgi, sahipVeritabani),
+    yenile,
+  });
+
+const gizliUretmeBetigi = ({
+  ortam,
+  ad: kodAdi,
+  klasor,
+  kullanici,
+  parcalar,
+  yenile,
+}: {
+  ortam: Ortam;
+  ad: string;
+  klasor: string;
+  kullanici: number;
+  parcalar: (ad: GizliBilgi) => [string, string];
+  yenile: boolean;
+}): string => {
   const kur = (i: number) => `kur_${i}`;
   const satirlar = [
     "set -eu",
@@ -196,7 +246,7 @@ export const uretmeBetigi = (
   });
   adlar.forEach((ad, i) => {
     const gecici = `${klasor}/.${gizliBilgiler[ad].dosya}.yeni`;
-    const [on, son] = sablonParcalari(ad, kodAdi);
+    const [on, son] = parcalar(ad);
     // Değer kök kabuğunun değişkeninde üretilir; printf kabuğun kendi komutudur, değer hiçbir
     // sürecin komut satırında görünmez.
     const yaz = [

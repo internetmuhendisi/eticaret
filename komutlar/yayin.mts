@@ -56,6 +56,7 @@ import {
   yayinKilidiyle,
   yayinKoku,
 } from "./on-kapi.mts";
+import { sahipAdi, sahipKlasoru, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { girisAnahtari, kok, sshKomutu, sshSecenekleri, sunucuTanimi } from "./sunucu.mts";
 import {
   goruntuyuGonder,
@@ -328,8 +329,12 @@ export const kayitlariOku = (ipv4: string, ortam: Ortam, kodAdi: string): YayinK
 
 // Sunucudaki bütün sitelerin (her ortamın) yayın kayıtları: sürüm çakışması bütün sitelerde aranır (kart 0040).
 // Betik her sitenin kaydını "### <ortam>/<kod adı>" başlığıyla birleştirir; kök verilerek yerelde de denenir.
-export const butunKayitlarBetigi = (koku: string): string =>
-  `for f in ${koku}/*/*/kayit.jsonl; do [ -f "$f" ] || continue; d=\${f%/kayit.jsonl}; echo "### \${d#${koku}/}"; cat "$f"; echo; done`;
+// Sahip panelinin kayıtları da (kart 0398) aynı çekirdeğin görüntüsündendir: sürüm denetimine girer.
+export const butunKayitlarBetigi = (
+  koku: string,
+  sahipKaydi = `${sahipKlasoru}/kayit.jsonl`,
+): string =>
+  `for f in ${koku}/*/*/kayit.jsonl; do [ -f "$f" ] || continue; d=\${f%/kayit.jsonl}; echo "### \${d#${koku}/}"; cat "$f"; echo; done; if [ -f ${sahipKaydi} ]; then echo "### ${sahipOrtami}/${sahipAdi}"; cat ${sahipKaydi}; echo; fi`;
 
 export const butunKayitlariOku = (ipv4: string): SiteninKayitlari[] => {
   const sonuc = sshKomutu(ipv4, `sudo sh -c '${butunKayitlarBetigi(yayinKoku)}'`);
@@ -515,13 +520,23 @@ export const saglikHatasi = (saglik: Saglik, surum: string): string | undefined 
 // Deneme adresini dışarıdan, ön kapı üzerinden ve şifreli bağlantıyla ister. Ad çözümlemesine
 // bağlı kalmamak için doğrudan sunucunun adresine bağlanılır, sertifika adla denetlenir. Gövde
 // yazı olarak ve bayt bayt (ham; logo gibi ikili dosyalar için, kart 0209) döner.
-export const disaridanIste = async (
+export const disaridanIste = (ipv4: string, kodAdi: string, yol: string): Promise<DisaridanYanit> =>
+  disaridanAdresIste(ipv4, denemeAdresi(kodAdi), yol);
+
+type DisaridanYanit = {
+  durum: number;
+  govde: string;
+  ham: Buffer;
+  basliklar: Record<string, string | string[] | undefined>;
+};
+
+// Verilen adı ön kapıdan ister (sahip panelinin adresi de, kart 0398).
+export const disaridanAdresIste = async (
   ipv4: string,
-  kodAdi: string,
+  adres: string,
   yol: string,
-): Promise<{ durum: number; govde: string; ham: Buffer }> => {
+): Promise<DisaridanYanit> => {
   const { request } = await import("node:https");
-  const adres = denemeAdresi(kodAdi);
   return new Promise((coz) => {
     const istek = request(
       { host: ipv4, servername: adres, port: 443, path: yol, headers: { host: adres } },
@@ -532,11 +547,16 @@ export const disaridanIste = async (
         });
         yanit.on("end", () => {
           const ham = Buffer.concat(parcalar);
-          coz({ durum: yanit.statusCode ?? 0, govde: ham.toString("utf8"), ham });
+          coz({
+            durum: yanit.statusCode ?? 0,
+            govde: ham.toString("utf8"),
+            ham,
+            basliklar: yanit.headers,
+          });
         });
       },
     );
-    istek.on("error", () => coz({ durum: 0, govde: "", ham: Buffer.alloc(0) }));
+    istek.on("error", () => coz({ durum: 0, govde: "", ham: Buffer.alloc(0), basliklar: {} }));
     istek.setTimeout(10_000, () => istek.destroy());
     istek.end();
   });

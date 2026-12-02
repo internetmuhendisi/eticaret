@@ -35,6 +35,7 @@ import {
 } from "./gizli-bilgi.mts";
 import { kaliciKutu } from "./kutu-kurali.mts";
 import { kodAdiGecerli } from "./on-kapi.mts";
+import { sahipAgi, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { guvenliOturum } from "./site-ust-bilgi.mts";
 import { veritabaniAcmaBetigi } from "./site-veritabani.mts";
 import { girisAnahtari, kok, sshKomutu, sshSecenekleri, sunucuTanimi } from "./sunucu.mts";
@@ -75,7 +76,11 @@ const pgHba = (): string => readFileSync(join(kok, "sunucu", "veritabani", "pg_h
 
 export const veritabaniTanimi = (ortam: Ortam, siteler: string[]) => {
   const klasor = veritabaniKlasoru(ortam);
-  const aglar = [...new Set(siteler)].sort().map((kodAdi) => siteAgi(ortam, kodAdi));
+  // Sahip panelinin ağı (kart 0398): sahip panelinin ortamında veritabanı ona da bağlıdır.
+  const aglar = [
+    ...[...new Set(siteler)].sort().map((kodAdi) => siteAgi(ortam, kodAdi)),
+    ...(ortam === sahipOrtami ? [sahipAgi] : []),
+  ];
   return {
     name: `altyapi-veritabani-${ortam}`,
     services: {
@@ -178,24 +183,54 @@ echo veritabani=hazir
 
 // Sitenin veritabanını ve kullanıcısını açar ya da şifresini sitenin gizli bilgi dosyasındaki
 // değere eşitler. Şifre kök kabuğunun değişkeninde kalır; psql'e girdiden gider.
-export const siteAcmaBetigi = (ortam: Ortam, kodAdi: string): string => {
-  const ad = siteVeritabaniAdi(kabukKodAdi(kodAdi));
-  const dosya = `${gizliKlasor(ortam, kodAdi)}/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
-  const [on, son] = sablonParcalari("VERITABANI_ADRESI", kodAdi);
+export const siteAcmaBetigi = (ortam: Ortam, kodAdi: string): string =>
+  veritabaniAcmaKomutBetigi({
+    ortam,
+    baslik: `${ortam}/${kodAdi}`,
+    ad: siteVeritabaniAdi(kabukKodAdi(kodAdi)),
+    dosya: `${gizliKlasor(ortam, kodAdi)}/${gizliBilgiler.VERITABANI_ADRESI.dosya}`,
+    parcalar: sablonParcalari("VERITABANI_ADRESI", kodAdi),
+  });
+
+// Bir veritabanını ve kullanıcısını gizli bilgi dosyasındaki adresle açar. Sitenin ve sahip panelinin (kart 0398)
+// ortak betiği: başlık iletilerde görünür, ad veritabanının ve kullanıcının adıdır, parçalar adresin şifre dışındaki
+// ön ve son kısmıdır.
+export const veritabaniAcmaKomutBetigi = ({
+  ortam,
+  baslik,
+  ad,
+  dosya,
+  parcalar: [on, son],
+}: {
+  ortam: Ortam;
+  baslik: string;
+  ad: string;
+  dosya: string;
+  parcalar: readonly [string, string];
+}): string => {
+  for (const [deger, kalip] of [
+    [baslik, /^[a-z0-9/-]+$/],
+    [ad, /^[a-z0-9_]+$/],
+    [dosya, /^[a-z0-9/_-]+$/],
+    [on, /^[A-Za-z0-9:/@._-]*$/],
+    [son, /^[A-Za-z0-9:/@._-]*$/],
+  ] as const) {
+    if (!kalip.test(deger)) throw new Error(`Veritabanı açma betiğinde izinsiz değer: ${deger}`);
+  }
   const sql = veritabaniAcmaBetigi();
   if (sql.includes("VERITABANI_SQL_SONU")) throw new Error("SQL betiği ayrılmış satır içeriyor.");
   return `set -eu
 sudo bash -s <<'KOK_SONU'
 set -eu
 f=${dosya}
-[ -s "$f" ] || { echo "HATA ${ortam}/${kodAdi} gizli bilgisi yok. Önce: pnpm sunucu-gizli" >&2; exit 1; }
+[ -s "$f" ] || { echo "HATA ${baslik} gizli bilgisi yok. Önce: pnpm sunucu-gizli" >&2; exit 1; }
 d=$(cat "$f")
 # Değer şablona uymalı: ${on}<64 hane>${son}
-case "$d" in '${on}'*'${son}') ;; *) echo "HATA ${ortam}/${kodAdi} gizli bilgisi beklenen biçimde değil" >&2; exit 1 ;; esac
+case "$d" in '${on}'*'${son}') ;; *) echo "HATA ${baslik} gizli bilgisi beklenen biçimde değil" >&2; exit 1 ;; esac
 s=\${d#'${on}'}; s=\${s%'${son}'}
 # Değerin bütünü 64 küçük onaltılık hane olmalı (satır sonu da kabul edilmez): psql'e giden
 # satıra başka bir şey karışamaz.
-[[ "$s" =~ ^[0-9a-f]{64}$ ]] || { echo "HATA ${ortam}/${kodAdi} şifresi beklenen biçimde değil" >&2; exit 1; }
+[[ "$s" =~ ^[0-9a-f]{64}$ ]] || { echo "HATA ${baslik} şifresi beklenen biçimde değil" >&2; exit 1; }
 # psql'in hata çıktısından yalnız ERROR: iletisi gösterilir; komutun metnini ve bağlamını taşıyan
 # satırlar (LINE, imleç) hiç gösterilmez. Süzme bash'in kendi komutlarıyla yapılır, değer hiçbir
 # sürecin komut satırına çıkmaz.
@@ -399,7 +434,10 @@ export const pgHbaOzeti = (): string => createHash("sha256").update(pgHba()).dig
 // Listedeki bir sitenin ağı eksik olabilir: gizli bilgisi üretilmiş ama veritabanı henüz açılmamış
 // site (pnpm sunucu-veritabani o siteyle çalışınca ağ eklenir).
 export const agHatalari = (aglar: string[], ortam: Ortam, siteler: string[]): string[] => {
-  const beklenen = new Set(siteler.filter(kodAdiGecerli).map((kodAdi) => siteAgi(ortam, kodAdi)));
+  const beklenen = new Set([
+    ...siteler.filter(kodAdiGecerli).map((kodAdi) => siteAgi(ortam, kodAdi)),
+    ...(ortam === sahipOrtami ? [sahipAgi] : []),
+  ]);
   return aglar.filter((ag) => ag && !beklenen.has(ag)).map((ag) => `beklenmeyen ağ ${ag}`);
 };
 

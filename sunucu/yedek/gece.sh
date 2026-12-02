@@ -37,9 +37,15 @@ bilgiyi_oku() {
   [[ "$acik" =~ ^age1[0-9a-z]{58}$ && "$saklama" =~ ^[1-9][0-9]*$ && "${marj:-}" =~ ^[0-9]+$ ]]
 }
 
+# Veritabanının adı: sitenin site_<kod>, sahip panelinin (kart 0398) sahip_paneli.
+veritabani_adi() {
+  if [ "$1" = "altyapi--sahip" ]; then echo sahip_paneli; else echo "site_${1//-/_}"; fi
+}
+
 yedekle() {
   local ortam="$1" kod="$2" tur="$3" acik saklama marj
-  local db="site_${kod//-/_}"
+  local db
+  db="$(veritabani_adi "$kod")"
   if ! bilgiyi_oku "$ortam" "$kod" 2>/dev/null; then
     kayit "$ortam" "$kod" "$tur" "basarisiz" "anahtar-yok" "" 0
     echo "HATA $ortam/$kod: anahtar bilgisi yok" >&2
@@ -305,13 +311,16 @@ for ortam in $(printf '%s\n' "$ortamlar" | sort -u); do
   for dosya in "$K/siteler/$ortam"/*; do
     [ -f "$dosya" ] || continue
     kod="$(basename "$dosya")"
-    bilinen="$bilinen site_${kod//-/_} "
+    bilinen="$bilinen $(veritabani_adi "$kod") "
     if yedekle "$ortam" "$kod" "gece"; then
       temizle "$ortam" "$kod" || durum=1
     else
       durum=1
     fi
-    if dosya_yedekle "$ortam" "$kod"; then
+    # Sahip panelinin dosyası yoktur (kart 0398).
+    if [ "$kod" = "altyapi--sahip" ]; then
+      :
+    elif dosya_yedekle "$ortam" "$kod"; then
       dosya_temizle "$ortam" "$kod" || durum=1
     else
       durum=1

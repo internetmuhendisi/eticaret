@@ -29,6 +29,14 @@ COPY sahip-paneli/package.json sahip-paneli/
 RUN pnpm install --frozen-lockfile --ignore-scripts --config.pm-on-fail=ignore
 COPY . .
 RUN pnpm --filter cekirdek-uygulama derle
+# Sahip paneli (kart 0398, karar 0237) aynı görüntüdedir, ayrı kutuda açılır: node sahip-paneli/server.js.
+RUN pnpm --filter ./sahip-paneli derle
+# Sahip panelinin sunucu aracı: veritabanını günceller, altyapı sahibinin hesabını açar (geçici kutuda).
+RUN pnpm exec esbuild sahip-paneli/sunucuda.ts --bundle --platform=node \
+      --format=esm --target=node24 --external:pg-native --external:sharp --log-level=warning \
+      --banner:js="import { createRequire as __requireKur } from 'node:module'; const require = __requireKur(import.meta.url);" \
+      --outfile=/kaynak/sahip/sunucuda.mjs \
+    && cp -R sahip-paneli/veritabani/degisiklikler /kaynak/sahip/degisiklikler
 # Sunucuda veritabanı değişikliklerini uygulayan parça (kart 0039, karar 0034): kullandığı paketler
 # içine gömülü tek dosya. pg CommonJS'tir; require gömülü dosyada yeniden tanımlanır.
 RUN pnpm exec esbuild cekirdek/veritabani/sunucuda-guncelle.ts --bundle --platform=node \
@@ -69,6 +77,10 @@ WORKDIR /uygulama
 # Kod kök kullanıcıya aittir ve uygulama onu değiştiremez; uygulama node kullanıcısıyla çalışır.
 COPY --from=derleme /kaynak/cekirdek/uygulama/.next/standalone ./
 COPY --from=derleme /kaynak/cekirdek/uygulama/.next/static ./cekirdek/uygulama/.next/static
+# İki uygulamanın kendi başına çalışan klasörleri aynı köke açılır: paylaştıkları paketler aynı sürümdedir.
+COPY --from=derleme /kaynak/sahip-paneli/.next/standalone ./
+COPY --from=derleme /kaynak/sahip-paneli/.next/static ./sahip-paneli/.next/static
+COPY --from=derleme /kaynak/sahip ./sahip
 COPY --from=derleme /kaynak/veritabani ./veritabani
 COPY --from=derleme /kaynak/izleme ./izleme
 COPY --from=derleme /kaynak/arka-plan ./arka-plan

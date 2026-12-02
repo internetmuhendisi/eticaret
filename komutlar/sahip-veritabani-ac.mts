@@ -3,10 +3,8 @@
 // Çalıştırma: pnpm sahip-veritabani-ac   (önce pnpm veritabani-baslat)
 
 import { baglan } from "../cekirdek/veritabani/baglanti.ts";
-import {
-  sahipVeritabaniAdi,
-  sahipVeritabaniniGuncelle,
-} from "../sahip-paneli/veritabani/guncelle.ts";
+import { sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
+import { sahipVeritabaniniGuncelle } from "../sahip-paneli/veritabani/guncelle.ts";
 import { veritabaniVeKullaniciAc } from "./site-veritabani.mts";
 
 const ham = process.env["SAHIP_VERITABANI_ADRESI"];

@@ -88,7 +88,9 @@
     "yedek-geri-yukle": "node komutlar/yedek-geri-yukle.mts",
     "site-sifirla": "node komutlar/site-sifirla.mts",
     "yedek-denemesi": "node komutlar/yedek-denemesi.mts",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "sahip-paneli-yayinla": "node komutlar/sahip-paneli-yayinla.mts",
+    "sunucu-sahip-hesabi-ac": "node komutlar/sunucu-sahip-hesabi-ac.mts"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm denetim"

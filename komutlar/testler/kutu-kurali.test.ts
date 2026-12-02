@@ -14,6 +14,7 @@ import {
   yenidenBaslamaHatalari,
 } from "../kutu-kurali.mts";
 import { onKapiTanimi } from "../on-kapi.mts";
+import { sahipKutuTanimi } from "../sahip-paneli-yayini.mts";
 import { veritabaniTanimi } from "../sunucu-veritabani.mts";
 import { yayinKutusuTanimi } from "../yayin.mts";
 import { siteKutusu, yerelKutuKullanicisi } from "../yerel-ortam.mts";
@@ -30,6 +31,8 @@ const kaliciDosyalar = [
   "komutlar/sunucu-veritabani.mts",
   "komutlar/yayin.mts",
   "komutlar/hata-izleme.mts",
+  // Sahip panelinin kutusu (kart 0398); sunucu aracını da --rm ile geçici kutuda açar.
+  "komutlar/sahip-paneli-yayini.mts",
 ];
 // Geçici kutu açan dosyalar: kuralı bilerek almaz. Kutular --rm ile açılır ya da deneme
 // sonunda silinir (sunucu-gizli-denemesi.mts).
@@ -137,6 +140,10 @@ describe("kalıcı kutuların tanımı", () => {
 
   it("sunucudaki hata izleme aracı", () => {
     expect(yenidenBaslamaHatalari(hataIzlemeTanimi("deneme"))).toEqual([]);
+  });
+
+  it("sahip panelinin kutusu (kart 0398)", () => {
+    expect(yenidenBaslamaHatalari(sahipKutuTanimi(1))).toEqual([]);
   });
 
   // Kalıcı tanımlar kuralı tek tanımdan alır; ayar dosyaları kuralı Docker'ın okumasıyla denetlenir.

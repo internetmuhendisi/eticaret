@@ -8,6 +8,7 @@
 // Yeni site açılınca yeniden çalıştırılır ve yeni açma anahtarının kopyası şifre yöneticisine konur.
 
 import { type Ortam, ortamMi } from "./gizli-bilgi.mts";
+import { sahipAdi, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { kayitlariOku } from "./sunucu.mts";
 import { siteListesiniOku, sunucudaCalistir, veritabaniOrtamlari } from "./sunucu-veritabani.mts";
 import {
@@ -31,7 +32,11 @@ import {
 
 const siteleriHazirla = (ipv4: string, ayar: YedekAyari, ortam: Ortam, yeniler: string[]): void => {
   const siteler = { ...(ayar.siteler[ortam] ?? {}) };
-  for (const kodAdi of siteListesiniOku(ipv4, ortam)) {
+  // Sahip panelinin veritabanı (kart 0398) kendi anahtarıyla, sahip panelinin ortamında yedeklenir.
+  for (const kodAdi of [
+    ...siteListesiniOku(ipv4, ortam),
+    ...(ortam === sahipOrtami ? [sahipAdi] : []),
+  ]) {
     if (siteler[kodAdi]) continue;
     let acik = acikAnahtariOku(ortam, kodAdi);
     if (!acik) {
@@ -85,7 +90,7 @@ try {
     }
     // Dosya yedeği her sitede alınır (kart 0093): yalnız depoda olmayan dosyaları gönderir, veriye dokunmaz;
     // denetim ilk geceyi beklemez.
-    for (const kodAdi of Object.keys(ayar.siteler[ortam] ?? {})) {
+    for (const kodAdi of Object.keys(ayar.siteler[ortam] ?? {}).filter((k) => k !== sahipAdi)) {
       console.log(
         sunucudaCalistir(sunucu.ipv4, dosyaYedegiBetigi(ortam, kodAdi), 3_600_000).trim(),
       );

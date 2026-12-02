@@ -198,7 +198,7 @@ describe("ön kapıya girecek adlar", () => {
   });
 
   it("ek satır var olan bir satırın adını taşıyamaz (ssh'tan önce durur)", () => {
-    for (const ad of ["kapi--yoklama", "altyapi--hata", "ornek-magaza"]) {
+    for (const ad of ["kapi--yoklama", "altyapi--hata", "altyapi--sahip", "ornek-magaza"]) {
       expect(() => onKapiyiKur("192.0.2.1", { "ornek-magaza": 1 }, { [ad]: "" }), ad).toThrow(
         "var olan bir satırın adını",
       );

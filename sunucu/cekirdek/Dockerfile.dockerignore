@@ -11,7 +11,7 @@
 !tsconfig.temel.json
 !cekirdek/
 !bilesenler/
-!sahip-paneli/package.json
+!sahip-paneli/
 
 # İzin verilen klasörlerin içinde de girmeyecekler.
 # Demo paketleri görüntüye girmez, yayın onları site klasörüyle birlikte taşır (karar 0203).

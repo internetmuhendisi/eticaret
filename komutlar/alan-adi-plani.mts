@@ -8,7 +8,7 @@
 //   türde kayıt ya da aynı türde birden çok kayıt varsa elle bakılır, hiçbir şey yapılmaz.
 // - Açıklaması komutunkiyle başlayıp artık istenmeyen kayıt silinir; başka kayda dokunulmaz.
 
-import { alanAdiKayitlari, asilAdresAdlari, asilAdresiCoz } from "./on-kapi.mts";
+import { alanAdiKayitlari, asilAdresAdlari, asilAdresiCoz, sahipAdresi } from "./on-kapi.mts";
 
 export type KayitIstegi = {
   type: "A" | "AAAA";
@@ -36,6 +36,8 @@ export const denemeAciklamasi = "altyapi: deneme adresleri (karar 0032)";
 export const siteAciklamaOneki = "altyapi: site ";
 export const siteAciklamasi = (kodAdi: string): string =>
   `${siteAciklamaOneki}${kodAdi} (karar 0202)`;
+// Sahip panelinin adresi (kart 0398, karar 0237). Açıklaması site önekiyle başlamaz: plan onu silmez.
+export const sahipAciklamasi = "altyapi: sahip paneli (karar 0237)";
 
 // Joker deneme kayıtları ve alt adresi olan her sitenin kayıtları. Kendi alan adı mağazanın alan adındadır,
 // buraya girmez (karar 0202).
@@ -46,6 +48,15 @@ export const istenenKayitlar = (
 ): KayitIstegi[] => [
   ...alanAdiKayitlari(ipv4, ipv6).map(
     (k): KayitIstegi => ({ ...(k as Omit<KayitIstegi, "comment">), comment: denemeAciklamasi }),
+  ),
+  ...(["A", "AAAA"] as const).map(
+    (type): KayitIstegi => ({
+      type,
+      name: sahipAdresi,
+      content: type === "A" ? ipv4 : ipv6,
+      proxied: false,
+      comment: sahipAciklamasi,
+    }),
   ),
   ...siteler.flatMap(({ kodAdi, adresler }) => {
     if (adresler.canli === undefined) return [];
