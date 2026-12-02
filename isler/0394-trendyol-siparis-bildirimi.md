@@ -6,6 +6,8 @@ Trendyol'da verilen sipariş panele beş dakikalık çekmeyi beklemeden düşsü
 
 Kart 0389'dan ayrıldı: bildirimin doğrulaması sunucuda yeni bir gizli anahtar ve Trendyol'a bildirim adresinin kaydını ister.
 
+Bölüm: yok. Kullanıcı kararıyla (2026-12-02) gerçek Trendyol hesabı açılana kadar "Dış dünyaya bağlanmak" bölümünün dışındadır; kart 0391'in "önce bölümün öteki kartları" şartına girmez.
+
 ## Olmazsa olmazlar
 
 - Herkese açık uç: Trendyol'un kullanıcı adı ve şifresi ya da `x-api-key` ile doğrulanır. Anahtar dışarıdan gelen gizli bilgidir (`disaridanGizliBilgi`). Doğrulanmayan istek hiçbir şey yapmaz.
