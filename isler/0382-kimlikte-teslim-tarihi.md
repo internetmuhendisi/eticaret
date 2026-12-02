@@ -19,6 +19,14 @@ Bölüm: Tek yerden yönetim (2026-12-02'de bu bölüme alındı). Sahip panelin
 
 - Şema ve bozuk örnekleri testte, site doğrulaması geçiyor.
 
+## Sonuç (2026-12-02)
+
+- **Şema.** Kimlikte `teslimTarihi` (`cekirdek/ayar-semasi/kimlik.ts`): takvim günü, YYYY-AA-GG. Yazılmışsa site teslim edilmiştir, ayrı bir "teslim edildi" alanı yok (tek bilgi iki yerde ayrışmasın). Yalnız gerçek mağazada ve mağaza sahibinin hesabı `tamam`ken yazılır.
+- **Toprak Atölye.** Kimliğine `2026-12-01` yazıldı, site doğrulaması üç sitede geçiyor.
+- **Site kaldırma.** `pnpm site-kaldir` teslim tarihi olan siteyi tarihiyle reddeder. Eski kural (bir teslim adımı `tamam`) yedek olarak kaldı: tarihi yazılmamış eski bir teslimi de korur.
+- **Testler.** Geçerli örnek tarihle okunur. Dört bozuk örnek eklendi: demoda tarih, takvimde olmayan gün (2026-02-30), başka biçim (01.12.2026), hesap tamam değilken tarih. Kaldırma testi tarihi `bekliyor` hesapla dener, yalnız tarihin yettiğini ölçer. Tür kuralı, hesap kuralı, takvim kuralı ve kaldırmadaki tarih ayrı ayrı bozuldu, dördü de kırmızıya düştü.
+- **Belge.** Teslim tarifinin 8. adımı (`planlar/komutlar.md`) ve kurallar tablosu güncellendi.
+
 ## Durum
 
 yapılacak

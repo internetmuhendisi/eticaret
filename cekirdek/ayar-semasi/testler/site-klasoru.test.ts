@@ -161,6 +161,7 @@ describe("örnek klasörler", () => {
     const sonuc = dogrula("gecerli");
     if (!sonuc.gecerli) throw new Error(sonuc.hatalar.join("\n"));
     expect(sonuc.site.kimlik.gorunenAd).toBe("Deneme Dükkanı");
+    expect(sonuc.site.kimlik.teslimTarihi).toBe("2026-12-01");
     expect(sonuc.site.ayarlar.siparisOneki).toBe("DEN");
     expect(sonuc.site.ayarlar.siparisBaslangici).toBe(1001);
   });
@@ -182,6 +183,14 @@ describe("örnek klasörler", () => {
     ["uzun-gorunen-ad", "kimlik.json: gorunenAd: mağaza adı olarak kullanılamaz"],
     // Satıcısız mağaza işareti yalnız gerçek mağazada (karar 0227).
     ["isaretli-demo", "kimlik.json: saticisiz: Satıcısız mağaza işareti yalnız gerçek mağazada"],
+    // Teslim tarihi (kart 0382): takvim günü, yalnız gerçek mağazada ve mağaza sahibinin hesabı tamamken.
+    ["teslim-tarihi-demo", "kimlik.json: teslimTarihi: Teslim tarihi yalnız gerçek mağazada"],
+    ["teslim-tarihi-takvimde-yok", "kimlik.json: teslimTarihi: Takvimde olan bir gün olmalı"],
+    ["teslim-tarihi-bicim", "kimlik.json: teslimTarihi: Takvimde olan bir gün olmalı"],
+    [
+      "teslim-tarihi-hesapsiz",
+      "kimlik.json: teslimTarihi: Teslim tarihi yalnız mağaza sahibinin hesabı tamamken",
+    ],
     // İlk logo (kart 0073).
     ["marka-iki-logo", "marka/: birden çok logo var"],
     ["marka-uzanti-uyusmuyor", "marka/logo.png: içeriği uzantısıyla uyuşmuyor"],

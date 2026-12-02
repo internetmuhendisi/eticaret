@@ -86,4 +86,14 @@ describe("kaldırma kuralı", () => {
     ]);
     expect(kaldirmaHatalari("ornek-magaza", undefined, false)).toHaveLength(1);
   });
+
+  it("kimlikte teslim tarihi olan site kaldırılmaz (kart 0382)", () => {
+    expect(
+      kaldirmaHatalari(
+        "cini-atolyesi",
+        { ...kimlik("bekliyor"), teslimTarihi: "2026-12-01" },
+        true,
+      ),
+    ).toEqual([expect.stringContaining("2026-12-01 tarihinde teslim edildi")]);
+  });
 });

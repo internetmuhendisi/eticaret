@@ -12,5 +12,6 @@
     "yurtDisiAktarimBelgeleri": "gerekmez",
     "hukukcuOnayi": "gerekmez"
   },
-  "saticisiz": true
+  "saticisiz": true,
+  "teslimTarihi": "2026-12-01"
 }

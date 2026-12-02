@@ -172,7 +172,7 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
 5. Alan adını siteye bağlar (ayrı onayla), şifreli bağlantı sertifikasını kurar, deneme adresinden yeni adrese yönlendirme ekler.
 6. Satış tarihi gelmediyse siteyi bakım modunda bırakır. Geldiyse satışa açar: bakım modu kapanır, site arama motoruna açılır, site haritası gönderilir.
 7. Canlı adreste sağlık kontrolünü, güvenlik kontrollerini ve ekran ölçümünü çalıştırır. Canlıda ekran ölçümünün komutu yok; kart 0375'te tek seferlik betikle yapıldı.
-8. Kimlik dosyasına teslim durumunu yazar (`teslimDurumu`: mağaza sahibi hesabı, aktarım belgeleri, hukukçu onayı). "Teslim edildi" ve tarih kimlikte henüz yok (kart 0382).
+8. Kimlik dosyasına teslim durumunu (`teslimDurumu`: mağaza sahibi hesabı, aktarım belgeleri, hukukçu onayı) ve teslim gününü (`teslimTarihi`, YYYY-AA-GG; kart 0382) yazar. Teslim tarihi yalnız gerçek mağazada ve mağaza sahibinin hesabı tamamken yazılır; yazılmışsa site teslim edilmiştir ve `pnpm site-kaldir` onu kaldırmaz.
 9. Mağaza sahibine teslim e-postasını gönderir (ayrı onayla): panel adresi, ilk giriş, ilk günlerde yapacakları, yardım içeriği.
 10. Kaydeder, ana dala alır, tarihçeye yazar.
 
@@ -275,7 +275,7 @@ Teslim edilen: Toprak Atölye, çekirdek `0.85.0`, asıl adres `https://seramik.
 | 5. Alan adı | Kendi alan adı istenmedi; asıl adres altyapının alt adresi (karar 0202), kart 0352'de bağlandı. |
 | 6. Satışa açma | `ayarlar.json`'da `satisaAcilis: acik`, kayıt, hat ve yayın. Hat iki kez yalnız ürün sayfasının hız ölçümüyle (2508 ms, sınır 2500; kart 0249) kırmızıydı; kullanıcı kararıyla yeniden çalıştırıldı, ikinci denemede yeşil. Arama motorlarına kapalı kaldı (satıcısız mağaza). |
 | 7. Canlı ölçüm | `pnpm sunucu-denetle --hizli` yeşil, sağlık 0.85.0. Ekran ölçümü tek seferlik betikle: 11 sayfa türü 390 ve 1280 px'te yana kaymasız, konsol hatasız, axe ihlalsiz. Sunucu yükü önce 0,05 ve 1733 MB, sonra 0,11 ve 1774 MB; Örnek Mağaza denetimde yeşil. |
-| 8. Kimlik | `teslimDurumu`: mağaza sahibi hesabı `tamam`, aktarım belgeleri ve hukukçu onayı `gerekmez` (satıcısız). Teslim tarihi alanı yok (kart 0382). |
+| 8. Kimlik | `teslimDurumu`: mağaza sahibi hesabı `tamam`, aktarım belgeleri ve hukukçu onayı `gerekmez` (satıcısız). Teslim tarihi alanı o gün yoktu; kart 0382'yle 2026-12-02'de `teslimTarihi: 2026-12-01` yazıldı. |
 | 9. Teslim e-postası | Ayrı onayla; kartın sonucunda. |
 | 10. Kayıt | Kart dalı ana dala alınır, tarihçeye `/is-bitti` yazar. |
 

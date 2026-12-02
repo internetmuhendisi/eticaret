@@ -35,10 +35,27 @@ export const kimlikSemasi = z
     // Açılış kontrolü bu sitede beyan maddesini uygulamaz, arama motorlarına kapalılığını ölçer. Yalnız gerçek
     // mağazada yazılır; yazılmamışsa değildir.
     saticisiz: z.boolean().default(false),
+    // Mağazanın mağaza sahibine teslim edildiği gün (kart 0382, planlar/komutlar.md "Teslim" 8. adım): takvim günü,
+    // YYYY-AA-GG. Yazılmışsa site teslim edilmiştir; yazılmamışsa edilmemiştir. Yalnız gerçek mağazada ve mağaza
+    // sahibinin hesabı tamamken yazılır. Teslim edilmiş site komutla kaldırılmaz (site-kaldirma.mts), sahip paneli
+    // teslim durumunu buradan okur (kart 0401).
+    teslimTarihi: z.iso.date("Takvimde olan bir gün olmalı, YYYY-AA-GG biçiminde.").optional(),
   })
   .refine((kimlik) => !kimlik.saticisiz || kimlik.tur === "gercek", {
     message: "Satıcısız mağaza işareti yalnız gerçek mağazada yazılır.",
     path: ["saticisiz"],
-  });
+  })
+  .refine((kimlik) => kimlik.teslimTarihi === undefined || kimlik.tur === "gercek", {
+    message: "Teslim tarihi yalnız gerçek mağazada yazılır; demo site teslim edilmez.",
+    path: ["teslimTarihi"],
+  })
+  .refine(
+    (kimlik) =>
+      kimlik.teslimTarihi === undefined || kimlik.teslimDurumu.magazaSahibiHesabi === "tamam",
+    {
+      message: "Teslim tarihi yalnız mağaza sahibinin hesabı tamamken yazılır.",
+      path: ["teslimTarihi"],
+    },
+  );
 
 export type Kimlik = z.output<typeof kimlikSemasi>;

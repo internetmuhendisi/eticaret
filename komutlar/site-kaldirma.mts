@@ -10,8 +10,9 @@ import { onKapiKlasoru, siteAgiAdi } from "./on-kapi.mts";
 import { veritabaniKutusu } from "./sunucu-veritabani.mts";
 
 // Yalnız "yeni site kur" komutuyla kurulmuş (durum dosyası olan) ve teslim edilmemiş site kaldırılır. Projenin kendi
-// siteleri (Örnek Mağaza, Tema Galerisi) komutla kurulmadı: onlar bu komutla kaldırılamaz. Teslim adımlarından biri
-// "tamam"sa durur (devir başka iştir, karar 0014). Site klasörü yoksa (kurulum yarıda kaldı) durum dosyası yeter.
+// siteleri (Örnek Mağaza, Tema Galerisi) komutla kurulmadı: onlar bu komutla kaldırılamaz. Kimlikte teslim tarihi
+// varsa (kart 0382) ya da teslim adımlarından biri "tamam"sa durur (devir başka iştir, karar 0014). Site klasörü yoksa
+// (kurulum yarıda kaldı) durum dosyası yeter.
 export const kaldirmaHatalari = (
   kodAdi: string,
   kimlik: Kimlik | undefined,
@@ -22,11 +23,15 @@ export const kaldirmaHatalari = (
     : [
         `${kodAdi} "yeni site kur" komutuyla kurulmadı (sunucu/olusan/yeni-site/${kodAdi}.durum.json yok): bu komutla kaldırılmaz.`,
       ]),
-  ...(kimlik !== undefined && Object.values(kimlik.teslimDurumu).some((durum) => durum === "tamam")
+  ...(kimlik?.teslimTarihi !== undefined
     ? [
-        `${kodAdi} teslim edilmiş (teslim adımı tamam): kaldırılmaz, devir başka iştir (karar 0014).`,
+        `${kodAdi} ${kimlik.teslimTarihi} tarihinde teslim edildi: kaldırılmaz, devir başka iştir (karar 0014).`,
       ]
-    : []),
+    : kimlik !== undefined && Object.values(kimlik.teslimDurumu).some((durum) => durum === "tamam")
+      ? [
+          `${kodAdi} teslim edilmiş (teslim adımı tamam): kaldırılmaz, devir başka iştir (karar 0014).`,
+        ]
+      : []),
 ];
 
 const guvenliYol = /^\/srv\/altyapi\/[A-Za-z0-9_./-]+$/;

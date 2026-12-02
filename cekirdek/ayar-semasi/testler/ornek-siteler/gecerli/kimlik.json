@@ -2,7 +2,13 @@
   "kodAdi": "gecerli",
   "gorunenAd": "Deneme Dükkanı",
   "tur": "gercek",
-  "adresler": { "canli": "https://deneme.example" },
+  "adresler": {
+    "canli": "https://deneme.example"
+  },
   "cekirdekSurumu": "1.2.3",
-  "teslimDurumu": { "magazaSahibiHesabi": "tamam", "yurtDisiAktarimBelgeleri": "bekliyor" }
+  "teslimDurumu": {
+    "magazaSahibiHesabi": "tamam",
+    "yurtDisiAktarimBelgeleri": "bekliyor"
+  },
+  "teslimTarihi": "2026-12-01"
 }
