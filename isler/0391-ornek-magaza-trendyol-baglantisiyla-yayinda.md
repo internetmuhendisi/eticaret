@@ -47,4 +47,4 @@ Bölüm: Dış dünyaya bağlanmak. Bölümün son işi. Önce bu bölümün öt
 
 ## Durum
 
-yapılacak
+bitti
