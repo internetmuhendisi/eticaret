@@ -9,7 +9,7 @@ Kart 0058'in bağımsız kontrolünde bulundu (2026-11-28, kod okunarak; ölçü
 - `yedek-denemesi.mts` ve `sunucu-veritabani-ac.mts` görüntüyü sunucuya sürümün etiketiyle (`altyapi-cekirdek:<sürüm>`) gönderir; bilgisayardaki aynı adlı başka görüntü sunucudaki etiketi kaydırır. Çalışan kutular görüntü kimliğiyle çalıştığı için siteyi bozmaz, `yayin-denemesi` bu etikete bakar.
 - Kart 0058'den sonra da deneme, görüntü yayındakiyle aynı çekirdekken Örnek Mağaza için `siteAcmaBetigi`'ni çalıştırır: izinler bilgisayardaki `komutlar/site-veritabani-ac.sql` ile yeniden yazılır. Bu dosya çekirdeğin parmak izinde değildir (karar 0205).
 
-Bölüm: Yeni mağaza. Birden çok siteli sunucuda bu komutlar her siteyi etkiler.
+Bölüm: Tek yerden yönetim (2026-12-02'de Yeni mağaza bölümünden bu bölüme alındı). Site site güncellemede bir sitenin işi ötekileri kesmemeli (kart 0403, 0404). 0403'ten önce yapılır.
 
 ## Olmazsa olmazlar
 

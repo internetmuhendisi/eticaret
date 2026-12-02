@@ -3,6 +3,7 @@
 ## Amaç
 
 Toprak Atölye teslim edilirken (kart 0375) açılış kontrolü yeşilken iki eksik elle bulundu: KVKK metninde panelin "şablonun yeni sürümü var" uyarısı vardı ve yönetici bildirimleri ekipteki uydurma bir adrese gidip geri döndü. İkisi de teslimden önce ölçülmeli.
+Bölüm: Tek yerden yönetim (2026-12-02'de bu bölüme alındı). Sahip paneli her sitenin açılış kontrolü durumunu gösterecek (kart 0401); iki eksik madde o durumu yanıltır. 0401'den önce yapılır.
 
 ## Olmazsa olmazlar
 

@@ -1,0 +1,43 @@
+# 0400 · Bekçiler: sunucuda zamanlı kontroller ve raporları
+
+## Amaç
+
+Bugün sunucuyu ve siteleri yalnız elle çalıştırılan komutlar ölçüyor: sunucu denetimi, yedek provası, açılış kontrolü. Kural tablosunda "Zamanlanmış kontroller" satırı "Kurulmadı" (`.claude/rules/kurallari-koruyan-kontroller.md`). Elli sitede bunları kimse elle çalıştıramaz.
+
+Bekçiler sunucuda düzenli aralıklarla çalışan kontrollerdir. Her çalışmada bir rapor yazarlar. Sahip paneli son raporu gösterir, kırmızıya düşen kontrol altyapı sahibine bildirilir.
+
+Bölüm: Tek yerden yönetim. Önce 0397, 0399, 0353 ve 0363 bitmiş olmalı.
+
+## Olmazsa olmazlar
+
+- **Kontroller.** Her biri adı, aralığı ve ölçtüğü şeyle tek kayıtta durur. En az şunlar olur:
+  - Site açık mı: deneme ve asıl adres dışarıdan, sağlık ucu ve sürüm.
+  - Sertifikanın kalan günü.
+  - Gece yedeği ve ikinci kopya 26 saatten yeni mi.
+  - Düzenli geri yükleme provası: site site, sırayla, aynı anda tek prova.
+  - Kuyruk akıyor mu, hatalı iş arttı mı.
+  - E-posta gönderimi.
+  - Kutuların sağlığı.
+  - Disk, bellek ve işlemci.
+  - Sunucunun tarifle aynı olması: sunucu denetiminin hızlı hâli, sahipsiz kaynak dahil (kart 0353).
+- **Ortak ölçüm.** Ölçüm kuralları sunucu denetimi ve açılış kontrolüyle ortaktır, ikinci kez yazılmaz.
+- **Sunucuyu yormaz.** Sunucu başka projelerle paylaşılıyor. Ağır kontrol (prova) aynı anda tek çalışır, yoğun saatte çalışmaz. Bir kontrolün süresi ve kaynak kullanımı sınırlıdır. Takılan kontrol ötekileri durdurmaz.
+- **Rapor.** Her çalışma bir rapor satırı yazar: kontrol, site, sonuç, neden, an, süre. Raporda gizli bilgi ve kişisel veri yoktur. Sahip paneli raporu okur (kart 0399'un kaynağı). Eski raporlar belirli süre sonra silinir.
+- **Uyarı.** Kırmızıya düşen kontrol altyapı sahibine karar 0397'deki yoldan bildirilir. Aynı sorun tekrar tekrar bildirilmez, düzelince "düzeldi" bildirilir. Bildirim gidemezse bu da kayda geçer.
+- **Bekçiyi kim bekler.** Bekçilerin kendisi durursa (zamanlayıcı kapalı, rapor eskidi) bu fark edilir: sahip paneli raporun yaşını gösterir, sunucu denetimi zamanlayıcıyı ölçer.
+
+## Sınırlar
+
+- Ödemelerin karşılaştırması eklentinin kendi işidir (kartla ödeme, Trendyol), burada yeniden yazılmaz. Bekçi yalnız onun hatalı işini görür.
+- Gecelik kod taraması (kural tablosundaki "Gecelik tarama") bu kartta değildir.
+
+## Bitti sayılır
+
+- Her kontrolün karar kuralı bozuk örnekleriyle test edildi. Her yeni denetim bilerek bozulunca kırmızıya düşüyor.
+- Sunucuda zamanlayıcı açık. Üç sitenin raporları yazılıyor. Bilerek kapatılan bir sitede (deneme sitesi) uyarı bir kez gidiyor, düzelince "düzeldi" gidiyor (bir kez ölçüldü).
+- Provalar sırayla çalışıyor, sunucunun yükü ölçüldü.
+- Kural tablosunun "Zamanlanmış kontroller" satırı güncellendi.
+
+## Durum
+
+yapılacak

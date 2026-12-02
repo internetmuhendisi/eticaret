@@ -3,6 +3,7 @@
 ## Amaç
 
 Teslim tarifi kimliğe "teslim edildi" ve tarihi yazmayı istiyor (`planlar/komutlar.md`, 8. adım), kimlik şemasında bu alan yok. İlk elle teslimde (kart 0375) tarih yalnız kartta ve tarifte kaldı. Teslim komutu ve yeni site kurmanın "teslim edilmedi" listesi bu bilgiye dayanacak.
+Bölüm: Tek yerden yönetim (2026-12-02'de bu bölüme alındı). Sahip panelinin siteler ekranı teslim durumunu ve tarihini kimlikten okur (kart 0399, 0401). 0397'den sonra, 0398'den önce yapılır.
 
 ## Olmazsa olmazlar
 

@@ -4,7 +4,7 @@
 
 Kart 0343'ün sunucu dökümünde bulundu, o karta karıştırılmadı. Sunucuda `tmpgqfqqg9czh_default` adlı bir Docker ağı var: 2026-11-05 01:16'da açılmış, bağlı kutusu yok, hiçbir sitenin ya da altyapı kutusunun tanımında geçmiyor. Adı geçici bir klasörde çalıştırılmış `docker compose`'un proje adına benziyor (o gün kart 0020–0023 sunucu kurulumu ve denemeleri yapılıyordu). Sunucu denetimi ağları yalnız tanımlı kutular üzerinden ölçtüğü için artık ağı görmüyor.
 
-Bölüm: Yeni mağaza. Yeni siteler kurulmadan önce sunucunun tarifle aynı olması için.
+Bölüm: Tek yerden yönetim (2026-12-02'de Yeni mağaza bölümünden bu bölüme alındı). Bekçiler sunucunun tarifle aynı olduğunu düzenli ölçecek (kart 0400); sahipsiz kaynak önce temizlenir, ölçüm onu da görür. 0400'den önce yapılır.
 
 ## Olmazsa olmazlar
 
