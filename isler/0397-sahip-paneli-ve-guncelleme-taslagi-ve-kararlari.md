@@ -73,4 +73,4 @@ Bölüm: Tek yerden yönetim (on dokuzuncu bölüm). Bölümün ilk işi.
 
 ## Durum
 
-yapılacak
+bitti
