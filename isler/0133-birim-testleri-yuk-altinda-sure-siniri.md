@@ -15,6 +15,8 @@ Kart 0135 sırasında (2026-11-11, yük ortalaması 32–50) bütün birim takı
 
 Kart 0214 sırasında (2026-11-17) bütün birim takımı iki kez çalıştı; ikincisinde `cekirdek/moduller/duzen/testler/servis.test.ts` "olmayan, silinmiş ya da başka sitenin kaydına başvuran değer kaydedilmez, var olan kaydedilir" 5 saniyeyi aştı (iki deneme sitesi açar). Aynı test tek başına üç kez geçti, 1,8 saniye sürdü. Kart 0214 her deneme sitesine bir veritabanı değişikliği daha (0038, sipariş tabloları) ekledi; açılışın bununla ne kadar uzadığı ölçülmedi. Aynı gün son doğrulamada (yerel hat koşulu, temiz veritabanı) `cekirdek/moduller/tema/testler/tema-degisikligi.test.ts` "tema değişikliği ile bölüm ekleme birbirini ezmez" ve `cekirdek/moduller/fiyat/testler/gosterim.test.ts` "yüzde 1'in altındaki indirimin ve eski fiyatı gösterilmeyen indirimin oranı yoktur" 5 saniyeyi aştı; ikisi de tek başına geçti.
 
+Kart 0388'in kontrol hattında (46748571920, b1d658ff, 2026-12-01) `cekirdek/moduller/urun/testler/kayit-arama.test.ts` "iki site birbirinin kayıtlarını bulmaz" 5 saniyeyi aştı (iki deneme sitesi açar). Aynı hatta tema testi de süre aşımıyla düştü. Ertesi hatlarda (0389, 0390) ikisi de geçti. Testin süresi ölçülmedi.
+
 ## Olmazsa olmazlar
 
 - Önce ölçülür: her testin yüksüz, yüklü ve hattaki süresi; süre neye gidiyor (veritabanı kilidi beklemesi, çok sayıda yazım, şifre özetleme).
