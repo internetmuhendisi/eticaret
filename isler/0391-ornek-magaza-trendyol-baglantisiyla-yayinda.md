@@ -35,6 +35,16 @@ Bölüm: Dış dünyaya bağlanmak. Bölümün son işi. Önce bu bölümün öt
 - Sağlık ve sunucu denetimi yeşil.
 - Gerçek hesaba geçiş adımları planda yazılı.
 
+## Sonuç (2026-12-02)
+
+- **Kullanıcı kararları:** eklenti Örnek Mağaza'da açık; sunucuya anahtar konmaz, ekran "bağlı değil" der, Trendyol'a istek gitmez (sahte Trendyol sunucuda çalışmaz). Site ayarları karar 0228'in değerleri (gösterilmeyecek son ürün 1, fiyat farkı %0, yeni ürünler kendiliğinden gönderilmez, varsayılan marka boş): varsayılan değerler oldukları için ayar dosyasına yazılmadı.
+- **Sürüm:** kimlik 0.82.0'dan 0.86.0'a; 0.86.0'ın sürüm notuna kart 0392 ve bu kararlar eklendi (sürüm henüz hiçbir sitede yayınlanmamıştı). Site doğrulaması, sürüm notu ve ön kapı testleri (220) ve sitenin testleri (57) geçti.
+- **Hat:** 71ac5bcd'nin hattı 46816216289 yeşil. Sahte Trendyol'la ürün gönderme ve Trendyol siparişinin panele düşmesi bu hatta gerçek tarayıcıda denendi (`trendyol-urunleri.test.ts`, `trendyol-siparisleri.test.ts`); satıştan sonra stoğun gitmesi birim testinde (`stok-fiyat.test.ts`), tarayıcıda değil. Canlıda sahte Trendyol olmadığı için bu üçü canlıda denenmedi (kullanıcı kararı).
+- **Yayın:** `pnpm yayinla siteler/ornek-magaza deneme`: yayın 19, sürüm 0.86.0, veritabanı değişiklikleri (0079–0086) yayın komutuyla uygulandı, kutu sağlıklı, trafik yeni yayında. Ardından `pnpm sunucu-denetle` (tam, dışarıdan kapı taraması dahil) yeşil.
+- **Gezinti** (`sunucu/olusan/gezinti-0391.mts`, kayda girmez; geçici tam yetkili yönetici açılıp sonunda kapatıldı; telefon 390 ve bilgisayar 1280): Trendyol Durum sekmesi "Trendyol hesabı bağlı değil", Kategori eşleştirme, Ürünler listesinde Trendyol süzgeci ve satırların Trendyol durumu ("Gönderilmedi"), Siparişler Kaynak süzgeci Trendyol'la süzülü, Hatalı işler; her sayfa 200, beklenen öğe görünür, yana kayma ve kod hatası yok. İlk çalışmada telefonda ürünler adımı kaldı: ölçüm telefonda gizli olan tablo başlığına bakıyordu (satırlar kart olarak çiziliyor, Trendyol durumu görüntüde görünüyor); ölçüm süzgeç düğmesine çevrildi, ikinci çalışma 14/14 yeşil.
+- **Gerçek hesaba geçiş:** `planlar/trendyol-baglantisi.md` "Gerçek hesaba geçiş": anahtarların yeri ve kurulumu, deneme ortamının IP izni, ortam ayarı, eklentinin açılması, gerçek hesapla ölçülecekler (kart kart).
+- **Dokunulmayanlar:** Toprak Atölye ve Tema Galerisi değişmedi (denetimde Toprak Atölye 0.85.0'da sağlıklı).
+
 ## Durum
 
 yapılacak
