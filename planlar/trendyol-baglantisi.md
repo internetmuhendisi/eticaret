@@ -112,3 +112,26 @@ Bunlar uydurulmaz. Kod aşağıdaki varsayımla yazılır, varsayım tek yerde d
 ### Karar kaydı
 
 Belgelerden çıkan kurallar, yukarıdaki "gerçek hesapla ölçülecek" listesi ve sahte Trendyol'un sınırı (neyin belgeye göre denendiği) karar kaydına yazılır.
+
+## Gerçek hesaba geçiş (kart 0391)
+
+Bugün Örnek Mağaza'da eklenti açık, anahtar yok: ekran "bağlı değil" der, Trendyol'a istek gitmez (kart 0391, kullanıcı kararı). Bir sitenin Trendyol hesabı açılınca sırayla:
+
+1. **Bilgileri al.** Trendyol satıcı panelinde **Hesap Bilgilerim › Entegrasyon Bilgileri**: satıcı numarası (Satıcı ID), API anahtarı, API gizli anahtarı. Sayfayı yalnız hesabın ana kullanıcısı görür. Deneme ortamının hesap bilgileri ayrıdır; Trendyol'dan ayrıca istenir.
+2. **Deneme ortamında başlanacaksa IP izni.** Trendyol çağrı merkezi (0850 258 58 00) sunucunun IP adresini (`sunucu/sunucular.json`, `ipv4`) deneme ortamının izin listesine ekler; izinsiz istek 503 alır (karar 0228). Gerçek ortamda IP izni gerekmez.
+3. **Bilgisayarda.** Üç değer `.env`'e sitenin satırıyla yazılır: `TRENDYOL_SATICI_NUMARASI_<KOD ADI>`, `TRENDYOL_API_ANAHTARI_<KOD ADI>`, `TRENDYOL_API_GIZLI_ANAHTARI_<KOD ADI>` (ör. `_ORNEK_MAGAZA`). Değer koda, ayar dosyasına, karta ve sohbete yazılmaz.
+4. **Sunucuda.** Her bilgi için bir kez `pnpm sunucu-disaridan-gizli <site klasörü> <deneme|canli> <AD>` (`<AD>` yukarıdaki üç addan biri, son eki olmadan). Değer sitenin gizli bilgi klasörüne 0400 dosya olarak gider. Kutu dosyayı henüz bağlamıyorsa komut "bir sonraki yayınla bağlanır" der: bilgiler bir sonraki yayında kutuya girer.
+5. **Ortam.** `trendyolOrtami` altyapı sahibinin ayarıdır (`siteler/<kod>/ayarlar.json`): `deneme` (varsayılan) Trendyol'un deneme ortamı, `canli` gerçek ortamdır. Sahte Trendyol'a yalnız deneme ortamında ve yalnız `localhost` adresinden yönlenilebilir (`TRENDYOL_DENEME_ADRESI`); sunucuda bu değişken verilmez.
+6. **Eklenti.** Sitenin `eklentiler` ayarında `trendyol-baglantisi` açılır (Örnek Mağaza'da açık). Ayar ve ortam değişikliği yayınla gider; yayından sonra Trendyol'un Durum sekmesi "bağlı" demeli (bağlantı yoklaması 15 dakikada bir).
+7. **İlk iş.** Kategori ve marka eşleştirmesi, birkaç ürünle gönderim ve onay, bir deneme siparişi. Aşağıdaki ölçülecekler bu sırada ölçülür; kodun varsayımı tutmazsa önce kart açılır, sonra bağlantı genişletilir.
+
+### Gerçek hesapla ölçülecekler
+
+Kod belgede yazılı olmayan ya da çelişen yerlerde bir varsayımla yazıldı ve sahte Trendyol o varsayımı kabul ediyor. Her madde gerçek hesapla ölçülür (karar 0229, 0232, 0233, 0234, 0235):
+
+- **İstemci (0385, karar 0229):** yukarıdaki "Belgede olmayanlar" listesinin 11 maddesi; ayrıca yoldaki satıcı numarası hesabınki değilse yanıtın kodu (sahte 401 verir) ve stok ve fiyatta 15 dakika tekrar kuralının yanıtı (sahte 400 ve iletiyle).
+- **Ürünler (0387, karar 0232):** özelliğin biçimi, güncellemenin yeniden onaya girmesi, toplu isteğin sonucundaki kalem, onay listelerinin tarih süzgeci, desi, `vatRate`.
+- **Stok ve fiyat (0388, karar 0233):** sonucun ürün toplu isteğiyle aynı uçtan sorulması, kalem sonucunun barkod taşıması, yalnız stok ya da yalnız fiyat taşıyan kalemin kabulü, 15 dakika kuralının gövdeyi nasıl karşılaştırdığı.
+- **Siparişler (0389, karar 0234):** paket tarih aralığının son değişme anına göre süzülmesi, satırın fiyatı, `orderDate`, `currencyCode`.
+- **Siparişin işlenmesi (0390, karar 0235):** tedarik edilemedi neden kodu 500, iade kaleminin Accepted'ta kabulü ve bir adet olması, iadenin satıra `orderLine.id` ile bağlanması, iadelerin tarih süzgeci, kargodaki pakette firmanın dolu olması, Picking'in Invoiced'tan önce gerektiği.
+- **Bildirim (kart 0394):** Trendyol'un sipariş bildirimi gerçek hesap açılınca kurulur.
