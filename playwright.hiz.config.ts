@@ -32,7 +32,13 @@ Object.assign(process.env, {
 export default defineConfig({
   testDir: ".",
   testMatch: ["**/hiz/**/*.test.ts"],
-  testIgnore: ["**/node_modules/**", `${import.meta.dirname}/.claude/**`],
+  // Sahip panelinin ölçümü kendi uygulamasında, kendi ayarıyla çalışır (playwright.sahip.config.ts, kart 0398): bu ayar
+  // onu vitrinin sunucusunda açardı (hat 46864150840).
+  testIgnore: [
+    "**/node_modules/**",
+    `${import.meta.dirname}/.claude/**`,
+    `${import.meta.dirname}/sahip-paneli/**`,
+  ],
   // Katalog, menüler ve düzen tarayıcı testlerinin hazırlığıyla kurulur (kart 0129).
   globalSetup: "./cekirdek/testler/uctan-uca/hazirlik.ts",
   // Ölçümler sırayla yapılır: aynı anda açılan sayfalar birbirinin işlemcisini ve ağını paylaşırdı.
