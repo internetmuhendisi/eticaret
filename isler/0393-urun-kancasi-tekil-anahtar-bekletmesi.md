@@ -33,4 +33,4 @@ Bekletme yok; kod değişmedi, ölçüm ve koruyan test eklendi.
 
 ## Durum
 
-yapılacak
+bitti
