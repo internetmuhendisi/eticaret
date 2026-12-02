@@ -41,8 +41,9 @@ Kart 0388'in kontrol hattında (46748571920, b1d658ff, 2026-12-01) `cekirdek/mod
   - Eski 5 sn sınırla bir çalışma: `rol-uc-erisimi.test.ts` "müşteri girişindeki her ucun başka müşteri senaryosu var" 5 sn'de düştü (kart 0395'in testi).
   - Yeni sınırla art arda beş çalışma: kartın testlerinin hepsi ve öteki bütün testler geçti; her çalışmada yalnız `site-kataloglari.test.ts` "ornek-magaza boş veritabanına kurulur" kendi 120 sn sınırında düştü (iki işlemcide; dört işlemcide 70 sn, hatta 47 sn). Bu ayrı iştir, kart 0407.
 - Hattın yavaş çalışmasında yeni sınırın tuttuğu bu kartta ölçülmedi: yavaş hat yerelde üretilemiyor, ilk kanıtı sonraki gönderimlerin hatlarıdır.
+- Kullanıcı kararıyla (2026-12-02) "Bitti sayılır" maddesi bu koşulda karşılanmış sayıldı: yük ortalaması 40 yerine 10–11'de, iki işlemcide beş çalışma. Asıl kanıt sonraki hatlardır.
 - Kart 0154 ve 0247 aynı tema testinin süre aşımıdır; bu değişiklik onları da karşılar, kapatılmaları kullanıcının kararıdır.
 
 ## Durum
 
-yapılacak
+bitti
