@@ -17,11 +17,16 @@ import { vitrinAdresleri } from "./adresler";
 import { AramaKutusu } from "./arama-kutusu";
 import { vitrinBaglaminiOku } from "./baglam-oku";
 import type { BolumOrnegi } from "./bolum-kutuphanesi/duzen";
-import { bolumGorunumleri } from "./bolum-kutuphanesi/gorunumler";
+import type { BolumGorunumleri } from "./bolum-kutuphanesi/gorunumler";
 import { bolumKutuphanesi } from "./bolum-kutuphanesi/kutuphane";
+import { KategoriKutulariIzgarasi } from "./bolumler/kategori-kutulari/izgara";
 import { kategoriKutulari } from "./bolumler/kategori-kutulari/tarif";
 import { DurumSayfasi } from "./durum-sayfasi";
 import { DuzenAlaniCizimi } from "./duzen-alani";
+
+// Yalnız çizdiği bölümün görünüşü (kart 0392): sayfa her vitrin sayfasının ağacındadır (not-found); bütün kaydı
+// içe aktarınca ana sayfa bölümlerinin tarayıcı kodu her sayfaya gidiyordu.
+const gorunumler: BolumGorunumleri = { [kategoriKutulari.tur]: KategoriKutulariIzgarasi };
 
 // Düzende olmayan, yalnız bu sayfada çizilen bölümün kimliği.
 const kategoriBolumuKimligi = "bulunamadi-kategorileri";
@@ -87,7 +92,7 @@ export async function BulunamadiSayfasi() {
       {kategoriler === undefined ? null : (
         <DuzenAlaniCizimi
           bolumler={[kategoriler.bolum]}
-          gorunumler={bolumGorunumleri}
+          gorunumler={gorunumler}
           baglam={kategoriler.baglam}
         />
       )}

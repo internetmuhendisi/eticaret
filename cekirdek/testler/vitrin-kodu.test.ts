@@ -11,11 +11,17 @@
 // - Sepetin çok sayfaya giden dosyaları (çerçevedeki pencere, üst kısmın sayısı, ürün kartının ve ürün sayfasının sepet
 //   düğmesi, sepet durumu ve deposu): bunlardan sepet sayfasının dosyasına (sepet-gorunumu.tsx: kupon alanı, adet seçici), özetine ve kampanya kaydının tamamına
 //   zincir varmaz (kart 0329: kupon alanı her sayfaya gidince ürün ve havale bildirimi sayfası kod sınırını aştı).
+// - Her vitrin sayfasının ağacındaki dosyalardan (panel ve geliştirme dışındaki düzen, şablon, yükleniyor, hata ve
+//   bulunamadı dosyaları) yalnız ana sayfaya
+//   konabilen bölüm türlerinin koduna, bütün görünüm kaydına ve şeride (embla) zincir varmaz; bulunamadı sayfası
+//   yalnız çizdiği kategori kutularının ızgarasına varır (kart 0392: çerçeve ve bulunamadı sayfası bütün kaydı içe aktarınca kayan afişin
+//   kaydırıcısı, fırsat sayacı ve sekmeler her vitrin sayfasına gidiyordu, havale bildirimi sayfası kod sınırına dayandı).
 // Bozuk örnekler iki denetimin doğrudan, dolaylı, toplu (`* as`) ve sonradan (`import()`) içe aktarmayı ve yalnız panelde
 // kullanılan parça üzerinden varmayı yakaladığını, yalnız türü alanı yakalamadığını gösterir.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { bolumKutuphanesi } from "../vitrin/bolum-kutuphanesi/kutuphane.ts";
 import {
   coz,
   diskten,
@@ -106,6 +112,63 @@ describe("vitrinin tarayıcı kodu", () => {
     );
     for (const baslangic of baslangiclar) {
       expect(yasakZincir(join(kok, baslangic), sayfayaOzel), baslangic).toEqual([]);
+    }
+  });
+
+  it("her vitrin sayfasının ağacındaki dosyalar ana sayfa bölümlerinin koduna ve bütün görünüm kaydına varmaz", () => {
+    const anaSayfaTurleri = Object.values(bolumKutuphanesi)
+      .filter((tarif) =>
+        tarif.duzenAlanlari.every((alan) => alan !== "ust-kisim" && alan !== "alt-kisim"),
+      )
+      .map((tarif) => tarif.tur);
+    expect(anaSayfaTurleri).toEqual(expect.arrayContaining(["kayan-afis", "firsatlar"]));
+    // Türün tarifi kütüphaneye (çerçeve onu okur) girer; öteki dosyaları girmez.
+    const turunDosyalari = (tur: string) =>
+      kaynakDosyalari(join(kok, "cekirdek/vitrin/bolumler", tur))
+        .map((yol) => relative(kok, yol))
+        .filter((yol) => !yol.endsWith("/tarif.ts") && !yol.includes("/testler/"));
+    const yasak = (izinli: readonly string[] = []) => [
+      "cekirdek/vitrin/bolum-kutuphanesi/gorunumler.tsx",
+      "bilesenler/parcalar/serit.tsx",
+      ...anaSayfaTurleri.flatMap(turunDosyalari).filter((yol) => !izinli.includes(yol)),
+    ];
+    expect(yasak()).toContain("cekirdek/vitrin/bolumler/kayan-afis/kaydirici.tsx");
+    // Sayfaların ağacındaki her dosya (düzen, şablon, yükleniyor, hata, bulunamadı), panel ve geliştirme dışında; yeni
+    // dosya kendiliğinden girer (bağımsız kontrolün bulgusu: ödeme düzeni elle yazılmış listede yoktu). Bulunamadı
+    // sayfası altında kategori kutularının ızgarasını çizer (kart 0120); şeridi (embla) yoktur.
+    const agacDosyalari = new Set([
+      "layout.tsx",
+      "template.tsx",
+      "loading.tsx",
+      "error.tsx",
+      "global-error.tsx",
+      "not-found.tsx",
+    ]);
+    const izinler: Record<string, readonly string[]> = {
+      "cekirdek/uygulama/app/(vitrin)/not-found.tsx": [
+        "cekirdek/vitrin/bolumler/kategori-kutulari/izgara.tsx",
+      ],
+    };
+    const agac: [string, readonly string[]][] = kaynakDosyalari(join(kok, "cekirdek/uygulama/app"))
+      .map((yol) => relative(kok, yol))
+      .filter(
+        (yol) =>
+          agacDosyalari.has(yol.split("/").at(-1) ?? "") &&
+          !yol.startsWith("cekirdek/uygulama/app/yonetim/") &&
+          !yol.startsWith("cekirdek/uygulama/app/gelistirme/"),
+      )
+      .map((yol) => [yol, izinler[yol] ?? []]);
+    expect(agac.map(([yol]) => yol)).toEqual(
+      expect.arrayContaining([
+        "cekirdek/uygulama/app/layout.tsx",
+        "cekirdek/uygulama/app/(vitrin)/layout.tsx",
+        "cekirdek/uygulama/app/(vitrin)/not-found.tsx",
+        "cekirdek/uygulama/app/(odeme)/layout.tsx",
+        ...Object.keys(izinler),
+      ]),
+    );
+    for (const [dosya, izinli] of agac) {
+      expect(yasakZincir(join(kok, dosya), yasak(izinli)), dosya).toEqual([]);
     }
   });
 

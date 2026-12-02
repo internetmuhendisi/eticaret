@@ -21,7 +21,7 @@ import { gecerliYasalSurum } from "../../../moduller/yasal-metinler/servis";
 import { siteninVeritabani } from "../../../veritabani/baglanti";
 import { yasalAdresi } from "../../../vitrin/adresler";
 import { vitrinBaglaminiOku } from "../../../vitrin/baglam-oku";
-import { bolumGorunumleri } from "../../../vitrin/bolum-kutuphanesi/gorunumler";
+import { cerceveGorunumleri } from "../../../vitrin/bolum-kutuphanesi/cerceve-gorunumleri";
 import { bolumKutuphanesi } from "../../../vitrin/bolum-kutuphanesi/kutuphane";
 import {
   CerezBandi,
@@ -124,7 +124,7 @@ export default async function VitrinCercevesi({ children }: { children: ReactNod
           {cerceve === undefined ? null : (
             <UstKisim
               bolumler={cerceve.ust}
-              gorunumler={bolumGorunumleri}
+              gorunumler={cerceveGorunumleri}
               baglam={cerceve.baglam}
             />
           )}
@@ -146,7 +146,7 @@ export default async function VitrinCercevesi({ children }: { children: ReactNod
           {cerceve === undefined ? null : (
             <AltKisim
               bolumler={cerceve.alt}
-              gorunumler={bolumGorunumleri}
+              gorunumler={cerceveGorunumleri}
               baglam={cerceve.baglam}
               {...(cerceve.cerez === undefined
                 ? {}

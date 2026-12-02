@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { denemeGorunumleri } from "../../../katalog/deneme-bolumu/gorunum.tsx";
 import { denemeKutuphanesi } from "../../../katalog/deneme-bolumu/tarif.ts";
+import { cerceveGorunumleri } from "../cerceve-gorunumleri.tsx";
 import { type BolumKutuphanesi, kutuphaneSorunlari } from "../duzen.ts";
 import { bolumGorunumleri } from "../gorunumler.tsx";
 import { bolumKutuphanesi } from "../kutuphane.ts";
@@ -20,6 +21,21 @@ describe("bölüm kütüphanesi", () => {
       expect(Object.keys(gorunumler).sort()).toEqual(Object.keys(kutuphane).sort());
     },
   );
+
+  // Kart 0392: vitrin çerçevesi yalnız bu kaydı içe aktarır; üst ya da alt kısma konabilen her tür içindedir, ana
+  // sayfaya özel tür değildir.
+  it("çerçevenin kaydı üst ve alt kısma konabilen türlerdir", () => {
+    const cerceveTurleri = Object.values(bolumKutuphanesi)
+      .filter((tarif) =>
+        tarif.duzenAlanlari.some((alan) => alan === "ust-kisim" || alan === "alt-kisim"),
+      )
+      .map((tarif) => tarif.tur);
+    expect(cerceveTurleri.length).toBeGreaterThan(0);
+    expect(Object.keys(cerceveGorunumleri).sort()).toEqual(cerceveTurleri.sort());
+    for (const tur of cerceveTurleri) {
+      expect(bolumGorunumleri[tur], tur).toBe(cerceveGorunumleri[tur]);
+    }
+  });
 
   it("deneme bölümleri çekirdeğin kütüphanesinde yoktur", () => {
     for (const tur of Object.keys(denemeKutuphanesi)) {
