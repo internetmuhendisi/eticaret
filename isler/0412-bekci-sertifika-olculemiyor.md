@@ -39,4 +39,4 @@ Sebep (ölçüldü): yoklama (`sahip-paneli/yoklama/sor.ts`) siteyi Node'un orta
 
 ## Durum
 
-yapılacak
+bitti
