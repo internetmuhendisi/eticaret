@@ -51,7 +51,8 @@
     "cekirdek/yonetim-paneli/raporlar/donem-secici.tsx",
     "cekirdek/yonetim-paneli/siparisler/elle-siparis.tsx",
     "cekirdek/yonetim-paneli/siparisler/not-formu.tsx",
-    "cekirdek/yonetim-paneli/tema/ekran.tsx"
+    "cekirdek/yonetim-paneli/tema/ekran.tsx",
+    "sahip-paneli/hesabim-ekrani.tsx"
   ],
   "bilesenler/form/hata-ozeti.tsx": ["cekirdek/yonetim-paneli/form/panel-formu.tsx"],
   "bilesenler/ikonlar/ikon.tsx": [
@@ -484,7 +485,8 @@
     "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx",
     "cekirdek/yonetim-paneli/vergi/ekran.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
-    "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx"
+    "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
+    "sahip-paneli/hesabim-ekrani.tsx"
   ],
   "bilesenler/parcalar/ilerleme-cubugu.tsx": [
     "bilesenler/parcalar/dosya-yukleme.tsx",
@@ -556,7 +558,8 @@
     "cekirdek/yonetim-paneli/vergi/ekran.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
     "cekirdek/yonetim-paneli/vitrin-bolumleri/slider.tsx",
-    "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx"
+    "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
+    "sahip-paneli/hesabim-ekrani.tsx"
   ],
   "bilesenler/parcalar/kopyala-dugmesi.tsx": [
     "cekirdek/vitrin/siparis/iban-kopyala.tsx",
