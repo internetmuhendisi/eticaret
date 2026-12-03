@@ -63,6 +63,8 @@ describe("sahip panelinin veritabanı", () => {
     expect(ilk.once).toBe(0);
     expect(ilk.sonra).toBe(degisiklikDosyalari(sahipDegisiklikKlasoru).length);
     expect(await tablolar(vt)).toEqual([
+      "bekci_raporlari",
+      "bekci_uyarilari",
       "site_durumlari",
       "uygulanan_degisiklikler",
       "veritabani_kimligi",
