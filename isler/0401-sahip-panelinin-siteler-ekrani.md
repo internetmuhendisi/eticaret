@@ -32,4 +32,4 @@ Bölüm: Tek yerden yönetim. Önce 0398, 0399, 0400, 0382 ve 0383 bitmiş olmal
 
 ## Durum
 
-yapılacak
+bitti
