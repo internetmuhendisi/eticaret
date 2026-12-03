@@ -1,6 +1,9 @@
 // Bir siteyi yayınlar (kart 0021, karar 0035).
 //
-//   pnpm yayinla siteler/<kod adı> deneme
+//   pnpm yayinla siteler/<kod adı> deneme [--yedekten-onayli]
+//
+// --yedekten-onayli: yayın geri alınamayan ("yedekten") veritabanı değişikliği getiriyorsa ister; komut önce sitenin
+// yedeğini alır, sonra uygular (karar 0244). Onaysız komut veritabanına ve kutulara dokunmadan durur, değişikliklerin adını söyler (başarısız yayın satırı yazılır).
 //
 // Önce kilitler: kontrol hattı bu kayıt için yeşil, kaydedilmemiş değişiklik yok, hat dosyası ana
 // daldakiyle aynı (yayin-hazirligi.mts), ardından hızlı sunucu denetimi yeşil. Site klasörü ve görüntü bu kayıttan gelir; sürüm yalnız
@@ -26,8 +29,9 @@ import {
 let gecici: string | undefined;
 try {
   const [klasor, ortam] = process.argv.slice(2);
-  if (!klasor || ortam !== yayinOrtami) {
-    throw new Error(`Kullanım: pnpm yayinla siteler/<kod adı> ${yayinOrtami}`);
+  const secenekler = process.argv.slice(4);
+  if (!klasor || ortam !== yayinOrtami || secenekler.some((s) => s !== "--yedekten-onayli")) {
+    throw new Error(`Kullanım: pnpm yayinla siteler/<kod adı> ${yayinOrtami} [--yedekten-onayli]`);
   }
   const kayit = yayinKilitleri();
   console.log(`kilitler    geçti (kayıt ${kayit.slice(0, 12)})`);
@@ -80,6 +84,7 @@ try {
     klasor: yerel,
     etiket,
     kayit,
+    yedektenOnayli: secenekler.includes("--yedekten-onayli"),
     yaz: (satir) => console.log(satir),
   });
   if (yayin.sonuc !== "basarili") throw new Error(`Yayın ${yayin.no} başarısız: ${yayin.neden}`);

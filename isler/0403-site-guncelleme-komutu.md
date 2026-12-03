@@ -28,7 +28,7 @@ Bölüm: Tek yerden yönetim. Önce 0402, 0046 ve 0355 bitmiş olmalı.
   Satıştaki mağaza yalnız sitenin güncelleme saatinde güncellenir (site ayarı, varsayılan 02.00–05.00; karar 0236).
 - **Bozulursa.**
   - Sağlık ya da gözlem geçmezse yalnız bu site önceki yayına döner (`pnpm geri-don`). Öteki sitelere dokunulmaz.
-  - "Yedekten" notlu değişiklik varsa komut kendiliğinden dönmez, durur. Neden yedekten dönülmesi gerektiğini ve hangi yedekten dönüleceğini söyler, geri yükleme onayla yapılır (karar 0037).
+  - "Yedekten" notlu değişiklik getiren sürüme komut kendiliğinden geçmez; yayın açık onay ister (`--yedekten-onayli`). Böyle bir sürüm bozulursa eski koda dönülmez, ileri düzeltilir (karar 0244, kart 0414).
   - Kimliğin ana daldaki durumu ne olacağı kararlaştırılır ve yazılır.
 - **Yarıda kalma.** Komut yarıda kalırsa kaldığı yerden sürer ya da güvenle durur (kart 0350'nin yolu). Yayın kilidi tutulur. Aynı anda iki güncelleme olmaz.
 - **İz.** Her çalıştırma yayın kaydına, sahip panelinin okuduğu güncelleme kaydına ve tarihçeye yazılır.

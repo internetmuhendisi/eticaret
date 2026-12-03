@@ -1,7 +1,7 @@
 // Yayın komutunun karar kuralları ve sunucuda çalışan betikleri (kart 0021, karar 0035).
 // Her kuralın bozuk bir örneği yakalanır.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,6 +20,7 @@ import {
   yayindakiSitelerKomutu,
 } from "../on-kapi.mts";
 import {
+  bekleyenYedektenler,
   diskDolulugu,
   dosyaKlasoruHatalari,
   etkinYayinBellegi,
@@ -582,5 +583,60 @@ describe("yayında e-posta hizmeti", () => {
     } finally {
       rmSync(kok, { recursive: true });
     }
+  });
+});
+
+// "Yedekten" notlu değişiklik (karar 0244): yayın onaysız uygulamaz, onaylıysa önce yedek alır. Sitenin ilk yayınında
+// korunacak veri yoktur.
+describe("geri alınamayan değişiklik getiren yayın", () => {
+  const dosyalar = [
+    { ad: "0000_a", not: "geri alınabilir" },
+    { ad: "0001_b", not: "yedekten" },
+    { ad: "0002_c", not: "geri alınabilir" },
+    { ad: "0003_d", not: "notsuz" },
+  ];
+
+  it("sitenin ilk yayınında hiçbir değişiklik onay istemez", () => {
+    expect(bekleyenYedektenler([], dosyalar)).toEqual([]);
+    expect(bekleyenYedektenler([kayit({ degisiklikToplami: null })], dosyalar)).toEqual([]);
+  });
+
+  it("yalnız henüz uygulanmamış, geri alınamayan ve notsuz değişiklikler sayılır", () => {
+    expect(bekleyenYedektenler([kayit({ degisiklikToplami: 1 })], dosyalar)).toEqual([
+      "0001_b",
+      "0003_d",
+    ]);
+    expect(bekleyenYedektenler([kayit({ degisiklikToplami: 2 })], dosyalar)).toEqual(["0003_d"]);
+    expect(bekleyenYedektenler([kayit({ degisiklikToplami: 4 })], dosyalar)).toEqual([]);
+  });
+
+  it("uygulanmış sayısı kayıtların en büyüğüdür, yarıda kalan başarısız yayın da sayılır", () => {
+    const kayitlar = [
+      kayit({ no: 1, degisiklikToplami: 1 }),
+      kayit({ no: 2, sonuc: "basarisiz", degisiklikToplami: 3 }),
+      kayit({ no: 3, tur: "geri-donus", degisiklikToplami: null }),
+      // Daha az değişiklikle biten sonraki kayıt (ör. değişiklik adımından önce düşen yayın) en büyüğü düşürmez.
+      kayit({ no: 4, sonuc: "basarisiz", degisiklikToplami: 1 }),
+    ];
+    expect(bekleyenYedektenler(kayitlar, dosyalar)).toEqual(["0003_d"]);
+  });
+
+  // Akışın sırası yazıyla denetlenir: yayın sunucuya bağlanır.
+  it("onaysız yayın veritabanına dokunmadan durur, onaylı yayın önce yedek alır", () => {
+    const metin = readFileSync(join(import.meta.dirname, "..", "yayin.mts"), "utf8");
+    const govde = metin.slice(metin.indexOf("const yayinlaKilitli"));
+    const karar = govde.indexOf("bekleyenYedektenler(");
+    const durma = govde.indexOf("if (!girdi.yedektenOnayli) {");
+    const yedek = govde.indexOf('yedekAlmaBetigi(ortam, kodAdi, "yayin-oncesi")');
+    const hazirla = govde.indexOf("siteVeritabaniniHazirla(");
+    expect(karar).toBeGreaterThan(0);
+    expect(karar).toBeLessThan(durma);
+    expect(durma).toBeLessThan(yedek);
+    expect(yedek).toBeLessThan(hazirla);
+    expect(govde.slice(durma, yedek)).toMatch(
+      /^if \(!girdi\.yedektenOnayli\) \{\s+throw new Error\(/,
+    );
+    const komut = readFileSync(join(import.meta.dirname, "..", "yayinla.mts"), "utf8");
+    expect(komut).toMatch(/yedektenOnayli: secenekler\.includes\("--yedekten-onayli"\),/);
   });
 });
