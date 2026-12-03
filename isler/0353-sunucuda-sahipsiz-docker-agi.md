@@ -36,4 +36,4 @@ Bölüm: Tek yerden yönetim (2026-12-02'de Yeni mağaza bölümünden bu bölü
 
 ## Durum
 
-yapılacak
+bitti
