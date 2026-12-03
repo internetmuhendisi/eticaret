@@ -9,7 +9,7 @@ import { sitelerinVerisi } from "../yoklama/veri";
 import { yoklamaYap } from "../yoklama/yoklama";
 import { oturumuIste } from "./oturum-denetimi";
 
-// GET /kapi/herkese-acik/siteler: yayındaki sitelerin verisi.
+// GET /kapi/herkese-acik/site-listesi: yayındaki sitelerin verisi.
 export const sitelerUcu = ucTanimla({
   giris: "herkese-acik",
   temaDemosunda: "acik",
