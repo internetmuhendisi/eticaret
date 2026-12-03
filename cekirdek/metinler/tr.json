@@ -6875,7 +6875,8 @@
         "durumUcuYok": "Durum ucu yok (eski sürüm)",
         "guncelleme": "Güncelleme bekliyor",
         "guncel": "Güncel",
-        "bilinmiyor": "Bilinmiyor"
+        "bilinmiyor": "Bilinmiyor",
+        "guvenlik": "Güvenlik güncellemesi: {surumler}"
       },
       "acilis": {
         "uygulanmaz": "Demo, uygulanmaz",
@@ -7126,6 +7127,99 @@
       "siteyiAc": "Siteyi aç",
       "bulunamadi": "Site bulunamadı",
       "siteyiAcAdi": "Siteyi aç: {ad} (yeni sekmede açılır)"
+    },
+    "surumler": {
+      "baslik": "Sürümler",
+      "aciklama": "Çekirdeğin sürümleri, notları ve hangi sitenin hangi sürümde olduğu.",
+      "ad": "Çekirdek sürümleri",
+      "suzgec": {
+        "guvenlik": {
+          "ad": "Güvenlik",
+          "guvenlik": "Güvenlik açığı kapatan"
+        }
+      },
+      "siralama": {
+        "yeni-once": "En yeni önce"
+      },
+      "sutun": {
+        "surum": "Sürüm",
+        "tarih": "Tarih",
+        "guvenlik": "Güvenlik",
+        "baslica": "Başlıca değişiklik",
+        "siteler": "Bu sürümdeki site"
+      },
+      "guvenlikRozeti": "Güvenlik",
+      "guvenlikYok": "Yok",
+      "siteSayisi": "{sayi} site",
+      "siteYok": "Site yok",
+      "kartAlt": "{tarih} · {baslica}",
+      "bekleyenBaslik": "Güvenlik güncellemesi bekleyen {sayi} site",
+      "bekleyenSatir": "{ad} ({surum}): {surumler}",
+      "bos": {
+        "baslik": "Sürüm yok",
+        "aciklama": "Güvenlik açığı kapatan sürüm yok. Süzgeci kaldırınca bütün sürümler görünür."
+      },
+      "okunamadi": "Sürümler okunamadı. Sayfayı yenileyin; sürmezse sunucu günlüğüne bakın.",
+      "not": {
+        "aciklama": "{tarih}",
+        "tarihsiz": "Sürüm notu",
+        "guvenlikVar": "Güvenlik açığı kapatır",
+        "guvenlikYok": "Güvenlik açığı kapatmaz",
+        "bulunamadi": "Sürüm bulunamadı",
+        "okunur": "Okunur bilgi",
+        "gorunur": "Mağaza sahibinin göreceği değişiklik",
+        "evet": "Var",
+        "hayir": "Yok",
+        "istekler": "Sitelerden istenenler",
+        "istekYok": "Site klasöründe değişiklik, yeni ayar ya da gizli bilgi gerekmez.",
+        "degisiklikler": "Veritabanı değişiklikleri",
+        "degisiklikYok": "Yok.",
+        "siteler": "Bu sürümdeki siteler",
+        "bekleyenler": "Bu güncellemeyi bekleyenler",
+        "bekleyenlerIpucu": "Bu sürümden eski çekirdekte çalışan siteler. Bağlantı aradaki notların özetini açar.",
+        "siteYok": "Yok.",
+        "siteCipi": "{ad} · {surum}",
+        "bolum": {
+          "guvenlik": "Güvenlik",
+          "degisenler": "Değişenler",
+          "etki": "Sitelere etkisi",
+          "veritabani": "Veritabanı değişiklikleri"
+        }
+      },
+      "istekTuru": {
+        "site-klasoru": "Site klasörü",
+        "ayar": "Ayar",
+        "gizli-bilgi": "Gizli bilgi"
+      },
+      "geriDonus": {
+        "geri alınabilir": "geri alınabilir",
+        "yedekten": "yedekten dönüş",
+        "notsuz": "geri dönüş notu yok"
+      },
+      "aralik": {
+        "baslik": "{eski} → {yeni}",
+        "basliksite": "{site}: {eski} → {yeni}",
+        "aciklama": "Aradaki {sayi} sürümün özeti",
+        "yol": "Aradaki sürümler",
+        "guvenlik": "Güvenlik güncellemesi: {surumler}",
+        "guvenlikYok": "Aradaki sürümlerin hiçbiri güvenlik açığı kapatmaz.",
+        "yapilacaklar": "Sitenin yapması gerekenler",
+        "veritabani": "Veritabanı",
+        "veritabaniYok": "Veritabanı değişikliği yok.",
+        "veritabaniSayi": "{sayi} değişiklik uygulanır.",
+        "geriAlinabilir": "Hepsi geri alınabilir: sorun çıkarsa site önceki yayına döner.",
+        "yedekten": "Yedekten dönüş gerekir: {adlar}. Bu değişiklikler uygulandıktan sonra eski sürüme pnpm geri-don ile dönülemez.",
+        "notsuz": "Geri dönüş notu olmayan değişiklik: {adlar}.",
+        "gorunur": "Mağaza sahibinin göreceği değişiklikler",
+        "gorunurYok": "Mağaza sahibinin göreceği bir değişiklik yok.",
+        "surumler": "Aradaki sürümler",
+        "bulunamadi": "Aralık bulunamadı",
+        "hata": "Bu aralık okunamadı: iki sürüm de bilinen sürüm olmalı ve ilki ötekinden eski olmalı.",
+        "demo": "Demo sitede mağaza sahibi yok."
+      },
+      "siteBaglantisi": "Aradaki notlar",
+      "istek": "{tur}:",
+      "istekSurumlu": "{surum} · {tur}:"
     }
   }
 }

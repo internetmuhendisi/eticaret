@@ -22,6 +22,8 @@ export const ayrintiSinirlari = { yayin: 10, yedek: 12, uyari: 20 } as const;
 
 export type SiteAyrintisi = {
   satir: SiteSatiri;
+  // Sahip panelinin çekirdeği: bekleyen güncellemenin aradaki notları bu sürüme kadardır (kart 0402).
+  sonSurum: string;
   adresler: { deneme: string | null; canli: string | null };
   teslimTarihi: string | null;
   // Son cevap var ama site şu an cevap vermiyor: satış ve iş bilgileri son bilinendir.
@@ -126,6 +128,7 @@ export const siteAyrintisiVerisi = async (
   const yedekler = yedekKayitlari(kok);
   return {
     satir,
+    sonSurum,
     adresler: site.kimlik?.adresler ?? { deneme: null, canli: null },
     teslimTarihi: site.kimlik?.teslimTarihi ?? null,
     sonBilinen: cevap !== null && !satir.canli.cevapVeriyor,

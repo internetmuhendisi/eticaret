@@ -4,6 +4,7 @@
 //
 // Sorunlu (karar 0236): site cevap vermiyor, yedeği eski ya da başarısız, bekçinin bir kontrolü kırmızı ya da hatalı
 // işi var. Yalnız güncelleme beklemek sorun sayılmaz, kendi sütunundadır.
+import { aradakiGuvenlikSurumleri, surumKarsilastir } from "../../cekirdek/surum-notlari/bilgi";
 import type { KontrolSonucu } from "../bekci/kurallar";
 import type { YoklamaSonucu } from "../yoklama/kayit";
 import type { SiteVerisi } from "../yoklama/veri";
@@ -43,6 +44,8 @@ export type SiteSatiri = {
     kaynak: "cevap" | "yayin" | null;
     farkli: boolean;
     guncellemeBekliyor: boolean;
+    // Bekleyen güncellemenin güvenlik açığı kapatan sürümleri (sürümlerin okunur bilgisinden, karar 0243).
+    guvenlik: string[];
   };
   acilis: {
     durum: "uygulanmaz" | "calistirilmadi" | "gecti" | "kirmizi";
@@ -56,16 +59,7 @@ export type SiteSatiri = {
   sorunlu: boolean;
 };
 
-// büyük.orta.küçük karşılaştırması: a, b'den eskiyse eksi.
-export const surumKarsilastir = (a: string, b: string): number => {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
-  for (let i = 0; i < 3; i += 1) {
-    const fark = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (fark !== 0) return fark;
-  }
-  return 0;
-};
+export { surumKarsilastir };
 
 const cevapVeriyorMu = (durum: CanliDurumu): boolean =>
   durum === "tamam" || durum === "durum-ucu-yok" || durum === "sorulmadi";
@@ -131,6 +125,7 @@ export const siteSatiri = (
       kaynak,
       farkli: kimlikte !== null && calisan !== null && kimlikte !== calisan,
       guncellemeBekliyor: kimlikte !== null && surumKarsilastir(kimlikte, g.sonSurum) < 0,
+      guvenlik: kimlikte === null ? [] : aradakiGuvenlikSurumleri(kimlikte, g.sonSurum),
     },
     acilis: {
       durum: demo

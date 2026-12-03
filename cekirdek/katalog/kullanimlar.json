@@ -133,7 +133,9 @@
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
     "cekirdek/yonetim-paneli/yorumlar/liste.tsx",
     "sahip-paneli/app/(panel)/site/[ortam]/[kodAdi]/page.tsx",
-    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx",
+    "sahip-paneli/surumler/ekranlar.tsx",
+    "sahip-paneli/surumler/liste.tsx"
   ],
   "bilesenler/parcalar/acilir-menu.tsx": [
     "bilesenler/parcalar/bicimli-metin-alani.tsx",
@@ -689,7 +691,9 @@
     "sahip-paneli/bekci/uyarilar-ekrani.tsx",
     "sahip-paneli/siteler/ayrinti-ekrani.tsx",
     "sahip-paneli/siteler/liste.tsx",
-    "sahip-paneli/siteler/ozet.tsx"
+    "sahip-paneli/siteler/ozet.tsx",
+    "sahip-paneli/surumler/ekranlar.tsx",
+    "sahip-paneli/surumler/liste.tsx"
   ],
   "bilesenler/parcalar/sayfa-basligi.tsx": [
     "cekirdek/vitrin/blog/sayfa.tsx",
@@ -922,7 +926,8 @@
     "cekirdek/yonetim-paneli/yasal-metinler/gecmis.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/liste.tsx",
     "sahip-paneli/bekci/uyarilar-ekrani.tsx",
-    "sahip-paneli/siteler/ayrinti-ekrani.tsx"
+    "sahip-paneli/siteler/ayrinti-ekrani.tsx",
+    "sahip-paneli/surumler/ekranlar.tsx"
   ],
   "bilesenler/parcalar/uzun-metin-alani.tsx": [
     "bilesenler/parcalar/bicimli-metin-alani.tsx",

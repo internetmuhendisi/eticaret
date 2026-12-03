@@ -33,6 +33,17 @@ Bölüm: Tek yerden yönetim. Önce 0397 ve 0401 bitmiş olmalı.
 - Ekranın görüntüsü taslakla yan yana kondu, farklar düzeldi. Klavye, iki tema, üç genişlik, tarama temiz.
 - Her yeni denetim bilerek bozulunca kırmızıya düşüyor. Testler aynı anda tek tek çalıştırıldı.
 
+## Notlar
+
+- Okunur bilgi `cekirdek/surum-notlari/surumler.json`, kuralları `bilgi.ts`, notun ve geri dönüş notunun okunması `notlar.ts` (karar 0243). Güvenlik iki düzeydir (kullanıcı kararı). 110 notun hepsi geriye dönük okundu: güvenlik sürümleri 0.5.1, 0.8.1, 0.78.0; 0.7.0 bir koruma ekler, açık kapatmaz; yedekten dönüş yalnız `0004_iki-asamali-giris`.
+- Tutarlılık testi `cekirdek/testler/surum-notlari.test.ts`; 20 denetim bilerek bozuldu, her biri kırmızı. İsteklerin ve görünen değişikliğin doğruluğu yalnız disiplindir.
+- Bekleyen güncellemeler (test, 0.91.1'e kadar): 0.76.0'daki site 0.78.0 güvenlik sürümünü, 50 veritabanı değişikliğini (hepsi geri alınabilir), üç ayar ve iki gizli bilgi isteğini bekler; 0.85.0'daki site güvenlik sürümü beklemez, sekiz Trendyol değişikliği ve sahip panelinin anahtarı.
+- Sahip paneli notları ve değişiklikleri çalışırken okur: görüntü ikisini `cekirdek/` altına kopyalar (`sunucu/cekirdek/Dockerfile`). Geri dönüş notunun kuralı `cekirdek/veritabani/geri-donus-notu.ts`'e alındı: `guncelle.ts` yüklenirken klasör hesabı panelin derlemesini düşürüyordu (ilk tarayıcı çalışması).
+- Tarayıcı testi `sahip-paneli/testler/uctan-uca/giris.test.ts` "Sürümler": menüden, süzgeç, not ve aradaki notlar klavyeyle; üç sayfa iki renkte ve üç genişlikte taranır, yana kaymaz, konsol temiz. 13/13.
+- Taslakla karşılaştırma (bilgisayar ve telefon, liste, not, aralık) bir kez görüntüyle yapıldı: notun alt başlığı yalnız tarih oldu, demo sitenin aralığına "mağaza sahibi yok" eklendi. Bilerek ayrı: güvenliksiz sürümde "—" yerine "Yok", sitelerin sayısı yerine adları, rozette kilit yerine kalkan ikonu (sözlükte kilit yok), notun yanında "Okunur bilgi" kartı ve Değişenler bölümü. Testte yok.
+- Sahip panelinin kod sınırı 315 KB'ı aştı (metinler); kullanıcı kararıyla 320, metinlerin bölünmesi kart 0413.
+- Çekirdek 0.92.0.
+
 ## Durum
 
 yapılacak

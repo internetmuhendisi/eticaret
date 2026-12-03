@@ -152,6 +152,25 @@ describe("satır", () => {
     });
   });
 
+  it("bekleyen güncellemenin güvenlik sürümleri sürümlerin okunur bilgisinden (kart 0402)", () => {
+    const surumlu = (kimlikte: string, sonSurum: string) =>
+      siteSatiri(
+        site("s", {
+          kimlik: {
+            ...(site("s").kimlik as NonNullable<SiteVerisi["kimlik"]>),
+            cekirdekSurumu: kimlikte,
+          },
+        }),
+        [],
+        { ...g, sonSurum },
+      ).surum.guvenlik;
+    expect(surumlu("0.76.0", "0.91.1")).toEqual(["0.78.0"]);
+    expect(surumlu("0.85.0", "0.91.1")).toEqual([]);
+    expect(surumlu("0.5.0", "0.9.0")).toEqual(["0.5.1", "0.8.1"]);
+    expect(surumlu("0.78.0", "0.91.1")).toEqual([]);
+    expect(surumlu("0.8.0", "0.8.1")).toEqual(["0.8.1"]);
+  });
+
   it("çalışan sürüm kimliktekinden farklıysa işaretli (cevaptan ya da yayın kaydından)", () => {
     const geriDonmus = site("g", {
       kimlik: {

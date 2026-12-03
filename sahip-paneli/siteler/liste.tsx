@@ -58,7 +58,7 @@ function Yedek({ satir, metin }: { satir: SiteSatiri; metin: Metin }) {
 }
 
 function Surum({ satir, metin }: { satir: SiteSatiri; metin: Metin }) {
-  const { kimlikte, calisan, kaynak, farkli, guncellemeBekliyor } = satir.surum;
+  const { kimlikte, calisan, kaynak, farkli, guncellemeBekliyor, guvenlik } = satir.surum;
   return (
     <span className="flex flex-col items-start gap-1">
       <span className="font-kalin">{kimlikte ?? metin("sahip.siteler.surum.bilinmiyor")}</span>
@@ -73,6 +73,11 @@ function Surum({ satir, metin }: { satir: SiteSatiri; metin: Metin }) {
             : metin("sahip.siteler.surum.durumUcuYok"),
         )
       )}
+      {guvenlik.length > 0 ? (
+        <Rozet tur="tehlike">
+          {doldur(metin("sahip.siteler.surum.guvenlik"), { surumler: guvenlik.join(", ") })}
+        </Rozet>
+      ) : null}
       {guncellemeBekliyor ? (
         <Rozet tur="uyari">{metin("sahip.siteler.surum.guncelleme")}</Rozet>
       ) : (
@@ -211,6 +216,13 @@ function TelefonKarti({ satir, metin }: { satir: SiteSatiri; metin: Metin }) {
         {satir.surum.farkli ? (
           <Rozet tur="tehlike">
             {doldur(metin("sahip.siteler.surum.farkli"), { surum: satir.surum.calisan ?? "" })}
+          </Rozet>
+        ) : null}
+        {satir.surum.guvenlik.length > 0 ? (
+          <Rozet tur="tehlike">
+            {doldur(metin("sahip.siteler.surum.guvenlik"), {
+              surumler: satir.surum.guvenlik.join(", "),
+            })}
           </Rozet>
         ) : null}
         {satir.surum.guncellemeBekliyor ? (

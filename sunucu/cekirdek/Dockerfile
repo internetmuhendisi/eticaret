@@ -44,6 +44,11 @@ RUN pnpm exec esbuild cekirdek/veritabani/sunucuda-guncelle.ts --bundle --platfo
       --banner:js="import { createRequire as __requireKur } from 'node:module'; const require = __requireKur(import.meta.url);" \
       --outfile=/kaynak/veritabani/guncelle.mjs \
     && cp -R cekirdek/veritabani/degisiklikler /kaynak/veritabani/degisiklikler
+# Sahip panelinin Sürümler ekranı (kart 0402, karar 0243) sürüm notlarını ve değişikliklerin geri dönüş notlarını
+# çalışırken okur; Next.js'in sunucusu çalışma klasörünü sahip-paneli/'ne aldığı için ikisi ../cekirdek/ altındadır.
+RUN mkdir -p /kaynak/surumler/cekirdek/surum-notlari /kaynak/surumler/cekirdek/veritabani \
+    && cp cekirdek/surum-notlari/*.md /kaynak/surumler/cekirdek/surum-notlari/ \
+    && cp -R cekirdek/veritabani/degisiklikler /kaynak/surumler/cekirdek/veritabani/degisiklikler
 # Hata izleme aracının sunucudaki denemesi (kart 0022, karar 0036): yalnız docker exec ile çalışır.
 RUN pnpm exec esbuild cekirdek/izleme/hata-izleme-denemesi.ts --bundle --platform=node \
       --format=esm --target=node24 --log-level=warning \
@@ -81,6 +86,7 @@ COPY --from=derleme /kaynak/cekirdek/uygulama/.next/static ./cekirdek/uygulama/.
 COPY --from=derleme /kaynak/sahip-paneli/.next/standalone ./
 COPY --from=derleme /kaynak/sahip-paneli/.next/static ./sahip-paneli/.next/static
 COPY --from=derleme /kaynak/sahip ./sahip
+COPY --from=derleme /kaynak/surumler/cekirdek ./cekirdek
 COPY --from=derleme /kaynak/veritabani ./veritabani
 COPY --from=derleme /kaynak/izleme ./izleme
 COPY --from=derleme /kaynak/arka-plan ./arka-plan

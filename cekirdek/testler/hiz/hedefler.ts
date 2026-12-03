@@ -21,7 +21,9 @@ export const hizHedefleri = {
 // Sahip panelinin kod sınırı (kart 0398, karar 0237). Panelin ekranları bütün metin dosyasını taşır (karar 0152:
 // vitrine yalnız vitrin metinleri gider, panele hepsi); vitrinin sınırı burada anlamlı değildir. Giriş sayfası 311 KB
 // ölçüldü (2026-12-02, sıkıştırılmış metin dosyası 118 KB): sınır büyümeyi yakalar. Öteki hedefler vitrininkidir.
-export const sahipPaneliKodu = 315;
+// Kart 0402: Sürümler ekranının metinleriyle 315 KB'ı aştı (metinler sıkıştırılmış ~0,9 KB); kullanıcı kararıyla 320.
+// Panelin tarayıcısına yalnız gereken metinlerin gitmesi kart 0413'tedir.
+export const sahipPaneliKodu = 320;
 
 export const cerezBandiKodu = 2.5;
 export const cerezBandiIsareti = "cerez-bandi-basligi";

@@ -12,6 +12,12 @@ export const uyarilarAdresi = "/uyarilar";
 // Site ayrıntısı (kart 0401): /site/<ortam>/<kod adı>.
 export const siteAyrintisiAdresi = (ortam: string, kodAdi: string): string =>
   `/site/${encodeURIComponent(ortam)}/${encodeURIComponent(kodAdi)}`;
+// Sürümler (kart 0402, karar 0243): liste, bir sürümün notu ve iki sürüm arasındaki notların özeti.
+export const surumlerAdresi = "/surumler";
+export const surumNotuAdresi = (surum: string): string =>
+  `${surumlerAdresi}/${encodeURIComponent(surum)}`;
+export const aradakiSurumlerAdresi = (eski: string, yeni: string): string =>
+  `${surumlerAdresi}/aralik?${new URLSearchParams({ eski, yeni })}`;
 export const donusParametresi = "donus";
 
 export const sahipGirisYollari: GirisYollari = {

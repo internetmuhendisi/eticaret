@@ -2,6 +2,7 @@
 // çizilir. Solda bekçilerin son raporu, uyarı geçmişi, yayınlar ve yedekler; sağda site bilgisi, satış özeti, arka
 // plan işleri, açılış kontrolü ve hata izleme. Her bilginin anı yanında yazar; cevap vermeyen sitenin satış ve iş
 // bilgileri "son bilinen" diye işaretlidir. Durumlar rozetle ve yazıyla söylenir.
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Rozet } from "../../bilesenler/parcalar/rozet";
 import {
@@ -18,6 +19,7 @@ import { doldur } from "../../cekirdek/metinler/doldur";
 import type { MetinAnahtari } from "../../cekirdek/metinler/metin";
 import { Bilgi, Bolum, Satir } from "../../cekirdek/yonetim-paneli/ayrinti-parcalari";
 import { isTuruAdi } from "../../cekirdek/yonetim-paneli/hatali-isler/is-turu";
+import { aradakiSurumlerAdresi } from "../adresler";
 import type { KontrolSonucu } from "../bekci/kurallar";
 import { metin } from "../metin";
 import type { SiteAyrintisi } from "./ayrinti-verisi";
@@ -272,6 +274,23 @@ function SiteBilgisi({ veri }: { veri: SiteAyrintisi }) {
             kimlikte: satir.surum.kimlikte ?? metin("sahip.site.bilgi.bilinmiyor"),
             calisan: satir.surum.calisan ?? metin("sahip.site.bilgi.bilinmiyor"),
           })}
+          {satir.surum.guncellemeBekliyor && satir.surum.kimlikte !== null ? (
+            <span className="flex flex-wrap items-center gap-2 font-normal">
+              {satir.surum.guvenlik.length > 0 ? (
+                <Rozet tur="tehlike">
+                  {doldur(metin("sahip.siteler.surum.guvenlik"), {
+                    surumler: satir.surum.guvenlik.join(", "),
+                  })}
+                </Rozet>
+              ) : null}
+              <Link
+                href={aradakiSurumlerAdresi(satir.surum.kimlikte, veri.sonSurum)}
+                prefetch={false}
+              >
+                {metin("sahip.surumler.siteBaglantisi")}
+              </Link>
+            </span>
+          ) : null}
         </Bilgi>
         <Bilgi ad={metin("sahip.site.bilgi.satista")}>{evetHayir(cevap?.satista)}</Bilgi>
         <Bilgi ad={metin("sahip.site.bilgi.siparisAliyor")}>

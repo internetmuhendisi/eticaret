@@ -22,6 +22,12 @@ const ayar: NextConfig = {
   turbopack: { root: calismaAlaniKoku },
   output: "standalone",
   outputFileTracingRoot: calismaAlaniKoku,
+  // Sürümler (kart 0402) notları ve değişiklik dosyalarını çalışırken okur; dosyaları görüntü kendisi kopyalar
+  // (sunucu/cekirdek/Dockerfile). İzleyici yolu çekirdeğin bütün klasörüne genişletiyordu (79 MB, testler dahil).
+  outputFileTracingExcludes: {
+    "/surumler": ["../cekirdek/**"],
+    "/surumler/**": ["../cekirdek/**"],
+  },
   experimental: { proxyClientMaxBodySize: govdeSinirlari.enCokBayt },
 };
 

@@ -150,6 +150,24 @@ export const goruntuyuDenetle = (goruntu: string, ekAranan: string[] = []): stri
     sorunlar.push("kullanıcı: kutu kök kullanıcıyla açılıyor (id 0).");
   }
 
+  // Sahip panelinin Sürümler ekranı (kart 0402) çalışırken bu sürümün notunu ve değişiklik dosyalarını okur.
+  const notlar = docker([
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--entrypoint",
+    "sh",
+    goruntu,
+    "-c",
+    `test -f cekirdek/surum-notlari/${cekirdekSurumu}.md && ls cekirdek/veritabani/degisiklikler/*.sql >/dev/null`,
+  ]);
+  if (notlar.status !== 0) {
+    sorunlar.push(
+      "sürüm notları: görüntüde bu sürümün notu ya da değişiklik dosyaları yok (cekirdek/).",
+    );
+  }
+
   return sorunlar;
 };
 
@@ -163,7 +181,7 @@ const sonucuYaz = (goruntu: string, sorunlar: string[]): boolean => {
   return false;
 };
 
-// Bilerek bozulmuş görüntü: kök kullanıcı, yanlış sürüm etiketi, .env dosyası, site klasörü,
+// Bilerek bozulmuş görüntü: kök kullanıcı, yanlış sürüm etiketi, .env dosyası, site klasörü, silinmiş sürüm notları,
 // dosyaya ve etikete gömülmüş gizli değer. Gizli değer uydurmadır, her çalışmada yeniden
 // üretilir; .env'deki gerçek değerler bozuk örneğe hiçbir zaman verilmez, çünkü Docker
 // derleme argümanlarını ve komutlarını kendi derleme kaydında saklar.
@@ -201,10 +219,11 @@ const kendiTesti = (): boolean => {
         "USER root",
         "RUN mkdir -p /uygulama/siteler/deneme && echo '{}' > /uygulama/siteler/deneme/kimlik.json",
         `RUN echo 'GIZLI=${sahteGizli}' > /uygulama/.env`,
+        "RUN rm -rf /uygulama/cekirdek/surum-notlari",
         `LABEL org.opencontainers.image.version="0.0.0" deneme="${sahteGizli}"`,
       ],
       [sahteGizli],
-      ["kullanıcı:", "sürüm etiketi:", "bilgi:", "dosya:", "içerik:"],
+      ["kullanıcı:", "sürüm etiketi:", "bilgi:", "dosya:", "içerik:", "sürüm notları:"],
     ),
     ...bozukOrnegiDenetle(
       "grepsiz-ornek",

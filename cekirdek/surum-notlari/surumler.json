@@ -1,0 +1,788 @@
+{
+  "0.1.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0000_veritabani-kimligi"],
+    "istekler": []
+  },
+  "0.2.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.3.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.4.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0001_sifre-ve-oturum"],
+    "istekler": []
+  },
+  "0.5.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0002_roller", "0003_baslangic-rolleri"],
+    "istekler": []
+  },
+  "0.5.1": {
+    "guvenlik": true,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.6.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.6.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.7.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0004_iki-asamali-giris"],
+    "istekler": []
+  },
+  "0.8.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0005_degisiklik-kaydi"],
+    "istekler": []
+  },
+  "0.8.1": {
+    "guvenlik": true,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.9.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0006_arka-plan-isleri"],
+    "istekler": []
+  },
+  "0.10.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0007_eposta-kayitlari"],
+    "istekler": []
+  },
+  "0.11.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0008_musteri-onaylari"],
+    "istekler": []
+  },
+  "0.12.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0009_sifre-sifirlama"],
+    "istekler": []
+  },
+  "0.12.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.13.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0010_magaza-ayarlari"],
+    "istekler": []
+  },
+  "0.13.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.14.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "ayar",
+        "aciklama": "`ayarlar.json`'da `ulke` yazan site onun yerine `satisUlkeleri` ve `teslimatUlkeleri` yazar."
+      }
+    ]
+  },
+  "0.15.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0011_dosyalar"],
+    "istekler": []
+  },
+  "0.16.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "ayar",
+        "aciklama": "`ayarlar.json`'da `logoAdresi` yazan site onu kaldırır, logoyu `marka/` klasörüne koyar."
+      }
+    ]
+  },
+  "0.17.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0012_vergi"],
+    "istekler": []
+  },
+  "0.18.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0013_vergi-kargo-sinifi"],
+    "istekler": []
+  },
+  "0.19.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0014_urun"],
+    "istekler": []
+  },
+  "0.20.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0015_kategori"],
+    "istekler": []
+  },
+  "0.21.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0016_marka-ve-etiket"],
+    "istekler": []
+  },
+  "0.22.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0017_ilgili-urunler"],
+    "istekler": []
+  },
+  "0.23.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0018_fiyat"],
+    "istekler": []
+  },
+  "0.24.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "ayar",
+        "aciklama": "`ayarlar.json`'a `paraBirimi` (para biriminin kodu) yazılır; yazmayan site doğrulamadan geçmez."
+      }
+    ]
+  },
+  "0.25.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0019_stok"],
+    "istekler": []
+  },
+  "0.26.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0020_dusuk-stok-esigi"],
+    "istekler": []
+  },
+  "0.27.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.28.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0021_varyantli-urun"],
+    "istekler": []
+  },
+  "0.29.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0022_urun-ozellikleri"],
+    "istekler": []
+  },
+  "0.30.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0023_urun-galerisi"],
+    "istekler": []
+  },
+  "0.31.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.32.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.33.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.34.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.35.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "site-klasoru",
+        "aciklama": "Kendi tasarım değerlerini yazan site `kalinliklar` içine `en-kalin` ekler."
+      }
+    ]
+  },
+  "0.36.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0024_tema-surumleri"],
+    "istekler": [
+      {
+        "tur": "site-klasoru",
+        "aciklama": "Vitrini cihazın koyu tercihine uymaya devam edecek site `baslangic/tema.json`'a `{\"ayarlar\": {\"koyuTema\": true}}` yazar."
+      }
+    ]
+  },
+  "0.37.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0025_duzen-surumleri"],
+    "istekler": []
+  },
+  "0.38.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0026_menuler", "0027_menu-degismezlik"],
+    "istekler": []
+  },
+  "0.39.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.40.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.41.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "site-klasoru",
+        "aciklama": "Siteye özel tema `gorunumler` içinde `urun-karti` seçer."
+      }
+    ]
+  },
+  "0.42.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.43.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0028_kategori-gorseli"],
+    "istekler": []
+  },
+  "0.44.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0029_marka-logosu"],
+    "istekler": []
+  },
+  "0.45.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.46.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.47.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0030_tema-degisikligi-duzeni"],
+    "istekler": []
+  },
+  "0.48.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.49.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.50.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.51.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.52.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.53.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0031_eski-adresler", "0032_eski-adres-silme"],
+    "istekler": []
+  },
+  "0.54.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.55.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.56.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0033_urun-vitrin-sirasi"],
+    "istekler": [
+      {
+        "tur": "site-klasoru",
+        "aciklama": "Siteye özel tema `gorunumler` içinde `urun-filtresi` seçer."
+      }
+    ]
+  },
+  "0.57.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.58.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.59.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0034_yorumlar"],
+    "istekler": []
+  },
+  "0.60.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": ["0035_favoriler"],
+    "istekler": []
+  },
+  "0.61.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.62.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.63.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.64.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.65.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.66.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.67.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0036_stok-bildirimi-talepleri"],
+    "istekler": []
+  },
+  "0.68.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.68.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.69.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.70.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.70.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.70.2": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.71.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.72.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.72.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.72.2": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.73.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.73.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.73.2": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.73.3": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.73.4": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.73.5": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.74.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "site-klasoru",
+        "aciklama": "Siteye özel tema `renkBaglari`, `baslikBicimi`, `bosluklar` ve `urunSutunu` değerlerini taşır."
+      }
+    ]
+  },
+  "0.75.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.75.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.76.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.77.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0037_odeme-oturumlari",
+      "0038_siparisler",
+      "0039_kartla-odeme",
+      "0040_siparis-gecmisi-hazirlaniyor",
+      "0041_kartla-odeme-korumalari"
+    ],
+    "istekler": []
+  },
+  "0.78.0": {
+    "guvenlik": true,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.79.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0042_siparis-durumlari",
+      "0043_iptal-ve-iade",
+      "0044_elle-siparis",
+      "0045_musteri-adresleri",
+      "0046_siparis-takibi",
+      "0047_iade-talebi",
+      "0048_eposta-olay-anahtari",
+      "0049_stok-uyarilari"
+    ],
+    "istekler": []
+  },
+  "0.80.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0050_dosya-gor-izni",
+      "0051_fiyat-gecmisi-yazan",
+      "0052_siparis-faturasi",
+      "0053_siparis-faturasi-tekil",
+      "0054_musteri-notlari",
+      "0055_blog-yazilari",
+      "0056_sabit-sayfalar",
+      "0057_ekip-rolleri",
+      "0058_yonetici-davetleri",
+      "0059_siparis-adres-duzeltme"
+    ],
+    "istekler": []
+  },
+  "0.81.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0060_iade-sistem-kaynagi",
+      "0061_kuponlar",
+      "0062_oturum-kupon-kimligi",
+      "0063_oturum-kupon-kodu-kalkar",
+      "0064_kupon-paneli",
+      "0065_excel-ile-toplu-urun-islemleri",
+      "0066_siparis-disa-aktarma",
+      "0067_siparis-listesi-indeksleri",
+      "0068_rapor-indeksleri",
+      "0069_eposta-metinleri",
+      "0070_panel-bildirimleri",
+      "0071_fiyat-girisi-cevirisi"
+    ],
+    "istekler": [
+      {
+        "tur": "ayar",
+        "aciklama": "`ayarlar.json`'da `epostaGonderenAdi` ya da `epostaYanitAdresi` yazan site onları `baslangic/ayarlar.json`'a taşır."
+      }
+    ]
+  },
+  "0.82.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0072_demo-ice-aktarma",
+      "0073_ornek-isareti-varsayilani",
+      "0074_demo-ilerleme-ve-bildirim",
+      "0075_davet-adi"
+    ],
+    "istekler": []
+  },
+  "0.82.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.82.2": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.83.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0076_yasal-metin-surumleri",
+      "0077_onay-kaynagi",
+      "0078_onay-kaynagi-denetimi"
+    ],
+    "istekler": []
+  },
+  "0.84.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "ayar",
+        "aciklama": "Gerçek mağaza satışa kapalı başlar: açılış kontrolünden sonra `satisaAcilis` verilir."
+      },
+      {
+        "tur": "ayar",
+        "aciklama": "E-posta gönderecek site `epostaHizmeti` ve `epostaGonderenAdresi` ayarlarını alır."
+      },
+      {
+        "tur": "gizli-bilgi",
+        "aciklama": "E-posta gönderecek sitenin `EPOSTA_ANAHTARI` yayından önce kurulur (`pnpm sunucu-disaridan-gizli`); yoksa yayın durur."
+      }
+    ]
+  },
+  "0.85.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.86.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "degisiklikler": [
+      "0079_trendyol-baglanti-durumu",
+      "0080_hatali-isler",
+      "0081_trendyol-eslestirme",
+      "0082_trendyol-urunleri",
+      "0084_dis-kanal-siparisi",
+      "0085_trendyol-siparisleri",
+      "0086_trendyol-siparis-isleme",
+      "0083_trendyol-stok-fiyat"
+    ],
+    "istekler": []
+  },
+  "0.87.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.88.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.89.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": [
+      {
+        "tur": "gizli-bilgi",
+        "aciklama": "Sahip panelinin ana anahtarı sunucuda olmalıdır (sahip panelinin 0.89.0 yayını kurar); yoksa yayın durur."
+      }
+    ]
+  },
+  "0.90.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.91.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.91.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  },
+  "0.92.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
+  }
+}

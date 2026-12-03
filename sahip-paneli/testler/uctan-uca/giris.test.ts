@@ -3,7 +3,7 @@
 // girer, çıkar; yalnız şifreyle panele geçemez, kodla girer. Kart 0408: Hesabım'da şifre klavyeyle değiştirilir (boş
 // formun özeti, yanlış şifrenin alanı, kayıt), yeni şifreyle girilir, eskisiyle girilmez; ekran iki renkte ve üç
 // genişlikte taranır. Kart 0400: Uyarılar menüden klavyeyle açılır; raporu olmayan ekran bekçilerin çalışmadığını,
-// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
+// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Kart 0402: Sürümler menüden klavyeyle açılır; güvenlik güncellemesi bekleyen site, güvenlik süzgeci, notun sayfası ve aradaki notlar klavyeyle gezilir, üç sayfa iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
 // hesabı ve kurulumun gizlisini kullanır.
 import { rmSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
@@ -506,6 +506,112 @@ test.describe("Siteler", () => {
     } finally {
       await vt.delete(siteDurumlari);
       await vt.$client.end();
+      rmSync(kok, { recursive: true, force: true });
+    }
+  });
+});
+
+test.describe("Sürümler", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.40.8.4" } });
+  const kok = process.env["SUNUCU_KAYITLARI"] ?? "";
+
+  test("Sürümler: güvenlik bekleyen site, klavyeyle süzgeç, not ve aradaki notlar; iki renk ve üç genişlik", async ({
+    page,
+  }) => {
+    const hatalar = konsoluDinle(page);
+    // Ayrıntı ekranının bölümü başlıklı karttır (Bolum).
+    const bolum = (ad: string) =>
+      page
+        .locator('[data-slot="kart"]')
+        .filter({ has: page.getByRole("heading", { name: ad, level: 2, exact: true }) });
+    const taraVeKaydir = async (ne: string) => {
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `${ne} ${ad} ${renk}`);
+          await yanaKaymaz(page, `${ne} ${ad} ${renk}`);
+        }
+      }
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.setViewportSize({ width: 1280, height: 900 });
+    };
+    try {
+      rmSync(kok, { recursive: true, force: true });
+      sahteSiteKur(kok, "galeri", { tur: "demo", gorunenAd: "Galeri Demo", kimlikte: "0.76.0" });
+      sahteSiteKur(kok, "atolye", { gorunenAd: "Atölye Deneme", kimlikte: "0.85.0" });
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await kodlaGir(page, sifre);
+      await sayfaHazir(page);
+      // Menüden klavyeyle.
+      await page
+        .getByRole("navigation")
+        .getByRole("link", { name: metin("sahip.surumler.baslik") })
+        .first()
+        .focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/surumler$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        metin("sahip.surumler.baslik"),
+      );
+      const uyari = page.getByRole("alert").filter({ hasText: "Galeri Demo" });
+      await expect(uyari).toContainText("0.76.0");
+      await expect(uyari).toContainText("0.78.0");
+      await expect(uyari).not.toContainText("Atölye Deneme");
+      const tablo = page.getByRole("table", { name: metin("sahip.surumler.ad") });
+      await expect(tablo.locator("tbody").getByRole("row")).toHaveCount(25);
+      await taraVeKaydir("sürümler");
+
+      // Güvenlik süzgeci klavyeyle.
+      await page.getByRole("button", { name: metin("sahip.surumler.suzgec.guvenlik.ad") }).focus();
+      await page.keyboard.press("Enter");
+      await page
+        .getByRole("menuitemcheckbox", {
+          name: metin("sahip.surumler.suzgec.guvenlik.guvenlik"),
+        })
+        .focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/guvenlik=guvenlik/);
+      await page.keyboard.press("Escape");
+      await sayfaHazir(page);
+      await expect(tablo.locator("tbody").getByRole("row")).toHaveCount(3);
+      await expect(tablo.locator("tbody").getByRole("row").first()).toContainText("0.78.0");
+
+      // Klavyeyle notun sayfasına; güncellemeyi bekleyen site aradaki notlara götürür.
+      await tablo.getByRole("link", { name: "0.78.0" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/surumler\/0\.78\.0$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("0.78.0");
+      await expect(bolum(metin("sahip.surumler.not.bolum.guvenlik"))).toContainText(
+        "GHSA-mfr8-8qww-v76h",
+      );
+      const bekleyenler = bolum(metin("sahip.surumler.not.bekleyenler"));
+      await expect(bekleyenler).toContainText("Galeri Demo · 0.76.0");
+      // 0.85.0'daki site 0.78.0'ı geçmiştir, beklemez.
+      await expect(bekleyenler).not.toContainText("Atölye Deneme");
+      await taraVeKaydir("sürüm notu");
+
+      await bekleyenler.getByRole("link", { name: "Galeri Demo · 0.76.0" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/surumler\/aralik\?eski=0\.76\.0&yeni=/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Galeri Demo: 0.76.0 →");
+      await expect(page.getByRole("alert").first()).toContainText("0.78.0");
+      await expect(bolum(metin("sahip.surumler.aralik.yapilacaklar"))).toContainText(
+        "EPOSTA_ANAHTARI",
+      );
+      await taraVeKaydir("aradaki sürümler");
+
+      // Bilinmeyen sürüm ve ters aralık bulunamadı (aynı oturumla istenir, konsola düşmez).
+      expect((await page.request.get("/surumler/9.9.9")).status()).toBe(404);
+      expect((await page.request.get("/surumler/aralik?eski=0.85.0&yeni=0.76.0")).status()).toBe(
+        404,
+      );
+      expect(hatalar).toEqual([]);
+    } finally {
       rmSync(kok, { recursive: true, force: true });
     }
   });

@@ -13,6 +13,7 @@ import { readMigrationFiles } from "drizzle-orm/migrator";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { Veritabani } from "./baglanti.ts";
 import { uygulananDegisiklikTablosu } from "./degisiklik-ayari.ts";
+import { geriDonusNotu } from "./geri-donus-notu.ts";
 import { veritabaniKimligi } from "./tablolar/veritabani-kimligi.ts";
 
 // drizzle.config.ts aynı klasörü gösterir; bunu bir test denetler.
@@ -21,7 +22,7 @@ export const degisiklikKlasoru = join(import.meta.dirname, "degisiklikler");
 // Her değişiklik dosyasının ilk satırı geri dönüş notudur, örneğin:
 // -- Geri dönüş: geri alınabilir. Tablo silinerek geri alınır.
 // -- Geri dönüş: yedekten. Silinen sütunun verisi yalnız yedekte kalır.
-const geriDonusNotu = /^-- Geri dönüş: (geri alınabilir|yedekten)(\.|$)/;
+// Kuralı geri-donus-notu.ts'tedir.
 
 // İlk satırında geri dönüş notu olmayan .sql dosyalarının adları.
 export const notuOlmayanlar = (klasor: string): string[] =>
