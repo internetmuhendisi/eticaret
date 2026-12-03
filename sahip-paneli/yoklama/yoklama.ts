@@ -50,7 +50,14 @@ const kilitAnahtari = Number.parseInt(
 
 export type YoklamaOzeti =
   | { durum: "suruyor" }
-  | { durum: "bitti"; siteler: number; sureMs: number; sonuclar: Record<string, number> };
+  | {
+      durum: "bitti";
+      siteler: number;
+      sureMs: number;
+      sonuclar: Record<string, number>;
+      // Her sitenin sorusu (bekçiler aynı çalışmada okur, kart 0400).
+      sorular: { site: SunucudakiSite; soru: SoruSonucu }[];
+    };
 
 export const yoklamaYap = async (
   vt: Veritabani,
@@ -74,28 +81,32 @@ export const yoklamaYap = async (
     );
     if (rows[0]?.alindi !== true) return { durum: "suruyor" };
     const bas = performance.now();
-    const sonuclar = await sinirla(siteler, eszamanli, async (site) => {
-      const adres = sorulacakAdres(site);
-      if (adres === null) {
-        return {
-          site,
-          soru: { sonuc: "ulasilamadi", ayrinti: "adres yok", cevap: null, sureMs: 0 },
-        };
-      }
-      if (ana === null) {
-        return {
-          site,
-          soru: {
-            sonuc: "reddedildi",
-            ayrinti: "sahip panelinin ana anahtarı yok",
-            cevap: null,
-            sureMs: 0,
-          },
-        };
-      }
-      const soru = await sor(adres, siteninSahipAnahtari(ana, site.ortam, site.kodAdi));
-      return { site, soru };
-    });
+    const sonuclar = await sinirla(
+      siteler,
+      eszamanli,
+      async (site): Promise<{ site: SunucudakiSite; soru: SoruSonucu }> => {
+        const adres = sorulacakAdres(site);
+        if (adres === null) {
+          return {
+            site,
+            soru: { sonuc: "ulasilamadi", ayrinti: "adres yok", cevap: null, sureMs: 0 },
+          };
+        }
+        if (ana === null) {
+          return {
+            site,
+            soru: {
+              sonuc: "reddedildi",
+              ayrinti: "sahip panelinin ana anahtarı yok",
+              cevap: null,
+              sureMs: 0,
+            },
+          };
+        }
+        const soru = await sor(adres, siteninSahipAnahtari(ana, site.ortam, site.kodAdi));
+        return { site, soru };
+      },
+    );
     const an = simdi();
     for (const { site, soru } of sonuclar) {
       const ortak = {
@@ -117,5 +128,6 @@ export const yoklamaYap = async (
       siteler: sonuclar.length,
       sureMs: Math.round(performance.now() - bas),
       sonuclar: sayilar,
+      sorular: sonuclar,
     };
   });

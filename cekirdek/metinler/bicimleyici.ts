@@ -385,3 +385,15 @@ export const tamTarih = (an: Date, ayarlar: Pick<BicimAyarlari, "dil" | "saatDil
   new Intl.DateTimeFormat(ayarlar.dil, { dateStyle: "full", timeZone: ayarlar.saatDilimi }).format(
     an,
   );
+
+// Kısa tarih ve saat (kart 0400, bekçilerin uyarısı: "3.12.2026 10:44"); verilen saat diliminde. Yalnız sunucuda
+// kullanılır: sitenin biçimleyicisi olmayan sahip paneli içindir, sitenin ekranı biçimleyicinin tarihSaat'ini kullanır.
+export const kisaTarihSaat = (
+  an: Date,
+  ayarlar: Pick<BicimAyarlari, "dil" | "saatDilimi">,
+): string =>
+  new Intl.DateTimeFormat(ayarlar.dil, {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: ayarlar.saatDilimi,
+  }).format(an);

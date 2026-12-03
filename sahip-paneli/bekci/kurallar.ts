@@ -1,0 +1,263 @@
+// Bekçilerin karar kuralları (kart 0400, karar 0241). Her kontrol ölçülmüş veriyi alır, sonucunu verir: tamam, sorun ya
+// da olculemedi (ölçülemeyen kontrol uyarı açmaz, kapatmaz). Kurallar sunucuya ve siteye gitmez; ölçüm calistir.ts'te,
+// ortak kurallar sunucu denetimiyle aynı dosyalardadır (sunucu-kurallari.ts, ../sunucu-kayitlari.ts).
+import type { SiteDurumu } from "../../cekirdek/moduller/site-durumu/sema";
+import { type YedekKaydi, yedekKayitHatalari } from "../sunucu-kayitlari";
+import type { YoklamaSonucu } from "../yoklama/kayit";
+import { bekciAyari, type KontrolKodu } from "./kontroller";
+import type { Olcumler } from "./olcumler";
+import {
+  beklenenKutular,
+  diskDolulukSiniri,
+  type EtkinSite,
+  kalanGun,
+  kutuHatalari,
+  saglikCoz,
+  saglikHatasi,
+  sertifikaSiniri,
+  tanimsizAglar,
+} from "./sunucu-kurallari";
+
+export type KontrolSonucu = "tamam" | "sorun" | "olculemedi";
+export type Karar = { sonuc: KontrolSonucu; neden: string | null };
+
+const tamam: Karar = { sonuc: "tamam", neden: null };
+const olculemedi = (neden: string): Karar => ({ sonuc: "olculemedi", neden });
+const sorunlar = (liste: string[]): Karar =>
+  liste.length === 0 ? tamam : { sonuc: "sorun", neden: liste.join("; ") };
+
+// --- Site ---
+
+export type SiteGirdisi = {
+  ortam: string;
+  kodAdi: string;
+  // Etkin yayının sürümü; yayın kaydı okunamazsa null.
+  etkinSurum: string | null;
+  gercekMagaza: boolean;
+  asilAdresVar: boolean;
+  // Geçerli adresin durum ucuna sorunun sonucu (yoklama).
+  durum: { sonuc: YoklamaSonucu; ayrinti: string | null; cevap: SiteDurumu | null } | null;
+  // Deneme adresinin sağlık ucu: HTTP durumu ve gövdesi, ya da bağlantı hatası.
+  saglik: { durum: number; govde: string } | { hata: string } | null;
+  // Ölçülen sertifikaların bitişi, adresle.
+  sertifikalar: { adres: string; bitis: string }[];
+  // Sitenin ayarlarından e-postanın iki ayarı (etkin yayının site klasörü); okunamazsa null.
+  eposta: { hizmet: boolean; gonderen: boolean } | null;
+};
+
+const durumSorunu: Record<Exclude<YoklamaSonucu, "tamam" | "durum-ucu-yok">, string> = {
+  reddedildi: "durum ucu anahtarı kabul etmedi",
+  bakimda: "bakımda (503)",
+  ulasilamadi: "ulaşılamadı",
+  "gecersiz-cevap": "durum ucu geçersiz cevap verdi",
+};
+
+export const siteAcikKarari = (g: SiteGirdisi): Karar => {
+  if (g.etkinSurum === null) return olculemedi("yayın kaydı okunamadı");
+  if (g.saglik === null || g.durum === null) return olculemedi("site sorulmadı");
+  const liste: string[] = [];
+  if ("hata" in g.saglik) liste.push(`deneme adresi: ${g.saglik.hata}`);
+  else if (g.saglik.durum !== 200) liste.push(`deneme adresi HTTP ${g.saglik.durum}`);
+  else {
+    const hata = saglikHatasi(saglikCoz(g.saglik.govde), g.etkinSurum);
+    if (hata) liste.push(hata);
+  }
+  if (g.durum.sonuc !== "tamam" && g.durum.sonuc !== "durum-ucu-yok") {
+    const yer = g.asilAdresVar ? "asıl adres" : "durum ucu";
+    const ayrinti = g.durum.ayrinti ? ` (${g.durum.ayrinti})` : "";
+    liste.push(`${yer}: ${durumSorunu[g.durum.sonuc]}${ayrinti}`);
+  }
+  const calisan = g.durum.cevap?.cekirdek.surum;
+  if (calisan !== undefined && calisan !== g.etkinSurum)
+    liste.push(`çalışan sürüm ${calisan}, yayındaki ${g.etkinSurum}`);
+  return sorunlar(liste);
+};
+
+export const sertifikaKarari = (g: SiteGirdisi, simdi: Date): Karar => {
+  if (g.sertifikalar.length === 0) return olculemedi("sertifika okunamadı");
+  return sorunlar(
+    g.sertifikalar.flatMap(({ adres, bitis }) => {
+      const gun = kalanGun(bitis, simdi);
+      return gun < sertifikaSiniri ? [`${adres}: sertifikanın ${gun} günü kaldı`] : [];
+    }),
+  );
+};
+
+export const yedekKarari = (
+  yer: { ortam: string; kodAdi: string },
+  kayitlar: YedekKaydi[] | null,
+  simdi: Date,
+): Karar => {
+  if (kayitlar === null) return olculemedi("yedek kaydı okunamadı");
+  const onek = `${yer.ortam}/${yer.kodAdi}:`;
+  return sorunlar(
+    yedekKayitHatalari(kayitlar, [yer], simdi.getTime())
+      .filter((h) => h.startsWith(onek))
+      .map((h) => h.slice(onek.length).trim()),
+  );
+};
+
+// Prova kaydı: asıl depodan "prova", ikinci kopyadan "prova-ikinci" (karar 0226). Son başarılı olanın yaşı ölçülür;
+// en son prova başarısızsa da sorundur.
+export const provaKarari = (
+  yer: { ortam: string; kodAdi: string },
+  kayitlar: YedekKaydi[] | null,
+  simdi: Date,
+): Karar => {
+  if (kayitlar === null) return olculemedi("yedek kaydı okunamadı");
+  const provalar = kayitlar.filter(
+    (k) => k.ortam === yer.ortam && k.site === yer.kodAdi && k.tur.startsWith("prova"),
+  );
+  const son = provalar.at(-1);
+  if (son === undefined) return sorunlar(["hiç prova yapılmamış"]);
+  if (son.sonuc !== "basarili") return sorunlar([`son prova başarısız (${son.sebep})`]);
+  const gun = Math.floor((simdi.getTime() - Date.parse(son.zaman)) / 86_400_000);
+  return gun > bekciAyari.provaEnEskiGun ? sorunlar([`son başarılı prova ${gun} gün önce`]) : tamam;
+};
+
+export const kuyrukKarari = (g: SiteGirdisi): Karar => {
+  const cevap = g.durum?.cevap;
+  if (!cevap) return olculemedi("durum ucu cevap vermedi");
+  const enEski = cevap.isler.bekleyen.enEskiSaniye;
+  return enEski !== null && enEski > bekciAyari.kuyrukEnEskiSaniye
+    ? sorunlar([
+        `sırası gelmiş en eski iş ${Math.round(enEski / 60)} dakikadır bekliyor (${cevap.isler.bekleyen.toplam} iş)`,
+      ])
+    : tamam;
+};
+
+export const hataliIslerKarari = (g: SiteGirdisi): Karar => {
+  const cevap = g.durum?.cevap;
+  if (!cevap) return olculemedi("durum ucu cevap vermedi");
+  const { toplam, turler } = cevap.isler.hatali;
+  if (toplam === 0) return tamam;
+  const dokum = Object.entries(turler)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([tur, sayi]) => `${tur} ${sayi}`)
+    .join(", ");
+  return sorunlar([`${toplam} hatalı iş (${dokum})`]);
+};
+
+export const epostaIsTuru = "eposta-gonder";
+
+export const epostaKarari = (g: SiteGirdisi): Karar => {
+  const liste: string[] = [];
+  if (g.gercekMagaza) {
+    if (g.eposta === null) return olculemedi("sitenin ayarları okunamadı");
+    if (!g.eposta.hizmet) liste.push("e-posta hizmeti ayarlı değil");
+    if (!g.eposta.gonderen) liste.push("gönderen adresi ayarlı değil");
+  }
+  const cevap = g.durum?.cevap;
+  if (!cevap) {
+    return liste.length > 0 ? sorunlar(liste) : olculemedi("durum ucu cevap vermedi");
+  }
+  const hatali = cevap.isler.hatali.turler[epostaIsTuru] ?? 0;
+  if (hatali > 0) liste.push(`${hatali} e-posta gönderilemedi`);
+  return sorunlar(liste);
+};
+
+// --- Sunucu ---
+
+export type SunucuGirdisi = {
+  // Ölçümler; dosya yoksa ya da okunamazsa null.
+  olcumler: Olcumler | null;
+  siteler: EtkinSite[];
+};
+
+// Ölçümler tazeyse null, değilse nedeni.
+const olcumBayatligi = (olcumler: Olcumler | null, simdi: Date): string | null => {
+  if (olcumler === null) return "bekçilerin ölçümü yok";
+  if (olcumler.an === null) return "ölçümün anı okunamadı";
+  const yas = Math.round(simdi.getTime() / 1000 - olcumler.an);
+  return yas > bekciAyari.olcumEnEskiSaniye
+    ? `son ölçüm ${Math.round(yas / 60)} dakika önce`
+    : null;
+};
+
+export const bekcilerKarari = (g: SunucuGirdisi, simdi: Date): Karar => {
+  const bayat = olcumBayatligi(g.olcumler, simdi);
+  return bayat === null ? tamam : sorunlar([bayat]);
+};
+
+// Ölçümün bölümü okunamadıysa ya da ölçüm eskiyse kontrol ölçülemedi.
+const olcumle = (
+  g: SunucuGirdisi,
+  simdi: Date,
+  bolum: string,
+  karar: (o: Olcumler) => Karar,
+): Karar => {
+  const bayat = olcumBayatligi(g.olcumler, simdi);
+  if (bayat !== null || g.olcumler === null) return olculemedi(bayat ?? "ölçüm yok");
+  if (g.olcumler.eksik.includes(bolum)) return olculemedi(`${bolum} okunamadı`);
+  return karar(g.olcumler);
+};
+
+export const kutularKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
+  olcumle(g, simdi, "kutular", (o) =>
+    o.eksik.includes("sahip")
+      ? olculemedi("sahip panelinin etkin yayını okunamadı")
+      : sorunlar(kutuHatalari(o.kutular, beklenenKutular(g.siteler, o.sahipEtkin))),
+  );
+
+export const tarifKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
+  olcumle(g, simdi, "aglar", (o) => sorunlar(tanimsizAglar(o.aglar, g.siteler)));
+
+export const diskKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
+  olcumle(g, simdi, "disk", (o) =>
+    o.disk === null
+      ? olculemedi("disk okunamadı")
+      : sorunlar(o.disk >= diskDolulukSiniri ? [`disk yüzde ${o.disk} dolu`] : []),
+  );
+
+export const bellekKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
+  olcumle(g, simdi, "bellek", (o) => {
+    if (o.bellek === null) return olculemedi("bellek okunamadı");
+    const oran = o.bellek.kullanilabilirKb / o.bellek.toplamKb;
+    return sorunlar(
+      oran < bekciAyari.bellekEnAzOran
+        ? [`kullanılabilir bellek yüzde ${Math.round(oran * 100)}`]
+        : [],
+    );
+  });
+
+export const islemciKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
+  olcumle(g, simdi, "yuk", (o) => {
+    if (o.yuk === null) return olculemedi("yük okunamadı");
+    return sorunlar(
+      o.yuk.onBes > o.yuk.cekirdek * bekciAyari.yukSiniri
+        ? [`son 15 dakikanın yükü ${o.yuk.onBes} (${o.yuk.cekirdek} çekirdek)`]
+        : [],
+    );
+  });
+
+export const yedekZamanlayicisi = "altyapi-yedek.timer";
+
+export const zamanlayicilarKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
+  olcumle(g, simdi, "zamanlayicilar", (o) => {
+    const z = o.zamanlayicilar[yedekZamanlayicisi];
+    if (z === undefined) return olculemedi("zamanlayıcı okunamadı");
+    return sorunlar(
+      z.etkin === "enabled" && z.calisiyor === "active"
+        ? []
+        : [`gece yedeğinin zamanlayıcısı ${z.etkin}, ${z.calisiyor}`],
+    );
+  });
+
+// Kontrolün kodundan kuralına (site ve sunucu ayrı).
+export const siteKurallari = {
+  "site-acik": (g: SiteGirdisi) => siteAcikKarari(g),
+  sertifika: (g: SiteGirdisi, s: Date) => sertifikaKarari(g, s),
+  kuyruk: (g: SiteGirdisi) => kuyrukKarari(g),
+  "hatali-isler": (g: SiteGirdisi) => hataliIslerKarari(g),
+  eposta: (g: SiteGirdisi) => epostaKarari(g),
+} satisfies Partial<Record<KontrolKodu, (g: SiteGirdisi, simdi: Date) => Karar>>;
+
+export const sunucuKurallari = {
+  kutular: kutularKarari,
+  tarif: tarifKarari,
+  disk: diskKarari,
+  bellek: bellekKarari,
+  islemci: islemciKarari,
+  zamanlayicilar: zamanlayicilarKarari,
+  bekciler: bekcilerKarari,
+} satisfies Partial<Record<KontrolKodu, (g: SunucuGirdisi, simdi: Date) => Karar>>;

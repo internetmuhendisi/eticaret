@@ -5,6 +5,7 @@
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
+import type { TLSSocket } from "node:tls";
 import { type SiteDurumu, siteDurumuSemasi } from "../../cekirdek/moduller/site-durumu/sema";
 import { onKapiDegiskeni, type YoklamaSonucu, yoklamaAyari } from "./kayit";
 
@@ -16,9 +17,21 @@ export type SoruSonucu = {
   ayrinti: string | null;
   cevap: SiteDurumu | null;
   sureMs: number;
+  // Bağlantının sertifikasının bitişi (ISO); şifresiz bağlantıda ya da cevap gelmediyse yok (bekçiler, kart 0400).
+  sertifikaBitis?: string | null;
 };
 
-type Cevap = { durum: number; govde: string };
+type Cevap = { durum: number; govde: string; sertifikaBitis: string | null };
+
+// TLS bağlantısında karşı tarafın sertifikasının bitişi.
+const sertifikaBitisi = (soket: unknown): string | null => {
+  const tls = soket as Partial<TLSSocket>;
+  if (typeof tls.getPeerCertificate !== "function") return null;
+  const bitis = tls.getPeerCertificate()?.valid_to;
+  if (!bitis) return null;
+  const an = new Date(bitis);
+  return Number.isNaN(an.getTime()) ? null : an.toISOString();
+};
 
 const kisalt = (metin: string): string =>
   metin.replace(/\s+/g, " ").trim().slice(0, yoklamaAyari.ayrintiSiniri);
@@ -33,7 +46,11 @@ const onKapiyaCoz =
   ) =>
     dnsLookup(onKapi, secenekler, geri as never);
 
-const iste = (adres: URL, anahtar: string, zamanAsimiMs: number): Promise<Cevap> =>
+const iste = (
+  adres: URL,
+  basliklar: Record<string, string>,
+  zamanAsimiMs: number,
+): Promise<Cevap> =>
   new Promise((coz, reddet) => {
     const modul = adres.protocol === "https:" ? https : http;
     const onKapi = process.env[onKapiDegiskeni];
@@ -41,11 +58,12 @@ const iste = (adres: URL, anahtar: string, zamanAsimiMs: number): Promise<Cevap>
       adres,
       {
         method: "GET",
-        headers: { authorization: `Bearer ${anahtar}`, accept: "application/json" },
+        headers: { accept: "application/json", ...basliklar },
         timeout: zamanAsimiMs,
         ...(onKapi ? { lookup: onKapiyaCoz(onKapi) as never } : {}),
       },
       (yanit) => {
+        const sertifikaBitis = sertifikaBitisi(yanit.socket);
         const parcalar: Buffer[] = [];
         let boyut = 0;
         yanit.on("data", (parca: Buffer) => {
@@ -57,7 +75,11 @@ const iste = (adres: URL, anahtar: string, zamanAsimiMs: number): Promise<Cevap>
           parcalar.push(parca);
         });
         yanit.on("end", () =>
-          coz({ durum: yanit.statusCode ?? 0, govde: Buffer.concat(parcalar).toString("utf8") }),
+          coz({
+            durum: yanit.statusCode ?? 0,
+            govde: Buffer.concat(parcalar).toString("utf8"),
+            sertifikaBitis,
+          }),
         );
         yanit.on("error", reddet);
       },
@@ -71,7 +93,10 @@ const iste = (adres: URL, anahtar: string, zamanAsimiMs: number): Promise<Cevap>
   });
 
 // Cevabın sınıfı. Eski çekirdekteki sitede uç yoktur: kapının bulunamadı zarfı ya da sayfanın 404'ü gelir.
-export const cevabiSiniflandir = ({ durum, govde }: Cevap): Omit<SoruSonucu, "sureMs"> => {
+export const cevabiSiniflandir = ({
+  durum,
+  govde,
+}: Pick<Cevap, "durum" | "govde">): Omit<SoruSonucu, "sureMs"> => {
   if (durum === 404) return { sonuc: "durum-ucu-yok", ayrinti: null, cevap: null };
   if (durum === 401) return { sonuc: "reddedildi", ayrinti: null, cevap: null };
   if (durum === 503) return { sonuc: "bakimda", ayrinti: null, cevap: null };
@@ -111,11 +136,34 @@ export const siteyeSor = async (
     return { sonuc: "ulasilamadi", ayrinti: "adres geçersiz", cevap: null, sureMs: 0 };
   }
   try {
-    const cevap = await iste(adres, anahtar, zamanAsimiMs);
-    return { ...cevabiSiniflandir(cevap), sureMs: sure() };
+    const cevap = await iste(adres, { authorization: `Bearer ${anahtar}` }, zamanAsimiMs);
+    return { ...cevabiSiniflandir(cevap), sureMs: sure(), sertifikaBitis: cevap.sertifikaBitis };
   } catch (hata) {
     // Hata iletisi anahtar ve kişisel veri taşımaz (bağlantı hatası, zaman aşımı).
     const ileti = hata instanceof Error ? hata.message : String(hata);
     return { sonuc: "ulasilamadi", ayrinti: kisalt(ileti), cevap: null, sureMs: sure() };
+  }
+};
+
+// Sitenin deneme adresinin sağlık ucu (bekçiler, kart 0400): anahtarsız, aynı yoldan (ön kapı) ve aynı sınırlarla.
+export const saglikYolu = "/kapi/herkese-acik/saglik";
+export type SaglikSonucu =
+  | { durum: number; govde: string; sertifikaBitis: string | null }
+  | { hata: string };
+
+export const saglikSor = async (
+  siteAdresi: string,
+  { zamanAsimiMs = yoklamaAyari.zamanAsimiSaniye * 1000 }: { zamanAsimiMs?: number } = {},
+): Promise<SaglikSonucu> => {
+  let adres: URL;
+  try {
+    adres = new URL(saglikYolu, siteAdresi);
+  } catch {
+    return { hata: "adres geçersiz" };
+  }
+  try {
+    return await iste(adres, {}, zamanAsimiMs);
+  } catch (hata) {
+    return { hata: kisalt(hata instanceof Error ? hata.message : String(hata)) };
   }
 };

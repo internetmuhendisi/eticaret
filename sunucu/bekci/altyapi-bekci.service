@@ -1,0 +1,14 @@
+[Unit]
+Description=Bekcilerin toplayicisi (kart 0400, karar 0241)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/altyapi/bekci/topla.sh
+# Sunucuyu yormaz (karar 0241): dusuk oncelik, islemci ve bellek siniri, en cok 60 saniye.
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=20%
+MemoryMax=128M
+TimeoutStartSec=60

@@ -35,6 +35,10 @@ export const yoklamaAyari = {
 // - YOKLAMA_ON_KAPI: sitelerin adları bu kutuya çözülür (ön kapı, aynı ağda).
 // - SUNUCU_KAYITLARI: sunucu kayıtlarının kökü; kutuda /sunucu, altında yayin/ ve okuma/.
 export const yoklamaDegiskeni = "YOKLAMA";
+// Bekçilerin uyarı e-postasının göndereni ve e-postadaki panel bağlantısının kökü (kart 0400, karar 0241). Değerleri
+// yayın komutu altyapının adlarından verir (komutlar/sahip-paneli-yayini.mts); yoksa e-posta "gidemedi" yazılır.
+export const bekciGonderenDegiskeni = "BEKCI_GONDEREN";
+export const sahipAdresiDegiskeni = "SAHIP_ADRESI";
 export const onKapiDegiskeni = "YOKLAMA_ON_KAPI";
 export const sunucuKayitlariDegiskeni = "SUNUCU_KAYITLARI";
 export const kutudakiKayitlar = { kok: "/sunucu", yayin: "yayin", okuma: "okuma" } as const;

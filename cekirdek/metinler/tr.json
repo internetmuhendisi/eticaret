@@ -6836,6 +6836,39 @@
         "kodGerekli": "Telefonunuzdaki 6 haneli kodu yazın.",
         "sinir": "Çok fazla deneme yaptınız. Biraz bekleyip yeniden deneyin."
       }
+    },
+    "bekci": {
+      "sunucu": "Sunucu",
+      "kontrol": {
+        "site-acik": "Site açık",
+        "sertifika": "Sertifika",
+        "yedek": "Yedek",
+        "prova": "Geri yükleme provası",
+        "kuyruk": "Arka plan kuyruğu",
+        "hatali-isler": "Hatalı işler",
+        "eposta": "E-posta",
+        "kutular": "Kutular",
+        "tarif": "Sunucunun tarifi",
+        "disk": "Disk",
+        "bellek": "Bellek",
+        "islemci": "İşlemci",
+        "zamanlayicilar": "Gece yedeğinin zamanlayıcısı",
+        "bekciler": "Bekçilerin kendisi"
+      },
+      "eposta": {
+        "gonderenAdi": "eticaret bekçileri",
+        "acilisKonu": "Bekçi: {yer} · {kontrol} kırmızı",
+        "kapanisKonu": "Bekçi: {yer} · {kontrol} düzeldi",
+        "siteYokKonu": "Bekçi: {yer} artık sunucuda değil",
+        "acilisGiris": "{yer} için \"{kontrol}\" kontrolü {acilma}'dan beri kırmızı.",
+        "neden": "Neden: {neden}",
+        "birKez": "Bu sorun için yeniden e-posta gelmez; düzelince \"düzeldi\" gelir.",
+        "kapanisGiris": "{yer} için \"{kontrol}\" kontrolü {kapanma} itibarıyla yeşil. Uyarı {acilma}'da açılmıştı.",
+        "siteYokGiris": "{yer} artık sunucuda yayında değil; \"{kontrol}\" uyarısı kapandı. Uyarı {acilma}'da açılmıştı.",
+        "sonNeden": "Son görülen neden: {neden}",
+        "panel": "Sahip panelinde aç: {adres}",
+        "alt": "Bu e-posta kişisel veri içermez."
+      }
     }
   }
 }

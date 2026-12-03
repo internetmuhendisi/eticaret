@@ -5,6 +5,7 @@
 // ötekileri düşürmez.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { olcumlerDosyasi } from "../bekci/olcumler";
 import {
   type AcilisSonucu,
   acilisSonucuDosyasi,
@@ -172,3 +173,34 @@ export const acilisSonucu = (
     return null;
   }
 };
+
+// Sitenin e-postasının iki ayarı (bekçiler, kart 0400): etkin yayının site klasöründeki ayarlar.json. Okunamazsa null.
+export const siteninEpostaAyarlari = (
+  site: SunucudakiSite,
+  kok: string = kayitlarinKoku(),
+): { hizmet: boolean; gonderen: boolean } | null => {
+  if (site.etkin === null) return null;
+  const metni = oku(
+    join(
+      kok,
+      kutudakiKayitlar.yayin,
+      site.ortam,
+      site.kodAdi,
+      String(site.etkin),
+      "site",
+      "ayarlar.json",
+    ),
+  );
+  if (metni === null) return null;
+  try {
+    const ayarlar = JSON.parse(metni) as Record<string, unknown>;
+    const dolu = (ad: string) => typeof ayarlar[ad] === "string" && ayarlar[ad] !== "";
+    return { hizmet: dolu("epostaHizmeti"), gonderen: dolu("epostaGonderenAdresi") };
+  } catch {
+    return null;
+  }
+};
+
+// Bekçilerin toplayıcısının son ölçümü (sunucu/bekci/topla.sh). Dosya yoksa null.
+export const bekciOlcumleri = (kok: string = kayitlarinKoku()): string | null =>
+  oku(join(kok, kutudakiKayitlar.okuma, olcumlerDosyasi));
