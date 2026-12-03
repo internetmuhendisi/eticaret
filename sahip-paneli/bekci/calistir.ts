@@ -8,7 +8,7 @@
 // 5. Temizlik: eski raporlar ve kapanmış uyarılar silinir.
 // Aynı anda tek çalışma olur (danışma kilidi). Ölçüm ve değerlendirme bir işlemde, e-posta işlemden sonra gider.
 import { createHmac } from "node:crypto";
-import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
 import { doldur } from "../../cekirdek/metinler/doldur";
 import { yoneticiler } from "../../cekirdek/moduller/ekip/model";
@@ -151,16 +151,14 @@ export const raporlaVeUyar = async (
       from ${bekciRaporlari}
       where an > ${new Date(simdi.getTime() - 86_400_000)}
     ) son where sira <= ${onceki}`);
+  // Pencere son (eşik - 1) rapordur: hepsi "sorun"sa bu çalışmanın sorunuyla art arda eşik kadar olur. Araya
+  // giren "tamam" ya da "olculemedi" sayıyı eksiltir, zinciri keser.
   const oncekiSorunlar = new Map<string, number>();
   for (const satir of gecmis.rows) {
     if (satir.sonuc !== "sorun") continue;
     const anahtar = `${satir.kontrol} ${satir.yer}`;
     oncekiSorunlar.set(anahtar, (oncekiSorunlar.get(anahtar) ?? 0) + 1);
   }
-  // Önceki raporların "sorun" olmayanı zinciri keser: yalnız art arda gelenler sayılır.
-  const kesildi = new Set(
-    gecmis.rows.filter((s) => s.sonuc !== "sorun").map((s) => `${s.kontrol} ${s.yer}`),
-  );
   if (degerlendirmeler.length > 0) {
     await islem.insert(bekciRaporlari).values(
       degerlendirmeler.map((d) => ({
@@ -187,7 +185,7 @@ export const raporlaVeUyar = async (
           .update(bekciUyarilari)
           .set({ son_neden: neden })
           .where(eq(bekciUyarilari.kimlik, acik.kimlik));
-      } else if (!kesildi.has(anahtar) && (oncekiSorunlar.get(anahtar) ?? 0) >= onceki) {
+      } else if ((oncekiSorunlar.get(anahtar) ?? 0) >= onceki) {
         const eklenen = await islem
           .insert(bekciUyarilari)
           .values({
@@ -361,14 +359,10 @@ export const temizle = async (vt: Veritabani, simdi: Date): Promise<void> => {
   await vt
     .delete(bekciRaporlari)
     .where(lt(bekciRaporlari.an, new Date(simdi.getTime() - bekciAyari.raporSaklamaGun * gun)));
-  await vt
-    .delete(bekciUyarilari)
-    .where(
-      and(
-        isNotNull(bekciUyarilari.kapanma),
-        lt(bekciUyarilari.kapanma, new Date(simdi.getTime() - bekciAyari.uyariSaklamaGun * gun)),
-      ),
-    );
+  await vt.delete(bekciUyarilari).where(
+    // Açık uyarının kapanma anı boştur, karşılaştırma onu hiç seçmez.
+    lt(bekciUyarilari.kapanma, new Date(simdi.getTime() - bekciAyari.uyariSaklamaGun * gun)),
+  );
 };
 
 // --- Çalışma ---

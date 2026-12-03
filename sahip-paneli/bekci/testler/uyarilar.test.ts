@@ -1,0 +1,327 @@
+// Bekçilerin çalışması gerçek veritabanıyla (kart 0400, karar 0241): raporlar, uyarının art arda iki "sorun"la açılıp
+// bir e-postayla bildirilmesi, ölçülemeyenin dokunmaması, düzelince kapanıp "düzeldi" e-postası, gidemeyen e-postanın
+// sonraki çalışmada gitmesi, sunucudan kalkan sitenin uyarısının kapanması, temizlik ve tek çalışma kilidi.
+// Siteler, ölçümler ve e-posta sahtedir; zaman verilir. Yerel veritabanı kutusu açık olmalı.
+import { randomBytes } from "node:crypto";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { EpostaIletisi } from "../../../cekirdek/moduller/eposta/gonderici";
+import { baglan, type Veritabani } from "../../../cekirdek/veritabani/baglanti";
+import { adres } from "../../../cekirdek/veritabani/testler/adresler";
+import {
+  denemeVeritabaniAc,
+  denemeVeritabaniniKaldir,
+} from "../../../cekirdek/veritabani/testler/deneme-sitesi";
+import { sahipHesabiAc } from "../../hesap";
+import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
+import type { SunucudakiSite } from "../../yoklama/kaynaklar";
+import type { SaglikSonucu } from "../../yoklama/sor";
+import { bekciCalistir, type CalismaGirdisi } from "../calistir";
+import { bekciAyari, sunucuYeri } from "../kontroller";
+import { bekciRaporlari, bekciUyarilari } from "../model";
+
+const ad = `sahip_bekci_${randomBytes(4).toString("hex")}`;
+const vtSifresi = randomBytes(24).toString("base64url");
+const hesap = `sahip-${randomBytes(3).toString("hex")}@ornek.test`;
+let vt: Veritabani;
+
+const bas = new Date("2026-12-03T10:00:00Z");
+const dakika = (n: number) => new Date(bas.getTime() + n * 60_000);
+
+const site: SunucudakiSite = {
+  anahtar: "deneme/ornek",
+  ortam: "deneme",
+  kodAdi: "ornek",
+  etkin: 3,
+  etkinSurum: "0.89.0",
+  kimlik: {
+    gorunenAd: "Örnek Mağaza",
+    tur: "demo",
+    cekirdekSurumu: "0.89.0",
+    adresler: { deneme: "https://ornek.deneme.test", canli: null },
+    teslimDurumu: null,
+    teslimTarihi: null,
+  },
+  yayinlar: [],
+  okunamayan: [],
+};
+const saglikli: SaglikSonucu = {
+  durum: 200,
+  govde: JSON.stringify({
+    basarili: true,
+    veri: { cekirdekSurumu: "0.89.0", veritabani: "ayakta" },
+  }),
+  sertifikaBitis: "2027-03-01T00:00:00.000Z",
+};
+
+// Sağlıklı sunucu: beklenen kutular, zamanlayıcı, sahip panelinin yayını; disk satırı testten.
+const kutular = [
+  "on-kapi",
+  "on-kapi-yoklama",
+  "hata-izleme-deneme",
+  "veritabani-deneme",
+  "site-deneme-ornek-3",
+  "site-deneme-ornek-3-arka-plan",
+  "altyapi--sahip-4",
+].map((k) => `kutu ${k} running healthy`);
+const olcum = (an: Date, disk: string) =>
+  [
+    `an ${Math.floor(an.getTime() / 1000) - 30}`,
+    disk,
+    "bellek 8000000 4000000",
+    "yuk 1 1 1 4",
+    "sahip 4",
+    "zamanlayici altyapi-yedek.timer enabled active",
+    ...kutular,
+  ].join("\n");
+
+// Sağlıklı yedek kaydı: iki yerin gece yedeği, dosya yedeği (site), ikinci kopyası ve provası.
+const yedekler = (an: Date) =>
+  [
+    ["ornek", "gece"],
+    ["ornek", "dosya"],
+    ["ornek", "ikinci"],
+    ["ornek", "prova"],
+    ["altyapi--sahip", "gece"],
+    ["altyapi--sahip", "ikinci"],
+  ].map(([kod, tur]) => ({
+    zaman: new Date(an.getTime() - 3_600_000).toISOString(),
+    ortam: "deneme",
+    site: kod as string,
+    tur: tur as string,
+    sonuc: "basarili",
+    sebep: "",
+    dosya: "",
+    boyut: 0,
+  }));
+
+const giden: EpostaIletisi[] = [];
+const calistir = (an: Date, ek: Partial<CalismaGirdisi> & { disk?: string } = {}) =>
+  bekciCalistir(vt, {
+    sorular: [{ site, soru: { sonuc: "tamam", ayrinti: null, cevap: null, sureMs: 1 } }],
+    saglikSor: async () => saglikli,
+    epostaAyarlari: () => null,
+    olcumMetni: olcum(an, ek.disk ?? "disk 40"),
+    yedekKayitlari: yedekler(an),
+    gonder: async (ileti) => {
+      giden.push(ileti);
+    },
+    gonderen: "bekci@posta.ornek.test",
+    panelAdresi: "https://sahip.ornek.test",
+    simdi: () => an,
+    ...ek,
+  });
+
+const diskUyarilari = () =>
+  vt
+    .select()
+    .from(bekciUyarilari)
+    .then((satirlar) => satirlar.filter((u) => u.kontrol === "disk"));
+
+beforeAll(async () => {
+  await denemeVeritabaniAc(ad, vtSifresi);
+  vt = baglan(adres(ad, vtSifresi, ad));
+  await sahipVeritabaniniGuncelle(vt);
+  await sahipHesabiAc(vt, { eposta: hesap, sifre: randomBytes(12).toString("hex") });
+});
+beforeEach(async () => {
+  await vt.delete(bekciRaporlari);
+  await vt.delete(bekciUyarilari);
+  giden.length = 0;
+});
+afterAll(async () => {
+  await vt?.$client.end();
+  await denemeVeritabaniniKaldir(ad);
+});
+
+describe("uyarının ömrü", () => {
+  it("art arda iki sorunla açılır, bir e-posta gider; düzelince kapanır, düzeldi e-postası gider", async () => {
+    await calistir(dakika(0), { disk: "disk 90" });
+    expect(await diskUyarilari()).toEqual([]);
+    const raporlar = await vt.select().from(bekciRaporlari);
+    expect(raporlar.find((r) => r.kontrol === "disk")).toMatchObject({
+      yer: sunucuYeri,
+      sonuc: "sorun",
+      neden: "disk yüzde 90 dolu",
+    });
+
+    const ikinci = await calistir(dakika(5), { disk: "disk 91" });
+    expect(ikinci).toMatchObject({ durum: "bitti", acilan: 1, gonderilen: 1 });
+    const [acik] = await diskUyarilari();
+    expect(acik).toMatchObject({
+      ilk_neden: "disk yüzde 91 dolu",
+      acilis_bildirimi: "gonderildi",
+      kapanma: null,
+    });
+    expect(giden).toHaveLength(1);
+    expect(giden[0]?.kime).toBe(hesap);
+    expect(giden[0]?.konu).toBe("Bekçi: Sunucu · Disk kırmızı");
+    expect(giden[0]?.metin).toContain("Neden: disk yüzde 91 dolu");
+    expect(giden[0]?.metin).toContain("https://sahip.ornek.test/uyarilar");
+
+    // Sürdükçe yeni e-posta yok, son neden güncellenir; ölçülemeyen çalışma dokunmaz.
+    await calistir(dakika(10), { disk: "disk 92" });
+    await calistir(dakika(15), { disk: "eksik disk" });
+    expect(giden).toHaveLength(1);
+    expect((await diskUyarilari())[0]).toMatchObject({
+      son_neden: "disk yüzde 92 dolu",
+      kapanma: null,
+    });
+
+    const kapanis = await calistir(dakika(20));
+    expect(kapanis).toMatchObject({ kapanan: 1, gonderilen: 1 });
+    expect((await diskUyarilari())[0]).toMatchObject({
+      kapanma: dakika(20),
+      kapanma_nedeni: "duzeldi",
+      kapanis_bildirimi: "gonderildi",
+    });
+    expect(giden[1]?.konu).toBe("Bekçi: Sunucu · Disk düzeldi");
+    expect(giden[1]?.metin).toContain("Son görülen neden: disk yüzde 92 dolu");
+
+    // Yeni sorun yeni uyarıdır.
+    await calistir(dakika(25), { disk: "disk 90" });
+    await calistir(dakika(30), { disk: "disk 90" });
+    expect(await diskUyarilari()).toHaveLength(2);
+  });
+
+  it("araya giren tamam ya da ölçülemedi zinciri keser", async () => {
+    await calistir(dakika(0), { disk: "disk 90" });
+    await calistir(dakika(5));
+    await calistir(dakika(10), { disk: "disk 90" });
+    expect(await diskUyarilari()).toEqual([]);
+    await calistir(dakika(15), { disk: "eksik disk" });
+    await calistir(dakika(20), { disk: "disk 90" });
+    expect(await diskUyarilari()).toEqual([]);
+    await calistir(dakika(25), { disk: "disk 90" });
+    expect(await diskUyarilari()).toHaveLength(1);
+  });
+
+  it("gidemeyen e-posta nedeniyle yazılır, sonraki çalışmada gider; açılış gitmeden kapanış denenmez", async () => {
+    const hatali = { gonder: async () => Promise.reject(new Error("bağlantı reddedildi")) };
+    await calistir(dakika(0), { disk: "disk 90", ...hatali });
+    await calistir(dakika(5), { disk: "disk 90", ...hatali });
+    expect((await diskUyarilari())[0]).toMatchObject({
+      acilis_bildirimi: "gidemedi",
+      bildirim_hatasi: "bağlantı reddedildi",
+      bildirim_denemesi: 1,
+    });
+    await calistir(dakika(10), { ...hatali });
+    expect((await diskUyarilari())[0]).toMatchObject({
+      acilis_bildirimi: "gidemedi",
+      kapanis_bildirimi: "bekliyor",
+      bildirim_denemesi: 2,
+    });
+    await calistir(dakika(15), { gonder: undefined });
+    expect((await diskUyarilari())[0]).toMatchObject({ bildirim_hatasi: "gönderici yok" });
+    await calistir(dakika(20));
+    expect((await diskUyarilari())[0]).toMatchObject({
+      acilis_bildirimi: "gonderildi",
+      kapanis_bildirimi: "gonderildi",
+      bildirim_hatasi: null,
+    });
+    expect(giden.map((e) => e.konu)).toEqual([
+      "Bekçi: Sunucu · Disk kırmızı",
+      "Bekçi: Sunucu · Disk düzeldi",
+    ]);
+  });
+
+  it("deneme sınırını dolduran bildirim yeniden denenmez", async () => {
+    await calistir(dakika(0), { disk: "disk 90", gonder: undefined });
+    await calistir(dakika(5), { disk: "disk 90", gonder: undefined });
+    await vt.update(bekciUyarilari).set({ bildirim_denemesi: bekciAyari.bildirimEnCokDeneme });
+    await calistir(dakika(10), { disk: "disk 90" });
+    expect(giden).toEqual([]);
+  });
+
+  it("sunucudan kalkan sitenin açık uyarısı site-yok ile kapanır", async () => {
+    const kapali = { saglikSor: async (): Promise<SaglikSonucu> => ({ hata: "ECONNREFUSED" }) };
+    await calistir(dakika(0), kapali);
+    await calistir(dakika(5), kapali);
+    const acik = (await vt.select().from(bekciUyarilari)).find((u) => u.kontrol === "site-acik");
+    expect(acik).toMatchObject({ yer: "deneme/ornek", ilk_neden: "deneme adresi: ECONNREFUSED" });
+    expect(giden[0]?.konu).toBe("Bekçi: Örnek Mağaza · Site açık kırmızı");
+    await calistir(dakika(10), { sorular: [] });
+    const kapanan = (await vt.select().from(bekciUyarilari)).find((u) => u.kontrol === "site-acik");
+    expect(kapanan).toMatchObject({ kapanma_nedeni: "site-yok", kapanis_bildirimi: "gonderildi" });
+    expect(giden.at(-1)?.konu).toBe("Bekçi: deneme/ornek artık sunucuda değil");
+  });
+
+  it("e-posta yalnız yeri, kontrolü, nedeni ve anları taşır; HTML kaçırılır", async () => {
+    const hata = { saglikSor: async (): Promise<SaglikSonucu> => ({ hata: "<b>kesildi</b>" }) };
+    await calistir(dakika(0), hata);
+    await calistir(dakika(5), hata);
+    const ileti = giden.find((e) => e.konu.includes("Site açık"));
+    expect(ileti?.html).toContain("&lt;b&gt;kesildi&lt;/b&gt;");
+    expect(ileti?.html).not.toContain("<b>kesildi");
+    expect(ileti?.metin).toContain("3.12.2026 13:05");
+    expect(ileti?.kimden).toEqual({ ad: "eticaret bekçileri", adres: "bekci@posta.ornek.test" });
+  });
+});
+
+describe("çalışma", () => {
+  it("temizlik süresi geçen raporu ve kapanmış uyarıyı siler, açık uyarıyı bırakır", async () => {
+    const eski = new Date(bas.getTime() - (bekciAyari.raporSaklamaGun + 1) * 86_400_000);
+    const cokEski = new Date(bas.getTime() - (bekciAyari.uyariSaklamaGun + 1) * 86_400_000);
+    await vt
+      .insert(bekciRaporlari)
+      .values({ kontrol: "disk", yer: "x", sonuc: "tamam", an: eski, sure_ms: 1 });
+    await vt.insert(bekciUyarilari).values([
+      {
+        kontrol: "disk",
+        yer: "kapanan",
+        ilk_neden: "a",
+        son_neden: "a",
+        acilma: cokEski,
+        kapanma: cokEski,
+        kapanma_nedeni: "duzeldi",
+        acilis_bildirimi: "gonderildi",
+        kapanis_bildirimi: "gonderildi",
+      },
+      {
+        kontrol: "bellek",
+        yer: "sunucu",
+        ilk_neden: "a",
+        son_neden: "a",
+        acilma: cokEski,
+        acilis_bildirimi: "gonderildi",
+      },
+    ]);
+    await calistir(dakika(0));
+    expect((await vt.select().from(bekciRaporlari)).some((r) => r.yer === "x")).toBe(false);
+    expect((await vt.select().from(bekciUyarilari)).map((u) => u.yer)).toEqual(["sunucu"]);
+  });
+
+  it("aralığı dolmamış kontrol bir sonraki çalışmada yeniden raporlanmaz", async () => {
+    await calistir(dakika(0));
+    await calistir(dakika(5));
+    const sayi = (kontrol: string) =>
+      vt
+        .select()
+        .from(bekciRaporlari)
+        .then((r) => r.filter((s) => s.kontrol === kontrol).length);
+    expect(await sayi("prova")).toBe(1);
+    expect(await sayi("disk")).toBe(2);
+  });
+
+  it("aynı anda iki çalışmadan biri çalışır, öteki sürüyor döner", async () => {
+    let birak: () => void = () => {};
+    const bekle = new Promise<void>((coz) => {
+      birak = coz;
+    });
+    let basladi: () => void = () => {};
+    const basladiSozu = new Promise<void>((coz) => {
+      basladi = coz;
+    });
+    const ilk = calistir(dakika(0), {
+      saglikSor: async () => {
+        basladi();
+        await bekle;
+        return saglikli;
+      },
+    });
+    await basladiSozu;
+    const ikinci = await calistir(dakika(0));
+    birak();
+    expect(ikinci).toEqual({ durum: "suruyor" });
+    expect(await ilk).toMatchObject({ durum: "bitti" });
+  });
+});
