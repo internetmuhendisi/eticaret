@@ -30,6 +30,13 @@ Sebep (ölçüldü): yoklama (`sahip-paneli/yoklama/sor.ts`) siteyi Node'un orta
 - Testin ilk hâli eski kodda iki testte kırmızıydı (ilk soruda bitiş var, sonrakilerde boş), ortak ayar oturumu saklayınca yine kırmızı.
 - Sahip paneli çekirdeğin görüntüsünde olduğu için sürüm 0.91.1 oldu (karar 0205).
 
+## Sonuç
+
+- Düzeltme: sertifika TLS oturumu saklanmadan okunur (`sertifikaOkuyanAjan`, `cekirdek/dis-servis/sertifika-okuma.ts`); yoklama ve ön kapı ölçümü onu kullanır. Çekirdek 0.91.1, hat 47169498242 yeşil, sahip paneli yayın 8.
+- Test (`sahip-paneli/yoklama/testler/sertifika.test.ts`): gerçek TLS sunucusuyla arka arkaya sorularda bitiş her seferinde okunur; eski kodda ve oturum saklayan ayarla kırmızı.
+- Sunucu: sahip paneli 2026-12-03 19:10 UTC'de açıldı. 19:15–20:50 UTC arasında (1 saat 35 dakika, 20 tur) Örnek Mağaza ve Toprak Atölye'de sertifika kontrolü 20/20 "tamam", hiç "ölçülemedi" yok (`bekci_raporlari`, sahip panelinin veritabanı). Düzeltmeden önce aynı kontrol 56 turun çoğunda ölçülemiyordu.
+- Ön kapı ölçümünün ortak ayarı kullanması yalnız disiplindir.
+
 ## Durum
 
 yapılacak
