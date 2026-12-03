@@ -24,4 +24,4 @@ Sahip panelinin hesabı yalnız bir kez açılır (`pnpm sunucu-sahip-hesabi-ac`
 
 ## Durum
 
-yapılacak
+bitti
