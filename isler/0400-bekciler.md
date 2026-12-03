@@ -43,6 +43,14 @@ Bölüm: Tek yerden yönetim. Önce 0397, 0399, 0353 ve 0363 bitmiş olmalı.
 
 - 2026-12-03: e-posta anahtarı sunucuya kurulunca hızlı sunucu denetimi "beklenmeyen dosya" ile kırmızıya düştü ve bütün yayınları durdurdu: yerleşim kuralı sahip panelinin klasöründe yalnız sitelerin dosyalarını ve ana anahtarı tanıyordu. Anahtarın tanımı `sahip-paneli-adlari.mts`'e alındı, kurulum ve denetim onu okur; yanlış sahipli anahtar ve klasördeki yabancı dosya bozuk örnekleriyle testte (`komutlar/testler/gizli-bilgi.test.ts`), düzeltme geri alınınca iki test kırmızı. Anahtar düzeltme yayınlanana kadar sunucudan kaldırıldı.
 
+## Sonuç
+
+- Kurallar: kontroller, uyarının ömrü, toplayıcı ve sunucu denetiminin kuralı bozuk örnekleriyle testte (`sahip-paneli/bekci/testler/`, `komutlar/testler/bekci.test.ts`; 35/35 yeşil); bozmalar ve sayıları kural tablosunun "Zamanlanmış kontroller" satırında.
+- Sunucu: toplayıcının zamanlayıcısı açık (beş dakikada bir). Raporlar Örnek Mağaza, Toprak Atölye, sahip paneli ve sunucu için yazılıyor. Tema Galerisi sunucuda yok, raporu iki sitede ölçüldü (kullanıcı kararı).
+- Uyarı: Örnek Mağaza bilerek bakıma alındı (2026-12-03 17:34–17:44 UTC). İki kırmızı turdan sonra 17:39'da bir uyarı açıldı ("site-acik", bakımda 503), e-postası gitti; 17:44'te "düzeldi" ile kapandı, e-postası gitti. İkisi de Resend'de "Delivered" (kullanıcı baktı). Uyarı tablosunda başka kayıt yok.
+- Yük: toplayıcı çalışma başına yaklaşık 0,22 sn işlemci kullanıyor. Provanın sırası ve yükü kart 0411'de.
+- Sertifika kontrolünün çoğu turda ölçülememesi bu ölçümde bulundu, kart 0412'de düzeldi.
+
 ## Durum
 
-çalışılıyor
+bitti
