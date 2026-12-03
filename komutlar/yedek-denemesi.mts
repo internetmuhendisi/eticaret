@@ -359,6 +359,39 @@ printf 'isaret=%s\\n' "$(grep -a -c '${isaret}' "$g" || true)"`),
     `${prova.dosyalar} dosya`,
   );
 
+  // Kart 0363, karar 0240: prova yedeğin alındığı anın özetiyle karşılaştırır. Yedekten sonra canlıya yazılan satır
+  // fark değildir; yedekten bir satır eksikse kırmızıdır.
+  sql(`SET ROLE "${db}"; INSERT INTO yedek_denemesi VALUES (7, 'yedekten-sonra');`);
+  const sonra = provaYap(ipv4, ortam, b.kodAdi, dosya, cift.acma);
+  olc(
+    "prova: yedekten sonra canlıya yazılan satır fark sayılmıyor (yedeğin anıyla karşılaştırıldı)",
+    sonra.farklar.length === 0 && sonra.karsilastirilan === "yedegin-ani",
+    sonra.farklar.join("; ") || sonra.karsilastirilan,
+  );
+  // Yeni yedeğin özeti 7. satırı taşır. İlk yedeğin dökümü onun özetiyle yeni bir adla konunca yedekte satır eksiktir.
+  const anliCikti = calistir(yedekAlmaBetigi(ortam, b.kodAdi, "deneme"));
+  sonYukleme = Date.now();
+  const anliDosya = anliCikti.match(/\d{8}T\d{6}Z-[a-z-]+\.dump\.age/)?.[0] ?? "";
+  const eksikAd = anliDosya.replace(".dump.age", "-eksik.dump.age");
+  const klasor = `depo:$KOVA/${ortam}/${b.kodAdi}`;
+  calistir(
+    kokBetigi(`g=$(mktemp -d -p "$K/gecici")
+trap 'rm -rf "$g"' EXIT
+rc ${ortam} cat "${klasor}/${dosya}" > "$g/${eksikAd}"
+rc ${ortam} cat "${klasor}/ozetler/${anliDosya}" > "$g/ozet"
+RC_BAGLA="$g:/veri:ro" rc ${ortam} copyto "/veri/${eksikAd}" "${klasor}/${eksikAd}"
+RC_BAGLA="$g:/veri:ro" rc ${ortam} copyto "/veri/ozet" "${klasor}/ozetler/${eksikAd}"`),
+  );
+  const eksik = provaYap(ipv4, ortam, b.kodAdi, eksikAd, cift.acma);
+  olc(
+    "prova: yedekten bir satır eksikse yedeğin anıyla da kırmızı",
+    anliDosya !== "" &&
+      eksik.karsilastirilan === "yedegin-ani" &&
+      eksik.farklar.some((fark) => fark.includes("yedek_denemesi")),
+    eksik.farklar.join("; ") || "fark yok",
+  );
+  sql(`SET ROLE "${db}"; DELETE FROM yedek_denemesi WHERE no = 7;`);
+
   // Ret sebebi de ölçülür: başka bir hata (ör. betik hatası) yanlışlıkla "reddedildi" sayılmasın.
   const provaHatasi = (dosyaAdi: string, acma: string): string => {
     try {
@@ -497,6 +530,14 @@ chown ${u}:${u} ${dosyaKlasoru}/${sonradan}`),
     "süresi dolan yedek silindi, yeni yedek kaldı",
     temizlik.durum === 0 && !kalanlar.includes(dosya) && kalanlar.includes(yeniDosya),
     temizlik.hata.trim().slice(-120),
+  );
+  const kalanOzetler = calistir(
+    kokBetigi(`rc ${ortam} lsf --files-only "depo:$KOVA/${ortam}/${b.kodAdi}/ozetler"`),
+  );
+  olc(
+    "süresi dolan yedeğin özeti silindi, yeni yedeğin özeti kaldı",
+    !kalanOzetler.includes(dosya) && kalanOzetler.includes(yeniDosya),
+    `${kalanOzetler.trim().split("\n").length} özet`,
   );
 };
 

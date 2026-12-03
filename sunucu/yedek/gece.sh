@@ -44,6 +44,30 @@ veritabani_adi() {
   if [ "$1" = "altyapi--sahip" ]; then echo sahip_paneli; else echo "site_${1//-/_}"; fi
 }
 
+# Yedeğin anlık özeti (kart 0363, karar 0240): yedekle aynı anlık görüntüden düzen ve tablo özeti. Prova yedeği bununla
+# karşılaştırır; yedekten sonra canlıya yazılan satır fark sayılmaz. Tablo özeti sitenin kendi kullanıcısıyla, yedeğin
+# görüntüsünde (karar 0206; kullanıcının adı veritabanınınkiyle aynıdır). anlik_ozet <ortam> <veritabanı> <görüntü>
+anlik_ozet() {
+  local kutu="veritabani-$1" sema
+  sema="$(sema_ozeti "$kutu" "$2" "$3")" || return 1
+  printf 'ANLIK sema %s\n' "$sema"
+  {
+    printf '%s\n' '\set ON_ERROR_STOP on' 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;' "SET TRANSACTION SNAPSHOT '$3';"
+    cat "$K/ozet.sql"
+    printf '%s\n' 'COMMIT;'
+  } | docker exec -i "$kutu" psql -U "$2" -d "$2" -At -q -f - | sed 's/^/ANLIK tablo /'
+}
+
+# Yüklenen dosyanın kilidi ve boyut denetimi: yukle <ortam> <yerel klasör> <dosya> <depodaki yol> <bitiş>.
+yukle() {
+  local ortam="$1" klasor="$2" ad="$3" hedef="$4" bitis="$5" boyut uzak
+  boyut="$(stat -c %s "$klasor/$ad")" || return 1
+  RC_BAGLA="$klasor:/veri:ro" rc "$ortam" copyto "/veri/$ad" "$hedef" \
+    --s3-no-check-bucket --s3-object-lock-mode COMPLIANCE --s3-object-lock-retain-until-date "$bitis" || return 1
+  uzak="$(rc "$ortam" lsf --format s "$hedef")" || return 2
+  [ "$uzak" = "$boyut" ] || return 2
+}
+
 yedekle() {
   local ortam="$1" kod="$2" tur="$3" acik saklama marj
   local db
@@ -53,13 +77,27 @@ yedekle() {
     echo "HATA $ortam/$kod: anahtar bilgisi yok" >&2
     return 1
   fi
-  local ad g boyut uzak bitis sebep=""
+  local ad g boyut bitis sebep="" goruntu="" sonuc
   # Dosya adı türü taşır: geri yüklemeyi seçen kişi bozuk hâlin yedeğini gece yedeğinden ayırsın.
   ad="$(date -u +%Y%m%dT%H%M%SZ)-$tur.dump.age"
   g="$(mktemp -d -p "$K/gecici")"
+  # Anlık görüntü (kart 0363, karar 0240): yönetici oturumu salt okunur bir işlem açar ve görüntüsünü dışa verir; döküm
+  # ve özet aynı görüntüyü okur, işlem ikisi bitince kapanır. Oturum yalnız görüntüyü açar, sitenin kodunu çalıştırmaz.
+  coproc ANLIK { docker exec -i -e PGOPTIONS="$GUVENLI_OTURUM" "veritabani-$ortam" psql -U postgres -d "$db" -At -q -v ON_ERROR_STOP=1 2>/dev/null; }
+  # Oturum hemen kapanırsa bash dizinin yerini boşaltır: o zaman görüntü yoktur, yedek başarısızdır.
+  local giris="${ANLIK[1]:-}" cikis="${ANLIK[0]:-}" anlik_pid="${ANLIK_PID:-}"
+  if [ -n "$giris" ] && [ -n "$cikis" ]; then
+    # Oturum erken kapanırsa yazmak betiği SIGPIPE ile düşürmesin: sonuç görüntüden anlaşılır.
+    trap '' PIPE
+    printf '%s\n' 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;' 'SELECT pg_export_snapshot();' >&"$giris" 2>/dev/null
+    trap - PIPE
+    read -r -t 60 goruntu <&"$cikis" || goruntu=""
+  fi
   # age boş girdiyi de şifreler; dökümün başı bu yüzden şifrelemeden önce ölçülür (PGDMP imzası).
   # Site kullanıcısı veritabanının ayarıyla yönetici oturumunu değiştiremesin (karar 0053).
-  if ! docker exec -e PGOPTIONS='-c search_path=pg_catalog -c role=none -c local_preload_libraries=' "veritabani-$ortam" pg_dump -U postgres -Fc -d "$db" </dev/null |
+  if ! [[ "$goruntu" =~ ^[0-9A-F]+-[0-9A-F]+(-[0-9]+)?$ ]]; then
+    sebep="goruntu-alinamadi"
+  elif ! docker exec -e PGOPTIONS='-c search_path=pg_catalog -c role=none -c local_preload_libraries=' "veritabani-$ortam" pg_dump -U postgres -Fc --snapshot="$goruntu" -d "$db" </dev/null |
     {
       dd bs=5 count=1 iflag=fullblock of="$g/bas" status=none
       cat "$g/bas" -
@@ -69,14 +107,38 @@ yedekle() {
     sebep="dokum-bos"
   elif ! boyut="$(stat -c %s "$g/$ad")" || [ "$boyut" -eq 0 ]; then
     sebep="dokum-bos"
-  else
+  elif ! anlik_ozet "$ortam" "$db" "$goruntu" >"$g/ozet" || ! grep -q '^ANLIK sema [0-9a-f]\{64\}$' "$g/ozet" || ! grep -q '^ANLIK tablo ' "$g/ozet"; then
+    sebep="ozet-alinamadi"
+  fi
+  if [ -n "$giris" ] && [ -n "$cikis" ]; then
+    trap '' PIPE
+    printf '%s\n' 'COMMIT;' >&"$giris" 2>/dev/null
+    trap - PIPE
+    { exec {giris}>&- {cikis}<&-; } 2>/dev/null || true
+  fi
+  [ -z "$anlik_pid" ] || wait "$anlik_pid" 2>/dev/null
+  if [ -z "$sebep" ]; then
     bitis="$(date -u -d "+$saklama seconds" +%Y-%m-%dT%H:%M:%SZ)"
-    if ! RC_BAGLA="$g:/veri:ro" rc "$ortam" copyto "/veri/$ad" "depo:$KOVA/$ortam/$kod/$ad" \
-      --s3-no-check-bucket --s3-object-lock-mode COMPLIANCE --s3-object-lock-retain-until-date "$bitis"; then
-      sebep="yuklenemedi"
+    if ! age -r "$acik" <"$g/ozet" >"$g/ozet.age"; then
+      sebep="ozet-alinamadi"
     else
-      uzak="$(rc "$ortam" lsf --format s "depo:$KOVA/$ortam/$kod/$ad")"
-      [ "$uzak" = "$boyut" ] || sebep="boyut-tutmadi"
+      yukle "$ortam" "$g" "$ad" "depo:$KOVA/$ortam/$kod/$ad" "$bitis"
+      sonuc=$?
+      if [ "$sonuc" = 1 ]; then
+        sebep="yuklenemedi"
+      elif [ "$sonuc" != 0 ]; then
+        sebep="boyut-tutmadi"
+      else
+        # Özet yedeğin adıyla "ozetler/" altında, aynı kilitle (karar 0240).
+        mv "$g/ozet.age" "$g/ozet-$ad"
+        yukle "$ortam" "$g" "ozet-$ad" "depo:$KOVA/$ortam/$kod/ozetler/$ad" "$bitis"
+        sonuc=$?
+        if [ "$sonuc" = 1 ]; then
+          sebep="ozet-yuklenemedi"
+        elif [ "$sonuc" != 0 ]; then
+          sebep="ozet-boyut-tutmadi"
+        fi
+      fi
     fi
   fi
   rm -rf "$g"
@@ -111,8 +173,15 @@ temizle() {
     kayit "$ortam" "$kod" "temizlik" "basarisiz" "yeni-yedek-yok" "" 0
     return 1
   fi
-  # Yalnız veritabanı yedekleri: dosya kopyalarının temizliği dosya yedeği başarılı olunca yapılır.
+  # Yalnız veritabanı yedekleri ve özetleri (karar 0240): dosya kopyalarının temizliği dosya yedeği başarılı olunca
+  # yapılır. Özet yedeğiyle aynı anda, aynı kilitle yüklenir; aynı yaşta silinir. Özeti olmayan eski sitede klasör yoktur.
+  local klasorler
+  if ! klasorler="$(rc "$ortam" lsf --dirs-only "depo:$KOVA/$ortam/$kod")"; then
+    kayit "$ortam" "$kod" "temizlik" "basarisiz" "liste-okunamadi" "" 0
+    return 1
+  fi
   if ! rc "$ortam" delete --max-depth 1 --min-age "$sinir" "depo:$KOVA/$ortam/$kod" ||
+    { grep -qx 'ozetler/' <<<"$klasorler" && ! rc "$ortam" delete --min-age "$sinir" "depo:$KOVA/$ortam/$kod/ozetler"; } ||
     ! rc "$ortam" backend cleanup-hidden "depo:$KOVA/$ortam/$kod"; then
     kayit "$ortam" "$kod" "temizlik" "basarisiz" "temizlik-yarim" "" 0
     return 1

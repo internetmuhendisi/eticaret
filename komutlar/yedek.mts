@@ -165,7 +165,7 @@ const dosyaOzeti = (ad: string): string =>
     .update(readFileSync(join(yedekKlasoru, ad)))
     .digest("hex");
 
-export const kuruluDosyalar = ["gece.sh", "ortak.sh"] as const;
+export const kuruluDosyalar = ["gece.sh", "ortak.sh", "ozet.sql"] as const;
 export const zamanlayiciDosyalari = ["altyapi-yedek.service", "altyapi-yedek.timer"] as const;
 
 export const siteBilgisiSatiri = (acik: string, saklamaSn: number, marjSn: number): string => {
@@ -338,11 +338,10 @@ export const depodaYedekVarBetigi = (ortam: Ortam, kodAdi: string): string =>
 
 // --- Karşılaştırma ---
 
-const ozetSql = `\\set ON_ERROR_STOP on
-SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, %L ORDER BY t::text), %L)) FROM %I.%I t', table_schema || '.' || table_name, '|', '', table_schema, table_name)
-FROM information_schema.tables
-WHERE table_schema NOT IN ('pg_catalog', 'information_schema') AND table_type = 'BASE TABLE'
-ORDER BY 1 \\gexec`;
+// Tablo özetinin SQL'i tek yerdedir: sunucu/yedek/ozet.sql (kart 0363). Gece yedeği aynı dosyayı yedeğin anlık
+// görüntüsünde çalıştırır (karar 0240).
+export const ozetSqlDosyasi = "ozet.sql";
+const ozetSql = readFileSync(join(yedekKlasoru, ozetSqlDosyasi), "utf8").trimEnd();
 
 // Sitenin içeriğine (tablo satırı, tür dönüşümü, kısıtlama, işlev) dokunan her komut sitenin kendi
 // kullanıcısıyla, kutunun yerel soketinden çalışır (karar 0206). Yönetici oturumu bu kodu çalıştırırsa
@@ -399,10 +398,11 @@ export const dosyaListesiKomutu = (
 ${dosyaListesiSql()}
 DOSYA_LISTESI_SONU`;
 
-// Veritabanının özet satırları: her tablo için ad, satır sayısı, içerik özeti ve bir de düzen özeti.
-// Düzen dökümü yöneticiyle alınır: pg_dump sitenin kodunu çalıştırmaz (kart 0068'de ölçüldü).
+// Veritabanının özet satırları: her tablo için ad, satır sayısı, içerik özeti ve bir de düzen özeti. Düzen özeti
+// ortak.sh'taki sema_ozeti'dir (gece yedeğinin anlık özeti de onu kullanır, karar 0240); kökün ortak parçasıyla
+// çalışan betikte (kokBetigi) kullanılır.
 const ozetKomutu = (kutu: string, kullanici: string, veritabani: string, onek: string): string => `
-printf '${onek} sema %s\\n' "$(docker exec ${guvenliOturum} ${kutu} pg_dump -U postgres -s --no-owner --no-acl -d ${veritabani} </dev/null | grep -v -E '^.(un)?restrict' | sha256sum | cut -d' ' -f1)"
+printf '${onek} sema %s\\n' "$(sema_ozeti ${kutu} ${veritabani})"
 ${tabloOzetiKomutu(kutu, kullanici, veritabani, `sed 's/^/${onek} tablo /'`)}
 `;
 
@@ -481,6 +481,23 @@ const acmaAnahtariSatiri = (anahtar: string): string => {
   return `anahtar='${anahtar}'`;
 };
 
+// Yedeğin alındığı anın özeti (kart 0363, karar 0240): gece yedeği yedekle aynı anlık görüntüden özeti çıkarıp
+// "ozetler/<yedeğin adı>" olarak yanına koyar. Prova yedeği onunla karşılaştırır: yedekten sonra canlıya yazılan satır
+// fark sayılmaz. Özeti olmayan (karardan önceki) yedekte "ANLIK yok" yazılır ve canlının özeti alınır. Özet var ama
+// açılamazsa ANLIK satırı gelmez: karşılaştırma boş özetle kırmızıdır.
+const anlikOzetKomutu = (
+  ortam: Ortam,
+  kodAdi: string,
+  dosya: string,
+  canliKutu: string,
+  ad: string,
+): string => `if ozetler="$(rc ${ortam} lsf --files-only "$OKU/${ortam}/${kodAdi}/ozetler" 2>/dev/null)" && grep -qxF '${dosya}' <<<"$ozetler"; then
+  rc ${ortam} cat "$OKU/${ortam}/${kodAdi}/ozetler/${dosya}" | age -d -i <(printf '%s\\n' "$anahtar") | grep -E '^ANLIK (sema|tablo) ' || true
+else
+  echo "ANLIK yok"
+${ozetKomutu(canliKutu, ad, ad, "CANLI")}
+fi`;
+
 export const provaBetigi = (
   ortam: Ortam,
   kodAdi: string,
@@ -506,7 +523,7 @@ done
 docker exec "$prova" psql -U postgres -q -v ON_ERROR_STOP=1 -c 'CREATE ROLE "${ad}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS' -c 'CREATE DATABASE prova OWNER "${ad}"' </dev/null >/dev/null
 ${yedekAcmaBoru(ortam, kodAdi, dosya)} | ${siteYuklemeKomutu(kutu, ad, "prova")} 2>/dev/null
 ${ozetKomutu(kutu, ad, "prova", "YEDEK")}
-${ozetKomutu(veritabaniKutusu(ortam), ad, ad, "CANLI")}
+${anlikOzetKomutu(ortam, kodAdi, dosya, veritabaniKutusu(ortam), ad)}
 ${dosyaProvasi(ortam, kodAdi, kutu, ad)}`);
 };
 
@@ -570,13 +587,41 @@ export const kaydaYazBetigi = (
 // İkinci kopyanın provası ayrı türle yazılır (kart 0380): asıl deponun prova kaydı (açılış kontrolü) onunla dolmaz.
 export const provaTuru = (): string => (okunanDepo === "ikinci" ? "prova-ikinci" : "prova");
 
+// Provanın karşılaştırdığı özet (karar 0240): yedeğin alındığı an, özeti olmayan eski yedekte canlı. "ANLIK yok"
+// satırı yalnız özet depoda yoksa gelir; özet var ama açılamadıysa yedeğin anı seçilir ve boş özet kırmızıdır.
+export type ProvaKarsilastirmasi = "yedegin-ani" | "canli";
+export const provaKarsilastirmasi = (cikti: string): ProvaKarsilastirmasi =>
+  cikti.split("\n").some((satir) => satir.trim() === "ANLIK yok") ? "canli" : "yedegin-ani";
+
+// Provanın çıktısından farklar (karar 0240): yedeğin tabloları yedeğin alındığı anla (özeti yoksa canlıyla), dosyalar
+// her zaman canlının diskiyle (yedeğin gösterdiği dosyalar depoda, canlının kayıtları diskte) karşılaştırılır.
+export const provaFarklari = (
+  cikti: string,
+): { yedek: Ozet; karsilastirilan: ProvaKarsilastirmasi; farklar: string[] } => {
+  const yedek = ozetiOku(cikti, "YEDEK");
+  const canli = ozetiOku(cikti, "CANLI");
+  const karsilastirilan = provaKarsilastirmasi(cikti);
+  const kaynak = karsilastirilan === "yedegin-ani" ? ozetiOku(cikti, "ANLIK") : canli;
+  return {
+    yedek,
+    karsilastirilan,
+    farklar: [...ozetFarklari(kaynak, yedek), ...dosyaFarklari(canli, yedek)],
+  };
+};
+
 export const provaYap = (
   ipv4: string,
   ortam: Ortam,
   kodAdi: string,
   dosya: string,
   anahtar = acmaAnahtariniOku(ortam, kodAdi),
-): { farklar: string[]; dosyalar: number; tablolar: number; satirlar: number } => {
+): {
+  farklar: string[];
+  dosyalar: number;
+  tablolar: number;
+  satirlar: number;
+  karsilastirilan: ProvaKarsilastirmasi;
+} => {
   let cikti: string;
   try {
     cikti = sunucudaCalistir(ipv4, provaBetigi(ortam, kodAdi, dosya, anahtar), 900_000);
@@ -587,9 +632,7 @@ export const provaYap = (
     );
     throw hata;
   }
-  const yedek = ozetiOku(cikti, "YEDEK");
-  const canli = ozetiOku(cikti, "CANLI");
-  const farklar = [...ozetFarklari(canli, yedek), ...dosyaFarklari(canli, yedek)];
+  const { yedek, karsilastirilan, farklar } = provaFarklari(cikti);
   sunucudaCalistir(
     ipv4,
     kaydaYazBetigi(
@@ -606,6 +649,7 @@ export const provaYap = (
     dosyalar: yedek.dosya?.toplam ?? 0,
     tablolar: yedek.tablolar.size,
     satirlar: [...yedek.tablolar.values()].reduce((toplam, tablo) => toplam + tablo.satir, 0),
+    karsilastirilan,
   };
 };
 

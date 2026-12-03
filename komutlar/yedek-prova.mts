@@ -1,6 +1,7 @@
-// Yedeği ayrı, geçici bir veritabanına açar ve canlıyla karşılaştırır (kart 0024, karar 0037); dosyaların
-// depodaki kopyalarını ve diskteki hâlini kayıtla karşılaştırır (kart 0093, karar 0207).
-// Canlıya yazmaz. Site son yedekten sonra yazdıysa fark görünür: --yeni o an alınan yedekle dener.
+// Yedeği ayrı, geçici bir veritabanına açar ve yedeğin alındığı anın özetiyle karşılaştırır (kart 0024, karar 0037;
+// kart 0363, karar 0240); dosyaların depodaki kopyalarını ve diskteki hâlini kayıtla karşılaştırır (kart 0093, karar
+// 0207). Canlıya yazmaz. Yedekten sonra canlıya yazılan satır fark sayılmaz. Özeti olmayan (karar 0240'tan önceki)
+// yedek canlıyla karşılaştırılır: o zaman site yedekten sonra yazdıysa fark görünür, --yeni o an alınan yedekle dener.
 //
 //   pnpm yedek-prova <site klasörü> <ortam> [--yeni] [--dosya=<yedek dosyası>] [--ikinci]
 //
@@ -31,10 +32,20 @@ try {
   const dosya =
     secenek("dosya") ?? sunucudaCalistir(ipv4, sonYedegiBulBetigi(ortam, kodAdi)).trim();
   if (!dosya) throw new Error(`${ortam}/${kodAdi} için depoda yedek yok.`);
-  const { farklar, dosyalar, tablolar, satirlar } = provaYap(ipv4, ortam, kodAdi, dosya);
-  if (farklar.length > 0) throw new Error(`Yedek ${dosya} farklı:\n  ${farklar.join("\n  ")}`);
+  const { farklar, dosyalar, tablolar, satirlar, karsilastirilan } = provaYap(
+    ipv4,
+    ortam,
+    kodAdi,
+    dosya,
+  );
+  const neyle =
+    karsilastirilan === "yedegin-ani"
+      ? "yedeğin alındığı anla"
+      : "canlıyla (yedeğin anlık özeti yok, karar 0240'tan önceki yedek)";
+  if (farklar.length > 0)
+    throw new Error(`Yedek ${dosya} ${neyle} karşılaştırıldı, farklı:\n  ${farklar.join("\n  ")}`);
   console.log(
-    `Prova yeşil: ${dosya}, ${tablolar} tablo, ${satirlar} satır, canlıyla aynı; ${dosyalar} dosyanın depodaki kopyası kayıtla tutuyor.`,
+    `Prova yeşil: ${dosya}, ${tablolar} tablo, ${satirlar} satır, ${neyle} aynı; ${dosyalar} dosyanın depodaki kopyası kayıtla tutuyor.`,
   );
 } catch (hata) {
   console.error((hata as Error).message);

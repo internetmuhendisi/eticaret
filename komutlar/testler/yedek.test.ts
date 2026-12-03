@@ -41,6 +41,7 @@ import {
   ozetFarklari,
   ozetiOku,
   provaBetigi,
+  provaFarklari,
   provaTuru,
   siteBilgisiSatiri,
   siteYuklemeKomutu,
@@ -364,6 +365,73 @@ describe("özet karşılaştırması", () => {
   });
 });
 
+// Kart 0363, karar 0240: prova yedeği yedeğin alındığı anın özetiyle karşılaştırır; yedekten sonra canlıya yazılan
+// satır fark sayılmaz. Özeti olmayan eski yedek canlıyla karşılaştırılır.
+describe("provanın karşılaştırması", () => {
+  const dosyalar = "YEDEK dosya 2 2 2\nCANLI dosya 2 2 2";
+  const cikti = (...satirlar: string[]) => [...satirlar, dosyalar].join("\n");
+  const yedek = "YEDEK sema s1\nYEDEK tablo public.x|2|abc\nYEDEK tablo public.y|0|def";
+  const ani = "ANLIK sema s1\nANLIK tablo public.x|2|abc\nANLIK tablo public.y|0|def";
+  // Yedekten hemen sonra canlıya bir satır yazıldı.
+  const canliSonra = "CANLI sema s1\nCANLI tablo public.x|3|yeni\nCANLI tablo public.y|0|def";
+
+  it("yedekten sonra canlıya yazılan satır fark sayılmaz: yedeğin anıyla aynı", () => {
+    expect(provaFarklari(cikti(yedek, ani))).toMatchObject({
+      karsilastirilan: "yedegin-ani",
+      farklar: [],
+    });
+  });
+
+  it("aynı durum eski kuralda (canlıyla) kırmızıdır", () => {
+    const sonuc = provaFarklari(cikti(yedek, "ANLIK yok", canliSonra));
+    expect(sonuc.karsilastirilan).toBe("canli");
+    expect(sonuc.farklar.join(" ")).toContain("public.x");
+  });
+
+  it("yedekten bir satır eksikse yedeğin anıyla da kırmızıdır", () => {
+    const eksik = "YEDEK sema s1\nYEDEK tablo public.x|1|abd\nYEDEK tablo public.y|0|def";
+    expect(provaFarklari(cikti(eksik, ani)).farklar.join(" ")).toContain("public.x");
+  });
+
+  it("yedekte tablo eksik ya da düzen farklıysa kırmızıdır", () => {
+    expect(
+      provaFarklari(cikti("YEDEK sema s1\nYEDEK tablo public.x|2|abc", ani)).farklar.join(" "),
+    ).toContain("yedekte yok");
+    expect(
+      provaFarklari(cikti(yedek.replace("YEDEK sema s1", "YEDEK sema s2"), ani)).farklar.join(" "),
+    ).toContain("düzeni");
+  });
+
+  it("özet var ama açılamadıysa (ANLIK satırı yok) canlıya düşmez, kırmızıdır", () => {
+    const sonuc = provaFarklari(cikti(yedek, canliSonra.replace(/x\|3\|yeni/, "x|2|abc")));
+    expect(sonuc.karsilastirilan).toBe("yedegin-ani");
+    expect(sonuc.farklar.length).toBeGreaterThan(0);
+  });
+
+  it("yedek açılamadıysa (boş özet) kırmızıdır", () => {
+    expect(provaFarklari(cikti(ani)).farklar.length).toBeGreaterThan(0);
+  });
+
+  it("dosya farkları canlının diskiyle ölçülür, yedeğin anıyla da", () => {
+    const sonuc = provaFarklari([yedek, ani, "YEDEK dosya 2 2 2", "CANLI dosya 2 1 1"].join("\n"));
+    expect(sonuc.farklar.join(" ")).toContain("diskte yok");
+  });
+
+  it("prova betiği özeti yedeğin adıyla ozetler/ altından okur, yoksa canlının özetini alır", () => {
+    const betik = provaBetigi(
+      "deneme",
+      "ornek-magaza",
+      "20261106T000000Z-gece.dump.age",
+      `AGE-SECRET-KEY-1${"Q".repeat(58)}`,
+    );
+    expect(betik).toContain('"$OKU/deneme/ornek-magaza/ozetler/20261106T000000Z-gece.dump.age"');
+    const yok = betik.indexOf('echo "ANLIK yok"');
+    expect(yok).toBeGreaterThan(0);
+    expect(betik.indexOf("CANLI tablo", yok)).toBeGreaterThan(yok);
+    expect(spawnSync("bash", ["-n"], { input: betik }).status).toBe(0);
+  });
+});
+
 describe("denetimin kararları", () => {
   const simdi = Date.parse("2026-11-06T12:00:00Z");
   const site = { ortam: "deneme", kodAdi: "ornek-magaza" };
@@ -541,6 +609,7 @@ describe("gece betiğinin davranışı", () => {
     for (const s of siteler) mkdirSync(join(d, "deneme", s), { recursive: true });
     copyFileSync(join(yedekKlasoru, "gece.sh"), join(k, "gece.sh"));
     copyFileSync(join(yedekKlasoru, "ortak.sh"), join(k, "ortak.sh"));
+    copyFileSync(join(yedekKlasoru, "ozet.sql"), join(k, "ozet.sql"));
     writeFileSync(
       join(k, "ayar"),
       "KOVA=kova\nIKINCI_KOVA=ikinci-kova\nIKINCI_HESAP=0123456789abcdef0123456789abcdef\nRCLONE_GORUNTUSU=rclone/rclone:1.75.2\n",
@@ -554,6 +623,15 @@ describe("gece betiğinin davranışı", () => {
       "docker",
       `printf '%s\\n' "$*" >> "$CAGRILAR"
 case "$*" in
+  *"psql -U postgres -d"*"ON_ERROR_STOP=1"*)
+    # Anlık görüntünün oturumu (kart 0363): görüntüyü verir, kapanana kadar girdiyi kaydeder.
+    while IFS= read -r satir; do
+      printf '%s\\n' "$satir" >> "$OTURUM"
+      case "$satir" in *pg_export_snapshot*) [ -z "\${GORUNTU_BOZUK:-}" ] || exit 3; echo 00000003-0000001B-1 ;; esac
+    done
+    exit 0 ;;
+  *"psql -U site_"*"-f -"*|*"psql -U sahip_paneli"*"-f -"*)
+    cat > "$OZET_GIRDISI"; [ -z "\${OZET_BOZUK:-}" ] || exit 1; [ -z "\${OZET_BOS:-}" ] || exit 0; printf 'public.x|2|abc\\n'; exit 0 ;;
   *"psql -U postgres -Atc"*) [ -z "\${LISTE_BOZUK:-}" ] || exit 1; printf '%s\\n' \${VERITABANLARI:-}; exit 0 ;;
   *pg_dump*) [ -z "\${DOKUM_BOZUK:-}" ] || exit 1; [ -n "\${DOKUM_BOS:-}" ] || printf 'PGDMPveri'; exit 0 ;;
   *"ps --format"*) [ -z "\${KUTU_BOZUK:-}" ] || exit 1; printf '%s\\n' \${KUTULAR:-veritabani-deneme}; exit 0 ;;
@@ -570,13 +648,19 @@ case "$*" in
     cat "$bag/sil" >> "$SILINEN"; exit 0 ;;
   *"--format sp"*) [ -z "\${DOSYA_BOYUT_BOZUK:-}" ] || { echo "1;x"; exit 0; }; cat "$DEPO_KAYDI" 2>/dev/null; exit 0 ;;
   *"--files-only"*) printf '%s\\n' \${GENC_DOSYA-yeni.dump.age}; exit 0 ;;
+  *copyto*"/ozetler/"*) [ -z "\${OZET_YUKLEME_BOZUK:-}" ] || exit 1; exit 0 ;;
   *copyto*) [ -z "\${YUKLEME_BOZUK:-}" ] || exit 1; exit 0 ;;
+  *"--dirs-only"*) [ -n "\${OZETSIZ:-}" ] || echo ozetler/; exit 0 ;;
   *lsf*) printf '%s\\n' "\${UZAK_BOYUT:-11}"; exit 0 ;;
   *cleanup-hidden*) [ -z "\${TEMIZLIK_BOZUK:-}" ] || exit 1; exit 0 ;;
   *) exit 0 ;;
 esac`,
     );
-    betik("age", 'cat > "$AGE_GIRDISI"; printf "12345678901"; exit 0');
+    // İlk şifrelenen döküm, ikincisi yedeğin anlık özeti (kart 0363).
+    betik(
+      "age",
+      'g="$AGE_GIRDISI"; [ ! -e "$g" ] || g="$AGE_GIRDISI.ozet"; cat > "$g"; printf "12345678901"; exit 0',
+    );
     betik("flock", "exit 0");
     // Sitenin dosyası sitenin kullanıcısıyla okunur (setpriv); burada kullanıcı değişmez.
     betik("setpriv", 'while [ "$1" != "--" ]; do shift; done; shift; exec "$@"');
@@ -594,6 +678,8 @@ esac`,
           DEPO_KAYDI: join(kok, "depo-kaydi"),
           SILINEN: join(kok, "silinen"),
           OKUMA_KOKU: join(kok, "okuma"),
+          OTURUM: join(kok, "oturum"),
+          OZET_GIRDISI: join(kok, "ozet-girdisi"),
           ...ortam,
         },
       });
@@ -610,6 +696,13 @@ esac`,
           : "",
         sifrelenen: existsSync(join(kok, "age-girdisi"))
           ? readFileSync(join(kok, "age-girdisi"), "utf8")
+          : "",
+        ozet: existsSync(join(kok, "age-girdisi.ozet"))
+          ? readFileSync(join(kok, "age-girdisi.ozet"), "utf8")
+          : "",
+        oturum: existsSync(join(kok, "oturum")) ? readFileSync(join(kok, "oturum"), "utf8") : "",
+        ozetGirdisi: existsSync(join(kok, "ozet-girdisi"))
+          ? readFileSync(join(kok, "ozet-girdisi"), "utf8")
           : "",
         gecici: spawnSync("ls", ["-A", join(k, "gecici")], { encoding: "utf8" }).stdout.trim(),
       };
@@ -663,6 +756,65 @@ esac`,
       "delete --max-depth 1 --min-age 90s depo:kova/deneme/ornek-magaza",
     );
     expect(r.gecici).toBe("");
+  });
+
+  // Kart 0363, karar 0240: döküm ve özet aynı anlık görüntüden; özet yedeğin adıyla ozetler/ altına, aynı kilitle.
+  describe("yedeğin anlık özeti", () => {
+    const goruntu = "00000003-0000001B-1";
+
+    it("döküm ve özet aynı görüntüyü okur, özet şifrelenip kilitle yüklenir, oturum kapanır", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir([], { VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(0);
+      expect(r.cagrilar).toMatch(new RegExp(`pg_dump -U postgres -Fc --snapshot=${goruntu} `));
+      expect(r.cagrilar).toMatch(new RegExp(`pg_dump -U postgres -s .*--snapshot=${goruntu} `));
+      expect(r.ozetGirdisi).toContain(`SET TRANSACTION SNAPSHOT '${goruntu}';`);
+      expect(r.ozetGirdisi).toContain(readFileSync(join(yedekKlasoru, "ozet.sql"), "utf8"));
+      expect(r.cagrilar).toContain("psql -U site_ornek_magaza -d site_ornek_magaza");
+      expect(r.ozet).toMatch(/^ANLIK sema [0-9a-f]{64}\nANLIK tablo public\.x\|2\|abc\n$/);
+      const dosya = vtKayitlari(r).find((k) => k.tur === "gece")?.dosya;
+      expect(r.cagrilar).toMatch(
+        new RegExp(
+          `copyto /veri/ozet-${dosya} depo:kova/deneme/ornek-magaza/ozetler/${dosya} .*--s3-object-lock-mode COMPLIANCE`,
+        ),
+      );
+      expect(r.oturum.trim().split("\n").at(-1)).toBe("COMMIT;");
+      expect(r.cagrilar).toContain("delete --min-age 90s depo:kova/deneme/ornek-magaza/ozetler");
+    });
+
+    it.each([
+      [{ GORUNTU_BOZUK: "1" }, "goruntu-alinamadi"],
+      [{ OZET_BOZUK: "1" }, "ozet-alinamadi"],
+      // Hata vermeden boş dönen özet (tablo satırı yok) de alınamamış sayılır.
+      [{ OZET_BOS: "1" }, "ozet-alinamadi"],
+    ] as const)("%o: yüklemez, başarısız yazar", (ortam, sebep) => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir([], { ...ortam, VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(1);
+      expect(vtKayitlari(r).at(-1)).toMatchObject({ sonuc: "basarisiz", sebep });
+      expect(r.cagrilar).not.toContain("copyto");
+      expect(r.cagrilar).not.toContain("delete");
+      expect(r.gecici).toBe("");
+    });
+
+    it("özet yüklenemezse başarısızdır, eski yedekler silinmez", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir([], { OZET_YUKLEME_BOZUK: "1", VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(1);
+      expect(vtKayitlari(r).at(-1)).toMatchObject({
+        sonuc: "basarisiz",
+        sebep: "ozet-yuklenemedi",
+      });
+      expect(r.cagrilar).not.toContain("delete");
+    });
+
+    it("özet klasörü olmayan sitede yalnız yedekler temizlenir", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir(["--temizle", "deneme", "ornek-magaza"], { OZETSIZ: "1" });
+      expect(r.durum).toBe(0);
+      expect(r.cagrilar).toContain("delete --max-depth 1 --min-age 90s");
+      expect(r.cagrilar).not.toContain("ozetler");
+    });
   });
 
   // Kart 0380, karar 0226: sitenin depodaki klasörü kilit başlığı olmadan ikinci depoya kopyalanır, sonra ölçülür.

@@ -6,9 +6,14 @@ Sitelerin veritabanı ve dosya yedeğinin dosyaları (kart 0024, karar 0037; dos
 |---|---|
 | `ayar.json` | Depo, ikinci kopyanın kovası, her sitenin açık anahtarı ve saklama süresi (gün). Gizli değildir. |
 | `gece.sh`, `ortak.sh` | Sunucuda çalışan yedek işi (`/srv/altyapi/yedek/`): her sitenin veritabanı, ardından dosyaları, en son ikinci kopyası. |
+| `ozet.sql` | Veritabanının tablo özeti: prova ve gece yedeğinin anlık özeti aynı dosyayı kullanır. |
 | `altyapi-yedek.service`, `altyapi-yedek.timer` | Her gece 03:00 (Türkiye saati). |
 
 Değişiklik sunucuya `pnpm yedek-kur` ile gider; kurulum her sitenin dosya yedeğini de hemen alır. `pnpm yedek-denemesi` sunucudaki betikleri kullanır: betik değiştiyse önce `pnpm yedek-kur`. Sonuç kaydı sunucuda `/srv/altyapi/yedek/kayit.jsonl` dosyasındadır, `pnpm yedek-kaydi` gösterir.
+
+## Yedeğin anlık özeti
+
+Gece yedeği veritabanının dökümünü ve özetini (düzen ve her tablonun satır sayısı ile içerik özeti) aynı anlık görüntüden alır (kart 0363, karar 0240). Özet yedekle aynı anahtarla şifrelenir, `<ortam>/<kod adı>/ozetler/<yedeğin adı>` olarak aynı kilitle yüklenir ve yedekle aynı yaşta silinir. Prova yedeği bu özetle karşılaştırır: yedekten sonra canlıya yazılan satır fark sayılmaz, yedekte eksik ya da bozuk satır kırmızıdır. Özeti olmayan (karar 0240'tan önceki) yedek canlıyla karşılaştırılır; prova bunu çıktısında söyler. Özet alınamaz ya da yüklenemezse yedek başarısız sayılır.
 
 ## Dosyalar
 
@@ -29,7 +34,7 @@ Her sitenin açma anahtarı yalnız altyapı sahibinin bilgisayarında durur: `~
 ## Bir siteyi geri yükleme
 
 1. `pnpm yedek-geri-yukle siteler/<kod adı> <ortam>` depodaki yedekleri tarih, boyut ve türüyle listeler, başka bir şey yapmaz. Dönülecek yedeği seçin. Boyutu belirgin küçük bir yedek boş veritabanının yedeği olabilir, `geri-yukleme-oncesi` yedeği de bozuk hâlin yedeği olabilir. Son yedekten sonraki veri kaybolur.
-2. Önce deneyin: `pnpm yedek-prova siteler/<kod adı> <ortam> --dosya=<yedek>`. Site yedekten sonra yazdıysa fark görünmesi normaldir; yedeğin açılamaması ya da bir dosyanın depoda kopyasının olmaması normal değildir.
+2. Önce deneyin: `pnpm yedek-prova siteler/<kod adı> <ortam> --dosya=<yedek>`. Prova yedeği alındığı anla karşılaştırır; fark yedeğin bozuk olduğunu gösterir. Yalnız özeti olmayan eski yedek canlıyla karşılaştırılır: o zaman site yedekten sonra yazdıysa fark görünmesi normaldir. Yedeğin açılamaması ya da bir dosyanın depoda kopyasının olmaması hiçbir zaman normal değildir.
 3. `pnpm yedek-geri-yukle siteler/<kod adı> <ortam> --dosya=<yedek>`. Komut yedeği yan veritabanına açar, yedeğin gösterdiği ama diskte olmayan dosyaları depodan getirir, site kutusunu durdurur, o anki durumun yedeğini alır, veritabanlarını değiştirir, şifreyi yeniler (karar 0031), eksik veritabanı değişikliklerini uygular ve siteyi açar. Bir adım tutmazsa komut durumu söyler: çoğunlukla eski veri yerindedir ve site açıktır. Eski veri yerine konamazsa ya da durum okunamazsa site bilerek kapalı bırakılır. Şimdilik yalnız deneme ortamında çalışır.
 4. `pnpm sunucu-denetle --hizli` ile kontrol edin.
 

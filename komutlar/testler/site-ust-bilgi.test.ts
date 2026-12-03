@@ -49,6 +49,7 @@ describe("yönetici oturumu", () => {
       "komutlar/sunucu-veritabani.mts",
       "komutlar/sunucu-veritabani-denemesi.mts",
       "sunucu/yedek/gece.sh",
+      "sunucu/yedek/ortak.sh",
     ].flatMap((dosya) => readFileSync(join(kok, dosya), "utf8").split("\n"));
     const komutlar = satirlar.filter(
       (satir) =>
@@ -67,6 +68,15 @@ describe("yönetici oturumu", () => {
       "utf8",
     );
     expect(gece).toContain(`PGOPTIONS='${guvenliOturumAyari}'`);
+  });
+
+  // Kart 0363: anlık görüntünün oturumu ve düzen özeti ortak parçanın ayarıyla açılır.
+  it("ortak parçanın ayarı kayıttaki ayarla aynı", () => {
+    const ortak = readFileSync(
+      join(import.meta.dirname, "..", "..", "sunucu", "yedek", "ortak.sh"),
+      "utf8",
+    );
+    expect(ortak).toContain(`GUVENLI_OTURUM='${guvenliOturumAyari}'`);
   });
 });
 

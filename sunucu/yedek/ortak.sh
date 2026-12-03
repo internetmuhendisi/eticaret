@@ -24,6 +24,19 @@ ikinci)
   ;;
 esac
 
+# Sitenin veritabanına yönetici olarak bağlanan oturumun ayarı (karar 0053); komutlar/site-ust-bilgi.mts'teki
+# guvenliOturumAyari ile aynıdır (testte).
+GUVENLI_OTURUM='-c search_path=pg_catalog -c role=none -c local_preload_libraries='
+
+# Veritabanının düzen özeti (kart 0363, karar 0240): pg_dump -s yönetici olarak, güvenli oturumla (pg_dump sitenin
+# kodunu çalıştırmaz, kart 0068). Her dökümde değişen "\restrict" satırları atılır. Anlık görüntü verilirse o anki
+# düzen okunur. sema_ozeti <kutu> <veritabanı> [anlık görüntü]; döküm alınamazsa hata döner.
+sema_ozeti() {
+  local dokum
+  dokum="$(docker exec -e PGOPTIONS="$GUVENLI_OTURUM" "$1" pg_dump -U postgres -s --no-owner --no-acl ${3:+"--snapshot=$3"} -d "$2" </dev/null)" || return 1
+  printf '%s\n' "$dokum" | grep -v -E '^.(un)?restrict' | sha256sum | cut -d' ' -f1
+}
+
 # rc <ortam> <rclone argümanları>. RC_BAGLA verilirse o klasör kutuya bağlanır.
 rc() {
   local ortam="$1"
