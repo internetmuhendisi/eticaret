@@ -253,7 +253,9 @@ describe("tür kontrolünü aşan tanım", () => {
     ["yönetici girişinde müşteri izni", "yonetici", "musteri.kendi-hesabi.gor"],
     ["müşteri girişinde yönetici izni", "musteri", "ekip.gor"],
     ["kayıtta olmayan izin", "yonetici", "uydurma"],
-    ["sahip girişi", "sahip", "ekip.gor"],
+    ["sahip girişinde yönetici izni", "sahip", "ekip.gor"],
+    ["sahip girişinde herkese açık beyan", "sahip", "herkese-acik"],
+    ["yönetici girişinde sahip izni", "yonetici", "site-durumu.gor"],
     ["herkese açık girişte gerçek izin", "herkese-acik", "ekip.gor"],
   ])("%s açılmaz", async (_, girisAdi, izin) => {
     const yanit = await zorla(girisAdi, izin)(istek(girisAdi));

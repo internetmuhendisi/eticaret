@@ -22,7 +22,7 @@ const siteninAnahtari = (): string | null => {
 export const sahipAnahtariDogruMu = (istek: Request): boolean => {
   const baslik = istek.headers.get("authorization") ?? "";
   const [tur, gelen, ...fazla] = baslik.split(" ");
-  if (tur !== "Bearer" || gelen === undefined || gelen === "" || fazla.length > 0) return false;
+  if (tur !== "Bearer" || gelen === undefined || fazla.length > 0) return false;
   if (gelen.length > anahtarSiniri) return false;
   const beklenen = siteninAnahtari();
   if (beklenen === null) return false;

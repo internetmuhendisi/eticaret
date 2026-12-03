@@ -59,7 +59,7 @@ const durum = (ek: Record<string, unknown> = {}) => ({
   ...ek,
 });
 
-type Davranis = "tamam" | "eski" | "bakim" | "yavas" | "bozuk" | "yeni-bicim" | "html";
+type Davranis = "tamam" | "eski" | "bakim" | "yavas" | "damla" | "bozuk" | "yeni-bicim" | "html";
 const sunucular: Server[] = [];
 // Sahte site: doğru anahtarla gelirse davranışını uygular, yanlış anahtarla 401.
 const sahteSite = async (kodAdi: string, davranis: Davranis): Promise<string> => {
@@ -78,6 +78,16 @@ const sahteSite = async (kodAdi: string, davranis: Davranis): Promise<string> =>
       return zarf(503, { basarili: false, hata: { kod: "hizmet-kullanilamiyor" } });
     if (davranis === "yavas") {
       setTimeout(() => zarf(200, { basarili: true, veri: durum() }), 5000);
+      return;
+    }
+    // Gövdeyi damla damla verir: bağlantı hiç boşta kalmaz, yalnız bütün cevabın süresi onu keser.
+    if (davranis === "damla") {
+      yanit.writeHead(200, { "content-type": "application/json" });
+      const damla = setInterval(() => yanit.write(" "), 200);
+      setTimeout(() => {
+        clearInterval(damla);
+        yanit.end(JSON.stringify({ basarili: true, veri: durum() }));
+      }, 6000);
       return;
     }
     if (davranis === "bozuk") return zarf(200, { basarili: true, veri: { bicim: 1 } });
@@ -167,6 +177,9 @@ describe("siteye soru", () => {
     const yavas = await sor(await sahteSite("f", "yavas"), anahtari("f"));
     expect(yavas).toMatchObject({ sonuc: "ulasilamadi", ayrinti: "zaman aşımı" });
     expect(yavas.sureMs).toBeLessThan(3000);
+    const damla = await sor(await sahteSite("f2", "damla"), anahtari("f2"));
+    expect(damla).toMatchObject({ sonuc: "ulasilamadi", ayrinti: "zaman aşımı" });
+    expect(damla.sureMs).toBeLessThan(3000);
     expect((await sor(await sahteSite("g", "bozuk"), anahtari("g"))).sonuc).toBe("gecersiz-cevap");
     expect((await sor(await sahteSite("h", "html"), anahtari("h"))).sonuc).toBe("gecersiz-cevap");
     const yeni = await sor(await sahteSite("i", "yeni-bicim"), anahtari("i"));
@@ -200,6 +213,8 @@ describe("yoklama", () => {
   it("yavaş ve kapalı site ötekileri bekletmez; son cevap saklanır, kapanan sitenin son bilinen durumu kalır", async () => {
     siteKur("hizli", await sahteSite("hizli", "tamam"));
     siteKur("yavas", await sahteSite("yavas", "yavas"));
+    siteKur("yavas-b", await sahteSite("yavas-b", "yavas"));
+    siteKur("yavas-c", await sahteSite("yavas-c", "damla"));
     siteKur("eski", await sahteSite("eski", "eski"), { surum: "0.86.0" });
     siteKur("bakimda", await sahteSite("bakimda", "bakim"));
     const kapanacak = await sahteSite("kapanacak", "tamam");
@@ -212,16 +227,18 @@ describe("yoklama", () => {
       "hizli",
       "kapanacak",
       "yavas",
+      "yavas-b",
+      "yavas-c",
     ]);
 
     const bas = performance.now();
     const ozet = await yoklamaYap(vt, { siteler, ana, sor });
-    // Bütün yoklama en yavaş sitenin zaman aşımı kadar sürer, siteler sırayla beklenmez.
-    expect(performance.now() - bas).toBeLessThan(4000);
+    // Bütün yoklama en yavaş sitenin zaman aşımı kadar sürer (1,5 sn), üç yavaş site sırayla beklenmez (4,5 sn olurdu).
+    expect(performance.now() - bas).toBeLessThan(3000);
     expect(ozet).toMatchObject({
       durum: "bitti",
-      siteler: 5,
-      sonuclar: { tamam: 2, ulasilamadi: 1, "durum-ucu-yok": 1, bakimda: 1 },
+      siteler: 7,
+      sonuclar: { tamam: 2, ulasilamadi: 3, "durum-ucu-yok": 1, bakimda: 1 },
     });
     const ilk = new Map((await kayitlar()).map((s) => [s.site, s]));
     expect(ilk.get("deneme/hizli")).toMatchObject({ sonuc: "tamam", cevap: durum() });
