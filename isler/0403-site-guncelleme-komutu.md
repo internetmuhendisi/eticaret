@@ -49,4 +49,4 @@ Bölüm: Tek yerden yönetim. Önce 0402, 0046 ve 0355 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+çalışılıyor
