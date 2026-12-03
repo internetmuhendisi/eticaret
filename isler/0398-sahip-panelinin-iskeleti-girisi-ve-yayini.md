@@ -55,4 +55,4 @@ Bölüm: Tek yerden yönetim. Önce 0397 bitmiş olmalı.
 
 ## Durum
 
-yapılacak
+bitti
