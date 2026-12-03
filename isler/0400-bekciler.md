@@ -14,7 +14,7 @@ Bölüm: Tek yerden yönetim. Önce 0397, 0399, 0353 ve 0363 bitmiş olmalı.
   - Site açık mı: deneme ve asıl adres dışarıdan, sağlık ucu ve sürüm.
   - Sertifikanın kalan günü.
   - Gece yedeği ve ikinci kopya 26 saatten yeni mi.
-  - Düzenli geri yükleme provası: site site, sırayla, aynı anda tek prova.
+  - Düzenli geri yükleme provası: son başarılı prova 8 günden yeni mi. Provanın kendisi ayrı prova sunucusunda, kart 0411'de (karar 0241, kullanıcı kararıyla 2026-12-03'te ayrıldı).
   - Kuyruk akıyor mu, hatalı iş arttı mı.
   - E-posta gönderimi.
   - Kutuların sağlığı.
@@ -30,14 +30,15 @@ Bölüm: Tek yerden yönetim. Önce 0397, 0399, 0353 ve 0363 bitmiş olmalı.
 
 - Ödemelerin karşılaştırması eklentinin kendi işidir (kartla ödeme, Trendyol), burada yeniden yazılmaz. Bekçi yalnız onun hatalı işini görür.
 - Gecelik kod taraması (kural tablosundaki "Gecelik tarama") bu kartta değildir.
+- Provanın kendisi ve prova sunucusu kart 0411'dedir (karar 0241).
 
 ## Bitti sayılır
 
 - Her kontrolün karar kuralı bozuk örnekleriyle test edildi. Her yeni denetim bilerek bozulunca kırmızıya düşüyor.
 - Sunucuda zamanlayıcı açık. Üç sitenin raporları yazılıyor. Bilerek kapatılan bir sitede (deneme sitesi) uyarı bir kez gidiyor, düzelince "düzeldi" gidiyor (bir kez ölçüldü).
-- Provalar sırayla çalışıyor, sunucunun yükü ölçüldü.
+- Bekçilerin toplayıcısının sunucudaki yükü ölçüldü. (Provaların sırayla çalışması ve yükü kart 0411'e taşındı.)
 - Kural tablosunun "Zamanlanmış kontroller" satırı güncellendi.
 
 ## Durum
 
-yapılacak
+çalışılıyor
