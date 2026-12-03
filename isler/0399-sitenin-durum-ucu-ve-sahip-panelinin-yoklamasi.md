@@ -38,6 +38,18 @@ Bölüm: Tek yerden yönetim. Önce 0397 ve 0398 bitmiş olmalı.
 - Uç belgesi, rol erişim testi ve tarif güncel. Sunucuda üç sitenin durumu panelin verisinde görünüyor; eski sürümdeki site "durum ucu yok" diyor.
 - Testler aynı anda tek tek çalıştırıldı.
 
+## Sonuç (2026-12-03)
+
+- **Sahip girişi ve durum ucu.** Çekirdek 0.89.0, karar 0239. Sahip girişinin ilk ucu sitenin durum ucudur. Her sitenin anahtarı ana anahtardan sunucuda türetilir, yayında kutuya bağlanır, kayda girmez. Kuruluş tarifi anahtarı 0.89.0'dan eski yayında istemez. Uç; sürüm ve parmak izini, eklentileri, hatalı ve bekleyen işleri, satış ve sipariş özetini, açılış ölçümünü ve satış durumunu döndürür. Kişisel veri döndürmez. Cevabın biçimi sürümlüdür, bilinmeyen alan okunur, eksik alan adıyla reddedilir.
+- **Yoklama.** Sahip paneli siteleri beş dakikada bir sorar: aynı anda en çok 8 site, istek başına 10 sn. Son cevap ve anı saklanır, kapanan sitenin son bilinen durumu kalır. Kimlik, yayın kaydı, yedek kaydı ve açılış kontrolünün sonucu sunucu kayıtlarından salt okunur okunur. Açılış kontrolü sonucunu her çalışmada sunucuya yazar.
+- **Testler.** Gerçek veritabanıyla ve sahte sitelerle (gerçek HTTP sunucuları). Anahtarsız, yanlış ve başka sitenin anahtarı reddedilir. Yavaş, damla damla cevap veren ve kapalı site ötekileri bekletmez. Uç belgesi ve rol erişim testi sahip girişini kapsar. 23 bozma kırmızıya düştü; ayrıntılar `.claude/rules/kurallari-koruyan-kontroller.md`'de. Yerelde birim takımı dört işçiyle 5698/5698 geçti. 31 işçide yerel veritabanının kilit tablosu doluyor (kart 0378).
+- **Hat.** 36d490f6'nın hattı (47049916921) yalnız görüntü denetiminde kırmızıydı. Denetim `siteler` adlı her klasörü durduruyor; uç `site-listesi` oldu (0dfbe117), hat 47058362215 yeşil. Örnek Mağaza'nın kimliği 3a304ea1 ile güncellendi, hattı 47070458565 yeşil.
+- **Yayın (2026-12-03).** Sahip paneli yayın 4 (0.89.0); önce `yedek-kur` çalıştı, gece betiği değişmişti. Örnek Mağaza yayın 20 (0.89.0): sağlık ucu 0.89.0 diyor, `sunucu-denetle --hizli` yeşil. 09:59 UTC yoklamasında Örnek Mağaza `tamam`, cevap 0.89.0 ve parmak iziyle geldi. Toprak Atölye (0.85.0) `durum-ucu-yok` görünüyor ve dokunulmadı.
+- **Eksik kalanlar.**
+  - Tema Galerisi sunucuda yok. Sunucuda iki site görünüyor, kartın istediği üç site yok.
+  - Elli sitede yoklamanın süresi ölçülmedi.
+  - Durum ucunun büyük mağazada sorgu sayısı ve süresi ölçülmedi.
+
 ## Durum
 
 yapılacak
