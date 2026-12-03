@@ -23,6 +23,18 @@ Bölüm: Tek yerden yönetim (2026-12-02'de bu bölüme alındı). Bekçiler pro
 - Kural testte, bozularak kırmızı.
 - Sunucuda canlı yazan bir sitede prova yeşil.
 
+## Sonuç (2026-12-03)
+
+- **Kural (karar 0240).** Gece yedeği ve elle alınan her yedek dökümü ve özeti aynı anlık görüntüden alır. Yönetici oturumu salt okunur bir işlem açıp görüntüyü dışa verir. Döküm (`pg_dump --snapshot`), düzen özeti ve tablo özeti o görüntüyü okur. Tablo özeti sitenin kendi kullanıcısıyla, tek yerdeki `sunucu/yedek/ozet.sql` ile alınır. Özet şifrelenir ve `ozetler/<yedeğin adı>` olarak aynı kilitle yüklenir; temizlik onu yedekle aynı yaşta siler. Prova yedeği bu özetle karşılaştırır. Özeti olmayan eski yedekte canlıyla karşılaştırır ve bunu çıktıda söyler. Özet var ama açılamazsa kırmızıdır. Özet alınamaz, boş döner ya da yüklenemezse yedek başarısızdır. Dökümün biçimi ve içeriği değişmedi; pg_dump zaten tek görüntüden döküyordu, artık o görüntü özetle paylaşılıyor. Geri yükleme akışına dokunulmadı.
+- **Test.** Karşılaştırma kuralı `provaFarklari`'dadır, gece betiği sahte araçlarla denenir (`komutlar/testler/yedek.test.ts`). Ortak parçanın güvenli oturumu `site-ust-bilgi.test.ts`'te denenir. On üç bozma ayrı ayrı denendi, her biri kırmızıya düştü. Boş özet denetimi ilk denemede yeşil kaldı; boş dönen özetin testiyle güçlendirildi. Komut testlerinin hepsi (1010) ve veri ayrımı testi (45) geçti.
+- **Yerelde ölçüldü.** Gerçek veritabanında görüntüden alınan özet, görüntüden sonra yazılan satırı içermiyor. Biçimi provanın canlı özetiyle birebir aynı. Eski kural aynı durumda "346310 satır, yedekte 346311" farkı buldu.
+- **Sunucuda ölçüldü (2026-12-03).**
+  - Betikler `pnpm yedek-kur` ile kuruldu.
+  - Örnek Mağaza'nın yedeği `20261203T104029Z-elle` 10:40:29'da alındı. Canlı yedekten sonra 7 iş satırı yazdı (6552 → 6559). Bu yedeğin provası 10:45'ten sonra yeşil bitti: "105 tablo, 9552 satır, yedeğin alındığı anla aynı".
+  - `pnpm yedek-denemesi` 32/32 yeşil. Üç yeni ölçüm: yedekten sonra yazılan satırla prova yeşil; yedekte eksik satırla kırmızı ("4 satır, yedekte 3"); süresi dolan yedeğin özeti silindi, yenisininki kaldı.
+  - `pnpm sunucu-denetle --hizli` yeşil; kurulu dosyalara `ozet.sql` de girdi.
+- **Kalanlar.** `pnpm yeni-site-kur`'un prova adımı (`yedek-prova --yeni`) aynı yolu kullanır, ayrıca çalıştırılmadı. Bu gecenin yedeğinden sonra her sitenin depoda özetli yedeği olur. Özeti olmayan eski yedekler saklama süresi dolana kadar canlıyla karşılaştırılır.
+
 ## Durum
 
 yapılacak
