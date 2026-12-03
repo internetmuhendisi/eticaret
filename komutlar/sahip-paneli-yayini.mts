@@ -381,7 +381,7 @@ const yayinlaKilitli = async ({
     for (const satir of sunucudaCalistir(ipv4, sahipUretmeBetigi(sahipOrtami)).split("\n")) {
       if (satir.trim()) yaz(satir);
     }
-    // Veritabanı kutusu sahip panelinin ağına bağlı değilse yeniden kurulur (bir kez; siteler birkaç saniye kesilir).
+    // Veritabanı kutusu sahip panelinin ağına bağlı değilse ağ canlı bağlanır, kutu yeniden kurulmaz (kart 0355).
     veritabaniKutusunuKur(ipv4, sahipOrtami, yaz);
     yaz(sunucudaCalistir(ipv4, sahipVeritabaniAcmaBetigi()).trim());
     const { kimlik: goruntu, etiket: sunucudakiEtiket } = goruntuyuGonder(ipv4, etiket);

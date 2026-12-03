@@ -34,7 +34,8 @@ try {
   const [sunucu] = kayitlariOku();
   if (!sunucu) throw new Error("sunucu/sunucular.json'da sunucu yok. Önce: pnpm sunucu-kur");
   const ortami = ortam as (typeof veritabaniOrtamlari)[number];
-  const etiket = kendiEtiketi(cekirdekSurumu, "vt");
+  // Etiket siteye özeldir: iki site için aynı anda çalışan komutlar birbirinin etiketini silmez.
+  const etiket = kendiEtiketi(cekirdekSurumu, `vt-${kodAdi}`);
   try {
     const karar = sitedeKullanilirMi(sunucu.ipv4, ortami, kodAdi, {
       surum: cekirdekSurumu,

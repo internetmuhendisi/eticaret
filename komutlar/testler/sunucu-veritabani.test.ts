@@ -281,10 +281,11 @@ esac
   const calistir = (
     siteler: string[],
     durum: { kutuVar: boolean; etiket?: string; bagli?: string[] },
+    ortam: "deneme" | "canli" = "deneme",
   ) => {
     rmSync(kayit, { force: true });
     const sonuc = spawnSync("bash", ["-eu"], {
-      input: kutuyuAcmaBetigi("deneme", siteler, "/yok/compose.json"),
+      input: kutuyuAcmaBetigi(ortam, siteler, "/yok/compose.json"),
       encoding: "utf8",
       env: {
         ...process.env,
@@ -374,5 +375,28 @@ esac
     expect(sonuc.status).toBe(0);
     expect(compose(sonuc.cagrilar)).toEqual([expect.stringContaining("up -d --wait")]);
     expect(sonuc.stdout).toBe("");
+  });
+
+  it("hiç ağ yokken (site ve sahip paneli yok) etiket tutuyorsa yeniden kurmaz, kutuyu ağından ayırmaz", () => {
+    const sonuc = calistir(
+      [],
+      { kutuVar: true, etiket: tanimOzeti("canli"), bagli: ["altyapi-veritabani-canli_default"] },
+      "canli",
+    );
+    expect(sonuc.status).toBe(0);
+    expect(compose(sonuc.cagrilar)).toEqual([
+      expect.stringContaining("up -d --no-recreate --wait"),
+    ]);
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toEqual([]);
+    expect(sonuc.stdout).toBe("");
+  });
+
+  it("durmuş kutuda etiket tutuyorsa kutu yeniden kurulmadan açılır", () => {
+    const sonuc = calistir(["ornek-magaza"], {
+      kutuVar: true,
+      etiket: ozet,
+      bagli: [ag("ornek-magaza"), sahipAgi],
+    });
+    expect(compose(sonuc.cagrilar)).toEqual([expect.stringContaining("--no-recreate")]);
   });
 });

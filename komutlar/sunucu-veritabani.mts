@@ -166,7 +166,8 @@ export const siteListesiniOku = (ipv4: string, ortam: Ortam): string[] => {
 
 // Kutuyu tanıma göre açar (kart 0355). Kutu varsa ve ağlar dışındaki tanımı aynıysa (etiket) yeniden kurulmaz: Compose
 // yalnız eksik ağları kurar (--no-recreate), ağlar canlı kutuya bağlanır ve tanımda olmayan ağdan ayrılır; siteler
-// kesinti görmez. Kutu yoksa, etiketi tutmuyorsa ya da hiç ağ yoksa Compose kutuyu baştan kurar; kutu varsa bu
+// kesinti görmez. Hiç ağ yoksa (site ve sahip paneli yok) ağlara dokunulmaz, kutu Compose'un kendi ağında kalır.
+// Kutu yoksa ya da etiketi tutmuyorsa Compose kutuyu baştan kurar; kutu varsa bu
 // bütün sitelerin birkaç saniye bağlanamaması demektir, betik bunu "yeniden kuruldu" satırıyla söyler.
 export const kutuyuAcmaBetigi = (ortam: Ortam, siteler: string[], compose: string): string => {
   const kutu = veritabaniKutusu(ortam);
@@ -179,15 +180,19 @@ trap 'rm -f "$h"' EXIT
 var=$(docker ps -aq --filter 'name=^${kutu}$')
 etiket=""
 [ -z "$var" ] || etiket=$(docker inspect -f '{{index .Config.Labels "${tanimEtiketi}"}}' ${kutu})
-if [ -n "$var" ] && [ "$etiket" = "${tanimOzeti(ortam)}" ] && [ ${aglar.length} -gt 0 ]; then
-  ${acma("--no-recreate ")}
+if [ -n "$var" ] && [ "$etiket" = "${tanimOzeti(ortam)}" ]; then
+  ${acma("--no-recreate ")}${
+    aglar.length === 0
+      ? ""
+      : `
   bagli=" $(docker inspect -f '{{range $ag, $_ := .NetworkSettings.Networks}}{{$ag}} {{end}}' ${kutu}) "
   for ag in ${aglar.join(" ")}; do
     case "$bagli" in *" $ag "*) ;; *) docker network connect --alias veritabani "$ag" ${kutu}; echo "bağlandı    ${kutu} $ag" ;; esac
   done
   for ag in $bagli; do
     case " ${aglar.join(" ")} " in *" $ag "*) ;; *) docker network disconnect "$ag" ${kutu}; echo "ayrıldı     ${kutu} $ag" ;; esac
-  done
+  done`
+  }
 else
   ${acma("")}
   [ -z "$var" ] || echo "yeniden kuruldu ${kutu}: ağlar dışındaki tanımı değişti, siteler birkaç saniye veritabanına bağlanamadı"
@@ -459,7 +464,7 @@ export const sifreyiEsitle = (ipv4: string, ortam: Ortam, kodAdi: string): boole
   if (durum.status === 0 && deger === "yok") return false;
   if (durum.status !== 0 || deger !== "true") {
     throw new Error(
-      `${kutu} çalışmıyor (${deger || durum.stderr.trim()}), şifre eşitlenmedi. Kutu açılınca: pnpm sunucu-veritabani <site klasörü> ${ortam}`,
+      `${kutu} çalışmıyor (${deger || durum.stderr.trim()}), şifre eşitlenmedi. Kutu açılınca bu komutu yeniden çalıştırın (şifre yalnız eşitlenir, değişiklik uygulanmaz).`,
     );
   }
   sunucudaCalistir(ipv4, siteAcmaBetigi(ortam, kodAdi));

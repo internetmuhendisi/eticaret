@@ -189,13 +189,14 @@ describe("pnpm sunucu-veritabani yayındaki siteye dokunmadan önce kararı sora
   });
 
   it("kararın ve hazırlamanın görüntüsü aynı, komutun kendi etiketi; sonunda kaldırılır", () => {
-    expect(metin).toMatch(/const etiket = kendiEtiketi\(cekirdekSurumu, "vt"\);/);
+    expect(metin).toMatch(/const etiket = kendiEtiketi\(cekirdekSurumu, `vt-\$\{kodAdi\}`\);/);
     expect(metin).toMatch(/kodAdi, \{\s+surum: cekirdekSurumu,\s+etiket,\s+\}\);/);
     expect(metin).toMatch(/surum: cekirdekSurumu, etiket \},/);
     expect(metin).toMatch(/finally \{\s+kendiEtiketiniKaldir\(sunucu\.ipv4, etiket\);/);
   });
 
-  it("sunucuya sürümün etiketini yalnız yayın gönderir", () => {
+  it("komutlar sürümün etiketini doğrudan göndermez, yedek denemesi kendi etiketini kullanıp kaldırır", () => {
+    // Etiketi önce değişkene alan yazılış yakalanmaz (yalnız disiplin); yayının etiketi yayin.mts'te girdi olarak gelir.
     const gonderenler = readdirSync(komutlar)
       .filter((ad) => ad.endsWith(".mts"))
       .filter((ad) =>

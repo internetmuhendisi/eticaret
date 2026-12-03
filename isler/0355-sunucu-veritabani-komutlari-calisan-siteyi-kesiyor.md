@@ -27,6 +27,16 @@ Bölüm: Tek yerden yönetim (2026-12-02'de Yeni mağaza bölümünden bu bölü
 - Denemenin çalışan siteye kesinti verip vermediği ölçüldü; varsa giderildi ya da kayda yazıldı.
 - `pnpm sunucu-veritabani`'nın kuralı testte kırmızıya düşen bozuk örnekle denetleniyor.
 
+## Sonuç
+
+- Ölçüldü (yerelde küçük kutuyla): Compose yalnız ağ eklenince de kutuyu baştan kuruyor; `--no-recreate` yeni ağı kutuya dokunmadan kuruyor, `docker network connect` canlı kutuya bağlıyor.
+- Kutunun etiketinde ağlar hariç tanımın özeti durur (`tanimEtiketi`, `tanimOzeti`). Etiket tutuyorsa kutu yeniden kurulmaz: eksik ağ canlı bağlanır, tanımda olmayan ağdan ayrılır. Tutmuyorsa (görüntü ya da ayar değişti, etiketsiz eski kutu) kutu yeniden kurulur ve komut "yeniden kuruldu" yazar (`kutuyuAcmaBetigi`). Her çağıran (yayın, site kaldırma, denemeler) aynı yolu kullanır.
+- Sunucuda (2026-12-03, Örnek Mağaza ve Toprak Atölye yarım saniyede bir yoklanarak, kullanıcı onayıyla): etiketsiz kutunun tek seferlik yeniden kurulmasında iki site birer yoklamada düştü (~1,5 sn). Ardından sunucu veritabanı denemesi iki geçici siteyi ekleyip kaldırdı (10/10 yeşil); 3 dakika 17 saniyede iki sitenin 517 yoklamasının hepsi ayaktaydı, kutu yeniden başlamadı, geçici ağlar ve denemenin etiketi kalktı, sunucudaki sürüm etiketi kaymadı.
+- `pnpm sunucu-veritabani` yayındaki siteye yalnız yayındaki çekirdeğin görüntüsüyle dokunur; değilse hiçbir şeye dokunmadan durur ve yayını söyler (`sitedeKullanilirMi`, denemeyle ortak, `komutlar/yayindaki-cekirdek.mts`). Komut ve yedek denemesi görüntüyü kendi etiketiyle gönderip kaldırır; sürüm etiketini yalnız yayın gönderir (`siteVeritabaniniHazirla`'nın etiketi zorunlu).
+- Testler: kutunun açılması sahte docker ile (yeni ağ, kalkan ağ, aynı ağlar, başka ve eksik etiket, kutu yok); komutun kararı, etiketleri ve sürüm etiketinin yalnız yayında gönderilmesi yazıyla. On bozmanın onu da kırmızıya düştü (no-recreate, bağlama, ayırma, etiket denetimi, kesinti satırı; komutta durma, sürüm etiketi, etiketin kaldırılması, yedek denemesinin etiketi, kayıtsız etkin yayın).
+- Bağımsız kontrolün bulgularıyla: hiç ağ olmayan ortamda tutan etiketle kutu yeniden kurulmaz ve ağlarına dokunulmaz (eskiden yanlış "yeniden kuruldu" yazardı; koşul bozulunca test kırmızı), komutun etiketi siteye özel (`vt-<kod adı>`: aynı anda iki site birbirinin etiketini silmez), şifre eşitleme hatasının önerisi ve iki bayat açıklama düzeldi. Bilinen sınırlar: etiketi değişkene alıp sürüm etiketini gönderen yazılış testten kaçar; yedek denemesi görüntü yoksa düz ileti yerine hata yığını gösterir; `goruntuyuGonder` sunucuda aynı görüntü başka etiketle dursa da yeniden aktarır (yalnız süre).
+- Kayda yazılan sınırlar: aynı çekirdekte denemenin Örnek Mağaza'nın izinlerini bilgisayardaki `komutlar/site-veritabani-ac.sql` ile yeniden yazması ve denemenin yayın kilidini almaması yalnız disiplindir (kutu artık yeniden kurulmadığı için yayınla yarışta kesinti olmaz). Komutun ret yolu sunucuda çalıştırılmadı, yalnız yazıyla denetlenir.
+
 ## Durum
 
 yapılacak
