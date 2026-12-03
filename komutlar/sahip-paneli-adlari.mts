@@ -2,6 +2,7 @@
 // (hiçbir kod adı böyle olamaz), kendi gizli bilgi klasörü, veritabanı, ağı, kutusu, ön kapı satırı ve yayın kaydı
 // vardır. Adlar burada tek yerde durur; yayını komutlar/sahip-paneli-yayini.mts yapar. Bu dosya başka bir komut
 // dosyasını içe aktarmaz (veritabanı ve ön kapı komutları bunu okur).
+import { disaridanGizliBilgiler } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
 import { sahipSunucuAdi, sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
 
 export const sahipAdi = sahipSunucuAdi;
@@ -17,3 +18,7 @@ export const sahipKutusu = (no: number): string => {
 export const sahipVeritabani = sahipVeritabaniAdi;
 // Sunucu denetiminin sahip paneline ait ölçümlerinin öneki: yayın komutu yalnız bunlar kırmızıyken sürer.
 export const sahipOlcumOneki = "sahip paneli";
+// Sahip panelinin e-posta hizmeti anahtarı (kart 0400, karar 0241): dışarıdan gelen gizli bilgi, sahip panelinin
+// klasöründe. Kurulumu (sunucu-sahip-eposta-anahtari) ve sunucu denetiminin yerleşim kuralı (gizli-bilgi.mts) bu
+// tanımı okur: denetim listesinde olmayınca kurulan anahtar yayınları durduruyordu.
+export const sahipEpostaAnahtari = disaridanGizliBilgiler.EPOSTA_ANAHTARI;

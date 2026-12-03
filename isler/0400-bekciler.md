@@ -39,6 +39,10 @@ Bölüm: Tek yerden yönetim. Önce 0397, 0399, 0353 ve 0363 bitmiş olmalı.
 - Bekçilerin toplayıcısının sunucudaki yükü ölçüldü. (Provaların sırayla çalışması ve yükü kart 0411'e taşındı.)
 - Kural tablosunun "Zamanlanmış kontroller" satırı güncellendi.
 
+## Notlar
+
+- 2026-12-03: e-posta anahtarı sunucuya kurulunca hızlı sunucu denetimi "beklenmeyen dosya" ile kırmızıya düştü ve bütün yayınları durdurdu: yerleşim kuralı sahip panelinin klasöründe yalnız sitelerin dosyalarını ve ana anahtarı tanıyordu. Anahtarın tanımı `sahip-paneli-adlari.mts`'e alındı, kurulum ve denetim onu okur; yanlış sahipli anahtar ve klasördeki yabancı dosya bozuk örnekleriyle testte (`komutlar/testler/gizli-bilgi.test.ts`), düzeltme geri alınınca iki test kırmızı. Anahtar düzeltme yayınlanana kadar sunucudan kaldırıldı.
+
 ## Durum
 
 çalışılıyor

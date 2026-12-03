@@ -6,7 +6,6 @@
 // Sunucuda: /srv/altyapi/sahip/{kayit.jsonl, etkin, <no>/compose.json}. Kutunun tanımı burada tek yerdedir.
 
 import { hataIzlemeDegiskenleri } from "../cekirdek/izleme/hata-izleme-araci.ts";
-import { disaridanGizliBilgiler } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
 import { epostaHizmetiDegiskeni } from "../cekirdek/kayitlar/eposta.ts";
 import { dosyaEki, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import { okumaKoku } from "../sahip-paneli/sunucu-kayitlari.ts";
@@ -47,6 +46,7 @@ import {
 import {
   sahipAdi,
   sahipAgi,
+  sahipEpostaAnahtari,
   sahipKlasoru,
   sahipKullanicisi,
   sahipKutusu,
@@ -76,7 +76,7 @@ const gizliKlasoru = (ortam: Ortam = sahipOrtami) => `${gizliKok}/${ortam}/${sah
 // sunucuya pnpm sunucu-sahip-eposta-anahtari kurar. Dosya sunucuda yoksa kutu onu bağlamaz, uyarılar "gönderici
 // yok" nedeniyle yazılır.
 export const sahipEpostaHizmeti = "resend";
-export const sahipEpostaAnahtari = disaridanGizliBilgiler.EPOSTA_ANAHTARI;
+export { sahipEpostaAnahtari };
 export const sahipEpostaAnahtariEnvAdi = "SAHIP_EPOSTA_ANAHTARI";
 export const bekciGondereni = `bekci@${postaAlanAdi}`;
 export const sahipEpostaAnahtariYolu = (): string =>

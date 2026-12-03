@@ -34,6 +34,8 @@ import {
   uretmeBetigi,
   yerlesimHatalari,
 } from "../gizli-bilgi.mts";
+import { sahipEpostaAnahtari } from "../sahip-paneli-adlari.mts";
+import { sahipEpostaAnahtariYolu } from "../sahip-paneli-yayini.mts";
 
 describe("kutu kullanıcıları", () => {
   it("her site her ortamda ayrı numarayla çalışır", () => {
@@ -360,6 +362,11 @@ describe("sunucudaki yerleşimin denetimi", () => {
     "f 400 14237 /srv/altyapi/gizli/deneme/altyapi--hata-izleme/gizli_anahtar",
     "f 400 14237 /srv/altyapi/gizli/deneme/altyapi--hata-izleme/yonetici_sifresi",
     "f 400 0 /srv/altyapi/gizli/deneme/altyapi--hata-izleme/yonetim_anahtari",
+    "d 700 0 /srv/altyapi/gizli/deneme/altyapi--sahip",
+    "f 400 10090 /srv/altyapi/gizli/deneme/altyapi--sahip/veritabani_adresi",
+    "f 400 10090 /srv/altyapi/gizli/deneme/altyapi--sahip/sahip_ana_anahtari",
+    // Kart 0400: kurulumun yazdığı yer (sunucu-sahip-eposta-anahtari); denetim tanımıyordu, yayınlar durdu.
+    `f 400 10090 ${sahipEpostaAnahtariYolu()}`,
   ];
 
   it("doğru yerleşim geçer", () => {
@@ -445,6 +452,16 @@ describe("sunucudaki yerleşimin denetimi", () => {
     [
       "hata izleme klasöründe başka dosya",
       "f 400 0 /srv/altyapi/gizli/deneme/altyapi--hata-izleme/yedek",
+      "beklenmeyen dosya",
+    ],
+    [
+      "sahip panelinin e-posta anahtarı başka sahiple",
+      `f 400 30001 /srv/altyapi/gizli/deneme/altyapi--sahip/${sahipEpostaAnahtari.dosya}`,
+      "beklenen 400 10090",
+    ],
+    [
+      "sahip paneli klasöründe başka dosya",
+      "f 400 10090 /srv/altyapi/gizli/deneme/altyapi--sahip/yedek",
       "beklenmeyen dosya",
     ],
     [
