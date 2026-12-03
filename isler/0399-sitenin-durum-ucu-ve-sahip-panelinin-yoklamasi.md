@@ -45,10 +45,22 @@ Bölüm: Tek yerden yönetim. Önce 0397 ve 0398 bitmiş olmalı.
 - **Testler.** Gerçek veritabanıyla ve sahte sitelerle (gerçek HTTP sunucuları). Anahtarsız, yanlış ve başka sitenin anahtarı reddedilir. Yavaş, damla damla cevap veren ve kapalı site ötekileri bekletmez. Uç belgesi ve rol erişim testi sahip girişini kapsar. 23 bozma kırmızıya düştü; ayrıntılar `.claude/rules/kurallari-koruyan-kontroller.md`'de. Yerelde birim takımı dört işçiyle 5698/5698 geçti. 31 işçide yerel veritabanının kilit tablosu doluyor (kart 0378).
 - **Hat.** 36d490f6'nın hattı (47049916921) yalnız görüntü denetiminde kırmızıydı. Denetim `siteler` adlı her klasörü durduruyor; uç `site-listesi` oldu (0dfbe117), hat 47058362215 yeşil. Örnek Mağaza'nın kimliği 3a304ea1 ile güncellendi, hattı 47070458565 yeşil.
 - **Yayın (2026-12-03).** Sahip paneli yayın 4 (0.89.0); önce `yedek-kur` çalıştı, gece betiği değişmişti. Örnek Mağaza yayın 20 (0.89.0): sağlık ucu 0.89.0 diyor, `sunucu-denetle --hizli` yeşil. 09:59 UTC yoklamasında Örnek Mağaza `tamam`, cevap 0.89.0 ve parmak iziyle geldi. Toprak Atölye (0.85.0) `durum-ucu-yok` görünüyor ve dokunulmadı.
-- **Eksik kalanlar.**
-  - Tema Galerisi sunucuda yok. Sunucuda iki site görünüyor, kartın istediği üç site yok.
-  - Elli sitede yoklamanın süresi ölçülmedi.
-  - Durum ucunun büyük mağazada sorgu sayısı ve süresi ölçülmedi.
+- **Elli sitede yoklama (yerel, bir kez geçici ölçümle, testte yok).** Gerçek yoklama işlevi, gerçek veritabanı ve 50 sahte site (gerçek HTTP sunucuları) kullanıldı. Süre siteler sekizerli turlarla sorulduğu için en yavaş cevabın yaklaşık yedi katıdır. Her durumda yoklama aralığının (5 dk) çok altında kalıyor:
+
+  | Durum | Süre (ortanca) |
+  |---|---|
+  | 50 site, her biri 100 ms'de cevap | 0,76 sn |
+  | 50 site, her biri 1 sn'de cevap | 7,0 sn |
+  | 45 site 100 ms'de, 3'ü cevapsız, 2'si kapalı | 10,5 sn |
+  | 50 sitenin hepsi cevapsız (en kötü durum) | 70 sn |
+
+- **Büyük mağazada durum ucu (yerel, bir kez geçici ölçümle, testte yok).** Kart 0298'in yöntemiyle: servislerle verilen şablon siparişler SQL ile 100.000'e çoğaltıldı ve iki yıla yayıldı. Dağılım %85 teslim, %5 hazırlanıyor, %5 ödeme bekleyen, %3 kısmi iade. Toplam 187 bin kalem ve 378 bin geçmiş satırı; yanında 200 bin arka plan işi var. Her ölçüm bir kez ısındıktan sonra yedi çalışmanın ortancası. Makinenin yük ortalaması 20–26'ydı (32 işlemci).
+  - Durumun tamamı 31 sorgu, 66–74 ms.
+  - En büyük pay panonun sipariş sayılarıdır (`panoSayilari`): 11 sorgu, 38–66 ms.
+  - Açılış ölçümü 9 sorgu, 8–9 ms. Bugünün ve son yedi günün satış özeti 3'er sorgu, 3–5 ms.
+  - Hatalı ve bekleyen iş sayımı ile ödeme bekleyen sayımı indeksten okunuyor; her biri 3 ms'nin altında.
+  - Yoklama her siteye beş dakikada bir sorduğu için yükü ihmal edilebilir. Ağır sorgu yok, değişiklik gerekmedi.
+- **Eksik kalan.** Tema Galerisi sunucuda yok: sunucuda iki site görünüyor, kart üç site istiyordu (kullanıcı kabul etti).
 
 ## Durum
 
