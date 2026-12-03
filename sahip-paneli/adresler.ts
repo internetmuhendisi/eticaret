@@ -9,6 +9,9 @@ export const kurulumAdresi = `${girisAdresi}/kurulum`;
 export const hesabimAdresi = "/hesabim";
 // Bekçilerin uyarıları (kart 0400); e-postadaki bağlantı da buraya gider.
 export const uyarilarAdresi = "/uyarilar";
+// Site ayrıntısı (kart 0401): /site/<ortam>/<kod adı>.
+export const siteAyrintisiAdresi = (ortam: string, kodAdi: string): string =>
+  `/site/${encodeURIComponent(ortam)}/${encodeURIComponent(kodAdi)}`;
 export const donusParametresi = "donus";
 
 export const sahipGirisYollari: GirisYollari = {

@@ -27,21 +27,9 @@ export type UyarilarVerisi = {
 
 const sonucSirasi: Record<KontrolSonucu, number> = { sorun: 0, olculemedi: 1, tamam: 2 };
 
-export const uyarilarVerisi = async (vt: Veritabani, simdi: Date): Promise<UyarilarVerisi> => {
-  const [son] = await vt
-    .select({ an: sql<Date | string | null>`max(${bekciRaporlari.an})` })
-    .from(bekciRaporlari);
-  const aciklar = await vt
-    .select()
-    .from(bekciUyarilari)
-    .where(isNull(bekciUyarilari.kapanma))
-    .orderBy(desc(bekciUyarilari.acilma));
-  const kapananlar = await vt
-    .select()
-    .from(bekciUyarilari)
-    .where(gt(bekciUyarilari.kapanma, new Date(simdi.getTime() - kapananlarGunu * 86_400_000)))
-    .orderBy(desc(bekciUyarilari.kapanma));
-  // Raporlar en çok saklama süresi kadardır; her (kontrol, yer) çiftinin en yeni satırı.
+// Her (kontrol, yer) çiftinin en yeni raporu, sorunlar önce (Uyarılar ve Siteler ekranı, kart 0401). Raporlar en çok
+// saklama süresi kadardır.
+export const sonRaporlariOku = async (vt: Veritabani): Promise<SonRapor[]> => {
   const { rows } = await vt.execute<{
     kontrol: string;
     yer: string;
@@ -51,7 +39,7 @@ export const uyarilarVerisi = async (vt: Veritabani, simdi: Date): Promise<Uyari
   }>(sql`
     select distinct on (kontrol, yer) kontrol, yer, sonuc, neden, an
     from ${bekciRaporlari} order by kontrol, yer, an desc`);
-  const sonRaporlar = rows
+  return rows
     .map((r) => ({
       kontrol: r.kontrol as KontrolKodu,
       yer: r.yer,
@@ -65,8 +53,31 @@ export const uyarilarVerisi = async (vt: Veritabani, simdi: Date): Promise<Uyari
         a.yer.localeCompare(b.yer) ||
         a.kontrol.localeCompare(b.kontrol),
     );
+};
+
+// Bekçilerin son çalışmasının anı (en yeni rapor); hiç rapor yoksa null.
+export const sonCalismaOku = async (vt: Veritabani): Promise<Date | null> => {
+  const [son] = await vt
+    .select({ an: sql<Date | string | null>`max(${bekciRaporlari.an})` })
+    .from(bekciRaporlari);
+  return son?.an ? new Date(son.an) : null;
+};
+
+export const uyarilarVerisi = async (vt: Veritabani, simdi: Date): Promise<UyarilarVerisi> => {
+  const sonCalisma = await sonCalismaOku(vt);
+  const aciklar = await vt
+    .select()
+    .from(bekciUyarilari)
+    .where(isNull(bekciUyarilari.kapanma))
+    .orderBy(desc(bekciUyarilari.acilma));
+  const kapananlar = await vt
+    .select()
+    .from(bekciUyarilari)
+    .where(gt(bekciUyarilari.kapanma, new Date(simdi.getTime() - kapananlarGunu * 86_400_000)))
+    .orderBy(desc(bekciUyarilari.kapanma));
+  const sonRaporlar = await sonRaporlariOku(vt);
   return {
-    sonCalisma: son?.an ? new Date(son.an) : null,
+    sonCalisma,
     aciklar,
     kapananlar,
     sonRaporlar,

@@ -5,6 +5,8 @@
 // Çalıştırma: pnpm sahip-tarayici-testleri
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -30,6 +32,8 @@ if (process.env["SAHIP_TARAYICI_SIFRESI"] === undefined) {
     SAHIP_IKI_ASAMA_ANAHTARI: randomBytes(32).toString("hex"),
     SAHIP_TARAYICI_EPOSTA: "altyapi@sahip.test",
     SAHIP_TARAYICI_HESAP_SIFRESI: randomBytes(24).toString("base64url"),
+    // Sunucunun kayıtlarının kökü (kart 0401): Siteler testi sahte siteleri buraya yazar, panel buradan okur.
+    SUNUCU_KAYITLARI: join(tmpdir(), `sahip-tarayici-kayitlari-${randomBytes(6).toString("hex")}`),
   });
 }
 

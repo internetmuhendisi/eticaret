@@ -143,6 +143,9 @@ export type ListeOzellikleri<Satir> = {
   // kullanılmaz).
   gorunum?: "tablo" | "kartlar";
   anahtar: (satir: Satir) => string;
+  // Dikkat isteyen satır (sahip panelinde sorunlu site, kart 0401): tabloda ve kartta solda kırmızı çizgi. Anlamı
+  // satırın kendi yazısıyla da söylenmeli, çizgi yalnız renktir.
+  vurgulu?: (satir: Satir) => boolean;
   // Seçim kutusunun ve sonuçtaki satırın adı.
   satirAdi: (satir: Satir) => string;
   suzgecAdlari: Readonly<Record<string, { ad: string; secenek: (deger: string) => string }>>;
@@ -171,6 +174,7 @@ export function Liste<Satir>({
   telefon,
   gorunum = "tablo",
   anahtar,
+  vurgulu,
   satirAdi,
   suzgecAdlari,
   siralamaAdi,
@@ -771,7 +775,12 @@ export function Liste<Satir>({
                     className={sinif("last:border-b-0", secilen.has(a) && "bg-yuzey")}
                   >
                     {secimVar ? (
-                      <TabloHucresi className="px-1 py-1 align-middle">
+                      <TabloHucresi
+                        className={sinif(
+                          "px-1 py-1 align-middle",
+                          vurgulu?.(satir) && "border-l-2 border-l-tehlike",
+                        )}
+                      >
                         <TabloSecimi
                           etiket={doldur(metin("yonetim.liste.satiriSec"), { ad: satirAdi(satir) })}
                           isaretli={secilen.has(a)}
@@ -779,12 +788,16 @@ export function Liste<Satir>({
                         />
                       </TabloHucresi>
                     ) : null}
-                    {sutunlar.map((sutun) => (
+                    {sutunlar.map((sutun, sira) => (
                       <TabloHucresi
                         key={sutun.kod}
                         className={sinif(
                           "px-3 py-3 align-middle",
                           sutun.sag && "text-right font-kalin whitespace-nowrap",
+                          sira === 0 &&
+                            !secimVar &&
+                            vurgulu?.(satir) &&
+                            "border-l-2 border-l-tehlike",
                         )}
                       >
                         {sutun.hucre(satir)}
@@ -836,6 +849,7 @@ export function Liste<Satir>({
                     className={sinif(
                       "flex-row items-start gap-1 p-2 tablet:p-2",
                       secilen.has(a) && "bg-yuzey",
+                      vurgulu?.(satir) && "border-l-2 border-l-tehlike",
                     )}
                   >
                     {secimVar ? (

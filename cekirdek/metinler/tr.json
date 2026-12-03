@@ -6807,9 +6807,122 @@
     },
     "siteler": {
       "baslik": "Siteler",
-      "aciklama": "Bütün siteler tek ekranda.",
-      "bosBaslik": "Sitelerin listesi henüz burada değil",
-      "bosAciklama": "Sitelerin durumu, yedeği ve sürümü bu ekrana sonraki bir sürümde gelecek."
+      "aciklama": "Bütün siteler tek ekranda. Sorunlu siteler önce gelir.",
+      "ad": "Siteler",
+      "arama": {
+        "etiket": "Sitelerde ara",
+        "yerTutucu": "Site adı ya da kod adı"
+      },
+      "suzgec": {
+        "durum": {
+          "ad": "Durum",
+          "sorunlu": "Sorunlu",
+          "sorunsuz": "Sorunsuz"
+        },
+        "tur": {
+          "ad": "Tür",
+          "gercek": "Gerçek mağaza",
+          "demo": "Demo"
+        },
+        "surum": {
+          "ad": "Sürüm",
+          "guncelleme-bekliyor": "Güncelleme bekleyen",
+          "guncel": "Güncel",
+          "farkli": "Çalışan sürüm farklı"
+        }
+      },
+      "siralama": {
+        "sorunlu-once": "Sorunlular önce",
+        "ad": "Ada göre"
+      },
+      "sutun": {
+        "site": "Site",
+        "canli": "Canlı mı",
+        "yedek": "Son yedek",
+        "surum": "Çekirdek sürümü",
+        "acilis": "Açılış kontrolü",
+        "hatali": "Hatalı işler",
+        "bekci": "Bekçiler"
+      },
+      "teslim": {
+        "demo": "Demo",
+        "teslim-bekliyor": "Kuruldu, teslim bekliyor",
+        "teslim-edildi": "Teslim edildi",
+        "satista": "Satışta",
+        "bilinmiyor": "Kimlik okunamadı"
+      },
+      "canli": {
+        "tamam": "Açık",
+        "durum-ucu-yok": "Açık",
+        "reddedildi": "Anahtar reddedildi",
+        "bakimda": "Bakımda",
+        "ulasilamadi": "Cevap yok",
+        "gecersiz-cevap": "Geçersiz cevap",
+        "sorulmadi": "Henüz sorulmadı",
+        "sonCevap": "Son cevap {an}",
+        "deneme": "Son deneme {an}",
+        "sonBilinen": "Son bilinen durum"
+      },
+      "yedek": {
+        "gece": "Gece yedeği {an}",
+        "sorun": "Yedekte sorun",
+        "bilinmiyor": "Yedek kaydı okunamadı",
+        "yok": "Gece yedeği yok"
+      },
+      "surum": {
+        "ayni": "Çalışan aynı",
+        "farkli": "Çalışan: {surum}",
+        "durumUcuYok": "Durum ucu yok (eski sürüm)",
+        "guncelleme": "Güncelleme bekliyor",
+        "guncel": "Güncel",
+        "bilinmiyor": "Bilinmiyor"
+      },
+      "acilis": {
+        "uygulanmaz": "Demo, uygulanmaz",
+        "calistirilmadi": "Çalıştırılmadı",
+        "gecti": "Geçti",
+        "kirmizi": "{sayi} madde kırmızı",
+        "an": "Son çalıştırma {an}"
+      },
+      "hatali": {
+        "yok": "Yok",
+        "var": "{sayi} hatalı iş",
+        "bilinmiyor": "Bilinmiyor"
+      },
+      "bekci": {
+        "gecen": "{gecen}/{toplam} yeşil",
+        "raporYok": "Henüz rapor yok",
+        "sorun": "{kontrol}: {neden}"
+      },
+      "bos": {
+        "baslik": "Sunucuda site yok",
+        "aciklama": "Yayınlanan siteler burada görünür. Yeni site bilgisayardaki komutla kurulur (pnpm yeni-site-kur)."
+      },
+      "kutu": {
+        "site": "Site",
+        "sorunlu": "Sorunlu",
+        "guncelleme": "Güncelleme bekleyen",
+        "satista": "Satışta",
+        "guncellemeAlt": "Sahip panelinin çekirdeği {surum}"
+      },
+      "sunucu": {
+        "baslik": "Sunucu",
+        "disk": "Disk %{yuzde}",
+        "bellek": "Bellek %{yuzde}",
+        "islemci": "İşlemci %{yuzde} (son 15 dk)",
+        "olcum": "Ölçüm {zaman}",
+        "olcumEski": "Bekçilerin ölçümü eski: {zaman}",
+        "olcumYok": "Bekçilerin ölçümü yok",
+        "bekciler": "Bekçiler {zaman} çalıştı",
+        "bekcilerYok": "Bekçiler henüz çalışmadı",
+        "yoklama": "Son yoklama {zaman}",
+        "yoklamaYok": "Henüz yoklama yok"
+      },
+      "kart": {
+        "canli": "{durum} · {zaman}",
+        "alt": "{teslim} · {surum}",
+        "eski": "{teslim} · {surum} · durum ucu yok"
+      }
     },
     "kurulum": {
       "aciklama": "Sahip paneline girmek için şifrenizin yanında telefonunuzdaki doğrulama uygulamasının kodu da gerekir. Bu adım bir kez yapılır."
@@ -6902,6 +7015,117 @@
         },
         "uyariBasligi": "{yer}: {kontrol}"
       }
+    },
+    "site": {
+      "aciklama": "{teslim} · çekirdek {surum}",
+      "uyari": {
+        "sonBilinenBaslik": "Site şu an cevap vermiyor",
+        "sonBilinen": "Durum: {durum}. Aşağıdaki satış ve iş bilgileri son cevaptan ({an}); bu bilgiler son bilinen durumdur.",
+        "eskiBaslik": "Durum ucu yok",
+        "eski": "Site durum ucu olmayan eski bir çekirdekte. Hatalı işler ve satış özeti görünmez; site güncellenince gelir.",
+        "farkliBaslik": "Çalışan sürüm kimliktekinden farklı",
+        "farkli": "Kimlikte {kimlikte}, sitede çalışan {calisan}. Bir geri dönüş ya da yarım kalmış bir yayın olabilir; yayın geçmişine bakın."
+      },
+      "bolum": {
+        "bekci": "Bekçilerin son raporu",
+        "uyarilar": "Uyarı geçmişi",
+        "yayinlar": "Yayınlar",
+        "yedekler": "Yedekler",
+        "site": "Site",
+        "satis": "Satış özeti",
+        "isler": "Arka plan işleri",
+        "acilis": "Açılış kontrolü",
+        "hataIzleme": "Hata izleme"
+      },
+      "bekci": {
+        "ozet": "Yeşil: {gecen}/{toplam}",
+        "aralik": "{dakika} dk",
+        "raporYok": "Henüz rapor yok"
+      },
+      "sutun": {
+        "kontrol": "Kontrol",
+        "sonuc": "Sonuç",
+        "aralik": "Aralık",
+        "son": "Son çalışma",
+        "tur": "Tür",
+        "an": "An"
+      },
+      "uyarilar": {
+        "bos": "Son 90 günde uyarı yok.",
+        "acik": "Açık",
+        "acildi": "{an} açıldı",
+        "kapandi": "{acilma} → {kapanma}"
+      },
+      "yayin": {
+        "yayin": "Yayın {no} · {surum}",
+        "geri-donus": "Geri dönüş {no} · {surum}",
+        "basarili": "Başarılı",
+        "basarisiz": "Başarısız",
+        "etkin": "Çalışan yayın",
+        "bos": "Yayın kaydı yok."
+      },
+      "yedek": {
+        "basarili": "Başarılı",
+        "basarisiz": "Başarısız",
+        "bos": "Yedek kaydı yok.",
+        "okunamadi": "Yedek kaydı okunamadı.",
+        "tur": {
+          "gece": "Gece yedeği",
+          "dosya": "Dosya yedeği",
+          "ikinci": "İkinci kopya",
+          "prova": "Geri yükleme provası",
+          "geri-yukleme": "Geri yükleme",
+          "geri-yukleme-oncesi": "Geri yükleme öncesi yedek",
+          "sifirlama": "Demo sıfırlama",
+          "temizlik": "Temizlik",
+          "temizlik-onay": "Temizlik onayı"
+        }
+      },
+      "bilgi": {
+        "kodAdi": "Kod adı",
+        "ortam": "Ortam",
+        "teslim": "Durum",
+        "teslimTarihi": "Teslim günü",
+        "adres": "Adres",
+        "denemeAdresi": "Deneme adresi",
+        "surum": "Çekirdek",
+        "surumYazisi": "Kimlikte {kimlikte} · çalışan {calisan}",
+        "satista": "Satışta",
+        "siparisAliyor": "Sipariş alıyor",
+        "eklentiler": "Açık eklentiler",
+        "evet": "Evet",
+        "hayir": "Hayır",
+        "yok": "Yok",
+        "bilinmiyor": "Bilinmiyor"
+      },
+      "satis": {
+        "bugun": "Bugün",
+        "yediGun": "Son 7 gün",
+        "tutar": "{siparis} sipariş · {ciro}",
+        "odemeBekleyen": "Ödeme bekleyen",
+        "bakilacak": "Bakılması gereken",
+        "iade": "İade",
+        "an": "Son cevap {an}",
+        "yok": "Durum ucu cevap vermedi; satış özeti yok."
+      },
+      "isler": {
+        "hatali": "Hatalı iş",
+        "hataliYok": "Hatalı iş yok",
+        "bekleyen": "Sırası gelmiş iş",
+        "enEski": "En eski {dakika} dk bekliyor"
+      },
+      "acilis": {
+        "uygulanmaz": "Demo sitede açılış kontrolü uygulanmaz.",
+        "calistirilmadi": "Açılış kontrolü bu site için hiç çalıştırılmadı (bilgisayarda pnpm acilis-kontrolu).",
+        "an": "Son çalıştırma {an}",
+        "gecti": "Geçti",
+        "kirmizi": "Kırmızı",
+        "uygulanmazMadde": "Uygulanmaz"
+      },
+      "hataIzleme": "Sitenin hata izleme projesi \"{proje}\". Araç dışarıya kapalıdır; bilgisayarda pnpm hata-izleme-ac ile açılır.",
+      "siteyiAc": "Siteyi aç",
+      "bulunamadi": "Site bulunamadı",
+      "siteyiAcAdi": "Siteyi aç: {ad} (yeni sekmede açılır)"
     }
   }
 }

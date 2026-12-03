@@ -397,3 +397,17 @@ export const kisaTarihSaat = (
     timeStyle: "short",
     timeZone: ayarlar.saatDilimi,
   }).format(an);
+
+// Sahip paneli (kart 0401): sitenin biçim ayarları olmadan, sitenin para biriminde tutar ve sayı. Tutar en küçük
+// birimdedir (kuruş); ondalık sayısı para biriminin dil verisinden (CLDR) gelir. Yalnız sunucuda kullanılır: sitenin
+// ekranı sitenin biçimleyicisini kullanır. Siteler arasında tutar toplanmaz (karar 0012).
+export const paraBirimindeTutar = (kucukBirim: number, paraBirimi: string, dil: string): string => {
+  const bicim = new Intl.NumberFormat(dil, { style: "currency", currency: paraBirimi });
+  const ondalik = bicim.resolvedOptions().maximumFractionDigits ?? 2;
+  return bicim.format(kucukBirim / 10 ** ondalik);
+};
+export const dildeSayi = (sayi: number, dil: string): string =>
+  new Intl.NumberFormat(dil).format(sayi);
+// Adların dilin harf sırasıyla karşılaştırılması (sayılar sayı gibi): sahip panelinin site listesi.
+export const dildeAdKarsilastir = (dil: string): ((a: string, b: string) => number) =>
+  new Intl.Collator(dil, { sensitivity: "base", numeric: true }).compare;

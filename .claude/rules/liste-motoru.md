@@ -41,3 +41,4 @@ paths:
 - Yayınlanmış bir süzgeç değeri kalkınca tanımın `eskiDegerler`'i eski adresi yeni değere çevirir; adrese yalnız yeni değer yazılır.
 - Sekmenin varsayılan değeri (`varsayilan`, kart 0277, karar 0174): liste o sekmeyle açılır, şeritte "Tümü" yoktur, değer adrese yazılmaz ve süzgeç sayılmaz (`suzgecliMi(durum, tanim)`). Sunucu `sekmeSayilari[""]`'de bütün sekmelerin toplamını verir: varsayılan sekme boşken öteki sekmelerde kayıt varsa arama ve süzgeçler durur.
 - Uzun metin taşıyan liste her genişlikte kart çizer (`gorunum="kartlar"`, yorumlar): sütunlar kullanılmaz, sıralama yalnız menüdedir, sayfanın hepsini seçen kutu listenin üstündedir.
+- Dikkat isteyen satır `vurgulu` ile solda kırmızı çizgi alır (kart 0401, sahip panelinin sorunlu sitesi): yalnız renktir, anlamı satırın yazısında da söylenir.

@@ -12,8 +12,8 @@ import { vitrinAdresleri } from "../../vitrin/adresler";
 import { Bolum } from "../ayrinti-parcalari";
 import { EylemBaglantisi } from "../eylem-dugmesi";
 import { PanelIkon } from "../panel-ikon";
-import { SayiKutusu } from "../raporlar/ortak";
 import { SeriGrafigi } from "../raporlar/seri-grafigi";
+import { SayiKutusu } from "../sayi-kutusu";
 import type { PanoSatiri, PanoVerisi } from "./veri";
 
 function Hata({ eksik = false }: { eksik?: boolean }) {

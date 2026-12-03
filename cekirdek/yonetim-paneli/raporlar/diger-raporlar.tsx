@@ -17,8 +17,9 @@ import {
 import { doldur } from "../../metinler/doldur";
 import { metin } from "../../metinler/site-metni";
 import { Bolum } from "../ayrinti-parcalari";
+import { SayiKutulari } from "../sayi-kutusu";
 import type { KuponRaporuVerisi, MusteriRaporuVerisi, Sayfa, UrunRaporuVerisi } from "./diger-veri";
-import { RaporBos, RaporUstu, SayiKutulari } from "./ortak";
+import { RaporBos, RaporUstu } from "./ortak";
 
 const sag = "py-2 pl-3 text-right whitespace-nowrap";
 const sol = "py-2 pr-3";

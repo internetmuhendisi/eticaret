@@ -12,7 +12,8 @@ import {
 } from "../../../bilesenler/parcalar/tablo";
 import { metin } from "../../metinler/site-metni";
 import { Bolum } from "../ayrinti-parcalari";
-import { RaporBos, RaporUstu, SayiKutulari } from "./ortak";
+import { SayiKutulari } from "../sayi-kutusu";
+import { RaporBos, RaporUstu } from "./ortak";
 import { SeriGrafigi } from "./seri-grafigi";
 import type { SatisRaporuVerisi } from "./veri";
 

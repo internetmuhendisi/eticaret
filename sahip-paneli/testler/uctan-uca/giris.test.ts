@@ -5,6 +5,7 @@
 // genişlikte taranır. Kart 0400: Uyarılar menüden klavyeyle açılır; raporu olmayan ekran bekçilerin çalışmadığını,
 // raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
 // hesabı ve kurulumun gizlisini kullanır.
+import { rmSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { kodAdimi, zamanliKod } from "../../../cekirdek/moduller/oturum/iki-asama";
 import { ozetOdaktaOlmali } from "../../../cekirdek/testler/uctan-uca/form-hatasi";
@@ -15,6 +16,15 @@ import { baglan } from "../../../cekirdek/veritabani/baglanti";
 import { sahipSifresiniYenile } from "../../hesap";
 import { metin } from "../../metin";
 import { bekciRaporlari, bekciUyarilari, yoneticiIkiAsama } from "../../veritabani/tablolar";
+import { siteDurumlari } from "../../yoklama/model";
+import {
+  sahteAcilisSonucu,
+  sahteBekciOlcumu,
+  sahteDurumCevabi,
+  sahteGeceYedekleri,
+  sahteSiteKur,
+  sahteYedekKaydiYaz,
+} from "../sahte-sunucu-kayitlari";
 
 test.describe.configure({ mode: "serial" });
 
@@ -348,6 +358,155 @@ test.describe("Uyarılar", () => {
       await vt.delete(bekciRaporlari);
       await vt.delete(bekciUyarilari);
       await vt.$client.end();
+    }
+  });
+});
+
+// Siteler ekranı ve site ayrıntısı (kart 0401): sahte sunucu kayıtları ve yoklama satırlarıyla. Kendi istemci
+// adresinden gelir (deneme sınırının sayacı).
+test.describe("Siteler", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.40.8.3" } });
+  const kok = process.env["SUNUCU_KAYITLARI"] ?? "";
+
+  test("Siteler: sorunlular önce, klavyeyle süzgeç ve arama, ayrıntıya gidiş; iki renk ve üç genişlik", async ({
+    page,
+  }) => {
+    const hatalar = konsoluDinle(page);
+    const vt = baglan(process.env["SAHIP_VERITABANI_ADRESI"] ?? "");
+    const simdi = new Date();
+    try {
+      rmSync(kok, { recursive: true, force: true });
+      sahteSiteKur(kok, "ornek", { tur: "demo", gorunenAd: "Örnek Mağaza" });
+      sahteSiteKur(kok, "kapali", { gorunenAd: "Kapalı Çiçekçi", teslimTarihi: "2026-11-30" });
+      sahteSiteKur(kok, "eski", { gorunenAd: "Eski Bal", kimlikte: "0.85.0" });
+      sahteYedekKaydiYaz(kok, [
+        ...sahteGeceYedekleri("ornek", new Date(simdi.getTime() - 3_600_000)),
+        ...sahteGeceYedekleri("kapali", new Date(simdi.getTime() - 3_600_000)),
+        ...sahteGeceYedekleri("eski", new Date(simdi.getTime() - 3_600_000)),
+      ]);
+      sahteAcilisSonucu(kok, "kapali", {
+        zaman: simdi.toISOString(),
+        maddeler: [{ kod: "a", ad: "Madde A", gecti: true, uygulanmaz: false, neden: "" }],
+      });
+      sahteBekciOlcumu(kok, simdi);
+      const durumu = (site: string, sonuc: string, cevap: unknown) => ({
+        site: `deneme/${site}`,
+        sonuc,
+        deneme_zamani: simdi,
+        sure_ms: 10,
+        cevap,
+        cevap_zamani: cevap === null ? null : new Date(simdi.getTime() - 18 * 60_000),
+      });
+      await vt.delete(siteDurumlari);
+      await vt
+        .insert(siteDurumlari)
+        .values([
+          durumu("ornek", "tamam", sahteDurumCevabi()),
+          durumu(
+            "kapali",
+            "ulasilamadi",
+            sahteDurumCevabi({ satis: { satista: true, siparisAliyor: true } }),
+          ),
+          durumu("eski", "durum-ucu-yok", null),
+        ]);
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await kodlaGir(page, sifre);
+      await sayfaHazir(page);
+      const tablo = page.getByRole("table", { name: metin("sahip.siteler.ad") });
+      // Cevap vermeyen site sorunludur, önce gelir; eski sürümlü site güncelleme bekler ama sorunlu değildir.
+      await expect(tablo.getByRole("row").nth(1)).toContainText("Kapalı Çiçekçi");
+      await expect(tablo.getByRole("row").nth(1)).toContainText(
+        metin("sahip.siteler.canli.ulasilamadi"),
+      );
+      await expect(tablo).toContainText(metin("sahip.siteler.surum.durumUcuYok"));
+      await expect(
+        page.getByRole("group", { name: metin("sahip.siteler.kutu.sorunlu") }),
+      ).toContainText("1");
+      // Telefonda her site bir kart: sorunlu önce, durumu yazıyla.
+      await page.setViewportSize({ width: 390, height: 900 });
+      const kartlar = page.getByRole("list", { name: metin("sahip.siteler.ad") });
+      await expect(kartlar.getByRole("listitem").first()).toContainText("Kapalı Çiçekçi");
+      await expect(kartlar.getByRole("listitem").first()).toContainText(
+        metin("sahip.siteler.canli.ulasilamadi"),
+      );
+      await page.setViewportSize({ width: 1280, height: 900 });
+
+      // Süzgeç klavyeyle: Durum menüsünde Sorunlu.
+      await page.getByRole("button", { name: metin("sahip.siteler.suzgec.durum.ad") }).focus();
+      await page.keyboard.press("Enter");
+      await page
+        .getByRole("menuitemcheckbox", { name: metin("sahip.siteler.suzgec.durum.sorunlu") })
+        .focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/durum=sorunlu/);
+      await page.keyboard.press("Escape");
+      await sayfaHazir(page);
+      await expect(tablo.getByRole("row")).toHaveCount(2);
+      await tara(page, "siteler süzgeçli");
+
+      // Arama adreste durur, Türkçe harfsiz bulur.
+      await page.goto("/");
+      await sayfaHazir(page);
+      const arama = page.getByRole("searchbox", { name: metin("sahip.siteler.arama.etiket") });
+      await arama.fill("eski bal");
+      await arama.press("Enter");
+      await expect(page).toHaveURL(/ara=eski/);
+      await sayfaHazir(page);
+      await expect(tablo.getByRole("row")).toHaveCount(2);
+
+      // Klavyeyle ayrıntıya: kapalı sitenin son bilinen durumu.
+      await page.goto("/");
+      await sayfaHazir(page);
+      await page.getByRole("link", { name: "Kapalı Çiçekçi" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/site\/deneme\/kapali$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kapalı Çiçekçi");
+      await expect(
+        page.getByRole("alert").filter({ hasText: metin("sahip.site.uyari.sonBilinenBaslik") }),
+      ).toBeVisible();
+      await expect(page.getByText(metin("sahip.siteler.canli.sonBilinen")).first()).toBeVisible();
+      await expect(
+        page.getByRole("table", { name: metin("sahip.site.bolum.bekci") }),
+      ).toBeVisible();
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `site ayrıntısı ${ad} ${renk}`);
+          await yanaKaymaz(page, `site ayrıntısı ${ad} ${renk}`);
+        }
+      }
+      // Eski sürümlü sitenin ayrıntısı "durum ucu yok" der; olmayan site bulunamadıdır.
+      await page.goto("/site/deneme/eski");
+      await sayfaHazir(page);
+      await expect(page.getByText(metin("sahip.site.uyari.eskiBaslik"))).toBeVisible();
+      // Sayfa açılmadan, aynı oturumla istenir: bilerek açılan 404 konsola düşmez.
+      const yok = await page.request.get("/site/deneme/olmayan");
+      expect(yok.status()).toBe(404);
+
+      // Elli sitede: ilk sayfa 25 site, iki sayfa; iki renk ve üç genişlikte taranır, yana kaymaz.
+      for (let i = 0; i < 47; i += 1) sahteSiteKur(kok, `ek-${i}`, { gorunenAd: `Ek Site ${i}` });
+      await page.goto("/");
+      await sayfaHazir(page);
+      await expect(tablo.locator("tbody").getByRole("row")).toHaveCount(25);
+      await expect(
+        page.getByRole("navigation", { name: metin("ortak.parca.sayfalar") }),
+      ).toBeVisible();
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `siteler ${ad} ${renk}`);
+          await yanaKaymaz(page, `siteler ${ad} ${renk}`);
+        }
+      }
+      expect(hatalar).toEqual([]);
+    } finally {
+      await vt.delete(siteDurumlari);
+      await vt.$client.end();
+      rmSync(kok, { recursive: true, force: true });
     }
   });
 });
