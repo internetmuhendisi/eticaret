@@ -19,7 +19,7 @@ paths:
 - Her yeni tablonun hangi alanlara göre aranacağını ve indekslerini belgeye yaz.
 - Tablo değişikliklerini araçla üretilen, numaralı değişiklik dosyalarıyla yap. Elle değişiklik yapma.
 - Yeni alanı önce veritabanına ekle, onu kullanan kodu sonra devreye al. Aynı yayında çıkıyorlarsa önce veritabanı değişikliği uygulanır.
-- Her veritabanı değişikliğinin başına geri alınabilir mi yoksa yedekten mi dönülür, yaz. Not taşımayan değişiklik yayına çıkmaz.
+- Her veritabanı değişikliğinin başına geri alınabilir mi yoksa yedekten mi dönülür, yaz. Not taşımayan değişiklik yayına çıkmaz. Notun anlamı ve geri dönüşün yolu aşağıda, "Geri dönüş"te.
 - Her veritabanı değişikliğini canlının kişisel bilgileri silinmiş bir kopyasında uygulayarak dene.
 - Veritabanının düzenli yedeğini al ve geri yüklemeyi belirli aralıklarla dene.
 - Listeleri sayfa sayfa yükle. Bir sayfadaki kayıt sayısının üst sınırı olsun.
@@ -36,3 +36,20 @@ paths:
 - Site kullanıcısı başka sitelerin sayaçlarını, oturumlarını ve ad listelerini okuyamaz (`komutlar/site-ust-bilgi.mts`, karar 0053). İzinler sitenin veritabanındadır: yeni veritabanı açan ya da yedekten açan her yol `ustBilgiKapatmaSql` çalıştırır. Sitenin veritabanına yönetici olarak bağlanan her komut `guvenliOturum` kullanır: yoksa site kendi işlevini yönetici yetkisiyle çalıştırabilir. Bu ayar yetki düşürmez: yönetici oturumunda sitenin tablosunu, görünümünü okuyan, yedeğini yükleyen sorgu yazma. Sitenin içeriğine dokunan işlem (tablo özeti, yedeği yükleme) sitenin kendi kullanıcısıyla, kutunun yerel soketinden çalışır: `tabloOzetiKomutu`, `siteYuklemeKomutu` (`komutlar/yedek.mts`, karar 0206). `SET ROLE` ve `--role` yetmez, sitenin kodu oturumun asıl kullanıcısına geri döner.
 - Veri ayrımı iki katmanlıdır: veritabanının izinleri (`komutlar/site-veritabani-ac.sql`) ve bağlantı kuralları (`sunucu/veritabani/pg_hba.conf`, karar 0023). İkisini `cekirdek/testler/veri-ayrimi.test.ts` ayrı ayrı denetler.
 - Açma betiği paralel çalışabilir: bütün sitelerde ortak izin kayıtları kilitle sırayla değişir (karar 0048). Geçici test veritabanını `denemeVeritabaniAc` açar, yarıda kalan açma artık bırakmaz.
+
+## Geri dönüş (kart 0046)
+
+Veritabanı değişikliği hiçbir zaman elle silinerek geri alınmaz. Tablolar ve uygulanan değişikliklerin kaydı (`uygulanan_degisiklikler`) yalnız güncelleme komutuyla değişir. Bir sitenin yayını şöyle geri alınır:
+
+- **Kodla dönüş, veritabanı yerinde kalır.** `pnpm geri-don` önceki yayının kutusunu açar, veritabanına dokunmaz (karar 0035). Aradaki bütün değişikliklerin notu "geri alınabilir" ise dönülür. "Geri alınabilir", eski kodun yeni veritabanıyla doğru çalışması demektir: yeni tablo, alan ve indeks yerinde kalır, eski kod onları okumaz. Değişiklik bunu sağlayacak biçimde yazılır: alan ya da tablo önce eklenir, eskisi ayrı bir yayında kaldırılır. Bunu her durumda sağlamayan değişikliğin notu "yedekten"dir; koşullu "geri alınabilir" yazılmaz, çünkü geri dönüş yalnız bu sözcüğü okur, koşulu görmez.
+- **"Yedekten" notlu değişiklik aradaysa** `pnpm geri-don` durur, hiçbir şeye dokunmaz. `pnpm yedek-geri-yukle` veriyi yedekten getirir, ama sonra eksik değişiklikleri etkin yayının görüntüsüyle uygular: site bugünkü kodla açılır, eski koda dönülmez. Böyle bir değişiklikten sonra eski koda dönmenin yolu bugün yok (kart 0414).
+
+Sahip panelinin geri dönüş komutu yoktur; yayın kaydı değişikliklerin notlarını yazmaz. Notları sürüm notlarının okunur bilgisi de okur (`geri-donus-notu.ts`).
+
+Elle silmenin sonucu ölçüldü (kart 0046, gerçek veritabanıyla):
+
+- Yalnız tablo silinirse kayıt kalır: sonraki güncelleme hata vermeden geçer, tabloyu yeniden açmaz, tabloyu kullanan sorgu düşer. Bozulma sessizdir.
+- Ortadaki bir değişikliğin kaydı silinirse sonraki güncelleme durur (kayıt sırası kayar), hiçbir değişiklik uygulanmaz.
+- Son değişikliğin kaydı silinirse güncelleme onu yeniden çalıştırır. Ölçülen değişiklik (`0085`) var olan tabloyu yeniden açmaya kalktı ve durdu, hiçbir şey uygulanmadı (değişiklikler tek işlemde). Yeniden çalıştırılabilen bir değişiklik olsaydı hata vermeden geçerdi.
+
+Birçok eski not elle geri almayı tarif eder ("silinerek geri alınır", "tablo kaldırılır", "satırlar silinmelidir"). Bu yol değildir. Uygulanmış dosya değiştirilmediği için bu cümleler yerinde kalır. Yeni notta eski kodun yeni veritabanıyla neden çalıştığı yazılır, elle geri alma yazılmaz. `0084`'ün koşullu notu kart 0415'tedir.
