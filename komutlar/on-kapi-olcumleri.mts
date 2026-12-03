@@ -19,6 +19,7 @@ import { Resolver } from "node:dns/promises";
 import { request as httpIstegi, type IncomingHttpHeaders } from "node:http";
 import { request as httpsIstegi } from "node:https";
 import type { TLSSocket } from "node:tls";
+import { sertifikaOkuyanAjan } from "../cekirdek/dis-servis/sertifika-okuma.ts";
 import { siteHaritasiAdresi } from "../cekirdek/kayitlar/arama-motoru.ts";
 import { disaridanVarMiKomutu } from "./gizli-bilgi.mts";
 import {
@@ -66,6 +67,9 @@ type Yanit = {
   sertifikaBitisi?: string;
 };
 
+// Sertifika her istekte okunsun diye TLS oturumu saklanmaz (kart 0412).
+const sifreliAjan = sertifikaOkuyanAjan();
+
 // Ad çözümlemesine bağlı kalmadan doğrudan sunucunun adresine bağlanır; SNI verilen addır.
 // İstekte yazılan ad (Host) verilmezse aynıdır.
 const iste = (
@@ -85,6 +89,7 @@ const iste = (
       headers: { host: istenenAd },
       servername: ad,
       timeout: 10_000,
+      ...(sifreli ? { agent: sifreliAjan } : {}),
     };
     const istek = (sifreli ? httpsIstegi : httpIstegi)(secenekler, (yanit) => {
       const sertifika = sifreli

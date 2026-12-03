@@ -24,6 +24,12 @@ Sebep (ölçüldü): yoklama (`sahip-paneli/yoklama/sor.ts`) siteyi Node'un orta
 - Test sertifikayı arka arkaya her soruda okuyor, düzeltmesiz kırmızı.
 - Yayından sonra sunucuda bir saat boyunca iki sitenin sertifika kontrolü her turda "tamam".
 
+## Notlar
+
+- Ayar tek yerde: `sertifikaOkuyanAjan` (`cekirdek/dis-servis/sertifika-okuma.ts`). Yoklama ve ön kapı ölçümü onu kullanır. Ön kapı ölçümü bugün her adın sertifikasını ilk istekte okuduğu için yeşil kalıyordu; sıra değişirse aynı açık oradaydı.
+- Testin ilk hâli eski kodda iki testte kırmızıydı (ilk soruda bitiş var, sonrakilerde boş), ortak ayar oturumu saklayınca yine kırmızı.
+- Sahip paneli çekirdeğin görüntüsünde olduğu için sürüm 0.91.1 oldu (karar 0205).
+
 ## Durum
 
 yapılacak

@@ -6,6 +6,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import type { TLSSocket } from "node:tls";
+import { sertifikaOkuyanAjan } from "../../cekirdek/dis-servis/sertifika-okuma";
 import { type SiteDurumu, siteDurumuSemasi } from "../../cekirdek/moduller/site-durumu/sema";
 import { onKapiDegiskeni, type YoklamaSonucu, yoklamaAyari } from "./kayit";
 
@@ -46,6 +47,9 @@ const onKapiyaCoz =
   ) =>
     dnsLookup(onKapi, secenekler, geri as never);
 
+// Şifreli istekler sertifikayı her soruda okuyabilsin diye TLS oturumunu saklamaz (kart 0412).
+const sifreliAjan = sertifikaOkuyanAjan();
+
 const iste = (
   adres: URL,
   basliklar: Record<string, string>,
@@ -58,6 +62,7 @@ const iste = (
       adres,
       {
         method: "GET",
+        ...(modul === https ? { agent: sifreliAjan } : {}),
         headers: { accept: "application/json", ...basliklar },
         timeout: zamanAsimiMs,
         ...(onKapi ? { lookup: onKapiyaCoz(onKapi) as never } : {}),
