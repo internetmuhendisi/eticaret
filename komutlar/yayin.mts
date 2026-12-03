@@ -25,6 +25,7 @@ import {
 } from "../cekirdek/kayitlar/eposta.ts";
 import { cekirdekIziDegiskeni, siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
 import { degisiklikKlasoru, geriDonusNotlari } from "../cekirdek/veritabani/guncelle.ts";
+import { saglikCoz, saglikHatasi } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 import {
   etkinYigini,
   yayinKayitlariniCoz as kayitlariCoz,
@@ -130,13 +131,13 @@ export const dosyaKlasoruHatalari = (
   return hatalar;
 };
 
-// Diskin doluluk sınırı (yüzde). Dosyalar sunucunun diskinde durur; dolarsa nesne deposuna geçilir
-// (karar 0058). df -P çıktısının son satırı okunur.
-export const diskDolulukSiniri = 85;
-export const diskDolulugu = (dfCiktisi: string): number | undefined => {
-  const yuzde = dfCiktisi.trim().split("\n").at(-1)?.split(/\s+/)[4];
-  return yuzde !== undefined && /^[0-9]+%$/.test(yuzde) ? Number.parseInt(yuzde, 10) : undefined;
-};
+// Diskin doluluk kuralı ve sağlık ucunun kuralı bekçilerle ortaktır (kart 0400, karar 0241).
+export {
+  diskDolulugu,
+  diskDolulukSiniri,
+  saglikCoz,
+  saglikHatasi,
+} from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 
 // Geri dönüş için saklanan son başarılı yayın sayısı (etkin olan dahil).
 export const saklananYayinSayisi = 3;
@@ -462,27 +463,6 @@ const etkinYazVeDogrula = (ipv4: string, ortam: Ortam, kodAdi: string, no: numbe
 };
 
 // --- Sağlık ---
-
-type Saglik = { cekirdekSurumu?: string; veritabani?: string };
-
-export const saglikCoz = (metin: string): Saglik => {
-  try {
-    const yanit = JSON.parse(metin) as { veri?: Saglik };
-    return yanit.veri ?? {};
-  } catch {
-    return {};
-  }
-};
-
-export const saglikHatasi = (saglik: Saglik, surum: string): string | undefined => {
-  if (saglik.cekirdekSurumu !== surum) {
-    return `sağlık ucu sürümü ${saglik.cekirdekSurumu ?? "söylemiyor"}, beklenen ${surum}`;
-  }
-  if (saglik.veritabani !== "ayakta") {
-    return `sağlık ucu veritabanını ${saglik.veritabani ?? "bilmiyor"} gösteriyor`;
-  }
-  return undefined;
-};
 
 // Deneme adresini dışarıdan, ön kapı üzerinden ve şifreli bağlantıyla ister. Ad çözümlemesine
 // bağlı kalmamak için doğrudan sunucunun adresine bağlanılır, sertifika adla denetlenir. Gövde

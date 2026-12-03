@@ -6,8 +6,7 @@ import { sahipSunucuAdi, sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
 
 export const sahipAdi = sahipSunucuAdi;
 // Sahip panelinin çalıştığı ortam: veritabanı kutusu ve hata izleme aracı bu ortamdadır.
-export const sahipOrtami = "deneme" as const;
-export const sahipAgi = `altyapi-sahip-${sahipOrtami}`;
+export { sahipAgi, sahipOrtami } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 // Kutunun kullanıcısı (Caddy 10080, yoklama 10081; sitelerinki 20000 ve 30000'den başlar).
 export const sahipKullanicisi = 10090;
 export const sahipKlasoru = "/srv/altyapi/sahip";

@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import { tanimsizAglar } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { goruntuAdi, goruntuyuDenetle, kayitEtiketi } from "./cekirdek-goruntusu-denetle.mts";
 import { izBicimi } from "./cekirdek-izi.mts";
 import {
@@ -34,7 +35,7 @@ import {
   yoneticiGizliBilgisi,
 } from "./gizli-bilgi.mts";
 import { kaliciKutu } from "./kutu-kurali.mts";
-import { hataIzlemeAgi, kodAdiGecerli, agAdi as onKapiAgi } from "./on-kapi.mts";
+import { kodAdiGecerli } from "./on-kapi.mts";
 import { sahipAgi, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { guvenliOturum } from "./site-ust-bilgi.mts";
 import { veritabaniAcmaBetigi } from "./site-veritabani.mts";
@@ -447,25 +448,20 @@ export const agHatalari = (aglar: string[], ortam: Ortam, siteler: string[]): st
 // Girdi: `docker network ls` adları ve her ortamın site listesi (siteListesiniOku; geçersiz kod adını o ayıklar). Denemelerin geçici ağı
 // (gizli-denemesi_default, yayın denemesinin sitesi) deneme sürerken kırmızıdır: denetim denemeyle aynı anda
 // çalışmaz.
-export const dockerinAglari = ["bridge", "host", "none"] as const;
+export { dockerinAglari } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 export const tanimsizAgHatalari = (
   aglar: string[],
   sitelerinListesi: Partial<Record<Ortam, string[]>>,
-): string[] => {
-  const beklenen = new Set<string>([
-    ...dockerinAglari,
-    onKapiAgi,
-    hataIzlemeAgi,
-    sahipAgi,
-    ...Object.entries(sitelerinListesi).flatMap(([ortam, siteler]) =>
-      (siteler ?? []).map((kodAdi) => siteAgi(ortam as Ortam, kodAdi)),
+): string[] =>
+  tanimsizAglar(
+    aglar,
+    Object.entries(sitelerinListesi).flatMap(([ortam, siteler]) =>
+      (siteler ?? []).map((kodAdi) => {
+        siteAgi(ortam as Ortam, kodAdi);
+        return { ortam, kodAdi };
+      }),
     ),
-  ]);
-  return aglar
-    .map((ag) => ag.trim())
-    .filter((ag) => ag && !beklenen.has(ag))
-    .map((ag) => `tanımsız ağ ${ag}`);
-};
+  );
 
 // docker inspect çıktısı: {{json .HostConfig.PortBindings}}. Port açılmamış olmalı.
 export const portuKapali = (cikti: string): boolean => ["{}", "null"].includes(cikti.trim());

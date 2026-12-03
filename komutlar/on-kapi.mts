@@ -21,6 +21,14 @@ import { dosyaSinirlari } from "../cekirdek/kayitlar/dosya.ts";
 import { epostaHizmetiDegiskeni, epostaHizmetleri } from "../cekirdek/kayitlar/eposta.ts";
 import { govdeSinirlari, type HataKodu } from "../cekirdek/kayitlar/kapi.ts";
 import { type Dil, diller, metinOkuyucu } from "../cekirdek/metinler/metin.ts";
+import {
+  hataIzlemeAgi,
+  hataIzlemeKutusu,
+  hataIzlemeOrtami,
+  onKapiAgi,
+  onKapiKutusu,
+  siteninAgi,
+} from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { bellekBaytlari, kaliciKutu, kutuKuraliDogru, yenidenBaslama } from "./kutu-kurali.mts";
 import { sahipAdi, sahipAgi, sahipKlasoru, sahipKutusu } from "./sahip-paneli-adlari.mts";
 import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
@@ -199,9 +207,8 @@ export const hataIzlemeAdi = "altyapi--hata";
 export const hataIzlemeAdresi = `${hataIzlemeAdi}.${denemeAlani}`;
 // Hata izleme kutusunun ağı. Ağı ön kapı kurar, içinde yalnız ön kapı ve hata izleme kutusu
 // durur; ağ dışarıya kapalıdır (internal), hata izleme kutusu internete çıkamaz.
-export const hataIzlemeOrtami = "deneme";
-export const hataIzlemeAgi = `altyapi-hata-izleme-${hataIzlemeOrtami}`;
-export const hataIzlemeKutusu = `hata-izleme-${hataIzlemeOrtami}`;
+// Adlar bekçilerle ortaktır (sahip-paneli/bekci/sunucu-kurallari.ts).
+export { hataIzlemeAgi, hataIzlemeKutusu, hataIzlemeOrtami };
 export const hataIzlemePortu = 8000;
 // Bir olayın en büyük boyutu (Bugsink'in de sınırı 1 MiB'dir).
 const hataGonderimSiniri = "1MB";
@@ -227,9 +234,9 @@ export const alanAdiKayitlari = (ipv4: string, ipv6: string) => [
 // --- Sunucudaki yerleşim ---
 
 export const caddyGoruntusu = "caddy:2.10.2-alpine";
-export const onKapiKutusu = "on-kapi";
+export { onKapiKutusu };
 export const onKapiKlasoru = "/srv/altyapi/on-kapi";
-export const agAdi = "altyapi";
+export const agAdi = onKapiAgi;
 const proje = "altyapi-on-kapi";
 // Caddy'nin kutu kullanıcısı. Sitelerin numaraları 20000 ve 30000'den başlar (karar 0031).
 export const caddyKullanicisi = 10080;
@@ -522,7 +529,7 @@ export const yayinKoku = "/srv/altyapi/yayin";
 export const yayinOrtami = "deneme";
 export const siteAgiAdi = (ortam: string, kodAdi: string): string => {
   if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
-  return `site-${ortam}-${kodAdi}`;
+  return siteninAgi(ortam, kodAdi);
 };
 export const siteKutusuAdi = (ortam: string, kodAdi: string, no: number): string => {
   if (!Number.isInteger(no) || no < 1) throw new Error(`Geçersiz yayın numarası: ${no}`);
@@ -1102,11 +1109,8 @@ export const robotlaraKapali = (govde: string): boolean => {
   return satirlar.includes("user-agent: *") && satirlar.includes("disallow: /");
 };
 
-// Sertifikanın kalan günü. Caddy sertifikayı süresinin son üçte birinde yeniler; 14 günden az
-// kaldıysa yenileme çalışmıyor demektir.
-export const sertifikaSiniri = 14;
-export const kalanGun = (bitis: string, simdi = new Date()): number =>
-  Math.floor((new Date(bitis).getTime() - simdi.getTime()) / 86_400_000);
+// Sertifikanın kalan günü bekçilerle ortaktır (kart 0400, karar 0241).
+export { kalanGun, sertifikaSiniri } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 
 // Uygulama istemci adresi başlığının son değerini alır (karar 0024).
 export const sonIstemciAdresi = (baslik: string): string | undefined =>
