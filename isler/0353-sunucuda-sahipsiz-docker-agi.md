@@ -22,6 +22,18 @@ Bölüm: Tek yerden yönetim (2026-12-02'de Yeni mağaza bölümünden bu bölü
 - Kaynağı kartta yazılı (bulunamadıysa ölçülenlerle birlikte öyle yazılı).
 - Ağ yok; sunucu denetimi tanımsız ağı yakalıyor, bozuk örneği testte.
 
+## Sonuç (2026-12-03)
+
+- **Kaynak (ölçüldü).** Sunucunun günlüğünde 2026-11-05 01:16:05 UTC'de `/tmp/tmp.GqFqQg9czH` geçici klasöründe gizli bilgi ayrımı denemesinin adımı (`gizli/deneme` dosyası) çalışıyor. 01:16:07'de ağa `tmpgqfqqg9czh-a-run-…` adlı tek seferlik `docker compose run` kutusu bağlanıp kapanıyor. Ağın etiketlerindeki proje adı (`com.docker.compose.project`) bu klasörün adıdır: compose proje adı verilmeyince klasör adını alır (nokta atılır, küçük harf). Bu, kart 0019 yazılırken sunucuda elle çalıştırılan denemedir. Kart 0019'un kaydı (`c2441a25`, 01:27 UTC) 11 dakika sonradır. Kayda giren `komutlar/sunucu-gizli-denemesi.mts` proje adını sabit verir (`-p gizli-denemesi`) ve çıkışta, kesilse de, `down` ile ağını kaldırır.
+- **Artığı bırakan yol.** Kayıtlı komutlarda yok. `mktemp -d` ile açılan klasörde compose çalıştıran tek betik yukarıdakidir; ötekiler sabit klasör ya da sabit proje adı kullanır. Bu yüzden düzeltilecek kod yolu yoktu.
+- **Denetim.** `pnpm sunucu-denetle` Docker'daki bütün ağları sayar, tanımlı olmayan her ağ kırmızıdır. Kural `tanimsizAgHatalari`'dır (`komutlar/sunucu-veritabani.mts`). Tanımlı ağlar şunlardır:
+  - Docker'ın kendi üç ağı;
+  - ön kapının ortak ağı, hata izlemenin ve sahip panelinin ağı;
+  - veritabanı ortamlarındaki her sitenin ağı.
+
+  Bozuk örnekler `komutlar/testler/sunucu-veritabani.test.ts`'tedir: geçici proje ağı, denemenin kalmış ağı, listede olmayan site, başka ortam, geçersiz ad. Dört bozma ayrı ayrı denendi, her biri kırmızıya düştü. Site listesindeki kod adı süzgeci etkisiz çıktı (`siteListesiniOku` zaten süzer) ve kaldırıldı. Deneme sürerken denemenin geçici ağı kırmızı görünür: denetim denemeyle aynı anda çalışmaz.
+- **Ağ kaldırıldı.** Yeni denetim sunucuda önce yalnız bu ağı kırmızı buldu. Bağlı kutusu 0'dı, durmuş kutular dahil; ağ `docker network rm` ile kaldırıldı. Ardından `sunucu-denetle --hizli` yeşil. Sitelerin ağlarına ve kutularına dokunulmadı.
+
 ## Durum
 
 yapılacak

@@ -11,7 +11,8 @@
 // - Dışarıdan bakınca 22, 80 ve 443 dışında her TCP kapısı yanıtsız (IPv4 ve IPv6). Ağ hatası
 //   ya da tarama sırasında kesinti olursa sonuç güvenilmez sayılır ve kırmızıdır.
 // - Docker çalışıyor ve bir kutu açabiliyor; güvenlik güncellemeleri ve içerideki duvar açık;
-//   bekleyen bir yeniden başlatma iki günden uzun süredir yapılmamış değil.
+//   bekleyen bir yeniden başlatma iki günden uzun süredir yapılmamış değil; Docker'da yalnız tanımlı ağlar var
+//   (sunucu-veritabani.mts, tanimsizAgHatalari, kart 0353).
 // - Ön kapı: deneme adresleri sunucuya çözülüyor, şifreli açılıyor, http:// yönleniyor, arama
 //   motorlarına kapalı, kutu ziyaretçinin gerçek adresini görüyor (on-kapi-olcumleri.mts, kart 0020).
 // - Yayındaki her sitenin kutusu tanımıyla aynı ayarla ve sağlıklı çalışıyor (yayin.mts, kart 0021).
@@ -34,6 +35,7 @@ import {
   gizliKok,
   kayittaArama,
   kutuKullanicisi,
+  type Ortam,
   siteNumaralariniOku,
   yerlesimHatalari,
 } from "./gizli-bilgi.mts";
@@ -88,6 +90,7 @@ import {
   pgHbaOzeti,
   portuKapali,
   siteListesiniOku,
+  tanimsizAgHatalari,
   veritabaniKlasoru,
   veritabaniKutusu,
   veritabaniOrtamlari,
@@ -288,6 +291,25 @@ const denetle = async (kayit: SunucuKaydi, hizli: boolean): Promise<string[]> =>
       acilis.status === 0 && acilis.stdout.trim() === "enabled",
       "Docker sunucu açılışında kendiliğinden başlıyor",
       acilis.stdout.trim() || acilis.stderr.trim(),
+    );
+    // Sunucuda yalnız tanımlı Docker ağları var (kart 0353): sahipsiz ağ kırmızıdır.
+    const aglar = sshKomutu(kayit.ipv4, "docker network ls --format '{{.Name}}'");
+    let agOlcumHatasi = aglar.status === 0 ? "" : aglar.stderr.trim() || "ağlar okunamadı";
+    const sitelerinListesi: Partial<Record<Ortam, string[]>> = {};
+    for (const ortam of veritabaniOrtamlari) {
+      try {
+        sitelerinListesi[ortam] = siteListesiniOku(kayit.ipv4, ortam);
+      } catch (hata) {
+        agOlcumHatasi ||= hata instanceof Error ? hata.message : String(hata);
+      }
+    }
+    const tanimsizlar = agOlcumHatasi
+      ? [agOlcumHatasi]
+      : tanimsizAgHatalari(aglar.stdout.split("\n"), sitelerinListesi);
+    olcum(
+      tanimsizlar.length === 0,
+      "Docker'da yalnız tanımlı ağlar var (ön kapı, hata izleme, sahip paneli, siteler, Docker'ın kendi ağları)",
+      tanimsizlar.join("; "),
     );
     // Veritabanı kutusunun gerçek ayarı tanımıyla karşılaştırılır (kart 0039).
     for (const ortam of veritabaniOrtamlari) {

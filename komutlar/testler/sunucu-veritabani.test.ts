@@ -16,6 +16,7 @@ import {
   postgresGoruntusu,
   siteAcmaBetigi,
   siteAgi,
+  tanimsizAgHatalari,
   veritabaniTanimi,
   yoneticiDosyasi,
   yoneticiKlasoruAdi,
@@ -112,6 +113,44 @@ describe("veritabanı kutusunun ağları", () => {
     expect(
       agHatalari(["site-deneme-ornek-magaza"], "deneme", ["ornek-magaza", "yeni-site"]),
     ).toEqual([]);
+  });
+});
+
+// Sunucudaki bütün Docker ağları (kart 0353). Ağ listesi 2026-12-03'te sunucuda ölçülen düzendir.
+describe("sunucudaki Docker ağları", () => {
+  const siteler = { deneme: ["ornek-magaza", "toprak-atolye"] };
+  const olculen = [
+    "altyapi",
+    "altyapi-hata-izleme-deneme",
+    sahipAgi,
+    "bridge",
+    "host",
+    "none",
+    "site-deneme-ornek-magaza",
+    "site-deneme-toprak-atolye",
+  ];
+
+  it("ölçülen düzen ve listedeki sitenin henüz olmayan ağı geçer", () => {
+    expect(tanimsizAgHatalari([...olculen, ""], siteler)).toEqual([]);
+    expect(tanimsizAgHatalari(olculen, { deneme: [...siteler.deneme, "yeni-site"] })).toEqual([]);
+  });
+
+  it.each([
+    ["geçici klasörde çalıştırılmış compose projesinin ağı", "tmpgqfqqg9czh_default"],
+    ["denemenin kalmış ağı", "gizli-denemesi_default"],
+    ["listede olmayan sitenin kalmış ağı", "site-deneme-eski-site"],
+    ["başka ortamın site ağı", "site-canli-ornek-magaza"],
+    ["geçersiz kod adlı ağ", "site-deneme-a--b"],
+    ["başka ortamın hata izleme ağı", "altyapi-hata-izleme-canli"],
+  ])("%s kırmızıdır", (_ad, ag) => {
+    expect(tanimsizAgHatalari([...olculen, ag], siteler)).toEqual([`tanımsız ağ ${ag}`]);
+  });
+
+  it("site listesi verilmeyen ortamın siteleri tanımlı sayılmaz", () => {
+    expect(tanimsizAgHatalari(olculen, {})).toEqual([
+      "tanımsız ağ site-deneme-ornek-magaza",
+      "tanımsız ağ site-deneme-toprak-atolye",
+    ]);
   });
 });
 
