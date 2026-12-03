@@ -6,11 +6,15 @@
 // Sunucuda: /srv/altyapi/sahip/{kayit.jsonl, etkin, <no>/compose.json}. Kutunun tanımı burada tek yerdedir.
 
 import { hataIzlemeDegiskenleri } from "../cekirdek/izleme/hata-izleme-araci.ts";
+import { disaridanGizliBilgiler } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
+import { epostaHizmetiDegiskeni } from "../cekirdek/kayitlar/eposta.ts";
 import { dosyaEki, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import { okumaKoku } from "../sahip-paneli/sunucu-kayitlari.ts";
 import {
+  bekciGonderenDegiskeni,
   kutudakiKayitlar,
   onKapiDegiskeni,
+  sahipAdresiDegiskeni,
   yoklamaDegiskeni,
 } from "../sahip-paneli/yoklama/kayit.ts";
 import { goruntuyuDenetle } from "./cekirdek-goruntusu-denetle.mts";
@@ -32,6 +36,7 @@ import {
 import {
   onKapiKutusu,
   onKapiyiKur,
+  postaAlanAdi,
   saglikYolu,
   sahipAdresi,
   sahipEtkiniOku,
@@ -65,6 +70,17 @@ import {
 } from "./yayin.mts";
 
 const gizliKlasoru = (ortam: Ortam = sahipOrtami) => `${gizliKok}/${ortam}/${sahipAdi}`;
+
+// Bekçilerin uyarı e-postası (kart 0400, karar 0241): sahip panelinin kendi e-posta hizmeti anahtarıyla, sitelerin
+// gönderdiği alan adından. Anahtar dışarıdan gelen gizli bilgidir (bilgisayarda .env'deki SAHIP_EPOSTA_ANAHTARI),
+// sunucuya pnpm sunucu-sahip-eposta-anahtari kurar. Dosya sunucuda yoksa kutu onu bağlamaz, uyarılar "gönderici
+// yok" nedeniyle yazılır.
+export const sahipEpostaHizmeti = "resend";
+export const sahipEpostaAnahtari = disaridanGizliBilgiler.EPOSTA_ANAHTARI;
+export const sahipEpostaAnahtariEnvAdi = "SAHIP_EPOSTA_ANAHTARI";
+export const bekciGondereni = `bekci@${postaAlanAdi}`;
+export const sahipEpostaAnahtariYolu = (): string =>
+  `${gizliKlasoru()}/${sahipEpostaAnahtari.dosya}`;
 export const sahipGoruntusu = (no: number): string =>
   `altyapi-sahip:${sahipKutusu(no).replace(`${sahipAdi}-`, "")}`;
 const yayinKlasoru = (no: number) => `${sahipKlasoru}/${no}`;
@@ -79,11 +95,16 @@ export const sahipKutusununKlasorleri = [
   { kaynak: okumaKoku, hedef: kutudakiKayitlar.okuma },
 ] as const;
 
-export const sahipKutuTanimi = (no: number, hataIzlemeAdresi?: string) => {
+export const sahipKutuTanimi = (
+  no: number,
+  hataIzlemeAdresi?: string,
+  { epostaAnahtari = false }: { epostaAnahtari?: boolean } = {},
+) => {
   // Ana anahtar (kart 0399): sitelerin durum ucunun anahtarları bundan türetilir.
   const dosyalar = [
     ...Object.entries(gizliBilgiler).map(([ad, { dosya }]) => ({ ad, dosya })),
     { ad: sahipAnaAnahtari.ad, dosya: sahipAnaAnahtari.dosya },
+    ...(epostaAnahtari ? [{ ad: "EPOSTA_ANAHTARI", dosya: sahipEpostaAnahtari.dosya }] : []),
   ];
   const gizliAdi = (dosya: string) => `${sahipOrtami}-${sahipAdi}-${dosya}`;
   const uygulama = {
@@ -101,6 +122,10 @@ export const sahipKutuTanimi = (no: number, hataIzlemeAdresi?: string) => {
       // Yoklama (kart 0399): döngü yalnız kutuda açılır; sitelerin adları ön kapının kutusuna çözülür (aynı ağ).
       [yoklamaDegiskeni]: "acik",
       [onKapiDegiskeni]: onKapiKutusu,
+      // Bekçiler (kart 0400): uyarı e-postasının göndereni ve içindeki panel bağlantısının kökü.
+      [bekciGonderenDegiskeni]: bekciGondereni,
+      [sahipAdresiDegiskeni]: `https://${sahipAdresi}`,
+      ...(epostaAnahtari ? { [epostaHizmetiDegiskeni]: sahipEpostaHizmeti } : {}),
       ...(hataIzlemeAdresi === undefined
         ? {}
         : {
@@ -367,10 +392,21 @@ const yayinlaKilitli = async ({
     kayit.degisiklikToplami = Number(sayilar[2]);
     yaz(`güncellendi ${sahipVeritabani} yeni=${sayilar[1]} toplam=${sayilar[2]}`);
 
+    const epostaAnahtari =
+      sshKomutu(ipv4, `sudo test -s ${sahipEpostaAnahtariYolu()}`).status === 0;
+    yaz(
+      epostaAnahtari
+        ? "bağlı       bekçilerin e-posta anahtarı"
+        : `bilgi       bekçilerin e-posta anahtarı sunucuda yok, uyarılar e-postasız (pnpm sunucu-sahip-eposta-anahtari)`,
+    );
     kutuAcildi = true;
     const cikti = sunucudaCalistir(
       ipv4,
-      sahipKutusunuAcmaBetigi(no, sahipKutuTanimi(no, hataIzlemeAdresi), goruntu),
+      sahipKutusunuAcmaBetigi(
+        no,
+        sahipKutuTanimi(no, hataIzlemeAdresi, { epostaAnahtari }),
+        goruntu,
+      ),
     );
     const icHata = saglikHatasi(saglikCoz(cikti.match(/^saglik=(.*)$/m)?.[1] ?? ""), surum);
     if (icHata) throw new Error(`yeni kutu: ${icHata}`);

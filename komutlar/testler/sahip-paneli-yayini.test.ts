@@ -66,7 +66,9 @@ describe("sahip panelinin kutusu", () => {
           deger.startsWith("https://") ||
           deger === "deneme" ||
           (ad === "YOKLAMA" && deger === "acik") ||
-          (ad === "YOKLAMA_ON_KAPI" && deger === "on-kapi"),
+          (ad === "YOKLAMA_ON_KAPI" && deger === "on-kapi") ||
+          // Bekçilerin uyarı e-postasının göndereni (kart 0400): kişisel veri ve gizli değer değil.
+          (ad === "BEKCI_GONDEREN" && deger === "bekci@posta.eticaretmagazasi.com"),
         ad,
       ).toBe(true);
     }
@@ -77,6 +79,22 @@ describe("sahip panelinin kutusu", () => {
     expect((kutu.environment as Record<string, string>)["VERITABANI_ADRESI_DOSYASI"]).toBe(
       "/run/secrets/veritabani_adresi",
     );
+  });
+
+  it("bekçilerin e-posta anahtarı yalnız sunucuda varsa bağlanır, hizmetiyle birlikte (kart 0400)", () => {
+    const ortam = (anahtar: boolean) =>
+      sahipKutuTanimi(1, undefined, { epostaAnahtari: anahtar }).services.uygulama
+        .environment as Record<string, string>;
+    expect(ortam(false)["EPOSTA_ANAHTARI_DOSYASI"]).toBeUndefined();
+    expect(ortam(false)["EPOSTA_HIZMETI"]).toBeUndefined();
+    expect(ortam(true)["EPOSTA_ANAHTARI_DOSYASI"]).toBe("/run/secrets/eposta_anahtari");
+    expect(ortam(true)["EPOSTA_HIZMETI"]).toBe("resend");
+    expect(
+      Object.values(sahipKutuTanimi(1, undefined, { epostaAnahtari: true }).secrets).map(
+        (g) => g.file,
+      ),
+    ).toContain(`/srv/altyapi/gizli/deneme/${sahipAdi}/eposta_anahtari`);
+    expect(ortam(true)["SAHIP_ADRESI"]).toBe("https://sahip.eticaretmagazasi.com");
   });
 
   it("hata izleme adresi verilmezse araç bağlanmaz", () => {

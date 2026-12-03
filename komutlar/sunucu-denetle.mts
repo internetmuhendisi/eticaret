@@ -24,12 +24,14 @@
 //   kapıdan yalnız gönderim yolu açık (hata-izleme.mts, on-kapi-olcumleri.mts, kart 0022).
 // - Gece yedeğinin zamanlayıcısı açık, betiği projedekiyle aynı, her sitenin son gece yedeği başarılı
 //   ve 26 saatten yeni, depo yalnız kendi veri merkezinde görünüyor (yedek.mts, kart 0024).
+// - Bekçilerin zamanlayıcısı açık, toplayıcısı projedekiyle aynı, son ölçüm 15 dakikadan yeni (bekci.mts, kart 0400).
 // Bir ölçüm tutmazsa komut kırmızı biter.
 
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
 import { Socket } from "node:net";
 import { join } from "node:path";
+import { bekciDenetimHatalari, bekciOzetKomutu } from "./bekci.mts";
 import {
   degerBasinaParca,
   gizliKok,
@@ -621,6 +623,15 @@ const denetle = async (kayit: SunucuKaydi, hizli: boolean): Promise<string[]> =>
   // Gece yedeği (karar 0037).
   // Sahip panelinin yedeği kendi ölçümündedir (kart 0398): yayın komutu yalnız sahip panelinin ölçümleri kırmızıyken
   // sürer, ilk yayından önce panelin yedeği olamaz.
+  // Bekçilerin toplayıcısı (kart 0400, karar 0241): zamanlayıcı açık, dosyalar projedekiyle aynı, ölçüm taze.
+  const bekci = sshKomutu(kayit.ipv4, bekciOzetKomutu);
+  const bekciHatalari =
+    bekci.status === 0 ? bekciDenetimHatalari(bekci.stdout) : ["sunucuda ölçülemedi"];
+  olcum(
+    bekciHatalari.length === 0,
+    "bekçilerin zamanlayıcısı çalışıyor, son ölçüm 15 dakikadan yeni",
+    bekciHatalari.join("; "),
+  );
   const yedekSorunlari = sahipYedekSorunlariniAyir(yedekDenetimi(kayit.ipv4));
   olcum(
     yedekSorunlari.siteler.length === 0,

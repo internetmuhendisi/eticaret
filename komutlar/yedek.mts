@@ -234,7 +234,7 @@ export const depoAnahtarlari = (): { erisim: string; gizli: string } => {
   return { erisim, gizli };
 };
 
-const heredoc = (
+export const heredoc = (
   hedef: string,
   icerik: string,
   izin: string,

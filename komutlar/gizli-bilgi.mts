@@ -409,9 +409,30 @@ export const disaridanKurmaAdimlari = (
   siteNumarasi: number,
   ad: DisaridanGizliBilgi,
 ): { hazirla: string; yaz: string; bitir: string } => {
-  const klasor = gizliKlasor(ortam, kodAdi);
-  const kullanici = kutuKullanicisi(ortam, siteNumarasi);
-  const { dosya } = disaridanGizliBilgiler[ad];
+  return dosyaKurmaAdimlari({
+    ortam,
+    klasor: gizliKlasor(ortam, kodAdi),
+    kullanici: kutuKullanicisi(ortam, siteNumarasi),
+    dosya: disaridanGizliBilgiler[ad].dosya,
+    baslik: `${ortam}/${kodAdi}`,
+  });
+};
+
+// Dışarıdan gelen değeri bir kutunun gizli bilgi klasörüne kuran üç adım: klasör, değer (ssh'ın girdisinden) ve izin.
+// Sahip panelinin e-posta anahtarı da bu adımlarla kurulur (kart 0400; klasörü ve kullanıcısı kendisinin).
+export const dosyaKurmaAdimlari = ({
+  ortam,
+  klasor,
+  kullanici,
+  dosya,
+  baslik,
+}: {
+  ortam: Ortam;
+  klasor: string;
+  kullanici: number;
+  dosya: string;
+  baslik: string;
+}): { hazirla: string; yaz: string; bitir: string } => {
   const gecici = `${klasor}/.${dosya}.yeni`;
   return {
     hazirla: [
@@ -428,7 +449,7 @@ export const disaridanKurmaAdimlari = (
       `sudo chown ${kullanici}:${kullanici} ${gecici}`,
       `sudo chmod 0400 ${gecici}`,
       `sudo mv -f ${gecici} ${klasor}/${dosya}`,
-      `echo "kuruldu     ${ortam}/${kodAdi}/${dosya}"`,
+      `echo "kuruldu     ${baslik}/${dosya}"`,
       "",
     ].join("\n"),
   };
