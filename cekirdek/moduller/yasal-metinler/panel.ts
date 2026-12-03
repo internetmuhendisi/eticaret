@@ -41,7 +41,7 @@ const bilgiKodlari = Object.keys(yasalBilgiler) as YasalBilgi[];
 
 // Şablonun bu sitede alınabilecek yeni sürümü var mı: metnin şablondan alınmış son sürümü (varsa) bugünkü şablondan
 // eskiyse. Mağaza sahibi metni hiç şablondan almadıysa (yalnız kendi yazdıysa) da bugünkü şablon farklıdır.
-const sablonDurumu = (site: Site, kod: YasalMetinKodu, surumler: YasalMetinSurumu[]) => {
+export const sablonDurumu = (site: Site, kod: YasalMetinKodu, surumler: YasalMetinSurumu[]) => {
   const bugunku = sablonSurumuAdi(site, kod) ?? null;
   const sonSablon = surumler.filter((s) => s.kaynak === "sablon").at(-1)?.sablon_surumu ?? null;
   return { bugunku, yeniSurumVar: bugunku !== null && sonSablon !== null && sonSablon !== bugunku };

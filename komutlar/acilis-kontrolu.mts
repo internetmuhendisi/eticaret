@@ -2,10 +2,15 @@
 // kırmızı ve nedeniyle yazar. Hiçbir şeyi düzeltmez, açmaz, göndermez: sitenin veritabanı salt okunur bağlantıyla
 // okunur (acilis-durumu), sunucuda yalnız okuma komutları çalışır.
 //
-//   pnpm acilis-kontrolu <site klasörü>
+//   pnpm acilis-kontrolu <site klasörü> [--alicilari-onayla]
+//
+// --alicilari-onayla: yönetici bildirimlerinin bugünkü alıcı listesini onaylar, özetini kimliğe yazar (kart 0383).
+// Kimlik dışında hiçbir şey yazılmaz.
 //
 // Kurallar komutlar/acilis-kurallari.mts'te; teslim (kart 0375) aynısını çağırır. Kırmızı madde varsa çıkış kodu 1.
 import { Resolver } from "node:dns/promises";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { epostaHizmetleri } from "../cekirdek/kayitlar/eposta.ts";
 import type { AcilisOlcumu } from "../cekirdek/moduller/acilis/olcum.ts";
@@ -15,7 +20,12 @@ import {
   acilisSonucuDosyasi,
   okumaKoku,
 } from "../sahip-paneli/sunucu-kayitlari.ts";
-import { type AcilisGirdisi, acilisMaddeleri, type YedekKaydiOzeti } from "./acilis-kurallari.mts";
+import {
+  type AcilisGirdisi,
+  acilisMaddeleri,
+  alicilarinSorunlari,
+  type YedekKaydiOzeti,
+} from "./acilis-kurallari.mts";
 import { asilAdresiCoz, denemeAdresi, yayinOrtami } from "./on-kapi.mts";
 import { asilAdresiOlc } from "./on-kapi-olcumleri.mts";
 import { kayitlariOku, sshKomutu } from "./sunucu.mts";
@@ -120,6 +130,46 @@ const epostaKayitlariniOlc = async (
   }
 };
 
+// Bildirim alıcılarının alan adları e-posta alıyor mu (kart 0383): MX kaydı varsa evet; MX yoksa RFC 5321'in örtük
+// MX'i (A ya da AAAA kaydı) varsa evet; "null MX" (RFC 7505, tek kayıt, boş ad) ya da hiç kayıt yoksa hayır.
+// Ad sunucusuna ulaşılamazsa ölçülemedi (null).
+export const postaAlirMi = (mx: { exchange: string }[] | "yok", adres: boolean): boolean => {
+  if (mx === "yok") return adres;
+  return mx.some((kayit) => kayit.exchange !== "" && kayit.exchange !== ".");
+};
+
+const alanAdlariniOlc = async (alanlar: string[]): Promise<Record<string, boolean | null>> => {
+  const cozucu = new Resolver({ timeout: 5000, tries: 2 });
+  cozucu.setServers(["1.1.1.1", "8.8.8.8"]);
+  const yok = (hata: unknown) => {
+    const kod = (hata as { code?: string }).code;
+    if (kod === "ENODATA" || kod === "ENOTFOUND") return "yok" as const;
+    throw hata;
+  };
+  const sonuc: Record<string, boolean | null> = {};
+  for (const alan of [...new Set(alanlar)]) {
+    try {
+      const mx = await cozucu.resolveMx(alan).catch(yok);
+      const adres =
+        mx === "yok"
+          ? (await cozucu.resolve4(alan).catch(yok)) !== "yok" ||
+            (await cozucu.resolve6(alan).catch(yok)) !== "yok"
+          : false;
+      sonuc[alan] = postaAlirMi(mx, adres);
+    } catch {
+      sonuc[alan] = null;
+    }
+  }
+  return sonuc;
+};
+
+// Onaylanan alıcı listesinin özeti kimliğe yazılır (kart 0383); öteki alanlar ve sıraları değişmez.
+export const kimligeOnayYaz = (metin: string, ozet: string): string => {
+  const kimlik = JSON.parse(metin) as Record<string, unknown>;
+  kimlik["bildirimAlicilariOnayi"] = ozet;
+  return `${JSON.stringify(kimlik, null, 2)}\n`;
+};
+
 const siteHaritasiniOlc = async (
   adres: string | undefined,
 ): Promise<AcilisGirdisi["siteHaritasi"]> => {
@@ -160,7 +210,7 @@ ${sinir}
 `;
 };
 
-const calistir = async (klasor: string): Promise<boolean> => {
+const calistir = async (klasor: string, onayla: boolean): Promise<boolean> => {
   const dogrulama = siteKlasorunuDogrula(klasor);
   if (!dogrulama.gecerli)
     throw new Error(`${klasor} geçersiz:\n  ${dogrulama.hatalar.join("\n  ")}`);
@@ -219,6 +269,7 @@ const calistir = async (klasor: string): Promise<boolean> => {
       epostaGonderenAdresi: ayarlar.epostaGonderenAdresi,
       epostaHizmeti: ayarlar.epostaHizmeti,
       asilAdres: canli,
+      bildirimAlicilariOnayi: kimlik.bildirimAlicilariOnayi,
     },
     olcum,
     yedek,
@@ -228,12 +279,37 @@ const calistir = async (klasor: string): Promise<boolean> => {
       ayarlar.epostaGonderenAdresi,
       ayarlar.epostaHizmeti,
     ),
+    alanAdlariPostaAlir:
+      "hata" in olcum || olcum.bildirimAlicilari === undefined
+        ? {}
+        : await alanAdlariniOlc(olcum.bildirimAlicilari.map((a) => a.alanAdi)),
   };
-  const maddeler = acilisMaddeleri(girdi);
+
+  // Altyapı sahibi listeyi gördü ve doğru buldu: e-posta almayan alan adı yoksa özet kimliğe yazılır. Kimlik site
+  // klasöründedir, kaydedilip yayınlanır (öteki kimlik beyanları gibi).
+  if (onayla) {
+    const sorunlar = alicilarinSorunlari(girdi);
+    if ("hata" in olcum || sorunlar.length > 0) {
+      throw new Error(`Alıcılar onaylanmadı:\n  ${sorunlar.join("\n  ")}`);
+    }
+    const dosya = path.join(klasor, "kimlik.json");
+    writeFileSync(
+      `${dosya}.yeni`,
+      kimligeOnayYaz(readFileSync(dosya, "utf8"), olcum.bildirimAlicilariOzeti),
+    );
+    renameSync(`${dosya}.yeni`, dosya);
+    girdi.site.bildirimAlicilariOnayi = olcum.bildirimAlicilariOzeti;
+    console.log(
+      `Onaylandı: ${olcum.bildirimAlicilari.map((a) => a.kisaltilmis).join(", ")} (${dosya}; kaydedip yayınlayın)\n`,
+    );
+  }
+
+  const maddeler = acilisMaddeleri(girdi, klasor);
   for (const madde of maddeler) {
     const durum = madde.uygulanmaz ? "UYGULANMAZ" : madde.gecti ? "geçti" : "KIRMIZI";
     const ayrinti = madde.uygulanmaz ?? (madde.gecti ? "" : madde.neden);
     console.log(`${durum.padEnd(10)} ${madde.ad}${ayrinti ? `\n           ${ayrinti}` : ""}`);
+    if (madde.uyari !== undefined) console.log(`           uyarı: ${madde.uyari}`);
   }
   const sonucu: AcilisSonucu = {
     zaman: girdi.an.toISOString(),
@@ -262,13 +338,15 @@ const calistir = async (klasor: string): Promise<boolean> => {
 };
 
 if (import.meta.main) {
-  const [klasor] = process.argv.slice(2);
-  if (!klasor) {
-    console.error("Kullanım: pnpm acilis-kontrolu <site klasörü>");
+  const argumanlar = process.argv.slice(2);
+  const onayla = argumanlar.includes("--alicilari-onayla");
+  const [klasor, ...fazla] = argumanlar.filter((a) => a !== "--alicilari-onayla");
+  if (!klasor || fazla.length > 0) {
+    console.error("Kullanım: pnpm acilis-kontrolu <site klasörü> [--alicilari-onayla]");
     process.exitCode = 1;
   } else {
     try {
-      if (!(await calistir(klasor))) process.exitCode = 1;
+      if (!(await calistir(klasor, onayla))) process.exitCode = 1;
     } catch (hata) {
       console.error((hata as Error).message);
       process.exitCode = 1;

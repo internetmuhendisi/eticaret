@@ -165,7 +165,8 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
    - e-posta hizmeti bağlı (`epostaHizmeti`), gönderen alan adının SPF (hizmetin `send.` alt adında), DKIM ve DMARC kayıtları var, deneme e-postası ulaşıyor (karar 0225);
    - sitede sahte ürün ya da deneme siparişi kalmamış (örnek işaretli ürün yok: Ürünler'in "Örnek ürünler" süzgeci boş, karar 0212);
    - yurt dışı veri aktarım belgeleri tamam.
-   Ölçülmeyen iki şeye elle bakılır (kart 0375; ölçülmesi kart 0383): yasal metinlerde "şablonun yeni sürümü var" uyarısı kalmamış, yönetici bildirimlerinin alıcıları (sipariş ayarları; boşsa tam yetkili bütün yöneticiler) gerçek ve ulaşılabilir adresler.
+   - yasal metinler çekirdeğin güncel şablonunda: şablondan alınmış metinde şablonun yeni sürümü kalmamış; mağaza sahibinin kendi yazdığı metinde yeni sürüm uyarı olarak söylenir, mağaza sahibine iletilir (kart 0383, karar 0242);
+   - yönetici bildirimlerinin alıcıları (sipariş ayarları; boşsa tam yetkili bütün yöneticiler) e-posta alan alan adlarında ve altyapı sahibince onaylı: kısaltılmış liste gösterilir, doğruysa `pnpm acilis-kontrolu <site klasörü> --alicilari-onayla` özetini kimliğe yazar (kayıt ve yayın gerekir); liste değişince yeniden sorulur (kart 0383, karar 0242).
 2. Baştan sona bir sipariş dener: sepete ekleme, ödeme, sipariş e-postası, panelde görünme, iptal ve stoğun geri dönmesi. Deneme adresi ile asıl adres aynı kutuya ve aynı veritabanına gider (karar 0202), bu yüzden deneme siparişi ilk numarayı alır ve iptal edilmiş olarak listede kalır (kart 0375).
 3. Cevapların ve kontrol sonuçlarının özetini gösterir, onay alır.
 4. Mağaza sahibi hesabına bakar (karar 0212): hesap kurulumdaki davetle açılmış ve iki aşamalı giriş kurulmuş olmalı. Davet kabul edilmediyse yenilenir (`pnpm sunucu-sahip-daveti`), bağlantı mağaza sahibine iletilir.

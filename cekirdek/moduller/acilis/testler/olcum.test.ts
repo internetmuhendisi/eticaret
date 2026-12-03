@@ -16,8 +16,10 @@ import { epostaKayitlari } from "../../eposta/model.ts";
 import { magazaBilgileriniDegistir } from "../../magaza-ayarlari/bilgiler.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
 import { menuEkle, ogeEkle } from "../../menu/servis.ts";
+import { siparisAyarlari } from "../../siparis/ayarlar.ts";
+import { yasalMetinSurumleri } from "../../yasal-metinler/model.ts";
 import { yasalMetinDurumu } from "../../yasal-metinler/servis.ts";
-import { acilisOlcumu, saltOkunurAdres } from "../olcum.ts";
+import { acilisOlcumu, bildirimAlicilariOzeti, saltOkunurAdres } from "../olcum.ts";
 
 const site = siteKlasorunuOku(
   resolve(import.meta.dirname, "../../../ayar-semasi/testler/ornek-siteler/gecerli"),
@@ -181,5 +183,78 @@ describe("açılış ölçümü", () => {
     expect(olcum.magazaSahipleri).toHaveLength(2);
     expect(olcum.magazaSahipleri).toContainEqual({ davetle: true, ikiAsama: true });
     expect(olcum.magazaSahipleri).toContainEqual({ davetle: false, ikiAsama: false });
+    // Kart 0383: metinler bugünkü şablondan, alıcılar tam yetkili yöneticiler (ayar boş).
+    expect(olcum.yasalMetinler.every((m) => m.sonKaynak === "sablon")).toBe(true);
+    expect(olcum.yasalMetinler.every((m) => m.sablonunYeniSurumuVar === false)).toBe(true);
+    expect(olcum.bildirimAlicilari).toEqual([
+      { kisaltilmis: "a***@deneme.test", alanAdi: "deneme.test" },
+      { kisaltilmis: "s***@deneme.test", alanAdi: "deneme.test" },
+    ]);
+    expect(olcum.bildirimAlicilariOzeti).toBe(
+      bildirimAlicilariOzeti(["sahip@deneme.test", "altyapi@deneme.test"]),
+    );
+    // Ölçümde tam adres yok (kişisel veri).
+    expect(JSON.stringify(olcum)).not.toMatch(/sahip@|altyapi@/);
   });
+
+  it("şablonun yeni sürümü metnin son kaynağıyla söylenir (kart 0383)", async () => {
+    const ayri = await siteAc("acilis-sablon");
+    // Eski şablondan alınmış metin ve eski şablonun üstüne mağaza sahibinin yazdığı metin.
+    await ayri.vt.insert(yasalMetinSurumleri).values([
+      {
+        metin: "kvkk-aydinlatma",
+        sira: 1,
+        sablon: "<p>Eski</p>",
+        kaynak: "sablon",
+        sablon_surumu: "tr-0",
+      },
+      {
+        metin: "cerez-politikasi",
+        sira: 1,
+        sablon: "<p>Eski</p>",
+        kaynak: "sablon",
+        sablon_surumu: "tr-0",
+      },
+      {
+        metin: "cerez-politikasi",
+        sira: 2,
+        sablon: "<p>Kendi</p>",
+        kaynak: "magaza",
+        sablon_surumu: null,
+      },
+    ]);
+    const olcum = await acilisOlcumu(ayri.okuma, site);
+    const metin = (kod: string) => olcum.yasalMetinler.find((m) => m.kod === kod);
+    expect(metin("kvkk-aydinlatma")).toMatchObject({
+      sonKaynak: "sablon",
+      sablonunYeniSurumuVar: true,
+    });
+    expect(metin("cerez-politikasi")).toMatchObject({
+      sonKaynak: "magaza",
+      sablonunYeniSurumuVar: true,
+    });
+    // Sürümü olmayan metinde bilinmez.
+    expect(metin("mesafeli-satis")).toMatchObject({ sonKaynak: null, sablonunYeniSurumuVar: null });
+  }, 60_000);
+
+  it("ayardaki alıcılar tam yetkili yöneticilerin yerine geçer, tekrar ve harf büyüklüğü sayılmaz (kart 0383)", async () => {
+    const ayri = await siteAc("acilis-alici");
+    await siparisAyarlari(site).yoneticiBildirimleriniKaydet(ayri.vt, yonetici(), {
+      alicilar: "Satis@Magaza.com.tr, deniz@posta.ornek.net",
+      kapalilar: [],
+    });
+    await tamYetkiliYoneticiAc(
+      ayri.vt,
+      { eposta: "sahip@deneme.test", sifre: "x".repeat(24) },
+      yonetici(),
+    );
+    const olcum = await acilisOlcumu(ayri.okuma, site);
+    expect(olcum.bildirimAlicilari.map((a) => a.alanAdi)).toEqual([
+      "posta.ornek.net",
+      "magaza.com.tr",
+    ]);
+    expect(olcum.bildirimAlicilariOzeti).toBe(
+      bildirimAlicilariOzeti(["satis@magaza.com.tr", "deniz@posta.ornek.net"]),
+    );
+  }, 60_000);
 });

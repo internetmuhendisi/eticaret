@@ -2,7 +2,7 @@
 // yalnız kendi maddesini kırmızı yapar.
 import { describe, expect, it } from "vitest";
 import { yasalMetinKodlari } from "../../cekirdek/kayitlar/yasal-metinler.ts";
-import type { AcilisOlcumu } from "../../cekirdek/moduller/acilis/olcum.ts";
+import { type AcilisOlcumu, bildirimAlicilariOzeti } from "../../cekirdek/moduller/acilis/olcum.ts";
 import { yasalAdresi } from "../../cekirdek/vitrin/adresler.ts";
 import {
   type AcilisGirdisi,
@@ -22,6 +22,8 @@ const olcum: AcilisOlcumu = {
     surumVar: true,
     sablonYok: false,
     eksikler: [],
+    sonKaynak: "sablon",
+    sablonunYeniSurumuVar: false,
   })),
   iadeTalebiSuresi: 14,
   caymaSuresiGun: 14,
@@ -30,6 +32,11 @@ const olcum: AcilisOlcumu = {
   girilenKargoAyarlari: ["kargoUcreti", "kargoyaVermeSuresi"],
   sonGonderilenEposta: once(gun),
   ornekUrunSayisi: 0,
+  bildirimAlicilari: [
+    { kisaltilmis: "d***@posta.ornek.net", alanAdi: "posta.ornek.net" },
+    { kisaltilmis: "s***@magaza.com.tr", alanAdi: "magaza.com.tr" },
+  ],
+  bildirimAlicilariOzeti: bildirimAlicilariOzeti(["deniz@posta.ornek.net", "Satis@magaza.com.tr"]),
   magazaSahipleri: [
     { davetle: true, ikiAsama: true },
     { davetle: false, ikiAsama: false },
@@ -46,6 +53,10 @@ const tamam: AcilisGirdisi = {
     epostaGonderenAdresi: "bildirim@magaza.test",
     epostaHizmeti: "resend",
     asilAdres: "https://magaza.test",
+    bildirimAlicilariOnayi: bildirimAlicilariOzeti([
+      "satis@magaza.com.tr",
+      "deniz@posta.ornek.net",
+    ]),
   },
   olcum,
   yedek: {
@@ -57,7 +68,16 @@ const tamam: AcilisGirdisi = {
   adresSorunlari: [],
   siteHaritasi: { durum: 200, xml: true },
   epostaKayitlari: { spf: true, dmarc: true, dkim: true },
+  alanAdlariPostaAlir: { "posta.ornek.net": true, "magaza.com.tr": true },
 };
+
+// Kart 0383: bir metnin son sürümünde şablonun yeni sürümü (kaynağıyla).
+const yeniSablonlu = (kaynak: string): AcilisGirdisi =>
+  olcumle({
+    yasalMetinler: olcum.yasalMetinler.map((m) =>
+      m.kod === "kvkk-aydinlatma" ? { ...m, sonKaynak: kaynak, sablonunYeniSurumuVar: true } : m,
+    ),
+  });
 
 const kirmizilar = (girdi: AcilisGirdisi) =>
   acilisMaddeleri(girdi)
@@ -80,7 +100,7 @@ describe("açılış kuralları", () => {
     const maddeler = acilisMaddeleri(tamam);
     expect(maddeler.filter((m) => !m.gecti)).toEqual([]);
     expect(new Set(maddeler.map((m) => m.kod)).size).toBe(maddeler.length);
-    expect(maddeler.length).toBe(13);
+    expect(maddeler.length).toBe(15);
   });
 
   // Her bozuk örnek: [beklenen kırmızı madde, girdi, nedende geçen yazı].
@@ -234,6 +254,43 @@ describe("açılış kuralları", () => {
       },
       /hukukçu/,
     ],
+    // Kart 0383: şablondan alınmış metinde şablonun yeni sürümü.
+    ["yasal-sablon", yeniSablonlu("sablon"), /şablonun yeni sürümü var: kvkk-aydinlatma/],
+    // Kart 0383: alıcı onaylanmamış, onaydan sonra değişmiş, e-posta almayan, ölçülemeyen ve denemeye ayrılmış alan adı,
+    // alıcı yok.
+    [
+      "bildirim-alicilari",
+      { ...tamam, site: { ...tamam.site, bildirimAlicilariOnayi: undefined } },
+      /onaylanmadı: d\*\*\*@posta\.ornek\.net, s\*\*\*@magaza\.com\.tr; doğruysa pnpm acilis-kontrolu .* --alicilari-onayla/,
+    ],
+    [
+      "bildirim-alicilari",
+      olcumle({ bildirimAlicilariOzeti: bildirimAlicilariOzeti(["deniz@posta.ornek.net"]) }),
+      /onaydan sonra değişti/,
+    ],
+    [
+      "bildirim-alicilari",
+      { ...tamam, alanAdlariPostaAlir: { ...tamam.alanAdlariPostaAlir, "magaza.com.tr": false } },
+      /s\*\*\*@magaza\.com\.tr: alan adı e-posta almıyor/,
+    ],
+    [
+      "bildirim-alicilari",
+      { ...tamam, alanAdlariPostaAlir: { "posta.ornek.net": true } },
+      /magaza\.com\.tr: alan adının e-posta kaydı ölçülemedi/,
+    ],
+    [
+      "bildirim-alicilari",
+      {
+        ...olcumle({
+          bildirimAlicilari: [
+            { kisaltilmis: "s***@magaza.example.com", alanAdi: "magaza.example.com" },
+          ],
+        }),
+        alanAdlariPostaAlir: { "magaza.example.com": true },
+      },
+      /denemeye ayrılmış alan adı/,
+    ],
+    ["bildirim-alicilari", olcumle({ bildirimAlicilari: [] }), /alıcı yok/],
   ];
   it.each(bozuklar.map(([kod, girdi, neden], sira) => ({ sira, kod, girdi, neden })))(
     "bozuk örnek $sira yalnız $kod maddesini kırmızı yapar",
@@ -242,6 +299,37 @@ describe("açılış kuralları", () => {
       expect(acilisMaddeleri(girdi).find((m) => m.kod === kod)?.neden).toMatch(neden);
     },
   );
+
+  it("mağaza sahibinin kendi yazdığı metinde şablonun yeni sürümü uyarıdır, madde geçer (kart 0383)", () => {
+    const girdi = yeniSablonlu("magaza");
+    expect(kirmizilar(girdi)).toEqual([]);
+    const madde = acilisMaddeleri(girdi).find((m) => m.kod === "yasal-sablon");
+    expect(madde?.uyari).toMatch(/kendi yazdığı metinde .*kvkk-aydinlatma/);
+    expect(acilisMaddeleri(tamam).some((m) => m.uyari !== undefined)).toBe(false);
+  });
+
+  it("alıcıların onayı sıradan ve harf büyüklüğünden bağımsızdır (kart 0383)", () => {
+    expect(bildirimAlicilariOzeti(["B@x.com", "a@y.com", "b@x.com"])).toBe(
+      bildirimAlicilariOzeti(["a@y.com", "b@x.com"]),
+    );
+  });
+
+  it("eski çekirdek iki yeni maddeyi ölçemez, nedeniyle kırmızı (kart 0383)", () => {
+    const { bildirimAlicilari: _a, bildirimAlicilariOzeti: _o, ...eski } = olcum;
+    const girdi = {
+      ...tamam,
+      olcum: {
+        ...eski,
+        yasalMetinler: olcum.yasalMetinler.map(
+          ({ sonKaynak: _k, sablonunYeniSurumuVar: _y, ...m }) => m,
+        ),
+      } as unknown as AcilisOlcumu,
+    };
+    expect(kirmizilar(girdi)).toEqual(["yasal-sablon", "bildirim-alicilari"]);
+    expect(acilisMaddeleri(girdi).find((m) => m.kod === "bildirim-alicilari")?.neden).toMatch(
+      /0\.91\.0'dan eski/,
+    );
+  });
 
   it("gönderen adresi yokken alan adının kayıtları ayrıca söylenmez", () => {
     const girdi = {
@@ -277,6 +365,8 @@ describe("açılış kuralları", () => {
       "odeme-ve-kargo",
       "ornek-urun",
       "sahip-hesabi",
+      "yasal-sablon",
+      "bildirim-alicilari",
       "eposta",
     ]);
     expect(acilisMaddeleri(girdi).find((m) => m.kod === "yasal-metinler")?.neden).toMatch(

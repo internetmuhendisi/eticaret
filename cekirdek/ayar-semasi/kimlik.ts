@@ -40,6 +40,13 @@ export const kimlikSemasi = z
     // sahibinin hesabı tamamken yazılır. Teslim edilmiş site komutla kaldırılmaz (site-kaldirma.mts), sahip paneli
     // teslim durumunu buradan okur (kart 0401).
     teslimTarihi: z.iso.date("Takvimde olan bir gün olmalı, YYYY-AA-GG biçiminde.").optional(),
+    // Altyapı sahibinin onayladığı yönetici bildirimi alıcı listesinin özeti (kart 0383): açılış kontrolü
+    // (pnpm acilis-kontrolu <site> --alicilari-onayla) yazar, bugünkü listenin özeti bununla aynı değilse madde
+    // kırmızıdır. Adresler yazılmaz, yalnız özet (cekirdek/moduller/acilis/olcum.ts bildirimAlicilariOzeti).
+    bildirimAlicilariOnayi: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/, "SHA-256 özeti olmalı (64 onaltılık harf).")
+      .optional(),
   })
   .refine((kimlik) => !kimlik.saticisiz || kimlik.tur === "gercek", {
     message: "Satıcısız mağaza işareti yalnız gerçek mağazada yazılır.",

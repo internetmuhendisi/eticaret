@@ -2,9 +2,11 @@
 // salt okunur bağlantıyla çağırır (acilis-durumu): bağlantının her işlemi veritabanında salt okunurdur, ölçüm bir
 // şey yazmaya kalkarsa veritabanı reddeder. Karar burada verilmez: ham ölçüm komutun kurallarına gider
 // (komutlar/acilis-kurallari.mts). Kişisel veri taşımaz (yöneticilerin e-postası yok, yalnız durumları).
-import { and, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { ulkeCaymaSuresi } from "../../bolgeler/bolgeler.ts";
+import { metniMaskele } from "../../izleme/maskele.ts";
 import {
   type YasalBilgi,
   type YasalMetinKodu,
@@ -24,7 +26,9 @@ import { type MenuDali, vitrinMenusu } from "../menu/servis.ts";
 import { kullanilabilirYontemler } from "../odeme/yontemler.ts";
 import { urunler } from "../urun/model.ts";
 import { yasalMetinSurumleri } from "../yasal-metinler/model.ts";
+import { sablonDurumu } from "../yasal-metinler/panel.ts";
 import { yasalBilgileriOku, yasalMetinDurumu } from "../yasal-metinler/servis.ts";
+import { bildirimAlicilari } from "../yonetici-bildirimi/gonderim.ts";
 
 // Panelden girilmiş sayılan kargo ayarları: değişiklik kaydında bir yöneticinin değiştirdiği mağaza ayarı.
 export const acilisKargoAyarlari = ["kargoUcreti", "kargoyaVermeSuresi"] as const;
@@ -40,6 +44,10 @@ export type AcilisOlcumu = {
     surumVar: boolean;
     sablonYok: boolean | null;
     eksikler: YasalBilgi[] | null;
+    // Kart 0383: son sürümün kaynağı (şablondan mı, mağaza sahibi mi yazdı) ve çekirdeğin şablonunun bu sitede
+    // alınabilecek yeni sürümü var mı (kaynakların listesi yasal metin sürümlerinin veritabanı denetiminde) (panelin işaretiyle aynı kural, sablonDurumu). Sürümü olmayan metinde null.
+    sonKaynak: string | null;
+    sablonunYeniSurumuVar: boolean | null;
   }[];
   iadeTalebiSuresi: number;
   // Sitenin satış ülkelerinin en uzun cayma süresi (ülkenin verisi); bilinmeyen ülkede null.
@@ -53,6 +61,11 @@ export type AcilisOlcumu = {
   // kendi şablonuyla gider. Gönderilmiş e-posta göndericinin çalıştığını gösterir.
   sonGonderilenEposta: string | null;
   ornekUrunSayisi: number;
+  // Yönetici bildirimlerinin bugünkü alıcıları (kart 0383): gönderimin kuralıyla (ayardaki adresler, boşsa tam yetkili
+  // yöneticiler). Adres kısaltılmış (ilk harf ve alan adı), alan adı e-posta kaydı ölçülsün diye ayrı; özet onayın
+  // karşılaştırması içindir (küçük harfli, sıralı adreslerin SHA-256'sı). Tam adres ölçümden çıkmaz.
+  bildirimAlicilari: { kisaltilmis: string; alanAdi: string }[];
+  bildirimAlicilariOzeti: string;
   // Açık tam yetkili yöneticiler: davetle mi açıldı, iki aşamalı girişi kurulu mu.
   magazaSahipleri: { davetle: boolean; ikiAsama: boolean }[];
 };
@@ -69,6 +82,13 @@ const dallarinAdresleri = (dallar: readonly MenuDali[], kok: string | undefined)
     }
     return altlar;
   });
+
+// Alıcı listesinin özeti (kart 0383): adreslerin küçük harfli, tekrarsız ve sıralı hâlinin SHA-256'sı. Açılış kontrolü
+// onaylanan listenin özetini kimlikte saklar; adresler site klasörüne yazılmaz.
+export const bildirimAlicilariOzeti = (alicilar: readonly string[]): string =>
+  createHash("sha256")
+    .update([...new Set(alicilar.map((a) => a.toLowerCase()))].sort().join("\n"))
+    .digest("hex");
 
 const caymaSuresi = (ulkeler: readonly string[]): number | null => {
   const sureler = ulkeler.map(ulkeCaymaSuresi);
@@ -91,13 +111,22 @@ export const acilisOlcumu = async (vt: Veritabani, site: Site): Promise<AcilisOl
   );
   const hepsiSurumlu = yasalMetinKodlari.every((kod) => surumlu.has(kod));
   const durum = hepsiSurumlu ? await yasalMetinDurumu(vt, site) : undefined;
+  const butunSurumler = await vt
+    .select()
+    .from(yasalMetinSurumleri)
+    .orderBy(asc(yasalMetinSurumleri.metin), asc(yasalMetinSurumleri.sira));
   const yasalMetinler = yasalMetinKodlari.map((kod) => {
     const metin = durum?.metinler.find((m) => m.kod === kod);
+    const surumler = butunSurumler.filter((s) => s.metin === kod);
+    const son = surumler.at(-1);
     return {
       kod,
       surumVar: surumlu.has(kod),
       sablonYok: metin?.sablonYok ?? null,
       eksikler: metin?.eksikler ?? null,
+      sonKaynak: son?.kaynak ?? null,
+      sablonunYeniSurumuVar:
+        son === undefined ? null : sablonDurumu(site, kod, surumler).yeniSurumVar,
     };
   });
 
@@ -174,6 +203,8 @@ export const acilisOlcumu = async (vt: Veritabani, site: Site): Promise<AcilisOl
             .where(inArray(yoneticiIkiAsama.yonetici_kimligi, kimlikler)),
         ]);
 
+  const alicilar = [...new Set(await bildirimAlicilari(vt, ayarlar))].sort();
+
   return {
     eksikBilgiler,
     yasalMetinler,
@@ -184,6 +215,11 @@ export const acilisOlcumu = async (vt: Veritabani, site: Site): Promise<AcilisOl
     girilenKargoAyarlari,
     sonGonderilenEposta: deneme?.zaman?.toISOString() ?? null,
     ornekUrunSayisi: ornek?.sayi ?? 0,
+    bildirimAlicilari: alicilar.map((alici) => ({
+      kisaltilmis: metniMaskele(alici),
+      alanAdi: alici.slice(alici.lastIndexOf("@") + 1),
+    })),
+    bildirimAlicilariOzeti: bildirimAlicilariOzeti(alicilar),
     magazaSahipleri: kimlikler.map((kimlik) => ({
       davetle: davetliler.some((d) => d.kimlik === kimlik),
       ikiAsama: ikiAsamalilar.some((i) => i.kimlik === kimlik),

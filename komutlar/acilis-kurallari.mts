@@ -37,6 +37,8 @@ export type AcilisGirdisi = {
     // Sitenin e-posta hizmeti (kart 0060): yoksa e-posta müşteriye gitmez.
     epostaHizmeti: string | undefined;
     asilAdres: string | undefined;
+    // Kimlikte onaylanmış bildirim alıcı listesinin özeti (kart 0383); onaylanmamışsa undefined.
+    bildirimAlicilariOnayi: string | undefined;
   };
   // Sitenin kutusundaki ölçüm; ölçülemediyse nedeni.
   olcum: AcilisOlcumu | { hata: string };
@@ -54,6 +56,9 @@ export type AcilisGirdisi = {
   // Gönderen alan adının kayıtları (SPF hizmetin zarf adresinin alt adında). DKIM seçicisi bilinmiyorsa (sitenin e-posta
   // hizmeti yok) null.
   epostaKayitlari: { spf: boolean; dmarc: boolean; dkim: boolean | null } | null;
+  // Bildirim alıcılarının alan adları e-posta alıyor mu (kart 0383; MX kaydı ya da RFC 5321'in örtük MX'i olan adres
+  // kaydı): alan adı → evet, hayır ya da ölçülemedi (null).
+  alanAdlariPostaAlir: Record<string, boolean | null>;
 };
 
 // Uygulanmayan madde geçmiş sayılır, nedeni `uygulanmaz`'da yazar (karar 0227).
@@ -63,6 +68,8 @@ export type AcilisMaddesi = {
   gecti: boolean;
   neden: string;
   uygulanmaz?: string;
+  // Geçen maddenin de söylediği uyarı (kart 0383: mağaza sahibinin kendi yazdığı metinde şablonun yeni sürümü).
+  uyari?: string;
 };
 
 const saticisizdaUygulanmaz = "satıcısız mağaza (kimlikte saticisiz, karar 0227)";
@@ -157,7 +164,95 @@ const olcumMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
   ];
 };
 
-export const acilisMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
+// Yalnız denemeye ayrılmış alan adları (RFC 2606, RFC 6761): bunlara e-posta hiç gitmez.
+const denemeAlanAdiMi = (alan: string): boolean =>
+  /(^|\.)example\.(com|net|org)$/i.test(alan) ||
+  /\.(test|example|invalid|localhost|local)$/i.test(alan);
+
+export const alicilariOnaylaKomutu = (klasor: string): string =>
+  `pnpm acilis-kontrolu ${klasor} --alicilari-onayla`;
+
+// Kart 0383: yasal metinlerde çekirdeğin şablonunun yeni sürümü. Metnin son sürümü şablondan alınmışsa kırmızı (panelde
+// metnin ekranından yeni şablon alınır); mağaza sahibi kendisi yazdıysa madde geçer, uyarı yazılır (kullanıcı kararı,
+// 2026-12-03): kendi metni onun sorumluluğudur.
+const yasalSablonMaddesi = (olcum: AcilisGirdisi["olcum"]): AcilisMaddesi => {
+  const ad = "yasal metinler çekirdeğin güncel şablonunda";
+  if ("hata" in olcum) return madde("yasal-sablon", ad, [`ölçülemedi: ${olcum.hata}`]);
+  if (olcum.yasalMetinler.some((m) => m.sablonunYeniSurumuVar === undefined)) {
+    return madde("yasal-sablon", ad, [
+      "ölçülemedi: sitenin çekirdeği bu ölçümü yapmıyor (0.91.0'dan eski)",
+    ]);
+  }
+  const yeni = olcum.yasalMetinler.filter((m) => m.sablonunYeniSurumuVar === true);
+  const sablondan = yeni.filter((m) => m.sonKaynak === "sablon").map((m) => m.kod);
+  const magazanin = yeni.filter((m) => m.sonKaynak !== "sablon").map((m) => m.kod);
+  return {
+    ...madde(
+      "yasal-sablon",
+      ad,
+      sablondan.length === 0
+        ? []
+        : [
+            `şablonun yeni sürümü var: ${sablondan.join(", ")} (panelde Yasal metinler › metin › şablonun yeni sürümünü al)`,
+          ],
+    ),
+    ...(magazanin.length === 0
+      ? {}
+      : {
+          uyari: `mağaza sahibinin kendi yazdığı metinde şablonun yeni sürümü var: ${magazanin.join(", ")} (mağaza sahibine söyleyin)`,
+        }),
+  };
+};
+
+// Kart 0383: yönetici bildirimlerinin gerçek alıcıları. E-posta almayan ya da denemeye ayrılmış alan adı kırmızı;
+// gerisi kısaltılmış listeyle altyapı sahibinin onayına gösterilir, onaylanan listenin özeti kimlikte durur (liste
+// değişince yeniden sorulur; kullanıcı kararı, 2026-12-03). Hizmetin geri dönen adres bilgisi alınamıyor: sitelerin
+// anahtarı yalnız gönderme yetkilidir, gönderim SMTP ile ve hizmetin ileti kimliği saklanmaz.
+const alicilarMaddesi = (girdi: AcilisGirdisi, klasor: string): AcilisMaddesi => {
+  const ad = "yönetici bildirimlerinin alıcıları e-posta alıyor ve onaylandı";
+  const { olcum } = girdi;
+  if ("hata" in olcum) return madde("bildirim-alicilari", ad, [`ölçülemedi: ${olcum.hata}`]);
+  if (olcum.bildirimAlicilari === undefined) {
+    return madde("bildirim-alicilari", ad, [
+      "ölçülemedi: sitenin çekirdeği bu ölçümü yapmıyor (0.91.0'dan eski)",
+    ]);
+  }
+  if (olcum.bildirimAlicilari.length === 0) {
+    return madde("bildirim-alicilari", ad, [
+      "alıcı yok (ayarda adres yok, tam yetkili yönetici yok)",
+    ]);
+  }
+  const posta = alicilarinSorunlari(girdi);
+  if (posta.length > 0) return madde("bildirim-alicilari", ad, posta);
+  const liste = olcum.bildirimAlicilari.map((a) => a.kisaltilmis).join(", ");
+  return madde(
+    "bildirim-alicilari",
+    ad,
+    girdi.site.bildirimAlicilariOnayi === olcum.bildirimAlicilariOzeti
+      ? []
+      : [
+          `${girdi.site.bildirimAlicilariOnayi === undefined ? "onaylanmadı" : "onaydan sonra değişti"}: ${liste}; doğruysa ${alicilariOnaylaKomutu(klasor)}`,
+        ],
+  );
+};
+
+// Onaydan önce de ölçülen alan adı sorunları (onay bunlar varken yazılmaz).
+export const alicilarinSorunlari = (girdi: AcilisGirdisi): string[] => {
+  const { olcum } = girdi;
+  if ("hata" in olcum || olcum.bildirimAlicilari === undefined) return ["alıcılar ölçülemedi"];
+  return olcum.bildirimAlicilari.flatMap(({ kisaltilmis, alanAdi }) => {
+    if (denemeAlanAdiMi(alanAdi)) return [`${kisaltilmis}: denemeye ayrılmış alan adı`];
+    const alir = girdi.alanAdlariPostaAlir[alanAdi];
+    if (alir === false) return [`${kisaltilmis}: alan adı e-posta almıyor (MX kaydı yok)`];
+    if (alir !== true) return [`${kisaltilmis}: alan adının e-posta kaydı ölçülemedi`];
+    return [];
+  });
+};
+
+export const acilisMaddeleri = (
+  girdi: AcilisGirdisi,
+  klasor = "<site klasörü>",
+): AcilisMaddesi[] => {
   const { an, site, olcum, yedek } = girdi;
   const gercek = site.tur === "gercek" ? [] : ["yalnız gerçek mağaza satışa açılır"];
   const sonEposta = "hata" in olcum ? undefined : (olcum.sonGonderilenEposta ?? undefined);
@@ -204,6 +299,8 @@ export const acilisMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
   return [
     madde("site-turu", "site gerçek mağaza", gercek),
     ...olcumMaddeleri(girdi),
+    yasalSablonMaddesi(girdi.olcum),
+    alicilarMaddesi(girdi, klasor),
     madde(
       "eposta",
       "gerçek e-posta göndericisi bağlı, alan adı kayıtları yerinde, deneme e-postası gitti",

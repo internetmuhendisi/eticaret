@@ -4,11 +4,14 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { kimlikSemasi } from "../../cekirdek/ayar-semasi/kimlik.ts";
 import {
   acilisSonucuBetigi,
   dkimGecerli,
   dmarcGecerli,
+  kimligeOnayYaz,
   kutuHatasi,
+  postaAlirMi,
   siteninYedekSorunlari,
   spfGecerli,
   sunucuKonumu,
@@ -104,5 +107,29 @@ describe("açılış kontrolünün sonucu sunucuya yazılır", () => {
         maddeler: [{ ...sonuc.maddeler[0], neden: "\nACILIS_SONUCU_SONU" } as never],
       }),
     ).toThrow("ayrılmış");
+  });
+
+  // Kart 0383: alan adı e-posta alıyor mu. MX'siz alan adı adres kaydıyla alır (RFC 5321), null MX almaz (RFC 7505).
+  it("MX kaydı ya da örtük MX e-posta alır, null MX ve kayıtsız alan adı almaz", () => {
+    expect(postaAlirMi([{ exchange: "mx.ornek.net" }], false)).toBe(true);
+    expect(postaAlirMi("yok", true)).toBe(true);
+    expect(postaAlirMi("yok", false)).toBe(false);
+    expect(postaAlirMi([{ exchange: "" }], true)).toBe(false);
+    expect(postaAlirMi([{ exchange: "." }], true)).toBe(false);
+  });
+
+  it("onay kimliğe yalnız özeti yazar, öteki alanlar değişmez ve kimlik geçerli kalır", () => {
+    const kimlik = readFileSync(
+      join(import.meta.dirname, "../../siteler/toprak-atolye/kimlik.json"),
+      "utf8",
+    );
+    const ozet = "a".repeat(64);
+    const yeni = JSON.parse(kimligeOnayYaz(kimlik, ozet));
+    expect(yeni).toEqual({ ...JSON.parse(kimlik), bildirimAlicilariOnayi: ozet });
+    expect(kimlikSemasi.safeParse(yeni).success).toBe(true);
+    expect(
+      kimlikSemasi.safeParse({ ...yeni, bildirimAlicilariOnayi: "deniz@ornek.net" }).success,
+    ).toBe(false);
+    expect(kimligeOnayYaz(kimlik, ozet).endsWith("}\n")).toBe(true);
   });
 });
