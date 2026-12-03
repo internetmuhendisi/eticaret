@@ -16,12 +16,34 @@ import { disaridanAdresIste, kayitlariCoz, saglikCoz, saglikHatasi } from "./yay
 
 type Olcum = (tamam: boolean, metin: string, ayrinti?: string) => void;
 
-// Kutunun gerçek ayarı: kutuOlcumBicimi|sağlık|portlar|ağlar.
+// Kutunun bağlantıları (kart 0399): gizli bilgiler dışında yalnız tanımdaki iki klasör, ikisi de salt okunur.
+// Biçim: "<kaynak>><kutudaki yer>><yazılabilir mi>" boşlukla ayrılır.
+export const sahipBaglantiBicimi = "{{range .Mounts}}{{.Source}}>{{.Destination}}>{{.RW}} {{end}}";
+export const sahipBaglantiHatalari = (satir: string, no: number): string[] => {
+  const beklenen = new Set(
+    sahipKutuTanimi(no).services.uygulama.volumes.map((v) => v.replace(/:ro$/, "")),
+  );
+  const hatalar: string[] = [];
+  const gorulen = new Set<string>();
+  for (const parca of satir.trim().split(" ").filter(Boolean)) {
+    const [kaynak = "", hedef = "", yazilabilir = ""] = parca.split(">");
+    if (hedef.startsWith("/run/secrets/")) continue;
+    const ad = `${kaynak}:${hedef}`;
+    if (!beklenen.has(ad)) hatalar.push(`beklenmeyen bağlantı ${ad}`);
+    else if (yazilabilir !== "false") hatalar.push(`${ad} yazılabilir`);
+    gorulen.add(ad);
+  }
+  for (const ad of beklenen) if (!gorulen.has(ad)) hatalar.push(`bağlantı yok: ${ad}`);
+  return hatalar;
+};
+
+// Kutunun gerçek ayarı: kutuOlcumBicimi|sağlık|portlar|ağlar|bağlantılar.
 export const sahipKutusuHatalari = (satir: string, no: number): string[] => {
   const alanlar = satir.split("|");
-  const [saglik = "", portlar = "", aglar = ""] = alanlar.slice(-3);
+  const [saglik = "", portlar = "", aglar = "", baglantilar = ""] = alanlar.slice(-4);
   return [
-    ...kutuKisitHatalari(alanlar.slice(0, -3).join("|"), sahipKutuTanimi(no).services.uygulama),
+    ...kutuKisitHatalari(alanlar.slice(0, -4).join("|"), sahipKutuTanimi(no).services.uygulama),
+    ...sahipBaglantiHatalari(baglantilar, no),
     ...(saglik === "healthy" ? [] : [`sağlık ${saglik || "yok"}`]),
     ...(portuKapali(portlar) ? [] : [`açık port ${portlar}`]),
     ...(aglar.trim() === sahipAgi
@@ -68,7 +90,7 @@ export const sahipPaneliniOlc = async (kayit: { ipv4: string }, olcum: Olcum): P
   if (no === undefined) return;
   const kutu = sshKomutu(
     kayit.ipv4,
-    `docker inspect ${sahipKutusu(no)} --format '${kutuOlcumBicimi}|{{.State.Health.Status}}|{{json .HostConfig.PortBindings}}|{{range $ag, $_ := .NetworkSettings.Networks}}{{$ag}} {{end}}'`,
+    `docker inspect ${sahipKutusu(no)} --format '${kutuOlcumBicimi}|{{.State.Health.Status}}|{{json .HostConfig.PortBindings}}|{{range $ag, $_ := .NetworkSettings.Networks}}{{$ag}} {{end}}|${sahipBaglantiBicimi}'`,
   );
   const kutuHatalari =
     kutu.status === 0
@@ -76,7 +98,7 @@ export const sahipPaneliniOlc = async (kayit: { ipv4: string }, olcum: Olcum): P
       : [kutu.stderr.trim() || "kutu yok"];
   olcum(
     kutuHatalari.length === 0,
-    `${sahipOlcumOneki} kutusu sağlıklı: kök olmayan kullanıcı, salt okunur, yetkisiz, yeniden başlayınca açılır, portu kapalı, yalnız kendi ağında`,
+    `${sahipOlcumOneki} kutusu sağlıklı: kök olmayan kullanıcı, salt okunur, yetkisiz, yeniden başlayınca açılır, portu kapalı, yalnız kendi ağında, yalnız sunucu kayıtları salt okunur bağlı`,
     kutuHatalari.join("; "),
   );
   const kayitlar = sshKomutu(

@@ -53,16 +53,27 @@ describe("sahip panelinin kutusu", () => {
   });
 
   it("gizli bilgiler dosyadan, sahip panelinin klasöründen; ortam değişkeninde değer yok", () => {
-    for (const { dosya } of Object.values(gizliBilgiler)) {
+    // Ana anahtar da (kart 0399): sitelerin durum anahtarları ondan türetilir.
+    for (const { dosya } of [...Object.values(gizliBilgiler), { dosya: "sahip_ana_anahtari" }]) {
       expect(Object.values(tanim.secrets).map((g) => g.file)).toContain(
         `/srv/altyapi/gizli/deneme/${sahipAdi}/${dosya}`,
       );
     }
-    for (const deger of Object.values(kutu.environment)) {
+    // Değer taşıyan değişken yalnız gizli bilgi değildir: yoklamanın açıklığı ve ön kapının kutu adı (kart 0399).
+    for (const [ad, deger] of Object.entries(kutu.environment)) {
       expect(
-        deger.startsWith("/run/secrets/") || deger.startsWith("https://") || deger === "deneme",
+        deger.startsWith("/run/secrets/") ||
+          deger.startsWith("https://") ||
+          deger === "deneme" ||
+          (ad === "YOKLAMA" && deger === "acik") ||
+          (ad === "YOKLAMA_ON_KAPI" && deger === "on-kapi"),
+        ad,
       ).toBe(true);
     }
+    expect(kutu.volumes).toEqual([
+      "/srv/altyapi/yayin:/sunucu/yayin:ro",
+      "/srv/altyapi/okuma:/sunucu/okuma:ro",
+    ]);
     expect((kutu.environment as Record<string, string>)["VERITABANI_ADRESI_DOSYASI"]).toBe(
       "/run/secrets/veritabani_adresi",
     );
@@ -77,6 +88,8 @@ describe("sahip panelinin kutusu", () => {
   it("açma betiği tanımı yazar, kutuyu sağlığını bekleyerek açar, bozuk görüntü kimliğini reddeder", () => {
     const betik = sahipKutusunuAcmaBetigi(3, tanim, `sha256:${"a".repeat(64)}`);
     expect(betik).toContain("up -d --wait");
+    // Kutunun bağladığı sunucu kayıtları klasörü kutudan önce vardır (kart 0399).
+    expect(betik).toContain("/srv/altyapi/yayin /srv/altyapi/okuma");
     expect(betik).toContain("/kapi/herkese-acik/saglik");
     expect(() => sahipKutusunuAcmaBetigi(3, tanim, "altyapi:1; rm -rf /")).toThrow();
   });
@@ -220,7 +233,7 @@ describe("kayıtlar", () => {
 });
 
 describe("sunucu denetiminin karar kuralları", () => {
-  const saglam = `true|false|${sahipKullanicisi}:${sahipKullanicisi}|true|null|["ALL"]|["no-new-privileges:true"]|unless-stopped|1073741824|1073741824|healthy|{}|${sahipAgi} `;
+  const saglam = `true|false|${sahipKullanicisi}:${sahipKullanicisi}|true|null|["ALL"]|["no-new-privileges:true"]|unless-stopped|1073741824|1073741824|healthy|{}|${sahipAgi} |/srv/altyapi/gizli/deneme/altyapi--sahip/veritabani_adresi>/run/secrets/veritabani_adresi>false /srv/altyapi/yayin>/sunucu/yayin>false /srv/altyapi/okuma>/sunucu/okuma>false `;
 
   it("tanımla aynı kutu temizdir", () => {
     expect(sahipKutusuHatalari(saglam, 2)).toEqual([]);
@@ -231,6 +244,16 @@ describe("sunucu denetiminin karar kuralları", () => {
     ["açık port", saglam.replace("|{}|", '|{"3000/tcp":[{"HostPort":"3000"}]}|')],
     ["başka ağ", saglam.replace(`|${sahipAgi} `, `|${sahipAgi} altyapi `)],
     ["kök kullanıcı", saglam.replace(`${sahipKullanicisi}:${sahipKullanicisi}`, "")],
+    // Kart 0399: sunucu kayıtları yalnız salt okunur ve yalnız ikisi bağlı.
+    ["yazılabilir kayıt", saglam.replace("/sunucu/yayin>false", "/sunucu/yayin>true")],
+    ["eksik bağlantı", saglam.replace(" /srv/altyapi/okuma>/sunucu/okuma>false", "")],
+    [
+      "fazla bağlantı",
+      saglam.replace(
+        " /srv/altyapi/okuma>",
+        " /srv/altyapi>/sunucu/hepsi>false /srv/altyapi/okuma>",
+      ),
+    ],
   ])("bozuk kutu kırmızıdır: %s", (_, satir) => {
     expect(sahipKutusuHatalari(satir, 2)).not.toEqual([]);
   });

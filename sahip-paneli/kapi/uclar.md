@@ -26,4 +26,12 @@ Uygulamanın ve veritabanının durumu, çekirdeğin sürümü (`saglikDurumu`).
 
 ### POST /kapi/herkese-acik/sifre-degistir
 
-Altyapı sahibinin şifre değiştirmesi (kart 0408). Sahip panelinde rol ve izin kaydı yoktur: uç herkese açık girişte tanımlıdır, oturumu kendisi sorar (`oturumunHesabi`, sahip çerezleriyle); oturumu açık olmayan istek `oturum-yok` alır, servis çağrılmaz. Girdi `{ mevcutSifre, yeniSifre, kod }` (kod telefondaki 6 haneli zamanlı kod), sınır `siki`. Kural çekirdeğin `yoneticiSifreDegistir`'idir: şu anki şifre girişin, kod kod girişinin deneme sınırına sayılır. Doğruysa şifre değişir, bütün oturumlar ve yarım girişler kapanır, bu cihaz için yeni oturum çerezleri yazılır; veri `{}`. Yanlış şifrede `dogrulama` (`mevcutSifre`, `sifre-yanlis`), yanlış kodda `dogrulama` (`kod`, `kod-yanlis`), sınır dolunca `istek-siniri`.
+Altyapı sahibinin şifre değiştirmesi (kart 0408). Sahip panelinde rol ve izin kaydı yoktur: uç herkese açık girişte tanımlıdır, oturumu kendisi sorar (`oturumuIste`, sahip çerezleriyle); oturumu açık olmayan istek `oturum-yok` alır, servis çağrılmaz. Girdi `{ mevcutSifre, yeniSifre, kod }` (kod telefondaki 6 haneli zamanlı kod), sınır `siki`. Kural çekirdeğin `yoneticiSifreDegistir`'idir: şu anki şifre girişin, kod kod girişinin deneme sınırına sayılır. Doğruysa şifre değişir, bütün oturumlar ve yarım girişler kapanır, bu cihaz için yeni oturum çerezleri yazılır; veri `{}`. Yanlış şifrede `dogrulama` (`mevcutSifre`, `sifre-yanlis`), yanlış kodda `dogrulama` (`kod`, `kod-yanlis`), sınır dolunca `istek-siniri`.
+
+### GET /kapi/herkese-acik/siteler
+
+Yayındaki sitelerin verisi (kart 0399, karar 0239): kimlik özeti, yayın (etkin yayın, sürümü, son kayıt, geri dönüş), yedek (son gece yedeği, ikinci kopya, prova ve sorunlar), açılış kontrolünün son sonucu ve yoklamanın son cevabı (`sonuc`, `ayrinti`, `denemeZamani`, `sureMs`, `cevap`, `cevapZamani`). Site sorulamazsa son geçerli cevap ve anı kalır. Oturumu açık olmayan istek `oturum-yok` alır (`oturumuIste`, `sahip-paneli/kapi/oturum-denetimi.ts`). Girdi yok, sınır `genel`. Veri `{ siteler: SiteVerisi[] }` (`sahip-paneli/yoklama/veri.ts`).
+
+### POST /kapi/herkese-acik/yoklama
+
+Siteleri hemen yeniden sorar (kart 0399). Oturum ister. Girdi `{}`, sınır `siki`. Bitince veri `{ durum: "bitti", siteler, sureMs, sonuclar }` (sonuç başına site sayısı); süren yoklama varsa `cakisma`.

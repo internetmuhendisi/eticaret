@@ -24,11 +24,12 @@ import {
   epostaHizmetleri,
 } from "../cekirdek/kayitlar/eposta.ts";
 import { cekirdekIziDegiskeni, siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
+import { degisiklikKlasoru, geriDonusNotlari } from "../cekirdek/veritabani/guncelle.ts";
 import {
-  degisiklikKlasoru,
-  type GeriDonusNotu,
-  geriDonusNotlari,
-} from "../cekirdek/veritabani/guncelle.ts";
+  etkinYigini,
+  yayinKayitlariniCoz as kayitlariCoz,
+  type YayinKaydi,
+} from "../sahip-paneli/sunucu-kayitlari.ts";
 import { goruntuyuDenetle } from "./cekirdek-goruntusu-denetle.mts";
 import {
   birlesikKayitlariCoz,
@@ -214,58 +215,13 @@ export const yayinKutusuTanimi = (
 
 // --- Yayın kaydı ---
 
-export type YayinKaydi = {
-  no: number;
-  tur: "yayin" | "geri-donus";
-  // Trafiği alan yayının numarası (yayında kendisi, geri dönüşte dönülen yayın).
-  etkin: number;
-  kayit: string;
-  surum: string;
-  goruntu: string;
-  zaman: string;
-  sonuc: "basarili" | "basarisiz";
-  neden?: string;
-  // Yayın anında veritabanında uygulanmış değişiklik sayısı ve kayıttaki bütün değişikliklerin
-  // geri dönüş notları. Veritabanına dokunulmadıysa null.
-  degisiklikToplami: number | null;
-  degisiklikNotlari: GeriDonusNotu[];
-  // Yayının kutu tanımındaki bellek sınırı (kart 0094, karar 0165). Bu alandan önceki yayınların kutusu sınırsızdır;
-  // geri dönüş yayının kendi tanımını açtığı için sunucu denetimi beklenen değeri buradan okur.
-  bellekSiniri?: string;
-  // Yayınlanan çekirdeğin parmak izi (kart 0040, karar 0205). Bu alandan önceki kayıtların izi git kaydından hesaplanır.
-  cekirdekIzi?: string;
-};
-
-export const kayitlariCoz = (metin: string): YayinKaydi[] =>
-  metin
-    .split("\n")
-    .filter((satir) => satir.trim())
-    .map((satir, sira) => {
-      try {
-        return JSON.parse(satir) as YayinKaydi;
-      } catch {
-        throw new Error(`Yayın kaydının ${sira + 1}. satırı okunamadı.`);
-      }
-    });
-
-// Trafiğin geçtiği yayınların sırası: başarılı yayın üste eklenir, başarılı geri dönüş üsttekini
-// kaldırır. Üstteki etkin yayındır, altındaki geri dönüşün hedefidir.
-export const etkinYigini = (kayitlar: YayinKaydi[]): number[] => {
-  const yigin: number[] = [];
-  for (const kayit of kayitlar) {
-    if (kayit.sonuc !== "basarili") continue;
-    if (kayit.tur === "yayin") yigin.push(kayit.etkin);
-    else yigin.pop();
-  }
-  return yigin;
-};
-
-// Etkin yayının sürümü: o yayını trafiğe veren son başarılı kaydın sürümü (yayında da geri
-// dönüşte de kayıt dönülen yayının sürümünü taşır). Kayıt yoksa undefined. Sunucu denetimi
-// sağlık ucunu bununla karşılaştırır (kart 0023): bilgisayardaki kimlik sonraki bir sürüme
-// geçmiş olabilir, çalışan kutu ise kayıttaki sürümdedir.
-export const etkinYayinSurumu = (kayitlar: YayinKaydi[], etkin: number): string | undefined =>
-  kayitlar.findLast((kayit) => kayit.sonuc === "basarili" && kayit.etkin === etkin)?.surum;
+// Kaydın biçimi ve çözümü sahip paneliyle ortaktır (kart 0399): sahip paneli aynı kayıtları sunucudan okur.
+export {
+  etkinYayinSurumu,
+  etkinYigini,
+  type YayinKaydi,
+  yayinKayitlariniCoz as kayitlariCoz,
+} from "../sahip-paneli/sunucu-kayitlari.ts";
 
 // Etkin kutunun bellek sınırı: kutuyu kuran başarılı yayının kaydından (geri dönüş o yayının tanımını açar). Kayıt
 // alanı taşımıyorsa kutu sınırsızdır.

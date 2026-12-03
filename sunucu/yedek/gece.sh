@@ -15,6 +15,8 @@ set -uo pipefail
 umask 077
 # shellcheck disable=SC1091
 . "$(dirname "$(readlink -f "$0")")/ortak.sh"
+# Her çıkışta (başarılı, başarısız, kilitsiz) kaydın okuma kopyası yenilenir (kart 0399); kopyalanamazsa iş düşmez.
+trap 'okuma_kopyasi 2>/dev/null || true' EXIT
 
 exec 9>"$K/.kilit"
 if ! flock -w "${YEDEK_KILIT_SN:-3600}" 9; then

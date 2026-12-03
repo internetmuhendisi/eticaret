@@ -16,6 +16,10 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { dosyaTemizligiAyari, kayitliDosyaTurleri } from "../cekirdek/kayitlar/dosya.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import {
+  yedekKayitHatalari as kayitHatalari,
+  yedekKayitlariniCoz as kayitlariCoz,
+} from "../sahip-paneli/sunucu-kayitlari.ts";
 import { gizliKok, kutuKullanicisi, type Ortam, yedekDeposuGizliBilgisi } from "./gizli-bilgi.mts";
 import { arkaPlanKutuAdi } from "./kutu-kurali.mts";
 import {
@@ -1331,93 +1335,13 @@ export const eskiyiSil = (
 
 // --- Kayıt ve denetim ---
 
-export type YedekKaydi = {
-  zaman: string;
-  ortam: string;
-  site: string;
-  tur: string;
-  sonuc: string;
-  sebep: string;
-  dosya: string;
-  boyut: number;
-};
-
-// Yarım yazılmış satır (disk dolu, kesinti) okumayı düşürmez; son kayıt eksik kalırsa denetim zaten
-// eski ya da yok sayar.
-export const kayitlariCoz = (metin: string): YedekKaydi[] =>
-  metin.split("\n").flatMap((satir) => {
-    if (!satir.trim()) return [];
-    try {
-      return [JSON.parse(satir) as YedekKaydi];
-    } catch {
-      return [];
-    }
-  });
-
-export const gecerlilikSiniri = 26 * 60 * 60 * 1000;
-
-// Her sitenin son gece yedeği ve son dosya yedeği başarılı ve 26 saatten yeni olmalı; son gece işinde site dışı hata
-// (anahtarsız veritabanı, kilit) da kırmızıdır. Elle alınan yedek gece işinin yerine geçmez.
-export const kayitHatalari = (
-  kayitlar: YedekKaydi[],
-  siteler: { ortam: string; kodAdi: string }[],
-  simdi: number,
-): string[] => {
-  const hatalar: string[] = [];
-  for (const { ortam, kodAdi } of siteler) {
-    const gece = kayitlar.filter((k) => k.ortam === ortam && k.site === kodAdi && k.tur === "gece");
-    const son = gece.at(-1);
-    if (!son) hatalar.push(`${ortam}/${kodAdi}: gece yedeği kaydı yok`);
-    else if (son.sonuc !== "basarili")
-      hatalar.push(`${ortam}/${kodAdi}: son gece yedeği başarısız (${son.sebep})`);
-    else if (simdi - Date.parse(son.zaman) > gecerlilikSiniri)
-      hatalar.push(`${ortam}/${kodAdi}: son gece yedeği 26 saatten eski (${son.zaman})`);
-    // Dosya yedeği (kart 0093, karar 0207): gece işinde ya da elle (--dosya), aynı sınırla. Sahip panelinin dosyası
-    // yoktur (kart 0398): yalnız veritabanı ve ikinci kopya.
-    const dosya = kayitlar
-      .filter((k) => k.ortam === ortam && k.site === kodAdi && k.tur === "dosya")
-      .at(-1);
-    if (kodAdi === sahipAdi) {
-      // dosya yedeği yok
-    } else if (!dosya) hatalar.push(`${ortam}/${kodAdi}: dosya yedeği kaydı yok`);
-    else if (dosya.sonuc !== "basarili")
-      hatalar.push(`${ortam}/${kodAdi}: son dosya yedeği başarısız (${dosya.sebep})`);
-    else if (simdi - Date.parse(dosya.zaman) > gecerlilikSiniri)
-      hatalar.push(`${ortam}/${kodAdi}: son dosya yedeği 26 saatten eski (${dosya.zaman})`);
-    // İkinci kopya (kart 0380, karar 0226): gece işinde ya da elle (--ikinci), aynı sınırla.
-    const ikinci = kayitlar
-      .filter((k) => k.ortam === ortam && k.site === kodAdi && k.tur === "ikinci")
-      .at(-1);
-    if (!ikinci) hatalar.push(`${ortam}/${kodAdi}: ikinci kopya kaydı yok`);
-    else if (ikinci.sonuc !== "basarili")
-      hatalar.push(`${ortam}/${kodAdi}: son ikinci kopya başarısız (${ikinci.sebep})`);
-    else if (simdi - Date.parse(ikinci.zaman) > gecerlilikSiniri)
-      hatalar.push(`${ortam}/${kodAdi}: son ikinci kopya 26 saatten eski (${ikinci.zaman})`);
-  }
-  const bilinen = new Set(siteler.map((s) => `${s.ortam}/${s.kodAdi}`));
-  const onaylar = new Map<string, number>();
-  kayitlar.forEach((k, sira) => {
-    if (k.tur === "temizlik-onay") onaylar.set(`${k.ortam}/${k.site}`, sira);
-  });
-  const sonBasariliGece = kayitlar.findLastIndex((k) => k.tur === "gece" && k.sonuc === "basarili");
-  kayitlar.forEach((k, sira) => {
-    const ad = `${k.ortam}/${k.site}`;
-    const taze = simdi - Date.parse(k.zaman) <= gecerlilikSiniri;
-    if (k.sonuc === "basarili") return;
-    // Temizlik hatası silme işareti demek olabilir: bilinen sitede elle onaylanana kadar kırmızı.
-    if (k.tur === "temizlik") {
-      if (sira > (onaylar.get(ad) ?? -1) && (bilinen.has(ad) || taze))
-        hatalar.push(
-          `${ad}: temizlik hata verdi (${k.sebep}), bakıp pnpm yedek-kaydi --temizlik-onayla=${ad}`,
-        );
-    } else if (k.tur === "gece" && taze && !bilinen.has(ad) && sira > sonBasariliGece) {
-      // Sonraki gece işi başarıyla çalıştıysa eski hata kapanmıştır; süren durumu veritabanı listesi
-      // ölçer (veritabaniHatalari).
-      hatalar.push(`${ad}: ${k.sebep}`);
-    }
-  });
-  return hatalar;
-};
+// Kaydın biçimi, çözümü ve kuralı sahip paneliyle ortaktır (kart 0399): sahip paneli aynı kaydı sunucudan okur.
+export {
+  gecerlilikSiniri,
+  type YedekKaydi,
+  yedekKayitHatalari as kayitHatalari,
+  yedekKayitlariniCoz as kayitlariCoz,
+} from "../sahip-paneli/sunucu-kayitlari.ts";
 
 export const sitelerDuz = (ayar: YedekAyari): { ortam: Ortam; kodAdi: string }[] =>
   Object.entries(ayar.siteler).flatMap(([ortam, siteler]) =>

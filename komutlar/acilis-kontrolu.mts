@@ -10,6 +10,11 @@ import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { epostaHizmetleri } from "../cekirdek/kayitlar/eposta.ts";
 import type { AcilisOlcumu } from "../cekirdek/moduller/acilis/olcum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
+import {
+  type AcilisSonucu,
+  acilisSonucuDosyasi,
+  okumaKoku,
+} from "../sahip-paneli/sunucu-kayitlari.ts";
 import { type AcilisGirdisi, acilisMaddeleri, type YedekKaydiOzeti } from "./acilis-kurallari.mts";
 import { asilAdresiCoz, denemeAdresi, yayinOrtami } from "./on-kapi.mts";
 import { asilAdresiOlc } from "./on-kapi-olcumleri.mts";
@@ -131,6 +136,30 @@ const siteHaritasiniOlc = async (
   }
 };
 
+// Son tam sonuç sunucuya yazılır (kart 0399): sahip paneli okuma klasöründen okur. Sonuç betiğe JSON olarak girer;
+// ayrılmış sınır satırını içeremez.
+export const acilisSonucuBetigi = (
+  ortam: string,
+  kodAdi: string,
+  sonuc: AcilisSonucu,
+  { kok = okumaKoku, sudo = "sudo " }: { kok?: string; sudo?: string } = {},
+): string => {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(kodAdi) || !/^[a-z]+$/.test(ortam)) {
+    throw new Error(`Geçersiz site: ${ortam}/${kodAdi}`);
+  }
+  const icerik = JSON.stringify(sonuc);
+  const sinir = "ACILIS_SONUCU_SONU";
+  if (icerik.includes(sinir)) throw new Error("Sonuç ayrılmış satırı içeriyor.");
+  const dosya = `${kok}/${acilisSonucuDosyasi(ortam, kodAdi)}`;
+  const klasor = dosya.slice(0, dosya.lastIndexOf("/"));
+  return `set -eu
+${sudo}install -d -m 0755 ${kok} ${kok}/acilis ${klasor}
+${sudo}sh -c 'cat > ${dosya}.yeni && chmod 0644 ${dosya}.yeni && mv -f ${dosya}.yeni ${dosya}' <<'${sinir}'
+${icerik}
+${sinir}
+`;
+};
+
 const calistir = async (klasor: string): Promise<boolean> => {
   const dogrulama = siteKlasorunuDogrula(klasor);
   if (!dogrulama.gecerli)
@@ -205,6 +234,22 @@ const calistir = async (klasor: string): Promise<boolean> => {
     const durum = madde.uygulanmaz ? "UYGULANMAZ" : madde.gecti ? "geçti" : "KIRMIZI";
     const ayrinti = madde.uygulanmaz ?? (madde.gecti ? "" : madde.neden);
     console.log(`${durum.padEnd(10)} ${madde.ad}${ayrinti ? `\n           ${ayrinti}` : ""}`);
+  }
+  const sonucu: AcilisSonucu = {
+    zaman: girdi.an.toISOString(),
+    maddeler: maddeler.map(({ kod, ad, gecti, neden, uygulanmaz }) => ({
+      kod,
+      ad,
+      gecti,
+      uygulanmaz: uygulanmaz !== undefined,
+      neden: gecti ? "" : neden,
+    })),
+  };
+  const yazim = sshKomutu(sunucu.ipv4, "bash -s", {
+    girdi: acilisSonucuBetigi(yayinOrtami, kimlik.kodAdi, sonucu),
+  });
+  if (yazim.status !== 0) {
+    console.error(`Sonuç sunucuya yazılamadı (sahip paneli göremez): ${yazim.stderr.trim()}`);
   }
   const kirmizi = maddeler.filter((m) => !m.gecti).length;
   const uygulanmayan = maddeler.filter((m) => m.uygulanmaz !== undefined).length;

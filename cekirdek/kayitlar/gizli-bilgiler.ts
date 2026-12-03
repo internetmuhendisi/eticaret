@@ -32,6 +32,10 @@ export const sahipDurumAnahtari = {
   dosya: "sahip_durum_anahtari",
 } as const;
 
+// Sahip panelinin ana anahtarı (kart 0399, karar 0239): sitelerin durum anahtarları bundan türetilir. Yalnız sahip
+// panelinin kutusuna bağlanır; rastgeledir, yenilenmez (yenilenirse her site yeniden yayınlanana kadar sorulamaz).
+export const sahipAnaAnahtari = { ad: "SAHIP_ANA_ANAHTARI", dosya: "sahip_ana_anahtari" } as const;
+
 export type GizliBilgi = keyof typeof gizliBilgiler;
 
 // Sunucuda bir değerin dosya yolunu veren ortam değişkeninin eki: VERITABANI_ADRESI_DOSYASI.

@@ -3,15 +3,14 @@
 // Oturumu açık olmayan istek "oturum-yok" alır, servis çağrılmaz. Kurallar sahip-paneli/hesap.ts'tedir.
 import { z } from "zod";
 import { istemciAdresi, sayacAdresi } from "../../cekirdek/kapi/istek-siniri";
-import { istektekiAnahtarlar, oturumCerezleri } from "../../cekirdek/kapi/oturum-cerezi";
+import { oturumCerezleri } from "../../cekirdek/kapi/oturum-cerezi";
 import { ucTanimla } from "../../cekirdek/kapi/uc";
-import { BilinenHata } from "../../cekirdek/kapi/zarf";
 import { herkeseAcik } from "../../cekirdek/kayitlar/izinler";
 import { sahipOturumu, sifreSiniri } from "../../cekirdek/kayitlar/oturum";
 import { sifreSemasi } from "../../cekirdek/moduller/oturum/semalar";
-import { oturumunHesabi } from "../../cekirdek/moduller/oturum/servis";
 import { sahipSifreDegistir } from "../hesap";
 import { sahipVeritabani } from "../oturum";
+import { oturumuIste } from "./oturum-denetimi";
 
 const { cerezAdlari, sureSaniye } = sahipOturumu;
 
@@ -32,12 +31,7 @@ export const sifreDegistirUcu = ucTanimla({
   sinir: "siki",
   isle: async (girdi, istek, yanit) => {
     const vt = sahipVeritabani();
-    const hesapKimligi = await oturumunHesabi(
-      vt,
-      "yonetici",
-      istektekiAnahtarlar(istek, "yonetici", cerezAdlari),
-    );
-    if (hesapKimligi === null) throw new BilinenHata("oturum-yok");
+    const hesapKimligi = await oturumuIste(istek);
     const anahtarlar = await sahipSifreDegistir(
       vt,
       hesapKimligi,

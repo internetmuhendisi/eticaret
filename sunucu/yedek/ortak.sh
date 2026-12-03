@@ -36,6 +36,16 @@ rc() {
 
 # kayit <ortam> <site> <tür> <sonuç> <sebep> <dosya> <boyut>. Sebepler sabit sözcüklerdir, kayıtta
 # gizli bilgi ya da müşteri verisi yoktur.
+# Sahip panelinin okuma kopyası (kart 0399, karar 0239): yedek klasörü yalnız köke açık kalır; kaydın 0644 kopyası
+# okuma klasörüne konur, sahip panelinin kutusu orayı salt okunur bağlar. Kayıt gizli değer taşımaz (kayittaYedekSizintisi).
+O="${OKUMA_KOKU:-/srv/altyapi/okuma}"
+okuma_kopyasi() {
+  [ -f "$K/kayit.jsonl" ] || return 0
+  install -d -m 0755 "$O" &&
+    install -m 0644 "$K/kayit.jsonl" "$O/.yedek-kaydi.jsonl.yeni" &&
+    mv -f "$O/.yedek-kaydi.jsonl.yeni" "$O/yedek-kaydi.jsonl"
+}
+
 kayit() {
   printf '{"zaman":"%s","ortam":"%s","site":"%s","tur":"%s","sonuc":"%s","sebep":"%s","dosya":"%s","boyut":%s}\n' \
     "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$@" >>"$K/kayit.jsonl"

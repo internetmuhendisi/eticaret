@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -592,6 +593,7 @@ esac`,
           DOSYA_KOKU: d,
           DEPO_KAYDI: join(kok, "depo-kaydi"),
           SILINEN: join(kok, "silinen"),
+          OKUMA_KOKU: join(kok, "okuma"),
           ...ortam,
         },
       });
@@ -621,8 +623,26 @@ esac`,
       existsSync(join(kok, "depo-kaydi")) ? readFileSync(join(kok, "depo-kaydi"), "utf8") : "";
     const silinen = () =>
       existsSync(join(kok, "silinen")) ? readFileSync(join(kok, "silinen"), "utf8") : "";
-    return { calistir, siteYaz, kayitYaz, dosyaYaz, depoKaydi, silinen, dosyaKoku: d };
+    const okuma = join(kok, "okuma", "yedek-kaydi.jsonl");
+    return { calistir, siteYaz, kayitYaz, dosyaYaz, depoKaydi, silinen, dosyaKoku: d, okuma, k };
   };
+
+  // Kart 0399 (karar 0239): sahip paneli kaydı okuma klasöründeki 0644 kopyadan okur; yedek klasörü köke kapalı kalır.
+  it("her çıkışta kaydın okunabilir kopyası okuma klasörüne konur (başarılı, başarısız, kilitsiz)", () => {
+    const basarili = kur(["ornek-magaza"]);
+    expect(basarili.calistir([], { VERITABANLARI: "site_ornek_magaza" }).durum).toBe(0);
+    expect(readFileSync(basarili.okuma, "utf8")).toBe(
+      readFileSync(join(basarili.k, "kayit.jsonl"), "utf8"),
+    );
+    expect(statSync(basarili.okuma).mode & 0o777).toBe(0o644);
+    expect(statSync(join(basarili.okuma, "..")).mode & 0o777).toBe(0o755);
+
+    const basarisiz = kur(["ornek-magaza"]);
+    expect(
+      basarisiz.calistir([], { VERITABANLARI: "site_ornek_magaza", DOKUM_BOZUK: "1" }).durum,
+    ).toBe(1);
+    expect(readFileSync(basarisiz.okuma, "utf8")).toContain('"sonuc":"basarisiz"');
+  });
 
   it("başarılı gece: kilitle yükler, kayda yazar, temizler, geçici dosya kalmaz", () => {
     const { calistir } = kur(["ornek-magaza"]);

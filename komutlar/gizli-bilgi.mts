@@ -21,6 +21,7 @@ import {
   dosyaEki,
   type GizliBilgi,
   gizliBilgiler,
+  sahipAnaAnahtari,
   sahipDurumAnahtari,
 } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import type { SiteOrtami } from "../cekirdek/kayitlar/site.ts";
@@ -76,13 +77,8 @@ export const yedekDeposuGizliBilgisi = {
   sahip: 0,
 } as const;
 
-// Sahip panelinin ana anahtarı (kart 0399, karar 0239): her sitenin durum ucunun anahtarı bundan türetilir
-// (durumAnahtariBetigi). Rastgeledir, yenilenmez: yenilenirse her site yeniden yayınlanana kadar sahip paneli o siteye
-// soramaz. Sahip panelinin kutusuna bağlanır; sitelere bağlanmaz.
-export const sahipAnaAnahtari = {
-  dosya: "sahip_ana_anahtari",
-  degisken: "SAHIP_ANA_ANAHTARI",
-} as const;
+// Sahip panelinin ana anahtarı (kart 0399, karar 0239): kaydı cekirdek/kayitlar/gizli-bilgiler.ts'te.
+export { sahipAnaAnahtari };
 
 // Sahip panelinin gizli bilgileri (kart 0398, karar 0237): veritabanı adresi, iki aşamalı giriş anahtarı ve ana anahtar
 // (kart 0399), kutunun kullanıcısına aittir. Kurulum yeri: sahip-paneli-yayini.mts.

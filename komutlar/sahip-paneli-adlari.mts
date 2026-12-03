@@ -2,9 +2,9 @@
 // (hiçbir kod adı böyle olamaz), kendi gizli bilgi klasörü, veritabanı, ağı, kutusu, ön kapı satırı ve yayın kaydı
 // vardır. Adlar burada tek yerde durur; yayını komutlar/sahip-paneli-yayini.mts yapar. Bu dosya başka bir komut
 // dosyasını içe aktarmaz (veritabanı ve ön kapı komutları bunu okur).
-import { sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
+import { sahipSunucuAdi, sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
 
-export const sahipAdi = "altyapi--sahip";
+export const sahipAdi = sahipSunucuAdi;
 // Sahip panelinin çalıştığı ortam: veritabanı kutusu ve hata izleme aracı bu ortamdadır.
 export const sahipOrtami = "deneme" as const;
 export const sahipAgi = `altyapi-sahip-${sahipOrtami}`;

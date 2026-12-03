@@ -7,6 +7,12 @@
 
 import { hataIzlemeDegiskenleri } from "../cekirdek/izleme/hata-izleme-araci.ts";
 import { dosyaEki, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
+import { okumaKoku } from "../sahip-paneli/sunucu-kayitlari.ts";
+import {
+  kutudakiKayitlar,
+  onKapiDegiskeni,
+  yoklamaDegiskeni,
+} from "../sahip-paneli/yoklama/kayit.ts";
 import { goruntuyuDenetle } from "./cekirdek-goruntusu-denetle.mts";
 import { cekirdekIzi, surumCakismasi } from "./cekirdek-izi.mts";
 import type { Ortam } from "./gizli-bilgi.mts";
@@ -24,12 +30,14 @@ import {
   siteSaglikYoklamasi,
 } from "./kutu-kurali.mts";
 import {
+  onKapiKutusu,
   onKapiyiKur,
   saglikYolu,
   sahipAdresi,
   sahipEtkiniOku,
   yayindakiSiteleriOku,
   yayinKilidiyle,
+  yayinKoku,
 } from "./on-kapi.mts";
 import {
   sahipAdi,
@@ -65,11 +73,17 @@ export const sahipSaklananYayin = 2;
 
 // --- Kutunun tanımı ---
 
+// Kutuya salt okunur bağlanan sunucu klasörleri (kart 0399): kaynağı ve kutudaki yeri.
+export const sahipKutusununKlasorleri = [
+  { kaynak: yayinKoku, hedef: kutudakiKayitlar.yayin },
+  { kaynak: okumaKoku, hedef: kutudakiKayitlar.okuma },
+] as const;
+
 export const sahipKutuTanimi = (no: number, hataIzlemeAdresi?: string) => {
   // Ana anahtar (kart 0399): sitelerin durum ucunun anahtarları bundan türetilir.
   const dosyalar = [
     ...Object.entries(gizliBilgiler).map(([ad, { dosya }]) => ({ ad, dosya })),
-    { ad: sahipAnaAnahtari.degisken, dosya: sahipAnaAnahtari.dosya },
+    { ad: sahipAnaAnahtari.ad, dosya: sahipAnaAnahtari.dosya },
   ];
   const gizliAdi = (dosya: string) => `${sahipOrtami}-${sahipAdi}-${dosya}`;
   const uygulama = {
@@ -84,6 +98,9 @@ export const sahipKutuTanimi = (no: number, hataIzlemeAdresi?: string) => {
       ...Object.fromEntries(
         dosyalar.map(({ ad, dosya }) => [`${ad}${dosyaEki}`, `/run/secrets/${dosya}`]),
       ),
+      // Yoklama (kart 0399): döngü yalnız kutuda açılır; sitelerin adları ön kapının kutusuna çözülür (aynı ağ).
+      [yoklamaDegiskeni]: "acik",
+      [onKapiDegiskeni]: onKapiKutusu,
       ...(hataIzlemeAdresi === undefined
         ? {}
         : {
@@ -96,6 +113,10 @@ export const sahipKutuTanimi = (no: number, hataIzlemeAdresi?: string) => {
     security_opt: ["no-new-privileges:true"],
     read_only: true,
     tmpfs: ["/tmp"],
+    // Yoklamanın okuduğu sunucu kayıtları (kart 0399, karar 0239): yayın klasörü ve okuma klasörü, salt okunur.
+    volumes: sahipKutusununKlasorleri.map(
+      ({ kaynak, hedef }) => `${kaynak}:${kutudakiKayitlar.kok}/${hedef}:ro`,
+    ),
     networks: [sahipAgi],
     healthcheck: siteSaglikYoklamasi,
   };
@@ -169,7 +190,7 @@ export const sahipKutusunuAcmaBetigi = (
   const d = yayinKlasoru(no);
   return `set -eu
 d=${d}
-sudo install -d -m 0755 -o root -g root /srv/altyapi ${sahipKlasoru}
+sudo install -d -m 0755 -o root -g root /srv/altyapi ${sahipKlasoru} ${sahipKutusununKlasorleri.map(({ kaynak }) => kaynak).join(" ")}
 sudo rm -rf "$d"
 sudo install -d -m 0755 -o root -g root "$d"
 sudo tee "$d/compose.json" >/dev/null <<'SAHIP_DOSYA_SONU'

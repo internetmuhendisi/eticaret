@@ -13,3 +13,5 @@ export {
   yoneticiYedekKodlari,
 } from "../../cekirdek/moduller/ekip/model.ts";
 export { veritabaniKimligi } from "../../cekirdek/veritabani/tablolar/veritabani-kimligi.ts";
+// Yoklamanın son cevapları (kart 0399).
+export { siteDurumlari } from "../yoklama/model.ts";

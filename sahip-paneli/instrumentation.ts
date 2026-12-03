@@ -19,6 +19,9 @@ export const register = async () => {
   );
   const { sahipPaneliAdi } = await import("./ad");
   hataIzlemeyiBagla(hataIzlemeBilgisi(() => sahipPaneliAdi));
+  // Sitelerin yoklaması (kart 0399): yalnız kutuda açılır.
+  const { yoklamayiBaslat } = await import("./yoklama/dongu");
+  yoklamayiBaslat();
 };
 
 export const onRequestError: Instrumentation.onRequestError = async (hata, istek, baglam) => {

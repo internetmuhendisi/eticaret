@@ -1,6 +1,11 @@
 // Açılış kontrolünün yedek sorunlarını siteye göre süzmesi (kart 0374). Kurallar acilis-kurallari.test.ts'te.
-import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
 import {
+  acilisSonucuBetigi,
   dkimGecerli,
   dmarcGecerli,
   kutuHatasi,
@@ -64,5 +69,40 @@ describe("açılış kontrolü", () => {
     expect(kutuHatasi("Ölçüm yazılmamış bir başlangıç kaydına rastladı")).toBe(
       "Ölçüm yazılmamış bir başlangıç kaydına rastladı",
     );
+  });
+});
+
+// Kart 0399: son tam sonuç okuma klasörüne 0644 yazılır, sahip paneli oradan okur. Betik geçici klasörde çalışır.
+describe("açılış kontrolünün sonucu sunucuya yazılır", () => {
+  const kok = mkdtempSync(join(tmpdir(), "acilis-sonucu-"));
+  afterAll(() => rmSync(kok, { recursive: true, force: true }));
+  const sonuc = {
+    zaman: "2026-12-03T10:00:00.000Z",
+    maddeler: [
+      { kod: "yedek", ad: "Yedek", gecti: false, uygulanmaz: false, neden: "gece yedeği 'yok'" },
+      { kod: "beyan", ad: "Beyan", gecti: true, uygulanmaz: true, neden: "" },
+    ],
+  };
+
+  it("dosyayı yazar, ikinci çalışmada yenisiyle değiştirir; kabuğa zarar veren site adı reddedilir", () => {
+    const calistir = (girdi: typeof sonuc) =>
+      spawnSync("bash", ["-s"], {
+        input: acilisSonucuBetigi("deneme", "ornek-magaza", girdi, { kok, sudo: "" }),
+        encoding: "utf8",
+      });
+    expect(calistir(sonuc).status).toBe(0);
+    const dosya = join(kok, "acilis", "deneme", "ornek-magaza.json");
+    expect(JSON.parse(readFileSync(dosya, "utf8"))).toEqual(sonuc);
+    expect(statSync(dosya).mode & 0o777).toBe(0o644);
+    const yeni = { ...sonuc, zaman: "2026-12-04T10:00:00.000Z" };
+    expect(calistir(yeni).status).toBe(0);
+    expect(JSON.parse(readFileSync(dosya, "utf8"))).toEqual(yeni);
+    expect(() => acilisSonucuBetigi("deneme", "a;rm", sonuc)).toThrow("Geçersiz site");
+    expect(() =>
+      acilisSonucuBetigi("deneme", "x", {
+        ...sonuc,
+        maddeler: [{ ...sonuc.maddeler[0], neden: "\nACILIS_SONUCU_SONU" } as never],
+      }),
+    ).toThrow("ayrılmış");
   });
 });
