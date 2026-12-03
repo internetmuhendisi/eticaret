@@ -30,4 +30,4 @@ Bölüm: Tek yerden yönetim (2026-12-02'de bu bölüme alındı). Güncelleme k
 
 ## Durum
 
-yapılacak
+bitti
