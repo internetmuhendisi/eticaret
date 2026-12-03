@@ -90,7 +90,8 @@
     "yedek-denemesi": "node komutlar/yedek-denemesi.mts",
     "prepare": "simple-git-hooks",
     "sahip-paneli-yayinla": "node komutlar/sahip-paneli-yayinla.mts",
-    "sunucu-sahip-hesabi-ac": "node komutlar/sunucu-sahip-hesabi-ac.mts"
+    "sunucu-sahip-hesabi-ac": "node komutlar/sunucu-sahip-hesabi-ac.mts",
+    "sunucu-sahip-sifre-yenile": "node komutlar/sunucu-sahip-sifre-yenile.mts"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm denetim"

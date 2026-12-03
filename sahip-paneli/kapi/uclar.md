@@ -23,3 +23,7 @@ Oturumu ve ara adımı kapatır, çerezleri siler. Girdi `{}`, sınır `genel`; 
 ### GET /kapi/herkese-acik/saglik
 
 Uygulamanın ve veritabanının durumu, çekirdeğin sürümü (`saglikDurumu`). Veritabanına ulaşılamazsa `hizmet-kullanilamiyor`. Yayın komutu ve sunucu denetimi kullanır.
+
+### POST /kapi/herkese-acik/sifre-degistir
+
+Altyapı sahibinin şifre değiştirmesi (kart 0408). Sahip panelinde rol ve izin kaydı yoktur: uç herkese açık girişte tanımlıdır, oturumu kendisi sorar (`oturumunHesabi`, sahip çerezleriyle); oturumu açık olmayan istek `oturum-yok` alır, servis çağrılmaz. Girdi `{ mevcutSifre, yeniSifre, kod }` (kod telefondaki 6 haneli zamanlı kod), sınır `siki`. Kural çekirdeğin `yoneticiSifreDegistir`'idir: şu anki şifre girişin, kod kod girişinin deneme sınırına sayılır. Doğruysa şifre değişir, bütün oturumlar ve yarım girişler kapanır, bu cihaz için yeni oturum çerezleri yazılır; veri `{}`. Yanlış şifrede `dogrulama` (`mevcutSifre`, `sifre-yanlis`), yanlış kodda `dogrulama` (`kod`, `kod-yanlis`), sınır dolunca `istek-siniri`.

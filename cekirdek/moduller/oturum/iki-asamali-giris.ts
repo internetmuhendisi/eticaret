@@ -12,6 +12,7 @@ import {
   yoneticiGirisAdimlari,
   yoneticiIkiAsama,
   yoneticiler,
+  yoneticiOturumlari,
   yoneticiYedekKodlari,
 } from "../ekip/model.ts";
 import { denemeleriSil, denemeyiAyir, denemeyiGeriVer } from "./deneme-siniri.ts";
@@ -26,7 +27,14 @@ import {
   yedekKodlariUret,
   yedekKodOzeti,
 } from "./iki-asama.ts";
-import { type Anahtarlar, anahtarOzeti, oturumAc, sifreDegismediyse } from "./servis.ts";
+import {
+  type Anahtarlar,
+  anahtarOzeti,
+  type DogrulananSifre,
+  oturumAc,
+  sifreDegismediyse,
+} from "./servis.ts";
+import { sifreOzetle } from "./sifre.ts";
 
 export type AdimDurumu = "kod" | "kurulum";
 export type GirisAdimi = { hesapKimligi: string; eposta: string; durum: AdimDurumu };
@@ -348,6 +356,27 @@ export const kurulumuOnayla = async (
   return sonuc;
 };
 
+// Oturumu açık yöneticinin bir işi telefonundaki zamanlı kodla onaylaması (kart 0053, 0408): kurulumu kilitler, kod
+// doğruysa son adımı yazar (kod ikinci kez geçmez) ve true döner; yanlışsa hiçbir şey yazmaz. Kurulumu olmayan
+// hesapta "is-kurali". Çağıran işlemin içinde çalışır: onaylanan iş yazılamazsa kodun adımı da geri alınır. Deneme
+// sınırını çağıran sinirliKodDenemesi ile koyar.
+const kodlaOnayla = async (
+  islem: VeritabaniIslemi,
+  hesapKimligi: string,
+  kod: string,
+): Promise<boolean> => {
+  const kayit = await ikiAsamayiKilitle(islem, hesapKimligi);
+  if (kayit === undefined) throw new BilinenHata("is-kurali");
+  if (!altiHaneliMi(kod)) return false;
+  const kodAdimi = kodunAdimi(gizliyiCoz(kayit.sifreli, hesapKimligi), kod, kayit.sonAdim);
+  if (kodAdimi === null) return false;
+  await islem
+    .update(yoneticiIkiAsama)
+    .set({ son_kod_adimi: kodAdimi, guncellenme_zamani: new Date() })
+    .where(eq(yoneticiIkiAsama.yonetici_kimligi, hesapKimligi));
+  return true;
+};
+
 // Kart 0053 (karar 0178): oturumu açık yönetici kendi yedek kodlarını yeniler. Telefonundaki zamanlı kodu ister: açık
 // kalmış bir oturumu ele geçiren, kodları yenileyip hesaba kalıcı giriş kazanamasın. Yanlış kod giriş koduyla aynı
 // sınıra sayılır; kod ikinci kez geçmez (son adım). Eski yedek kodların hepsi silinir, yenileri bir kez döner. Hepsi tek
@@ -358,16 +387,7 @@ export const yedekKodlariniYenile = (
 ): Promise<string[]> =>
   sinirliKodDenemesi(girdi.hesapKimligi, girdi.eposta, girdi.baglanti, () =>
     vt.transaction(async (islem) => {
-      const kayit = await ikiAsamayiKilitle(islem, girdi.hesapKimligi);
-      if (kayit === undefined) throw new BilinenHata("is-kurali");
-      if (!altiHaneliMi(girdi.kod)) return null;
-      const gizli = gizliyiCoz(kayit.sifreli, girdi.hesapKimligi);
-      const kodAdimi = kodunAdimi(gizli, girdi.kod, kayit.sonAdim);
-      if (kodAdimi === null) return null;
-      await islem
-        .update(yoneticiIkiAsama)
-        .set({ son_kod_adimi: kodAdimi, guncellenme_zamani: new Date() })
-        .where(eq(yoneticiIkiAsama.yonetici_kimligi, girdi.hesapKimligi));
+      if (!(await kodlaOnayla(islem, girdi.hesapKimligi, girdi.kod))) return null;
       await islem
         .delete(yoneticiYedekKodlari)
         .where(eq(yoneticiYedekKodlari.yonetici_kimligi, girdi.hesapKimligi));
@@ -389,3 +409,96 @@ export const yedekKodlariniYenile = (
       return yedekKodlari;
     }),
   );
+
+const sifreYanlis = () =>
+  new BilinenHata("dogrulama", [{ alan: "mevcutSifre", kod: "sifre-yanlis" }]);
+const kodYanlis = () => new BilinenHata("dogrulama", [{ alan: "kod", kod: "kod-yanlis" }]);
+
+// Oturumu açık yöneticinin şifre değiştirmesi (kart 0408; bugün sahip paneli kullanır). Şu anki şifre girişin deneme
+// sınırıyla, telefondaki zamanlı kod kod girişinin deneme sınırıyla doğrulanır: açık kalmış bir oturumu ele geçiren ya
+// da şifreyi gören biri tek başına şifreyi değiştiremez. Şifre, kodun adımı, bütün oturumların ve yarım girişlerin
+// kapanması, ekIs ve bu cihazın yeni oturumu tek işlemdedir. Doğrulamayla bu işlem arasında şifre değiştiyse (aynı
+// anda iki değişiklik) şu anki şifre yanlış sayılır, hiçbir şey yazılmaz. Yanlış şifre ve yanlış kod alanın hatasıdır
+// (401 değil: oturum düşmedi). ekIs: aynı işlemde yapılacak ek temizlik (mağaza panelinde açık şifre bağlantıları).
+export const yoneticiSifreDegistir = async (
+  vt: Veritabani,
+  hesap: { kimlik: string; eposta: string },
+  girdi: { mevcutSifre: string; yeniSifre: string; kod: string },
+  baglanti: string,
+  sureSaniye: number,
+  ekIs: (islem: VeritabaniIslemi) => Promise<void> = async () => {},
+): Promise<Anahtarlar> => {
+  let dogrulanan: DogrulananSifre;
+  try {
+    dogrulanan = await sinirliSifreDogrula(
+      vt,
+      "yonetici",
+      { eposta: hesap.eposta, sifre: girdi.mevcutSifre },
+      baglanti,
+    );
+  } catch (hata) {
+    if (hata instanceof BilinenHata && hata.kod === "giris-hatasi") throw sifreYanlis();
+    throw hata;
+  }
+  if (dogrulanan.hesapKimligi !== hesap.kimlik) throw new BilinenHata("oturum-yok");
+  // Özet yavaştır: kilit tutulurken beklenmesin.
+  const yeniOzet = await sifreOzetle(girdi.yeniSifre);
+  let anahtarlar: Anahtarlar;
+  try {
+    anahtarlar = await sinirliKodDenemesi(hesap.kimlik, hesap.eposta, baglanti, async () => {
+      try {
+        return await sifreDegismediyse(
+          vt,
+          "yonetici",
+          dogrulanan,
+          async (islem) => {
+            if (!(await kodlaOnayla(islem, hesap.kimlik, girdi.kod))) return null;
+            const simdi = new Date();
+            await islem
+              .update(yoneticiler)
+              .set({ sifre_ozeti: yeniOzet, guncellenme_zamani: simdi })
+              .where(eq(yoneticiler.kimlik, hesap.kimlik));
+            await yoneticiOturumlariniKapat(islem, hesap.kimlik, simdi);
+            await ekIs(islem);
+            return oturumAc(islem, "yonetici", hesap.kimlik, sureSaniye);
+          },
+          "update",
+        );
+      } catch (hata) {
+        // sifreDegismediyse'nin "giris-hatasi"si: şifre bu arada değişti. Kod denemesi sayılmaz.
+        if (hata instanceof BilinenHata && hata.kod === "giris-hatasi") throw sifreYanlis();
+        throw hata;
+      }
+    });
+  } catch (hata) {
+    // sinirliKodDenemesi'nin "giris-hatasi"si yalnız yanlış koddur.
+    if (hata instanceof BilinenHata && hata.kod === "giris-hatasi") throw kodYanlis();
+    throw hata;
+  }
+  gunluk.bilgi("Yönetici şifresini değiştirdi, oturumlar kapatıldı.", {
+    hesapTuru: "yonetici",
+    eposta: hesap.eposta,
+  });
+  return anahtarlar;
+};
+
+// Yöneticinin bütün oturumlarını ve yarım kalmış giriş adımlarını kapatır: eski şifreyle açılmış ya da şifresi bilinen
+// birinin başlattığı her şey düşer (kart 0408; sahip panelinin sunucudan yeniden şifresi de kullanır).
+export const yoneticiOturumlariniKapat = async (
+  islem: VeritabaniIslemi,
+  hesapKimligi: string,
+  simdi: Date,
+): Promise<void> => {
+  await islem
+    .update(yoneticiOturumlari)
+    .set({ kapanma_zamani: simdi })
+    .where(
+      and(
+        eq(yoneticiOturumlari.hesap_kimligi, hesapKimligi),
+        isNull(yoneticiOturumlari.kapanma_zamani),
+      ),
+    );
+  await islem
+    .delete(yoneticiGirisAdimlari)
+    .where(eq(yoneticiGirisAdimlari.yonetici_kimligi, hesapKimligi));
+};

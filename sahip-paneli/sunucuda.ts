@@ -5,8 +5,9 @@
 //   node sahip/sunucuda.mjs guncelle
 //   node sahip/sunucuda.mjs hesap-ac <e-posta>
 //   node sahip/sunucuda.mjs hesap-sayisi
+//   node sahip/sunucuda.mjs sifre-yenile [iki-asama-sifirla]   (kart 0408)
 // Adres yalnız gizliBilgi() ile okunur ve ekrana basılmaz; adres sahip panelinin değilse hiçbir şey yapılmaz. Şifreyi
-// hesap-ac burada üretir, yalnız standart çıktıya bir kez yazar.
+// hesap-ac ve sifre-yenile burada üretir, yalnız standart çıktıya bir kez yazar.
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { isNull } from "drizzle-orm";
@@ -15,7 +16,7 @@ import { BilinenHata } from "../cekirdek/kapi/zarf.ts";
 import { baglan } from "../cekirdek/veritabani/baglanti.ts";
 import { siteVeritabaniniGuncelle } from "../cekirdek/veritabani/guncelle.ts";
 import { sahipPaneliAdi, sahipVeritabaniAdi } from "./ad.ts";
-import { sahipHesabiAc } from "./hesap.ts";
+import { sahipHesabiAc, sahipSifresiniYenile } from "./hesap.ts";
 import { yoneticiler } from "./veritabani/tablolar.ts";
 
 const yaz = (satir: string): void => {
@@ -29,13 +30,14 @@ const hata = (satir: string): void => {
 const hataMesajlari: Record<string, string> = {
   dogrulama: "E-posta geçersiz.",
   cakisma: "Sahip panelinde zaten bir hesap var. Panelde yalnız altyapı sahibinin tek hesabı olur.",
+  bulunamadi: "Sahip panelinde hesap yok. Önce hesabı açın.",
 };
 
 // Görüntüde değişiklik dosyaları bu dosyanın yanındadır; kaynakta sahip panelinin kendi klasöründe.
 const degisiklikKlasoru =
   process.env["SAHIP_DEGISIKLIK_KLASORU"] ?? join(import.meta.dirname, "degisiklikler");
 
-const [islem, eposta] = process.argv.slice(2);
+const [islem, eposta, ...ekler] = process.argv.slice(2);
 const adres = new URL(gizliBilgi("VERITABANI_ADRESI"));
 if (
   decodeURIComponent(adres.username) !== sahipVeritabaniAdi ||
@@ -62,6 +64,21 @@ try {
     yaz(
       "Şifre bir daha gösterilmez, güvenli bir yere yazın. İlk girişte iki aşamalı giriş kurulur.",
     );
+  } else if (
+    islem === "sifre-yenile" &&
+    ekler.length === 0 &&
+    (eposta === undefined || eposta === "iki-asama-sifirla")
+  ) {
+    const sifre = randomBytes(24).toString("base64url");
+    const ikiAsamaSifirla = eposta === "iki-asama-sifirla";
+    const hesap = await sahipSifresiniYenile(veritabani, { sifre, ikiAsamaSifirla });
+    yaz(`yenilendi   sahip paneli: ${hesap.eposta}`);
+    yaz(`şifre       ${sifre}`);
+    yaz(
+      ikiAsamaSifirla
+        ? "Eski şifre ve oturumlar geçmez. İki aşamalı giriş sıfırlandı: ilk girişte yeniden kurulur."
+        : "Eski şifre ve oturumlar geçmez. Şifre bir daha gösterilmez, güvenli bir yere yazın.",
+    );
   } else if (islem === "hesap-sayisi") {
     const satirlar = await veritabani
       .select({ kimlik: yoneticiler.kimlik })
@@ -69,7 +86,9 @@ try {
       .where(isNull(yoneticiler.silinme_zamani));
     yaz(`hesap-sayisi ${satirlar.length}`);
   } else {
-    hata("Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi");
+    hata(
+      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla]",
+    );
   }
 } catch (sorun) {
   const mesaj = sorun instanceof BilinenHata ? hataMesajlari[sorun.kod] : undefined;

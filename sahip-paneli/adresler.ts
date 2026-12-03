@@ -6,6 +6,7 @@ export const panelAdresi = "/";
 export const girisAdresi = "/giris";
 export const kodAdresi = `${girisAdresi}/kod`;
 export const kurulumAdresi = `${girisAdresi}/kurulum`;
+export const hesabimAdresi = "/hesabim";
 export const donusParametresi = "donus";
 
 export const sahipGirisYollari: GirisYollari = {
@@ -22,3 +23,6 @@ export const sahipGirisYollari: GirisYollari = {
 export const sahipCikisYolu = { uc: "/kapi/herkese-acik/cikis", giris: girisAdresi };
 
 export const sahipAdresleri = { panel: panelAdresi, giris: girisAdresi };
+
+// Hesabım ekranının şifre değiştirme ucu (kart 0408).
+export const sahipSifreDegistirUcu = "/kapi/herkese-acik/sifre-degistir";

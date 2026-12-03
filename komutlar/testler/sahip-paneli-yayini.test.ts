@@ -166,6 +166,13 @@ describe("veritabanı ve gizli bilgiler", () => {
     expect(sahipAraciBetigi("altyapi-sahip:2", { hesapAc: "can@ornek.com" })).toContain(
       "hesap-ac can@ornek.com",
     );
+    // Kart 0408: şifre yenileme yalnız iki sabit biçimde gider, girdi taşımaz.
+    expect(
+      sahipAraciBetigi("altyapi-sahip:2", { sifreYenile: { ikiAsamaSifirla: false } }),
+    ).toContain("node sahip/sunucuda.mjs sifre-yenile\n");
+    expect(
+      sahipAraciBetigi("altyapi-sahip:2", { sifreYenile: { ikiAsamaSifirla: true } }),
+    ).toContain("node sahip/sunucuda.mjs sifre-yenile iki-asama-sifirla\n");
     expect(() => sahipAraciBetigi("x", { hesapAc: "a@b.com; rm -rf /" })).toThrow();
     expect(() => sahipAraciBetigi("x; rm", "guncelle")).toThrow();
   });

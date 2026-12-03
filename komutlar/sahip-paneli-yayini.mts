@@ -113,19 +113,32 @@ export const sahipVeritabaniAcmaBetigi = (): string =>
   });
 
 // Sahip panelinin sunucu aracını geçici kutuda çalıştırır (sahip-paneli/sunucuda.ts): sahip panelinin kullanıcısıyla,
-// ağında ve yalnız veritabanı adresinin dosyasıyla. Günlük tutulmaz: hesap açmanın çıktısı şifreyi taşır.
+// ağında ve yalnız veritabanı adresinin dosyasıyla. Günlük tutulmaz: hesap açmanın ve şifre yenilemenin çıktısı şifreyi
+// taşır.
 export const sahipAraciBetigi = (
   goruntu: string,
-  islem: "guncelle" | "hesap-sayisi" | { hesapAc: string },
+  islem:
+    | "guncelle"
+    | "hesap-sayisi"
+    | { hesapAc: string }
+    | { sifreYenile: { ikiAsamaSifirla: boolean } },
 ): string => {
   if (!/^[a-z0-9.:_@-]+$/.test(goruntu)) throw new Error(`Geçersiz görüntü: ${goruntu}`);
-  const argumanlar = typeof islem === "string" ? islem : `hesap-ac ${islem.hesapAc}`;
   if (
     typeof islem !== "string" &&
+    "hesapAc" in islem &&
     !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}$/.test(islem.hesapAc)
   ) {
     throw new Error(`Geçersiz e-posta: ${islem.hesapAc}`);
   }
+  const argumanlar =
+    typeof islem === "string"
+      ? islem
+      : "hesapAc" in islem
+        ? `hesap-ac ${islem.hesapAc}`
+        : islem.sifreYenile.ikiAsamaSifirla
+          ? "sifre-yenile iki-asama-sifirla"
+          : "sifre-yenile";
   const dosya = `${gizliKlasoru()}/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
   const ic = `/run/secrets/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
   return `set -eu
@@ -373,4 +386,12 @@ export const sahipHesabiAcBetigi = (ipv4: string, eposta: string): string => {
   if (no === undefined)
     throw new Error("Sahip paneli yayında değil. Önce: pnpm sahip-paneli-yayinla");
   return sahipAraciBetigi(sahipGoruntusu(no), { hesapAc: eposta });
+};
+
+// Kart 0408: sunucuda şifreyi yeniden üretir (isteğe bağlı iki aşamalı girişi de sıfırlar).
+export const sahipSifreYenileBetigi = (ipv4: string, ikiAsamaSifirla: boolean): string => {
+  const no = sahipEtkiniOku(ipv4);
+  if (no === undefined)
+    throw new Error("Sahip paneli yayında değil. Önce: pnpm sahip-paneli-yayinla");
+  return sahipAraciBetigi(sahipGoruntusu(no), { sifreYenile: { ikiAsamaSifirla } });
 };

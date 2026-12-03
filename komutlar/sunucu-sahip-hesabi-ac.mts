@@ -2,8 +2,9 @@
 //
 //   pnpm sunucu-sahip-hesabi-ac <e-posta>
 //
-// Şifre sunucuda üretilir ve yalnız bu komutun çıktısında bir kez görünür: komutu kullanıcı kendi terminalinde çalıştırır,
-// çıktı kayda, günlüğe ve sohbete girmez. İlk girişte iki aşamalı giriş kurulur.
+// Şifre sunucuda üretilir ve yalnız bu komutun çıktısında bir kez görünür: komutu kullanıcı kendi terminalinde, ayrı bir
+// pencerede çalıştırır; Claude Code'da "!" önekiyle çalıştırılırsa çıktı sohbete girer (kart 0408). Çıktı kayda ve
+// günlüğe girmez. İlk girişte iki aşamalı giriş kurulur.
 import { sahipHesabiAcBetigi } from "./sahip-paneli-yayini.mts";
 import { sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 

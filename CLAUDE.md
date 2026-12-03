@@ -55,6 +55,7 @@ Bu üç kural hiçbir zaman çiğnenmez:
 
 ## Yasaklar
 
+- Şifre ya da tek kullanımlık bağlantı basan komutu kullanıcıya `!` önekiyle önerme: çıktı sohbete girer. Kendi terminalinde, ayrı bir pencerede çalıştırmasını söyle.
 - Gizli bilgi dosyası `.env` asla kayda girmez, GitHub'a gönderilmez ve sunucuya kopyalanmaz. Bu dosyayı okuyabilir ve yazabilirsin. İçinde gizli bilgi olmayan örnek dosya `.env.example` bu yasağın dışındadır.
 - `.git` klasörüne elle dokunma.
 - `kararlar/` klasöründeki bir kaydı sonradan değiştirme. Tek istisna aşağıdaki "yerine geçti" notudur.

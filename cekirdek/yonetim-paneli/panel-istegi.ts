@@ -13,7 +13,10 @@ export type PanelHatasi = {
 };
 export type PanelSonucu<Veri> = { tamam: true; veri: Veri } | ({ tamam: false } & PanelHatasi);
 
-export const yoneticiUcu = (yol: string): string => `/kapi/yonetici/${yol}`;
+// Yol yönetici ucunun adıdır. Sahip paneli (kart 0408) kendi kapısının tam yolunu verir ("/kapi/..."): uçları yönetici
+// girişinde değildir.
+export const yoneticiUcu = (yol: string): string =>
+  yol.startsWith("/kapi/") ? yol : `/kapi/yonetici/${yol}`;
 
 // Zarfı açar; zarf yoksa "beklenmeyen".
 const zarfiAc = async <Veri>(yanit: Response): Promise<PanelSonucu<Veri>> => {
