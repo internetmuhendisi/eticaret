@@ -608,9 +608,13 @@ describe("bağlantı bilgisi", () => {
     const yolGecen = (ad: string) =>
       dosyalar.filter((dosya) => new RegExp(`["'][^"']*/${ad}(?:\\.ts)?["']`).test(icerik(dosya)));
     const ikiAsama = "cekirdek/moduller/oturum/iki-asama.ts";
+    // Sahip girişi (kart 0399) okuma işlevini yalnız sitenin durum anahtarıyla çağırır.
+    const sahipAnahtari = "cekirdek/kapi/sahip-anahtari.ts";
     expect(yolGecen("gizli-bilgi").sort()).toEqual(
-      [ikiAsama, "cekirdek/veritabani/baglanti.ts"].sort(),
+      [ikiAsama, sahipAnahtari, "cekirdek/veritabani/baglanti.ts"].sort(),
     );
+    expect(icerik(sahipAnahtari).match(/gizliBilgi\b/g)).toHaveLength(2);
+    expect(icerik(sahipAnahtari)).toContain('gizliBilgi("SAHIP_DURUM_ANAHTARI")');
     // İki aşamalı giriş okuma işlevini yalnız kendi anahtarıyla çağırır, işlevi başka yere vermez.
     expect(icerik(ikiAsama).match(/gizliBilgi\b/g)).toHaveLength(2);
     expect(icerik(ikiAsama)).toContain('gizliBilgi("IKI_ASAMA_ANAHTARI")');

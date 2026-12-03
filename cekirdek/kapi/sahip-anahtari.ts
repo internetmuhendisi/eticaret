@@ -3,7 +3,6 @@
 // girişi kapalıdır. Karşılaştırma sabit sürelidir (iki değerin özeti karşılaştırılır, uzunluk sızmaz).
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { gizliBilgi } from "../ayar-semasi/gizli-bilgi.ts";
-import { sahipDurumAnahtari } from "../kayitlar/gizli-bilgiler.ts";
 
 // Sahip girişinde izni kullanan "hesap": tek bir hesap vardır, sahip panelinin kendisi.
 export const sahipPaneliHesabi = "sahip-paneli";
@@ -13,7 +12,8 @@ const ozet = (deger: string) => createHash("sha256").update(deger).digest();
 
 const siteninAnahtari = (): string | null => {
   try {
-    return gizliBilgi(sahipDurumAnahtari.ad);
+    // Okuma işlevini yalnız kendi anahtarıyla çağırır (veri ayrımı testi denetler).
+    return gizliBilgi("SAHIP_DURUM_ANAHTARI");
   } catch {
     return null;
   }
