@@ -1,7 +1,7 @@
 // Sunucu veritabanı denemesi Örnek Mağaza'nın veritabanına yalnız yayındaki çekirdeğin görüntüsüyle dokunur (kart 0058).
 // Görüntünün sürümü ve etiketi bilgisayardaki çekirdeğinkidir, Örnek Mağaza'nın kimliğindeki sürüm değil (kart 0366).
 // Her kuralın bozuk bir örneği yakalanır.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { denemeSiteNumarasi, ikinciDenemeSiteNumarasi } from "../gizli-bilgi.mts";
@@ -118,9 +118,10 @@ describe("denemenin siteleri (kart 0366)", () => {
 // Denemenin kararı kullanması yalnız yazıyla denetlenir: deneme sunucuya bağlanır.
 describe("sunucu veritabanı denemesi kararı kullanır", () => {
   const metin = readFileSync(join(kok, "komutlar", "sunucu-veritabani-denemesi.mts"), "utf8");
+  const ortak = readFileSync(join(kok, "komutlar", "yayindaki-cekirdek.mts"), "utf8");
 
   it("Örnek Mağaza'nın veritabanını hazırlamadan önce yayındaki çekirdeği sorar", () => {
-    const karar = metin.indexOf("yayindakiCekirdekMi(");
+    const karar = metin.indexOf("sitedeKullanilirMi(ipv4, ortam, ornek.kodAdi");
     expect(karar).toBeGreaterThan(0);
     expect(karar).toBeLessThan(metin.indexOf("siteVeritabaniniHazirla(ipv4, ortam, a)"));
     const dal = metin.slice(metin.indexOf("if (!karar.kullanilir) {"), metin.indexOf("a = yedek;"));
@@ -134,14 +135,14 @@ describe("sunucu veritabanı denemesi kararı kullanır", () => {
     expect(metin).toMatch(/let a = ornekSite;/);
     // İlk değer ve karar dalındaki tek atama.
     expect(metin.match(/\ba = /g)?.length).toBe(2);
-    expect(metin).toMatch(/goruntuKaydi: goruntununKaydi\(denemeEtiketi\)/);
+    expect(metin).toMatch(/surum: deneme\.surum,\s+etiket: denemeEtiketi,/);
     expect(metin.indexOf('"image", "tag", surumunEtiketi, denemeEtiketi')).toBeLessThan(
-      metin.indexOf("goruntununKaydi(denemeEtiketi)"),
+      metin.indexOf("sitedeKullanilirMi("),
     );
   });
 
   it("kayıtsız etkin yayın kullanılabilir sayılmaz", () => {
-    expect(metin).toMatch(
+    expect(ortak).toMatch(
       /etkin === undefined \? undefined : \(yayin \?\? \{ surum: "bilinmiyor", kayit: "" \}\)/,
     );
   });
@@ -152,7 +153,9 @@ describe("sunucu veritabanı denemesi kararı kullanır", () => {
     expect(metin).toMatch(
       /const \{ surumunEtiketi, etiket: denemeEtiketi, ornek: ornekSite, gecici: b, yedek \} = deneme;/,
     );
-    expect(metin).toMatch(/surum: deneme\.surum,\s+goruntuKaydi:/);
+    expect(ortak).toMatch(
+      /surum: goruntu\.surum,\s+goruntuKaydi: goruntununKaydi\(goruntu\.etiket\),/,
+    );
     // Örnek Mağaza'nın kimliğindeki sürüm hiçbir yerde kullanılmaz.
     expect(metin).not.toMatch(/ornek\.cekirdekSurumu/);
   });
@@ -166,5 +169,43 @@ describe("sunucu veritabanı denemesi kararı kullanır", () => {
   it("ikinci geçici site temizlikte silinir", () => {
     expect(metin).toMatch(/geciciler\.unshift\(yedek\.kodAdi\)/);
     expect(metin).toMatch(/temizle\(ipv4, eskiKopya, geciciler\)/);
+  });
+});
+
+// pnpm sunucu-veritabani da aynı kuralla (kart 0355): yayındaki siteye başka çekirdeğin değişikliklerini uygulamaz,
+// görüntüyü kendi etiketiyle gönderir. Komut sunucuya bağlandığı için yazıyla denetlenir.
+describe("pnpm sunucu-veritabani yayındaki siteye dokunmadan önce kararı sorar", () => {
+  const metin = readFileSync(join(kok, "komutlar", "sunucu-veritabani-ac.mts"), "utf8");
+  const komutlar = join(kok, "komutlar");
+
+  it("karar veritabanını hazırlamadan önce, kullanılamazsa hiçbir şeye dokunmadan durur", () => {
+    const karar = metin.indexOf("sitedeKullanilirMi(sunucu.ipv4, ortami, kodAdi, {");
+    const hazirla = metin.indexOf("siteVeritabaniniHazirla(");
+    expect(karar).toBeGreaterThan(0);
+    expect(karar).toBeLessThan(hazirla);
+    const dal = metin.slice(metin.indexOf("if (!karar.kullanilir) {"), hazirla);
+    expect(dal).toMatch(/^if \(!karar\.kullanilir\) \{\s+throw new Error\(/);
+    expect(metin.match(/siteVeritabaniniHazirla\(/g)?.length).toBe(1);
+  });
+
+  it("kararın ve hazırlamanın görüntüsü aynı, komutun kendi etiketi; sonunda kaldırılır", () => {
+    expect(metin).toMatch(/const etiket = kendiEtiketi\(cekirdekSurumu, "vt"\);/);
+    expect(metin).toMatch(/kodAdi, \{\s+surum: cekirdekSurumu,\s+etiket,\s+\}\);/);
+    expect(metin).toMatch(/surum: cekirdekSurumu, etiket \},/);
+    expect(metin).toMatch(/finally \{\s+kendiEtiketiniKaldir\(sunucu\.ipv4, etiket\);/);
+  });
+
+  it("sunucuya sürümün etiketini yalnız yayın gönderir", () => {
+    const gonderenler = readdirSync(komutlar)
+      .filter((ad) => ad.endsWith(".mts"))
+      .filter((ad) =>
+        /etiket: surumEtiketi\(|goruntuyuGonder\([^)]*surumEtiketi/.test(
+          readFileSync(join(komutlar, ad), "utf8"),
+        ),
+      );
+    expect(gonderenler).toEqual([]);
+    const yedek = readFileSync(join(komutlar, "yedek-denemesi.mts"), "utf8");
+    expect(yedek).toMatch(/etiket: kendiEtiketi\(cekirdekSurumu, "yedek-deneme"\)/);
+    expect(yedek).toMatch(/kendiEtiketiniKaldir\(ipv4, b\.etiket\)/);
   });
 });

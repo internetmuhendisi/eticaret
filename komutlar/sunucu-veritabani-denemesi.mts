@@ -19,7 +19,6 @@ import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
-import { cekirdekIzi } from "./cekirdek-izi.mts";
 import {
   gizliKlasor,
   gizliKok,
@@ -32,16 +31,14 @@ import {
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
 import {
   denemeninSiteleri,
-  goruntununKaydi,
   goruntuyuGonder,
   sifreyiEsitle,
   siteAgi,
   siteVeritabaniniHazirla,
   veritabaniKutusu,
   veritabaniKutusunuKur,
-  yayindakiCekirdekMi,
 } from "./sunucu-veritabani.mts";
-import { etkinYigini, kayitlariOku as yayinKayitlariOku } from "./yayin.mts";
+import { sitedeKullanilirMi } from "./yayindaki-cekirdek.mts";
 
 const ortam: Ortam = "deneme";
 const ornek = siteKlasorunuOku(`${kok}/siteler/ornek-magaza`).kimlik;
@@ -133,7 +130,7 @@ ${silmeBetigi(ortam, kodAdi).replace("set -eu", "true")}
     const sonuc = calistir(ipv4, betik, { temizlik: true });
     if (sonuc.durum !== 0) console.error(`temizlik: ${sonuc.hata.trim()}`);
   }
-  // Deneme sitesi listeden çıkınca veritabanı kutusu onun ağı olmadan yeniden kurulur.
+  // Deneme sitesi listeden çıkınca veritabanı kutusu onun ağından ayrılır, yeniden kurulmaz (kart 0355).
   try {
     veritabaniKutusunuKur(ipv4, ortam);
   } catch (hata) {
@@ -167,20 +164,10 @@ try {
     throw new Error(`${surumunEtiketi} bu bilgisayarda yok: ${etiketle.stderr.trim()}`);
   }
   // Örnek Mağaza'nın veritabanına yalnız yayındaki çekirdeğin görüntüsüyle dokunulur (kart 0058).
-  const yayinKayitlari = yayinKayitlariOku(ipv4, ortam, ornek.kodAdi);
-  const etkin = etkinYigini(yayinKayitlari).at(-1);
-  const yayin = yayinKayitlari.find(
-    (k) => k.tur === "yayin" && k.sonuc === "basarili" && k.no === etkin,
-  );
-  const karar = yayindakiCekirdekMi(
-    {
-      surum: deneme.surum,
-      goruntuKaydi: goruntununKaydi(denemeEtiketi),
-      // Etkin yayının kaydı bulunamazsa site yayında sayılır ve kullanılmaz.
-      yayin: etkin === undefined ? undefined : (yayin ?? { surum: "bilinmiyor", kayit: "" }),
-    },
-    (kayit) => cekirdekIzi(kok, kayit),
-  );
+  const karar = sitedeKullanilirMi(ipv4, ortam, ornek.kodAdi, {
+    surum: deneme.surum,
+    etiket: denemeEtiketi,
+  });
   if (!karar.kullanilir) {
     console.log(
       `dokunulmadı ${ornek.kodAdi}: ${karar.neden}; veritabanı değiştirilmez, yerine geçici ${yedek.kodAdi} açılıyor (kart 0058)`,

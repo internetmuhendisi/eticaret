@@ -17,6 +17,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
+import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import {
   denemeSiteNumarasi,
@@ -29,6 +30,8 @@ import {
 import { guvenliOturum } from "./site-ust-bilgi.mts";
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
 import {
+  kendiEtiketi,
+  kendiEtiketiniKaldir,
   postgresGoruntusu,
   siteAgi,
   siteVeritabaniniHazirla,
@@ -63,7 +66,13 @@ import {
 const ortam: Ortam = "deneme";
 const ornek = siteKlasorunuOku(`${kok}/siteler/ornek-magaza`).kimlik;
 const a = ornek.kodAdi;
-const b = { kodAdi: "yd-deneme", numara: denemeSiteNumarasi, surum: ornek.cekirdekSurumu };
+// Görüntü bilgisayardaki çekirdeğinkidir, sunucuya denemenin kendi etiketiyle gider (kart 0355).
+const b = {
+  kodAdi: "yd-deneme",
+  numara: denemeSiteNumarasi,
+  surum: cekirdekSurumu,
+  etiket: kendiEtiketi(cekirdekSurumu, "yedek-deneme"),
+};
 const db = siteVeritabaniAdi(b.kodAdi);
 const dbKutusu = veritabaniKutusu(ortam);
 const kilitSn = 120;
@@ -172,6 +181,7 @@ ${silmeBetigi(ortam, b.kodAdi).replace("set -eu", "true")}
     console.error(`temizlik: ${(hata as Error).message}`);
   }
   dene(`docker network rm ${siteAgi(ortam, b.kodAdi)} >/dev/null 2>&1 || true\n`);
+  kendiEtiketiniKaldir(ipv4, b.etiket);
   console.log(
     `silindi     deneme sitesi ${b.kodAdi} (veritabanı, gizli bilgi, ağ, depodaki dosyalar)`,
   );

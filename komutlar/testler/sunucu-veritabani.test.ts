@@ -12,10 +12,13 @@ import {
   agHatalari,
   guncellemeBetigi,
   kurmaBetigi,
+  kutuyuAcmaBetigi,
   portuKapali,
   postgresGoruntusu,
   siteAcmaBetigi,
   siteAgi,
+  tanimEtiketi,
+  tanimOzeti,
   tanimsizAgHatalari,
   veritabaniTanimi,
   yoneticiDosyasi,
@@ -255,5 +258,121 @@ describe("sitenin veritabanını açan betik", () => {
     const sonuc = calistir(deger);
     expect(sonuc.status).not.toBe(0);
     expect(sonuc.girdi).toBe("");
+  });
+});
+
+// Kutunun açılması (kart 0355): yalnız ağ değişince kutu yeniden kurulmaz. Betik, çağrıları kaydeden sahte bir
+// docker komutuyla çalışır; kutunun varlığı, etiketi ve bağlı ağları ortam değişkenleriyle verilir.
+describe("veritabanı kutusunun açılması", () => {
+  const klasor = mkdtempSync(join(tmpdir(), "vt-kutu-"));
+  afterAll(() => rmSync(klasor, { recursive: true, force: true }));
+  const kayit = join(klasor, "cagrilar");
+  writeFileSync(
+    join(klasor, "docker"),
+    `#!/bin/sh
+echo "$*" >> "${kayit}"
+case "$1 $2" in
+  "ps -aq") printf '%s' "$VAR" ;;
+  "inspect -f") case "$3" in *Labels*) printf '%s\\n' "$ETIKET" ;; *Networks*) printf '%s\\n' "$BAGLI" ;; esac ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+  const calistir = (
+    siteler: string[],
+    durum: { kutuVar: boolean; etiket?: string; bagli?: string[] },
+  ) => {
+    rmSync(kayit, { force: true });
+    const sonuc = spawnSync("bash", ["-eu"], {
+      input: kutuyuAcmaBetigi("deneme", siteler, "/yok/compose.json"),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${klasor}:${process.env["PATH"]}`,
+        VAR: durum.kutuVar ? "abc123" : "",
+        ETIKET: durum.etiket ?? "",
+        BAGLI: (durum.bagli ?? []).map((ag) => `${ag} `).join(""),
+      },
+    });
+    let cagrilar: string[] = [];
+    try {
+      cagrilar = readFileSync(kayit, "utf8").trim().split("\n");
+    } catch {}
+    return { ...sonuc, cagrilar };
+  };
+  const ozet = tanimOzeti("deneme");
+  const ag = (kodAdi: string) => siteAgi("deneme", kodAdi);
+  const compose = (cagrilar: string[]) => cagrilar.filter((c) => c.startsWith("compose "));
+
+  it("ağlar dışındaki tanımın özeti etikette, site listesiyle değişmez", () => {
+    const bir = veritabaniTanimi("deneme", ["ornek-magaza"]).services.veritabani;
+    const iki = veritabaniTanimi("deneme", ["ornek-magaza", "toprak-atolye"]).services.veritabani;
+    expect(bir.labels[tanimEtiketi]).toBe(ozet);
+    expect(iki.labels[tanimEtiketi]).toBe(ozet);
+    expect(ozet).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("yeni sitenin ağı canlı kutuya bağlanır, kutu yeniden kurulmaz", () => {
+    const sonuc = calistir(["ornek-magaza", "yeni-site"], {
+      kutuVar: true,
+      etiket: ozet,
+      bagli: [ag("ornek-magaza"), sahipAgi],
+    });
+    expect(sonuc.stderr).toBe("");
+    expect(sonuc.status).toBe(0);
+    expect(compose(sonuc.cagrilar)).toEqual([
+      expect.stringContaining("up -d --no-recreate --wait"),
+    ]);
+    expect(sonuc.cagrilar).toContain(
+      `network connect --alias veritabani ${ag("yeni-site")} veritabani-deneme`,
+    );
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toHaveLength(1);
+    expect(sonuc.stdout).not.toContain("yeniden kuruldu");
+  });
+
+  it("kalkan sitenin ağından ve tanımda olmayan ağdan ayrılır", () => {
+    const sonuc = calistir(["ornek-magaza"], {
+      kutuVar: true,
+      etiket: ozet,
+      bagli: [ag("ornek-magaza"), ag("eski-site"), sahipAgi, "altyapi-veritabani-deneme_default"],
+    });
+    expect(sonuc.status).toBe(0);
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toEqual([
+      `network disconnect ${ag("eski-site")} veritabani-deneme`,
+      "network disconnect altyapi-veritabani-deneme_default veritabani-deneme",
+    ]);
+  });
+
+  it("ağlar aynıysa ne bağlanır ne ayrılır", () => {
+    const sonuc = calistir(["ornek-magaza"], {
+      kutuVar: true,
+      etiket: ozet,
+      bagli: [ag("ornek-magaza"), sahipAgi],
+    });
+    expect(sonuc.status).toBe(0);
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toEqual([]);
+    expect(sonuc.stdout).toBe("");
+  });
+
+  it.each([
+    ["etiketi başka tanımın", "0".repeat(64)],
+    ["etiketsiz (bu karttan önce kurulmuş)", ""],
+  ])("kutu %s ise yeniden kurulur ve bu söylenir", (_ad, etiket) => {
+    const sonuc = calistir(["ornek-magaza"], {
+      kutuVar: true,
+      etiket,
+      bagli: [ag("ornek-magaza")],
+    });
+    expect(sonuc.status).toBe(0);
+    expect(compose(sonuc.cagrilar)).toEqual([expect.stringContaining("up -d --wait")]);
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toEqual([]);
+    expect(sonuc.stdout).toContain("yeniden kuruldu veritabani-deneme");
+  });
+
+  it("kutu yoksa kurulur, kesinti söylenmez", () => {
+    const sonuc = calistir(["ornek-magaza"], { kutuVar: false });
+    expect(sonuc.status).toBe(0);
+    expect(compose(sonuc.cagrilar)).toEqual([expect.stringContaining("up -d --wait")]);
+    expect(sonuc.stdout).toBe("");
   });
 });

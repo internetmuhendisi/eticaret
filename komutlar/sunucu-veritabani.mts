@@ -75,13 +75,19 @@ const pgHba = (): string => readFileSync(join(kok, "sunucu", "veritabani", "pg_h
 
 // --- Kutu tanımı ---
 
-export const veritabaniTanimi = (ortam: Ortam, siteler: string[]) => {
+// Kutunun bağlı olması gereken ağlar: sitelerin ağları ve (kart 0398) sahip panelinin ortamında onun ağı.
+export const veritabaniAglari = (ortam: Ortam, siteler: string[]): string[] => [
+  ...[...new Set(siteler)].sort().map((kodAdi) => siteAgi(ortam, kodAdi)),
+  ...(ortam === sahipOrtami ? [sahipAgi] : []),
+];
+
+// Kutunun ağlar dışındaki tanımının özeti, kutunun etiketinde durur (kart 0355). Compose tanımı değişince kutuyu baştan
+// kurar ve bütün siteler birkaç saniye veritabanına bağlanamaz; yalnız ağ değiştiyse (yeni ya da kalkan site) kutu
+// yeniden kurulmaz, ağ canlı bağlanır ya da ayrılır (kurmaBetigi). Etiket tutmazsa (görüntü, ayar değişti) yeniden kurulur.
+export const tanimEtiketi = "altyapi.veritabani-tanimi";
+
+const agsizTanim = (ortam: Ortam, aglar: string[]) => {
   const klasor = veritabaniKlasoru(ortam);
-  // Sahip panelinin ağı (kart 0398): sahip panelinin ortamında veritabanı ona da bağlıdır.
-  const aglar = [
-    ...[...new Set(siteler)].sort().map((kodAdi) => siteAgi(ortam, kodAdi)),
-    ...(ortam === sahipOrtami ? [sahipAgi] : []),
-  ];
   return {
     name: `altyapi-veritabani-${ortam}`,
     services: {
@@ -120,6 +126,21 @@ export const veritabaniTanimi = (ortam: Ortam, siteler: string[]) => {
   };
 };
 
+export const tanimOzeti = (ortam: Ortam): string =>
+  createHash("sha256")
+    .update(JSON.stringify(agsizTanim(ortam, [])))
+    .digest("hex");
+
+export const veritabaniTanimi = (ortam: Ortam, siteler: string[]) => {
+  const tanim = agsizTanim(ortam, veritabaniAglari(ortam, siteler));
+  return {
+    ...tanim,
+    services: {
+      veritabani: { ...tanim.services.veritabani, labels: { [tanimEtiketi]: tanimOzeti(ortam) } },
+    },
+  };
+};
+
 // --- Sunucuda çalışan betikler (değer taşımaz) ---
 
 const kabukKodAdi = (kodAdi: string): string => {
@@ -143,8 +164,39 @@ export const siteListesiniOku = (ipv4: string, ortam: Ortam): string[] => {
     .filter(kodAdiGecerli);
 };
 
+// Kutuyu tanıma göre açar (kart 0355). Kutu varsa ve ağlar dışındaki tanımı aynıysa (etiket) yeniden kurulmaz: Compose
+// yalnız eksik ağları kurar (--no-recreate), ağlar canlı kutuya bağlanır ve tanımda olmayan ağdan ayrılır; siteler
+// kesinti görmez. Kutu yoksa, etiketi tutmuyorsa ya da hiç ağ yoksa Compose kutuyu baştan kurar; kutu varsa bu
+// bütün sitelerin birkaç saniye bağlanamaması demektir, betik bunu "yeniden kuruldu" satırıyla söyler.
+export const kutuyuAcmaBetigi = (ortam: Ortam, siteler: string[], compose: string): string => {
+  const kutu = veritabaniKutusu(ortam);
+  const aglar = veritabaniAglari(ortam, siteler);
+  for (const ag of aglar) if (!/^[a-z0-9-]+$/.test(ag)) throw new Error(`Geçersiz ağ adı: ${ag}`);
+  const acma = (secenek: string) =>
+    `docker compose -f "${compose}" up -d ${secenek}--wait --remove-orphans --quiet-pull </dev/null >/dev/null 2>"$h" || { echo "HATA veritabanı kutusu açılamadı:" >&2; tail -5 "$h" >&2; docker logs --tail 5 ${kutu} >&2 || true; exit 1; }`;
+  return `h=$(mktemp)
+trap 'rm -f "$h"' EXIT
+var=$(docker ps -aq --filter 'name=^${kutu}$')
+etiket=""
+[ -z "$var" ] || etiket=$(docker inspect -f '{{index .Config.Labels "${tanimEtiketi}"}}' ${kutu})
+if [ -n "$var" ] && [ "$etiket" = "${tanimOzeti(ortam)}" ] && [ ${aglar.length} -gt 0 ]; then
+  ${acma("--no-recreate ")}
+  bagli=" $(docker inspect -f '{{range $ag, $_ := .NetworkSettings.Networks}}{{$ag}} {{end}}' ${kutu}) "
+  for ag in ${aglar.join(" ")}; do
+    case "$bagli" in *" $ag "*) ;; *) docker network connect --alias veritabani "$ag" ${kutu}; echo "bağlandı    ${kutu} $ag" ;; esac
+  done
+  for ag in $bagli; do
+    case " ${aglar.join(" ")} " in *" $ag "*) ;; *) docker network disconnect "$ag" ${kutu}; echo "ayrıldı     ${kutu} $ag" ;; esac
+  done
+else
+  ${acma("")}
+  [ -z "$var" ] || echo "yeniden kuruldu ${kutu}: ağlar dışındaki tanımı değişti, siteler birkaç saniye veritabanına bağlanamadı"
+fi
+`;
+};
+
 // Veritabanı kutusunu kurar ya da tanıma göre günceller; yönetici şifresi yoksa üretir.
-// Tanım değişirse (ör. yeni sitenin ağı) kutu yeniden kurulur ve birkaç saniye kapalı kalır.
+// Yalnız ağ değişirse kutu yeniden kurulmaz (kutuyuAcmaBetigi, kart 0355).
 export const kurmaBetigi = (ortam: Ortam, siteler: string[]): string => {
   const klasor = veritabaniKlasoru(ortam);
   const yonetici = yoneticiDosyasi(ortam);
@@ -172,10 +224,7 @@ fi
 sudo chown ${u}:${u} ${yonetici}
 sudo chmod 0400 ${yonetici}
 ${yazma.join("\n")}
-h=$(mktemp)
-trap 'rm -f "$h"' EXIT
-docker compose -f "$k/compose.json" up -d --wait --remove-orphans --quiet-pull </dev/null >/dev/null 2>"$h" || { echo "HATA veritabanı kutusu açılamadı:" >&2; tail -5 "$h" >&2; docker logs --tail 5 ${veritabaniKutusu(ortam)} >&2 || true; exit 1; }
-# Tanım değişmediyse kutu yeniden kurulmaz: yeni bağlantı kuralı dosyası ancak yeniden okutulunca
+${kutuyuAcmaBetigi(ortam, siteler, "$k/compose.json")}# Tanım değişmediyse kutu yeniden kurulmaz: yeni bağlantı kuralı dosyası ancak yeniden okutulunca
 # geçerli olur (kart 0068). Okunamayan dosyada PostgreSQL eski kuralları tutar, hata kayda düşer.
 docker exec ${veritabaniKutusu(ortam)} psql -U postgres -d postgres -Atqc 'SELECT pg_reload_conf()' </dev/null >/dev/null
 echo veritabani=hazir
@@ -303,6 +352,25 @@ export const denemeninSiteleri = (
     yedek: site("vt-deneme-2", ikinciDenemeSiteNumarasi),
   };
 };
+// Komutun ya da denemenin kendi etiketi (kart 0355): bilgisayardaki sürüm görüntüsü bu adla da etiketlenir, sunucuya bu
+// adla gider, iş bitince sunucudan kaldırılır (kendiEtiketiniKaldir). Sunucudaki altyapi-cekirdek:<sürüm> etiketi yayındaki
+// görüntüyü gösterir; bilgisayardaki aynı adlı başka bir görüntü onu kaydırırdı.
+export const kendiEtiketi = (surum: string, ek: string): string => {
+  if (!/^[a-z0-9-]+$/.test(ek)) throw new Error(`Geçersiz etiket eki: ${ek}`);
+  const etiket = `${surumEtiketi(surum)}-${ek}`;
+  const sonuc = spawnSync("docker", ["image", "tag", surumEtiketi(surum), etiket], {
+    encoding: "utf8",
+  });
+  if (sonuc.status !== 0) {
+    throw new Error(`${surumEtiketi(surum)} bu bilgisayarda yok. Önce: pnpm cekirdek-goruntusu`);
+  }
+  return etiket;
+};
+export const kendiEtiketiniKaldir = (ipv4: string, etiket: string): void => {
+  sshKomutu(ipv4, `docker image rm ${etiket} >/dev/null 2>&1 || true`);
+  spawnSync("docker", ["image", "rm", etiket], { stdio: "ignore" });
+};
+
 export const goruntuyuGonder = (
   ipv4: string,
   etiket: string,
@@ -356,8 +424,9 @@ export const sunucudaCalistir = (ipv4: string, betik: string, sure = 300_000): s
 export const siteVeritabaniniHazirla = (
   ipv4: string,
   ortam: Ortam,
-  // etiket verilmezse sürümün görüntüsü (altyapi-cekirdek:<sürüm>) kullanılır.
-  site: { kodAdi: string; numara: number; surum: string; etiket?: string },
+  // Etiket her çağıranın kendisinindir (kart 0355): sürümün etiketini (altyapi-cekirdek:<sürüm>) yalnız yayın verir;
+  // komut ve denemeler kendi etiketiyle (kendiEtiketi) gönderir, sunucudaki sürüm etiketi kaymaz.
+  site: { kodAdi: string; numara: number; surum: string; etiket: string },
   yaz: (satir: string) => void = () => {},
 ): { yeni: number; toplam: number } => {
   for (const satir of sunucudaCalistir(ipv4, uretmeBetigi(ortam, site.kodAdi, site.numara)).split(
@@ -365,7 +434,7 @@ export const siteVeritabaniniHazirla = (
   )) {
     if (satir.trim()) yaz(satir);
   }
-  const { etiket } = goruntuyuGonder(ipv4, site.etiket ?? surumEtiketi(site.surum));
+  const { etiket } = goruntuyuGonder(ipv4, site.etiket);
   yaz(`hazır       ${etiket} sunucuda`);
   veritabaniKutusunuKur(ipv4, ortam, yaz);
   yaz(sunucudaCalistir(ipv4, siteAcmaBetigi(ortam, site.kodAdi)).trim());
