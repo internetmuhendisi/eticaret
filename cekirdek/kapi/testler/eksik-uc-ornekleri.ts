@@ -75,7 +75,7 @@ export const eksikUcOrnekleri = () => [
   ucTanimla({
     giris: "sahip",
     sema: z.strictObject({}),
-    // @ts-expect-error sahip girişinin henüz izni yoktur, uç yazılamaz
+    // @ts-expect-error yönetici izni sahip girişinde geçerli değildir
     izin: "ekip.gor",
     sinir: "genel",
     isle: async () => 1,
@@ -85,6 +85,14 @@ export const eksikUcOrnekleri = () => [
     giris: "gizli",
     sema: z.strictObject({}),
     izin: herkeseAcik,
+    sinir: "genel",
+    isle: async () => 1,
+  }),
+  ucTanimla({
+    giris: "yonetici",
+    sema: z.strictObject({}),
+    // @ts-expect-error sahip girişinin izni yönetici girişinde geçerli değildir
+    izin: "site-durumu.gor",
     sinir: "genel",
     isle: async () => 1,
   }),

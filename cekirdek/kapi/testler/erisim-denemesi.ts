@@ -90,7 +90,16 @@ export const belgedekiIzinler = (belge: string): Map<string, string> => {
 export type Kisi =
   | { ad: string; tur: "girissiz" }
   | { ad: string; tur: "musteri" }
-  | { ad: string; tur: "yonetici"; rolKodu: keyof typeof baslangicRolleri | null };
+  | { ad: string; tur: "yonetici"; rolKodu: keyof typeof baslangicRolleri | null }
+  // Sahip girişi (kart 0399): oturum yok, istek sitenin sahip anahtarını taşır.
+  | { ad: string; tur: "sahip" };
+
+// Testlerde sitenin sahip anahtarı: süreçte verilmemişse burada konur (kapı onu gizli bilgiden okur).
+const sahipAnahtariAdi = "SAHIP_DURUM_ANAHTARI";
+export const denemeSahipAnahtari = (): string => {
+  process.env[sahipAnahtariAdi] ??= randomBytes(32).toString("hex");
+  return process.env[sahipAnahtariAdi];
+};
 
 // Rol listesi kayıttan okunur: yeni rol kendiliğinden girer.
 export const kisiler: readonly Kisi[] = [
@@ -102,6 +111,7 @@ export const kisiler: readonly Kisi[] = [
     tur: "yonetici" as const,
     rolKodu,
   })),
+  { ad: "sahip paneli", tur: "sahip" },
 ];
 
 // İzin kaydından beklenen: bu kişi bu izinle geçer mi.
@@ -121,7 +131,7 @@ const yeniAdres = () =>
 
 let sayac = 0;
 const hesapAcVeRolVer = async (vt: Veritabani, kisi: Kisi): Promise<string | null> => {
-  if (kisi.tur === "girissiz") return null;
+  if (kisi.tur === "girissiz" || kisi.tur === "sahip") return null;
   sayac += 1;
   const { hesapKimligi } = await hesapAc(vt, kisi.tur, {
     eposta: `erisim${sayac}-${randomBytes(3).toString("hex")}@ornek.test`,
@@ -160,13 +170,16 @@ const kisiyiDene = async (
 ): Promise<string[]> => {
   const hatalar: string[] = [];
   const cerez =
-    kisi.tur === "girissiz" || hesap === null ? null : await oturumCerezi(vt, kisi.tur, hesap);
+    kisi.tur === "girissiz" || kisi.tur === "sahip" || hesap === null
+      ? null
+      : await oturumCerezi(vt, kisi.tur, hesap);
   const yanit = await uc(
     new Request(`http://yerel${yol}`, {
       method: yontem,
       headers: {
         "x-forwarded-for": yeniAdres(),
         ...(cerez === null ? {} : { cookie: cerez }),
+        ...(kisi.tur === "sahip" ? { authorization: `Bearer ${denemeSahipAnahtari()}` } : {}),
       },
     }),
   );

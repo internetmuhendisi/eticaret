@@ -713,6 +713,10 @@ describe("iade talebi ve iptal uçları (kart 0239)", () => {
   });
 });
 
+// Rolü olan yöneticiler (kayıttaki her rol).
+const rolluYoneticiler = () =>
+  kisiler.filter((kisi) => kisi.tur === "yonetici" && kisi.rolKodu !== null);
+
 describe("kişi listesi", () => {
   it("girişsiz, müşteri, rolsüz yönetici ve kayıttaki her rol var", () => {
     expect(kisiler.map(({ tur }) => tur)).toEqual(expect.arrayContaining(["girissiz", "musteri"]));
@@ -721,9 +725,22 @@ describe("kişi listesi", () => {
   });
 
   it("beklenti izin kaydından çıkar", () => {
-    const [girissiz, musteri, rolsuz, ...roller] = kisiler;
-    if (girissiz === undefined || musteri === undefined || rolsuz === undefined) {
+    const [girissiz, musteri, rolsuz] = kisiler;
+    const roller = rolluYoneticiler();
+    const sahip = kisiler.find((kisi) => kisi.tur === "sahip");
+    if (
+      girissiz === undefined ||
+      musteri === undefined ||
+      rolsuz === undefined ||
+      sahip === undefined
+    ) {
       throw new Error("Kişi eksik.");
+    }
+    // Sahip girişinin izni (kart 0399) yalnız sahip panelinindir; sahip paneli başka girişin izniyle geçmez.
+    expect(erisebilirMi(sahip, "site-durumu.gor")).toBe(true);
+    expect(erisebilirMi(sahip, "ekip.gor")).toBe(false);
+    for (const kisi of kisiler.filter((k) => k.tur !== "sahip")) {
+      expect(erisebilirMi(kisi, "site-durumu.gor")).toBe(false);
     }
     for (const kisi of kisiler) expect(erisebilirMi(kisi, "herkese-acik")).toBe(true);
     expect(erisebilirMi(girissiz, "ekip.gor")).toBe(false);
@@ -743,8 +760,7 @@ describe("kişi listesi", () => {
   // Katalog rolleri (kart 0274, karar 0178): ürünü değiştirebilen roller (mağaza sahibi ve görevli). Kartlar 0076-0086
   // ve 0080, 0082'nin kullanıcı kararları bu roller içindir; sipariş görevlisi ve içerik editörü kataloğa dokunmaz.
   const katalogRolleri = () => {
-    const [, , , ...roller] = kisiler;
-    const secilen = roller.filter((rol) => erisebilirMi(rol, "urun.degistir"));
+    const secilen = rolluYoneticiler().filter((rol) => erisebilirMi(rol, "urun.degistir"));
     expect(secilen.length).toBeGreaterThanOrEqual(2);
     return secilen;
   };

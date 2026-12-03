@@ -2276,3 +2276,17 @@ Yönetici kendi yedek kodlarını telefonundaki koduyla yeniler (kart 0053): esk
 - Servis: `cekirdek/moduller/oturum/iki-asamali-giris.ts` (`yedekKodlariniYenile`).
 - Başarılı (200): `{ "basarili": true, "veri": { "yedekKodlari": ["…"] } }`.
 - Hatalar: `dogrulama`, `giris-hatasi` (yanlış kod), `istek-siniri`, `is-kurali` (kurulum yok), `oturum-yok`, `yetki`.
+
+## Sahip
+
+Sahip girişinin uçlarını yalnız sahip paneli sorar (kart 0399, karar 0012 ve 0239). Oturum ve çerez yoktur: istek bu siteye özel anahtarı taşır, `Authorization: Bearer <anahtar>`. Anahtar sitenin gizli bilgisindedir (`SAHIP_DURUM_ANAHTARI`); sahip paneli onu kendi ana anahtarından türetir. Anahtarsız, yanlış ya da başka sitenin anahtarıyla gelen istek `oturum-yok` alır; anahtarı olmayan sitede sahip girişi kapalıdır. Kapı: `cekirdek/kapi/sahip-anahtari.ts`.
+
+### GET /kapi/sahip/durum
+
+Sitenin durumu: çekirdeğin sürümü ve parmak izi, açık eklentiler, satış durumu, hatalı ve bekleyen işler, sipariş ve satış özeti, açılış kontrolünün sitedeki ölçümü. Yalnız sayı, tutar, kod ve an döner, kişisel veri döndürmez. Ön kapı ucu sağlık ucu gibi asıl adrese yönlendirmeden geçirir.
+
+- İzin: `site-durumu.gor` (sahip girişi). Sınır: `genel`.
+- Girdi: yok. Adres parametresi verilirse `dogrulama`.
+- Servis: `cekirdek/moduller/site-durumu/servis.ts` (`siteDurumu`). Biçim: `siteDurumuSemasi` (`cekirdek/moduller/site-durumu/sema.ts`). Alan eklenebilir, kaldırılamaz; eklenince `bicim` artar.
+- Başarılı (200): `{ "basarili": true, "veri": { "bicim": 1, "an", "cekirdek": { "surum", "iz" }, "eklentiler": [], "satis": { "satista", "siparisAliyor" }, "isler": { "hatali": { "toplam", "turler" }, "bekleyen": { "toplam", "enEskiSaniye" } }, "siparisler": { "paraBirimi", "bugun": { "ciro", "siparis" }, "yediGun": { "ciro", "siparis" }, "odemeBekleyen", "bakilacak", "iade" }, "acilis": { … } | null } }`. Tutarlar sitenin para biriminde, en küçük birimde.
+- Hatalar: `dogrulama`, `oturum-yok`, `istek-siniri`.

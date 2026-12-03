@@ -22,6 +22,7 @@ import { odemeIzinleri, odemeYontemiIzinleri } from "../moduller/odeme/izinler.t
 import { ozellikIzinleri } from "../moduller/ozellik/izinler.ts";
 import { raporIzinleri } from "../moduller/rapor/izinler.ts";
 import { siparisIzinleri } from "../moduller/siparis/izinler.ts";
+import { siteDurumuIzinleri } from "../moduller/site-durumu/izinler.ts";
 import { stokIzinleri } from "../moduller/stok/izinler.ts";
 import { temaIzinleri } from "../moduller/tema/izinler.ts";
 import { urunIzinleri } from "../moduller/urun/izinler.ts";
@@ -34,10 +35,12 @@ import type { Kapi } from "./kapi.ts";
 export const izinKapsamlari = ["kendi", "ekip", "tumu"] as const;
 export type IzinKapsami = (typeof izinKapsamlari)[number];
 
-// Müşteri izninin kapsamı yalnız "kendi" olabilir. Sahip izni sahip paneliyle gelir.
+// Müşteri izninin kapsamı yalnız "kendi" olabilir. Sahip girişinin izni bütün siteyi kapsar: istek sahip panelinin
+// bu siteye özel anahtarıyla gelir (kart 0399).
 export type IzinTanimi =
   | { giris: "musteri"; kapsam: "kendi" }
-  | { giris: "yonetici"; kapsam: IzinKapsami };
+  | { giris: "yonetici"; kapsam: IzinKapsami }
+  | { giris: "sahip"; kapsam: "tumu" };
 
 export const modulIzinleri = {
   // Sitedeki görselleri görmek (kart 0261).
@@ -65,6 +68,8 @@ export const modulIzinleri = {
   // Raporlar (kart 0317).
   rapor: raporIzinleri,
   siparis: siparisIzinleri,
+  // Sitenin durum ucu, sahip girişi (kart 0399).
+  "site-durumu": siteDurumuIzinleri,
   stok: stokIzinleri,
   // Eklenti (kart 0144, karar 0117).
   "stok-bildirimi": stokBildirimiIzinleri,
@@ -100,6 +105,7 @@ export const izinler = {
   ...ozellikIzinleri,
   ...raporIzinleri,
   ...siparisIzinleri,
+  ...siteDurumuIzinleri,
   ...stokIzinleri,
   ...stokBildirimiIzinleri,
   ...temaIzinleri,
@@ -111,7 +117,7 @@ export const izinler = {
 } as const satisfies Record<string, IzinTanimi>;
 export type IzinAdi = keyof typeof izinler;
 
-// Bir girişin kullanabileceği izinler. Sahip girişinde izin olmadığı için oraya uç yazılamaz.
+// Bir girişin kullanabileceği izinler.
 export type GirisIzni<Giris extends Kapi> = {
   [Ad in IzinAdi]: (typeof izinler)[Ad]["giris"] extends Giris ? Ad : never;
 }[IzinAdi];

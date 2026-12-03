@@ -4,9 +4,9 @@
 // - Bilgisayarda değer .env'den gelen <AD> ortam değişkenidir.
 // Hata iletileri değeri içermez, yalnız adı ve dosya yolunu söyler.
 import { readFileSync } from "node:fs";
-import { dosyaEki, type GizliBilgi } from "../kayitlar/gizli-bilgiler.ts";
+import { dosyaEki, type GizliBilgi, type sahipDurumAnahtari } from "../kayitlar/gizli-bilgiler.ts";
 
-export const gizliBilgi = (ad: GizliBilgi): string => {
+export const gizliBilgi = (ad: GizliBilgi | (typeof sahipDurumAnahtari)["ad"]): string => {
   const dosya = process.env[`${ad}${dosyaEki}`];
   if (dosya) {
     let deger: string;

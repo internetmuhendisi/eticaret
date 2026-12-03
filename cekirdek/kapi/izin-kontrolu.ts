@@ -16,6 +16,7 @@ import type { HesapTuru } from "../kayitlar/oturum.ts";
 import { yoneticininIzniVarMi } from "../moduller/ekip/servis.ts";
 import { siteninVeritabani } from "../veritabani/baglanti.ts";
 import { istektenOturumAl, oturumSuresiSaniye } from "./oturum-cerezi.ts";
+import { sahipAnahtariDogruMu, sahipPaneliHesabi } from "./sahip-anahtari.ts";
 import { BilinenHata } from "./zarf.ts";
 
 // Servis başka hesabın kimliğini buradan alamaz: müşteri için kimlik yalnız kendi oturumudur.
@@ -42,6 +43,12 @@ export const erisimiDenetle = async (
   if (giris === "herkese-acik") {
     if (izin !== herkeseAcik) throw new BilinenHata("yetki");
     return null;
+  }
+  // Sahip girişi (kart 0399): oturum yok, istek sahip panelinin bu siteye özel anahtarıyla gelir.
+  if (giris === "sahip") {
+    if (izin === herkeseAcik || izinler[izin]?.giris !== "sahip") throw new BilinenHata("yetki");
+    if (!sahipAnahtariDogruMu(istek)) throw new BilinenHata("oturum-yok");
+    return { hesapKimligi: sahipPaneliHesabi, kapsam: izinler[izin].kapsam };
   }
   const tur = girisHesabi[giris];
   if (tur === undefined || izin === herkeseAcik || izinler[izin]?.giris !== giris) {

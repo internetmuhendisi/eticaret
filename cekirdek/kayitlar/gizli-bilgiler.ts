@@ -24,6 +24,14 @@ export const gizliBilgiler = {
     yenilenir: false,
   },
 } as const satisfies Record<string, { dosya: string; on: string; son: string; yenilenir: boolean }>;
+// Sitenin durum ucunun anahtarı (kart 0399, karar 0239). Rastgele değil, sahip panelinin ana anahtarından bu siteye
+// özel türetilir: sunucu onu sitenin kuruluşunda yazar (komutlar/gizli-bilgi.mts). Sahip paneli her siteninkini kendi
+// ana anahtarından yeniden hesaplar; bir sitenin anahtarı başka siteyi açmaz. Yoksa sahip girişi bu sitede kapalıdır.
+export const sahipDurumAnahtari = {
+  ad: "SAHIP_DURUM_ANAHTARI",
+  dosya: "sahip_durum_anahtari",
+} as const;
+
 export type GizliBilgi = keyof typeof gizliBilgiler;
 
 // Sunucuda bir değerin dosya yolunu veren ortam değişkeninin eki: VERITABANI_ADRESI_DOSYASI.
