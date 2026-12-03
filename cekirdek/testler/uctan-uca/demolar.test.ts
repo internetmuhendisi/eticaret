@@ -280,8 +280,23 @@ test("Demolar: önizleme, örnek verilerle içe aktarma, ilerleme, sonuç, vitri
   expect(hala?.durum).toBe("tamamlandi");
   await son.getByRole("button", { name: metin("yonetim.demolar.oncekiHaleDon") }).focus();
   await page.keyboard.press("Enter");
+  // Kart 0410: sayfanın yenilemesi onay penceresi kapanana kadar tutulur. Hatta (47018721406) pencere yenilemeden önce
+  // kapanıp odağı açan "Önceki hâline dön"e geri vermiş, yenileme o düğmeyi kaldırınca odak boşa düşmüştü. Sıra burada
+  // her çalışmada kurulur.
+  let yenilemeyiBirak: () => void = () => undefined;
+  const tutulan = new Promise<void>((coz) => {
+    yenilemeyiBirak = coz;
+  });
+  await page.route(
+    (adres) => adres.pathname === "/yonetim/demolar",
+    async (route) => {
+      if (route.request().headers()["rsc"] === "1") await tutulan;
+      await route.continue();
+    },
+  );
   await onay.getByRole("button", { name: metin("yonetim.demolar.geriDonus.onay") }).click();
   await expect(onay).toBeHidden();
+  yenilemeyiBirak();
   await expect(page.getByRole("status").filter({ hasText: sonucBasligi })).toBeHidden();
   await expect
     .poll(async () => {

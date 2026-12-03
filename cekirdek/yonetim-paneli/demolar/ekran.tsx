@@ -61,6 +61,8 @@ type AcikVeri = Extract<DemolarEkraniVerisi, { acik: true }>;
 
 // İlerleme kutusunun başlığı: istek gönderilince odak oraya.
 const ilerlemeBasligiKimligi = "demo-ilerleme-baslik";
+// "Son içe aktarma" kutusunun başlığı: geri dönüşten sonra kutunun kalktığı bundan anlaşılır (kart 0410).
+const sonIceAktarmaBasligi = "demo-son-baslik";
 
 // Pencereler tetikleyicisiz açılır (durumla): açılmadan önceki odak saklanır, kapanınca oraya döner (karttaki düğme
 // ya da sonucun "Yeniden dene"si). Gönderimden sonra saklanan odak bırakılır, odak ilerlemenin başlığına gider.
@@ -162,8 +164,15 @@ function AcikEkran({ veri }: { veri: AcikVeri }) {
       { iceAktarma: veri.son.kimlik },
       "yonetim.demolar.geriAlindi",
     );
-    // Sonuç kutusu ve son içe aktarma kalkar: odak geri alınan demonun kartının başlığına.
-    if (sonuc.tamam) odakla(() => document.getElementById(`demo-${geriAlinan}`));
+    // Sonuç kutusu ve son içe aktarma kalkar: odak geri alınan demonun kartının başlığına. Sayfanın yenilenmesi beklenir
+    // (kart 0410): onay penceresi kapanırken odağı açan "Önceki hâline dön"e geri verir; yenileme o düğmeyi kaldırınca
+    // odak boşa düşüyordu. Odak "Son içe aktarma" kutusu kalktıktan sonra verilir.
+    if (sonuc.tamam) {
+      odakla(
+        () => document.getElementById(`demo-${geriAlinan}`),
+        () => document.getElementById(sonIceAktarmaBasligi) === null,
+      );
+    }
   };
 
   return (
@@ -464,8 +473,8 @@ function SonIceAktarma({ veri, geriAl }: { veri: AcikVeri; geriAl: () => void })
       : metin("yonetim.demolar.son.orneksiz"),
   ];
   return (
-    <Kart role="region" aria-labelledby="demo-son-baslik" className="p-4">
-      <KartBasligi duzey={2} id="demo-son-baslik">
+    <Kart role="region" aria-labelledby={sonIceAktarmaBasligi} className="p-4">
+      <KartBasligi duzey={2} id={sonIceAktarmaBasligi}>
         {metin("yonetim.demolar.son.baslik")}
       </KartBasligi>
       <p className="m-0 mt-2">{parcalar.join(metin("yonetim.demolar.son.ayrac"))}</p>

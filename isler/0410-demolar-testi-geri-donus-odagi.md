@@ -19,6 +19,12 @@ Kontrol hattı 47018721406 (kayıt 8dabb269, 2026-12-03) yalnız bu testte kırm
 - Sebep ölçümle yazıldı.
 - Düzeltme geri alınınca test kırmızı, düzeltmeyle art arda en az beş kez yeşil.
 
+## Sonuç
+
+- Sebep (hattın izinden ve yerelde sıra kurularak ölçüldü): "Önceki hâline dön" onaylanınca ekran odağı demonun kartının başlığına veriyordu, ama onay penceresi kapanırken odağı kendisini açan "Önceki hâline dön" düğmesine geri götürür. Sayfanın yenilemesi pencere kapandıktan sonra gelirse düğme kalkar, odak boşa düşer ("inactive"). Yenileme önce gelirse düğme zaten yoktur, test geçer: düşüş sıraya bağlıydı.
+- Düzeltme ekranda (`cekirdek/yonetim-paneli/demolar/ekran.tsx`): odak, "Son içe aktarma" kutusu sayfadan kalkınca verilir (`useCizimdenSonraOdak`'ın `hazir` koşulu).
+- Test sırayı her çalışmada kurar (`demolar.test.ts`): sayfanın yenilemesi onay penceresi kapanana kadar tutulur. Düzeltmesiz kodda 2/2 kırmızı (hattaki satırla aynı), düzeltmeyle art arda 5/5 yeşil (yerelde tek işçi).
+
 ## Durum
 
 yapılacak
