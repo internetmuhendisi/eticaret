@@ -57,6 +57,7 @@ const calistir = (ek: Record<string, string> = {}, { df = "77%" } = {}) => {
       OKUMA_KOKU: join(klasor, "okuma"),
       SAHIP_KOKU: join(klasor, "sahip"),
       ...ek,
+      NODE_ENV: "test",
     },
     encoding: "utf8",
     timeout: 20_000,

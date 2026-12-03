@@ -11,6 +11,7 @@ import { sabitDegerler } from "../../../bilesenler/tasarim-degerleri/degerler.ts
 import { type EpostaSablonu, epostaAyari } from "../../kayitlar/eposta.ts";
 import type { Bicimleyici } from "../../metinler/bicimleyici.ts";
 import { doldur } from "../../metinler/doldur.ts";
+import { htmlKacir } from "../../metinler/html-kacir.ts";
 import { type Dil, type MetinAnahtari, metinOkuyucu } from "../../metinler/metin.ts";
 import { siparisEpostaIcerikleri } from "../siparis/eposta-icerigi.ts";
 import { aciklamaEtiketleri, bicimliMetninSatirlari } from "../urun/aciklama.ts";
@@ -149,13 +150,7 @@ const sablonlar: Record<EpostaSablonu, SablonTanimi> = {
 export const veriliSablonMu = (sablon: string): boolean =>
   typeof sablonlar[sablon as EpostaSablonu] === "function";
 
-export const htmlKacir = (metin: string): string =>
-  metin
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+export { htmlKacir };
 
 // Ölçeğin adımı ya da tasarım değeri ("1.5rem") pikselle: e-posta programları rem'i her yerde tanımaz.
 // Kökün yazı boyu 16 px'tir (tarayıcı testi kökün 16 px kaldığını ölçer, kart 0102).

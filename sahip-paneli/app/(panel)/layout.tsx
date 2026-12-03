@@ -1,11 +1,17 @@
 // Girişli sahip paneli sayfalarının çerçevesi (kart 0398). Asıl kontrol ara katmandadır (proxy.ts); bu ikinci
 // katmandır, anahtarı değiştirmeden sorar. Çerçeve mağaza panelininkidir: sahip panelinde vitrin bağlantısı, arama ve
-// bildirim zili yoktur, çıkış kendi ucundadır. Menünün öteki sayfaları kendi kartlarıyla gelir (0401, 0402); Hesabım kart 0408'dedir.
+// bildirim zili yoktur, çıkış kendi ucundadır. Menünün öteki sayfaları kendi kartlarıyla gelir (0401, 0402); Hesabım kart 0408'de, Uyarılar kart 0400'dedir.
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { altyapiAdi } from "../../../cekirdek/kayitlar/altyapi";
 import { PanelCercevesi } from "../../../cekirdek/yonetim-paneli/panel-cercevesi";
-import { girisAdresi, hesabimAdresi, panelAdresi, sahipCikisYolu } from "../../adresler";
+import {
+  girisAdresi,
+  hesabimAdresi,
+  panelAdresi,
+  sahipCikisYolu,
+  uyarilarAdresi,
+} from "../../adresler";
 import { metin } from "../../metin";
 import { sayfadakiOturum } from "../../oturum";
 
@@ -26,6 +32,12 @@ export default async function PanelDuzeni({ children }: { children: ReactNode })
               adres: panelAdresi,
               ad: metin("sahip.siteler.baslik"),
               ikon: "magaza",
+            },
+            {
+              kod: "uyarilar",
+              adres: uyarilarAdresi,
+              ad: metin("sahip.bekci.baslik"),
+              ikon: "guvenlik",
             },
             {
               kod: "hesabim",

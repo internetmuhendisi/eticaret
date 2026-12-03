@@ -2,7 +2,8 @@
 // iki renkte ve üç genişlikte taramadan geçer, yana kaymaz, konsolda hata yoktur; altyapı sahibi şifre ve kurulumla
 // girer, çıkar; yalnız şifreyle panele geçemez, kodla girer. Kart 0408: Hesabım'da şifre klavyeyle değiştirilir (boş
 // formun özeti, yanlış şifrenin alanı, kayıt), yeni şifreyle girilir, eskisiyle girilmez; ekran iki renkte ve üç
-// genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
+// genişlikte taranır. Kart 0400: Uyarılar menüden klavyeyle açılır; raporu olmayan ekran bekçilerin çalışmadığını,
+// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
 // hesabı ve kurulumun gizlisini kullanır.
 import { expect, type Page, test } from "@playwright/test";
 import { kodAdimi, zamanliKod } from "../../../cekirdek/moduller/oturum/iki-asama";
@@ -13,7 +14,7 @@ import { tara } from "../../../cekirdek/testler/uctan-uca/tarama";
 import { baglan } from "../../../cekirdek/veritabani/baglanti";
 import { sahipSifresiniYenile } from "../../hesap";
 import { metin } from "../../metin";
-import { yoneticiIkiAsama } from "../../veritabani/tablolar";
+import { bekciRaporlari, bekciUyarilari, yoneticiIkiAsama } from "../../veritabani/tablolar";
 
 test.describe.configure({ mode: "serial" });
 
@@ -250,6 +251,102 @@ test.describe("Hesabım", () => {
     try {
       await sahipSifresiniYenile(vt, { sifre, ikiAsamaSifirla: false });
     } finally {
+      await vt.$client.end();
+    }
+  });
+});
+
+// Giriş istekleri kendi istemci adresinden gelir: deneme sınırının sayacı hız ölçümünün girişine eklenmez.
+test.describe("Uyarılar", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.40.8.2" } });
+
+  test("Uyarılar: bekçiler çalışmadıysa söylenir; açık ve kapanan uyarı ve son rapor görünür", async ({
+    page,
+  }) => {
+    const hatalar = konsoluDinle(page);
+    const vt = baglan(process.env["SAHIP_VERITABANI_ADRESI"] ?? "");
+    try {
+      await vt.delete(bekciRaporlari);
+      await vt.delete(bekciUyarilari);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await kodlaGir(page, sifre);
+      await sayfaHazir(page);
+      const menuBaglantisi = page.getByRole("link", { name: metin("sahip.bekci.baslik") });
+      await menuBaglantisi.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/uyarilar$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(metin("sahip.bekci.baslik"));
+      // Next.js'in sayfa duyurucusu da alert rolündedir: uyarı başlığıyla aranır.
+      const durdu = page
+        .getByRole("alert")
+        .filter({ hasText: metin("sahip.bekci.ekran.durduBaslik") });
+      await expect(durdu).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: metin("sahip.bekci.ekran.bosBaslik") }),
+      ).toBeVisible();
+      await tara(page, "uyarılar raporsuz");
+
+      const simdi = new Date();
+      const dakikaOnce = (n: number) => new Date(simdi.getTime() - n * 60_000);
+      await vt.insert(bekciRaporlari).values([
+        {
+          kontrol: "disk",
+          yer: "sunucu",
+          sonuc: "sorun",
+          neden: "disk yüzde 91 dolu",
+          an: dakikaOnce(2),
+          sure_ms: 40,
+        },
+        { kontrol: "bellek", yer: "sunucu", sonuc: "tamam", an: dakikaOnce(2), sure_ms: 40 },
+      ]);
+      await vt.insert(bekciUyarilari).values([
+        {
+          kontrol: "disk",
+          yer: "sunucu",
+          ilk_neden: "disk yüzde 90 dolu",
+          son_neden: "<b>disk yüzde 91 dolu</b>",
+          acilma: dakikaOnce(7),
+          acilis_bildirimi: "gonderildi",
+        },
+        {
+          kontrol: "site-acik",
+          yer: "deneme/olmayan-site",
+          ilk_neden: "deneme adresi HTTP 502",
+          son_neden: "deneme adresi HTTP 502",
+          acilma: dakikaOnce(120),
+          kapanma: dakikaOnce(60),
+          kapanma_nedeni: "duzeldi",
+          acilis_bildirimi: "gonderildi",
+          kapanis_bildirimi: "gidemedi",
+          bildirim_hatasi: "gönderici yok",
+        },
+      ]);
+      await page.reload();
+      await sayfaHazir(page);
+      await expect(durdu).toHaveCount(0);
+      const acik = page.getByRole("region", { name: /Açık · 1/ });
+      await expect(acik).toContainText("Sunucu: Disk");
+      // Neden yazı olarak çizilir.
+      await expect(acik).toContainText("<b>disk yüzde 91 dolu</b>");
+      const kapanan = page.getByRole("region", { name: /Son 7 günde kapananlar · 1/ });
+      await expect(kapanan).toContainText("deneme/olmayan-site: Site açık");
+      await expect(kapanan).toContainText("Bildirilemedi: gönderici yok");
+      const rapor = page.getByRole("table", { name: metin("sahip.bekci.ekran.raporBaslik") });
+      // Kırmızı önce.
+      await expect(rapor.getByRole("row").nth(1)).toContainText("Kırmızı");
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `uyarılar ${ad} ${renk}`);
+          await yanaKaymaz(page, `uyarılar ${ad} ${renk}`);
+        }
+      }
+      expect(hatalar).toEqual([]);
+    } finally {
+      await vt.delete(bekciRaporlari);
+      await vt.delete(bekciUyarilari);
       await vt.$client.end();
     }
   });

@@ -6868,6 +6868,39 @@
         "sonNeden": "Son görülen neden: {neden}",
         "panel": "Sahip panelinde aç: {adres}",
         "alt": "Bu e-posta kişisel veri içermez."
+      },
+      "baslik": "Uyarılar",
+      "aciklama": "Bekçilerin kırmızıya düşürdüğü kontroller. Düzelince kendiliğinden kapanır; panelde elle kapatılmaz.",
+      "ekran": {
+        "sonCalisma": "Bekçiler {zaman} çalıştı.",
+        "durduBaslik": "Bekçiler çalışmıyor",
+        "durdu": "Son rapor {an} tarihli. Sunucuda bekçilerin zamanlayıcısına bakın (pnpm sunucu-denetle).",
+        "hicCalismadi": "Bekçiler hiç rapor yazmadı. Sunucuda bekçilerin kurulu olduğuna bakın (pnpm bekci-kur).",
+        "acikBaslik": "Açık · {sayi}",
+        "kapananBaslik": "Son 7 günde kapananlar · {sayi}",
+        "bosBaslik": "Açık uyarı yok",
+        "bosAciklama": "Bekçilerin bütün kontrolleri yeşil. Bir kontrol art arda iki kez kırmızıya düşünce burada görünür ve size e-postayla bildirilir.",
+        "acildi": "{an} açıldı",
+        "acikKaldi": "{acilma} → {kapanma}",
+        "sonNeden": "Düzeldi. Son görülen neden: {neden}",
+        "siteYok": "Site artık sunucuda yayında değil.",
+        "bildirildi": "Bildirildi",
+        "bildirimBekliyor": "Bildirim bekliyor",
+        "gidemedi": "Bildirilemedi: {hata}",
+        "raporBaslik": "Bekçilerin son raporu",
+        "sutun": {
+          "yer": "Yer",
+          "kontrol": "Kontrol",
+          "sonuc": "Sonuç",
+          "neden": "Neden",
+          "an": "An"
+        },
+        "sonuc": {
+          "tamam": "Yeşil",
+          "sorun": "Kırmızı",
+          "olculemedi": "Ölçülemedi"
+        },
+        "uyariBasligi": "{yer}: {kontrol}"
       }
     }
   }

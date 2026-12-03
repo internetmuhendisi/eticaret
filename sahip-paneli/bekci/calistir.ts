@@ -11,11 +11,12 @@ import { createHmac } from "node:crypto";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
 import { doldur } from "../../cekirdek/metinler/doldur";
+import { htmlKacir } from "../../cekirdek/metinler/html-kacir";
 import { yoneticiler } from "../../cekirdek/moduller/ekip/model";
 import type { EpostaGondericisi } from "../../cekirdek/moduller/eposta/gonderici";
-import { htmlKacir } from "../../cekirdek/moduller/eposta/sablon";
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
 import { sahipSunucuAdi } from "../ad";
+import { uyarilarAdresi } from "../adresler";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import type { YedekKaydi } from "../sunucu-kayitlari";
 import { yoklamaAyari } from "../yoklama/kayit";
@@ -34,12 +35,13 @@ import {
 import { bekciRaporlari, bekciUyarilari } from "./model";
 import { type Olcumler, olcumleriCoz } from "./olcumler";
 import { sahipOrtami } from "./sunucu-kurallari";
+import { sahipYeri, yerAdi } from "./yer";
 
 export type Degerlendirme = { kontrol: KontrolKodu; yer: string; karar: Karar };
 
 const siteYeri = (s: { ortam: string; kodAdi: string }): string => `${s.ortam}/${s.kodAdi}`;
-// Sahip panelinin kendi yedeği de ölçülür (kart 0398): yeri sunucudaki adıdır.
-export const sahipYeri = `${sahipOrtami}/${sahipSunucuAdi}`;
+
+export { sahipYeri };
 
 // Aralığı dolmamış kontrol bu çalışmada atlanır. Yoklama aralığının yarısı kadar pay bırakılır: beş dakikalık
 // kontrol her çalışmada değerlendirilir.
@@ -256,7 +258,7 @@ export const uyariEpostasi = (
   const baglanti =
     panelAdresi === null
       ? []
-      : [doldur(metin("sahip.bekci.eposta.panel"), { adres: `${panelAdresi}/uyarilar` })];
+      : [doldur(metin("sahip.bekci.eposta.panel"), { adres: `${panelAdresi}${uyarilarAdresi}` })];
   const alt = metin("sahip.bekci.eposta.alt");
   return {
     konu,
@@ -466,16 +468,13 @@ export const bekciCalistir = async (
     return { degerlendirmeler, ...sayilar, an };
   });
   if (sonuc === null) return { durum: "suruyor" };
-  const adlar = new Map(
-    sorular.map(({ site }) => [site.anahtar, site.kimlik?.gorunenAd ?? site.anahtar]),
-  );
-  const yerAdi = (yer: string) =>
-    yer === sunucuYeri
-      ? metin("sahip.bekci.sunucu")
-      : yer === sahipYeri
-        ? metin("sahip.ad")
-        : (adlar.get(yer) ?? yer);
-  const bildirim = await bildirimleriGonder(vt, { gonder, gonderen, yerAdi, panelAdresi });
+  const yerinAdi = yerAdi(sorular.map(({ site }) => site));
+  const bildirim = await bildirimleriGonder(vt, {
+    gonder,
+    gonderen,
+    yerAdi: yerinAdi,
+    panelAdresi,
+  });
   await temizle(vt, sonuc.an);
   return {
     durum: "bitti",
