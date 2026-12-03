@@ -131,7 +131,8 @@
     "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
-    "cekirdek/yonetim-paneli/yorumlar/liste.tsx"
+    "cekirdek/yonetim-paneli/yorumlar/liste.tsx",
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
   ],
   "bilesenler/parcalar/acilir-menu.tsx": [
     "bilesenler/parcalar/bicimli-metin-alani.tsx",
@@ -312,7 +313,8 @@
     "cekirdek/yonetim-paneli/siparisler/ayarlar.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
     "cekirdek/yonetim-paneli/vitrin-bolumleri/ekran.tsx",
-    "sahip-paneli/app/(panel)/page.tsx"
+    "sahip-paneli/app/(panel)/page.tsx",
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
   ],
   "bilesenler/parcalar/dosya-yukleme.tsx": [
     "cekirdek/eklentiler/excel-ile-toplu-urun-islemleri/panel/ekran.tsx",
@@ -681,7 +683,8 @@
     "cekirdek/yonetim-paneli/vitrin-bolumleri/ekran.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/gecmis.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/liste.tsx",
-    "cekirdek/yonetim-paneli/yorumlar/liste.tsx"
+    "cekirdek/yonetim-paneli/yorumlar/liste.tsx",
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
   ],
   "bilesenler/parcalar/sayfa-basligi.tsx": [
     "cekirdek/vitrin/blog/sayfa.tsx",
@@ -827,7 +830,8 @@
     "cekirdek/yonetim-paneli/urunler/secenekler-bolumu.tsx",
     "cekirdek/yonetim-paneli/urunler/toplu-duzenleme.tsx",
     "cekirdek/yonetim-paneli/vergi/fiyat-girisi.tsx",
-    "cekirdek/yonetim-paneli/vergi/siniflar.tsx"
+    "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
   ],
   "bilesenler/parcalar/uyari.tsx": [
     "bilesenler/form/hata-ozeti.tsx",
@@ -910,7 +914,8 @@
     "cekirdek/yonetim-paneli/vitrin-bolumleri/slider.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/gecmis.tsx",
-    "cekirdek/yonetim-paneli/yasal-metinler/liste.tsx"
+    "cekirdek/yonetim-paneli/yasal-metinler/liste.tsx",
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
   ],
   "bilesenler/parcalar/uzun-metin-alani.tsx": [
     "bilesenler/parcalar/bicimli-metin-alani.tsx",
