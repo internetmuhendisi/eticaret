@@ -13,7 +13,7 @@ import { join, relative } from "node:path";
 import type { z } from "zod";
 import { ayarSemasi } from "../cekirdek/ayar-semasi/ayarlar.ts";
 import { type Kimlik, kimlikSemasi } from "../cekirdek/ayar-semasi/kimlik.ts";
-import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
+import { gizliBilgiler, sahipDurumAnahtari } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import type { SiteTuru } from "../cekirdek/kayitlar/site.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import {
@@ -173,19 +173,23 @@ export type SunucuKaydi =
 
 // Bir sitenin bir ortamda sunucuda sahip olduğu kayıtlar (2026-11-28 Örnek Mağaza'da ölçülen düzen).
 // Kutular yayına göre değişir (site-<ortam>-<kod>-<no>), bu yüzden burada değil yayın kaydındadır. Dosya
-// klasörü 0.15.0'dan eski yayında yoktur (dosyaKlasoruVarMi): denetim onu yayındaki sürüme göre ister.
+// klasörü 0.15.0'dan, durum ucunun anahtarı 0.89.0'dan eski yayında yoktur (dosyaKlasoruVarMi, durumAnahtariVarMi):
+// denetim onları yayındaki sürüme göre ister.
 export const sunucuKayitlari = (
   ortam: Ortam,
   kodAdi: string,
   numara: number,
-  { dosyaKlasoru = true }: { dosyaKlasoru?: boolean } = {},
+  {
+    dosyaKlasoru = true,
+    durumAnahtari = true,
+  }: { dosyaKlasoru?: boolean; durumAnahtari?: boolean } = {},
 ): SunucuKaydi[] => {
   const kullanici = kutuKullanicisi(ortam, numara);
   const gizli = gizliKlasor(ortam, kodAdi);
   const yayin = yayinKlasoru(ortam, kodAdi);
   return [
     { tur: "klasor", yol: gizli, sahip: 0, izin: "700", kuran: "yayin" },
-    ...Object.values(gizliBilgiler).map(
+    ...[...Object.values(gizliBilgiler), ...(durumAnahtari ? [sahipDurumAnahtari] : [])].map(
       ({ dosya }): SunucuKaydi => ({
         tur: "dosya",
         yol: `${gizli}/${dosya}`,

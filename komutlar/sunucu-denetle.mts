@@ -44,7 +44,12 @@ import {
   hataIzlemeTanimi,
 } from "./hata-izleme.mts";
 import { kayitHatalari, kayitOlcumBetigi, sunucuKayitlari } from "./kurulus-tarifi.mts";
-import { arkaPlanKutuAdi, arkaPlanKutusuVarMi, dosyaKlasoruVarMi } from "./kutu-kurali.mts";
+import {
+  arkaPlanKutuAdi,
+  arkaPlanKutusuVarMi,
+  dosyaKlasoruVarMi,
+  durumAnahtariVarMi,
+} from "./kutu-kurali.mts";
 import {
   hataIzlemeAgi,
   hataIzlemeKutusu,
@@ -470,6 +475,7 @@ const denetle = async (kayit: SunucuKaydi, hizli: boolean): Promise<string[]> =>
       if (numara !== undefined) {
         const tarif = sunucuKayitlari(yayinOrtami, kodAdi, numara, {
           dosyaKlasoru: surum === undefined || dosyaKlasoruVarMi(surum),
+          durumAnahtari: surum === undefined || durumAnahtariVarMi(surum),
         });
         const sonuc = sshKomutu(kayit.ipv4, "bash -s", {
           girdi: kayitOlcumBetigi(yayinOrtami, tarif),

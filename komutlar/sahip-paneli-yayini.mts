@@ -10,7 +10,12 @@ import { dosyaEki, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts"
 import { goruntuyuDenetle } from "./cekirdek-goruntusu-denetle.mts";
 import { cekirdekIzi, surumCakismasi } from "./cekirdek-izi.mts";
 import type { Ortam } from "./gizli-bilgi.mts";
-import { gizliKok, sahipUretmeBetigi, veritabaniParcalari } from "./gizli-bilgi.mts";
+import {
+  gizliKok,
+  sahipAnaAnahtari,
+  sahipUretmeBetigi,
+  veritabaniParcalari,
+} from "./gizli-bilgi.mts";
 import { projeAdresiniHazirla } from "./hata-izleme.mts";
 import {
   kaliciKutu,
@@ -61,7 +66,11 @@ export const sahipSaklananYayin = 2;
 // --- Kutunun tanımı ---
 
 export const sahipKutuTanimi = (no: number, hataIzlemeAdresi?: string) => {
-  const dosyalar = Object.entries(gizliBilgiler).map(([ad, { dosya }]) => ({ ad, dosya }));
+  // Ana anahtar (kart 0399): sitelerin durum ucunun anahtarları bundan türetilir.
+  const dosyalar = [
+    ...Object.entries(gizliBilgiler).map(([ad, { dosya }]) => ({ ad, dosya })),
+    { ad: sahipAnaAnahtari.degisken, dosya: sahipAnaAnahtari.dosya },
+  ];
   const gizliAdi = (dosya: string) => `${sahipOrtami}-${sahipAdi}-${dosya}`;
   const uygulama = {
     image: sahipGoruntusu(no),

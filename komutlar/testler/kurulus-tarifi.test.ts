@@ -102,6 +102,15 @@ const olculenKayitlar = [
   { tur: "dosya", yol: "/srv/altyapi/yedek/siteler/deneme/ornek-magaza", sahip: 0, izin: "400" },
 ];
 
+// Kart 0399: durum ucunun anahtarı 0.89.0 yayınından beri kurulur; 2026-11-28'deki Örnek Mağaza'da yoktu. Denetim onu
+// yalnız 0.89.0 ve sonraki yayında ister (durumAnahtariVarMi).
+const durumAnahtariKaydi = {
+  tur: "dosya",
+  yol: "/srv/altyapi/gizli/deneme/ornek-magaza/sahip_durum_anahtari",
+  sahip: 30001,
+  izin: "400",
+};
+
 const kuransiz = <T extends { kuran: unknown }>(kayitlar: T[]) =>
   kayitlar.map(({ kuran: _kuran, ...kalan }) => kalan);
 
@@ -112,8 +121,10 @@ describe("var olan siteler tariften yeniden üretilir", () => {
     expect(sonuc.dosyalar["kimlik.json"]).toEqual(dosya("ornek-magaza", "kimlik.json"));
     expect(sonuc.dosyalar["ayarlar.json"]).toEqual(dosya("ornek-magaza", "ayarlar.json"));
     expect(sonuc.numara).toBe(1);
-    expect(kuransiz(sonuc.kayitlar)).toEqual(expect.arrayContaining(olculenKayitlar));
-    expect(sonuc.kayitlar).toHaveLength(olculenKayitlar.length);
+    expect(kuransiz(sonuc.kayitlar)).toEqual(
+      expect.arrayContaining([...olculenKayitlar, durumAnahtariKaydi]),
+    );
+    expect(sonuc.kayitlar).toHaveLength(olculenKayitlar.length + 1);
   });
 
   it("Tema Galerisi: kimlik ve ayarlar aynı; numarası yok, sıradaki numarayı alır", () => {
@@ -289,7 +300,8 @@ describe("adımlar", () => {
 });
 
 describe("sunucu kayıtlarının ölçümü", () => {
-  const kayitlar = sunucuKayitlari("deneme", "ornek-magaza", 1);
+  // Ölçülen gün Örnek Mağaza 0.89.0'dan eskiydi: durum ucunun anahtarı istenmez.
+  const kayitlar = sunucuKayitlari("deneme", "ornek-magaza", 1, { durumAnahtari: false });
   // Tarifin beklediği çıktı, ölçülen düzenden yazılır.
   const dogru = olculenKayitlar
     .map((k) => {
@@ -354,9 +366,19 @@ describe("sunucu kayıtlarının ölçümü", () => {
   });
 
   it("dosya klasörü yalnız istenince beklenir (0.15.0'dan eski yayın)", () => {
-    const eski = sunucuKayitlari("deneme", "ornek-magaza", 1, { dosyaKlasoru: false });
+    const eski = sunucuKayitlari("deneme", "ornek-magaza", 1, {
+      dosyaKlasoru: false,
+      durumAnahtari: false,
+    });
     expect(eski).toHaveLength(kayitlar.length - 1);
     expect(eski.some((k) => "yol" in k && k.yol.includes("/dosyalar/"))).toBe(false);
+  });
+
+  it("durum ucunun anahtarı yalnız istenince beklenir (0.89.0'dan eski yayın, kart 0399)", () => {
+    const yeni = sunucuKayitlari("deneme", "ornek-magaza", 1);
+    expect(yeni).toHaveLength(kayitlar.length + 1);
+    expect(yeni).toContainEqual({ ...durumAnahtariKaydi, kuran: "yayin" });
+    expect(kayitlar.some((k) => "yol" in k && k.yol.endsWith("/sahip_durum_anahtari"))).toBe(false);
   });
 
   it("betik her kayıt için bir satır basar, betiğe girmeyecek adı reddeder", () => {

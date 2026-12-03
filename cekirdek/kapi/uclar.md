@@ -2283,7 +2283,7 @@ Sahip girişinin uçlarını yalnız sahip paneli sorar (kart 0399, karar 0012 v
 
 ### GET /kapi/sahip/durum
 
-Sitenin durumu: çekirdeğin sürümü ve parmak izi, açık eklentiler, satış durumu, hatalı ve bekleyen işler, sipariş ve satış özeti, açılış kontrolünün sitedeki ölçümü. Yalnız sayı, tutar, kod ve an döner, kişisel veri döndürmez. Ön kapı ucu sağlık ucu gibi asıl adrese yönlendirmeden geçirir.
+Sitenin durumu: çekirdeğin sürümü ve parmak izi, açık eklentiler, satış durumu, hatalı ve bekleyen işler, sipariş ve satış özeti, açılış kontrolünün sitedeki ölçümü. Yalnız sayı, tutar, kod ve an döner, kişisel veri döndürmez. Sahip paneli sitenin geçerli adresine sorar (asıl adres varsa ona): elle bakımdaki ya da kutusu kapalı sitenin ön kapısı bakım zarfıyla 503 verir.
 
 - İzin: `site-durumu.gor` (sahip girişi). Sınır: `genel`.
 - Girdi: yok. Adres parametresi verilirse `dogrulama`.

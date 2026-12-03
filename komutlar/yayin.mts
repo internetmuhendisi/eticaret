@@ -23,7 +23,7 @@ import {
   epostaHizmetiDegiskeni,
   epostaHizmetleri,
 } from "../cekirdek/kayitlar/eposta.ts";
-import { siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
+import { cekirdekIziDegiskeni, siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
 import {
   degisiklikKlasoru,
   type GeriDonusNotu,
@@ -36,7 +36,14 @@ import {
   type SiteninKayitlari,
   surumCakismasi,
 } from "./cekirdek-izi.mts";
-import { disaridanVarMiKomutu, kutuGizliTanimi, type Ortam, uretmeBetigi } from "./gizli-bilgi.mts";
+import {
+  disaridanVarMiKomutu,
+  durumAnahtariBetigi,
+  kutuGizliTanimi,
+  kutuKullanicisi,
+  type Ortam,
+  uretmeBetigi,
+} from "./gizli-bilgi.mts";
 import { projeAdresiniHazirla } from "./hata-izleme.mts";
 import {
   arkaPlanKutuAdi,
@@ -147,12 +154,15 @@ export const yayinKutusuTanimi = (
   temaDemosuAdresi?: string,
   // Sitenin e-posta hizmeti (kart 0060, karar 0225): verilince anahtarı bağlanır ve kutu hizmeti bilir.
   epostaHizmeti?: EpostaHizmeti,
+  // Çekirdeğin parmak izi (karar 0205): kutu durum ucunda söyler (kart 0399). Yayının kaydındaki izdir.
+  cekirdekIzi?: string,
 ) => {
   const gizli = kutuGizliTanimi(
     ortam,
     kodAdi,
     siteNumarasi,
     epostaHizmeti === undefined ? [] : ["EPOSTA_ANAHTARI"],
+    { durumAnahtari: true },
   );
   const ag = siteAgiAdi(ortam, kodAdi);
   const uygulama = {
@@ -178,6 +188,7 @@ export const yayinKutusuTanimi = (
           }),
       ...temaDemosuOrtami(temaDemosuAdresi),
       ...(epostaHizmeti === undefined ? {} : { [epostaHizmetiDegiskeni]: epostaHizmeti }),
+      ...(cekirdekIzi === undefined ? {} : { [cekirdekIziDegiskeni]: cekirdekIzi }),
     },
     cap_drop: ["ALL"],
     cap_add: [] as string[],
@@ -677,6 +688,13 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
         );
       }
     }
+    // Durum ucunun anahtarı (kart 0399): sahip panelinin ana anahtarından; yoksa yayın sunucuya kutu kurmadan durur.
+    for (const satir of sunucudaCalistir(
+      ipv4,
+      durumAnahtariBetigi(ortam, kodAdi, kutuKullanicisi(ortam, siteNumarasi)),
+    ).split("\n")) {
+      if (satir.trim()) yaz(satir);
+    }
     const hataIzlemeAdresi = projeAdresiniHazirla(ipv4, ortam, kodAdi);
     yaz(`hazır       ${ortam}/${kodAdi} hata izleme projesi`);
     // Değişiklik adımı yarıda kalırsa hepsi uygulanmış sayılır: geri dönüş "yedekten" notunu kaçırmaz.
@@ -707,6 +725,7 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
           hataIzlemeAdresi,
           temaDemosuAdresi,
           epostaHizmeti,
+          kayit.cekirdekIzi,
         ),
         goruntu,
       ),

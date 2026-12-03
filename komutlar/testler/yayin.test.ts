@@ -10,6 +10,7 @@ import {
   arkaPlanKutusuVarMi,
   arkaPlanSaglikYoklamasi,
   dosyaKlasoruVarMi,
+  durumAnahtariVarMi,
 } from "../kutu-kurali.mts";
 import {
   onKapiTanimi,
@@ -226,6 +227,7 @@ describe("sunucudaki site kutusunun tanımı", () => {
     expect(kutu.environment).toEqual({
       VERITABANI_ADRESI_DOSYASI: "/run/secrets/veritabani_adresi",
       IKI_ASAMA_ANAHTARI_DOSYASI: "/run/secrets/iki_asama_anahtari",
+      SAHIP_DURUM_ANAHTARI_DOSYASI: "/run/secrets/sahip_durum_anahtari",
       SITE_KLASORU: "/siteler/ornek-magaza",
       DOSYA_KLASORU: "/dosyalar",
       SITE_ORTAMI: "deneme",
@@ -233,6 +235,7 @@ describe("sunucudaki site kutusunun tanımı", () => {
     expect(Object.values(tanim.secrets)).toEqual([
       { file: "/srv/altyapi/gizli/deneme/ornek-magaza/veritabani_adresi" },
       { file: "/srv/altyapi/gizli/deneme/ornek-magaza/iki_asama_anahtari" },
+      { file: "/srv/altyapi/gizli/deneme/ornek-magaza/sahip_durum_anahtari" },
     ]);
   });
 
@@ -277,6 +280,31 @@ describe("sunucudaki site kutusunun tanımı", () => {
     ["1.0.0", true],
   ])("%s sürümünün dosya klasörü beklenir: %s", (surum, beklenen) => {
     expect(dosyaKlasoruVarMi(surum)).toBe(beklenen);
+  });
+
+  // Kart 0399: sunucu denetimi durum ucunun anahtarını eski yayında istemez, yoksa bütün yayınları durdururdu.
+  it.each([
+    ["0.88.0", false],
+    ["0.86.0", false],
+    ["0.89.0", true],
+    ["1.0.0", true],
+  ])("%s sürümünün durum anahtarı beklenir: %s", (surum, beklenen) => {
+    expect(durumAnahtariVarMi(surum)).toBe(beklenen);
+  });
+
+  it("sitenin kutusu yayının parmak izini taşır, verilmezse değişken yoktur", () => {
+    const izli = yayinKutusuTanimi(
+      "deneme",
+      "ornek-magaza",
+      1,
+      7,
+      undefined,
+      undefined,
+      undefined,
+      "v1:deneme",
+    ).services.uygulama.environment;
+    expect(izli).toMatchObject({ CEKIRDEK_IZI: "v1:deneme" });
+    expect(kutu.environment).not.toHaveProperty("CEKIRDEK_IZI");
   });
 
   it.each([0, -1, 1.5])("geçersiz yayın numarası reddedilir: %s", (no) => {

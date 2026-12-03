@@ -1,7 +1,7 @@
 // Kapının sahip girişi (kart 0399, karar 0239): istek sahip panelinden gelir, oturum ve çerez yoktur. Doğruluk
 // sitenin gizli bilgisindeki anahtardan gelir: `Authorization: Bearer <anahtar>`. Anahtarı olmayan sitede sahip
 // girişi kapalıdır. Karşılaştırma sabit sürelidir (iki değerin özeti karşılaştırılır, uzunluk sızmaz).
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { gizliBilgi } from "../ayar-semasi/gizli-bilgi.ts";
 import { sahipDurumAnahtari } from "../kayitlar/gizli-bilgiler.ts";
 
@@ -28,3 +28,9 @@ export const sahipAnahtariDogruMu = (istek: Request): boolean => {
   if (beklenen === null) return false;
   return timingSafeEqual(ozet(gelen), ozet(beklenen));
 };
+
+// Sitenin anahtarı sahip panelinin ana anahtarından (kart 0399, karar 0239): HMAC-SHA256(ana anahtar, "<ortam>:<kod
+// adı>"), onaltılık. Sunucu aynı değeri sitenin klasörüne yazar (komutlar/gizli-bilgi.mts, durumAnahtariBetigi); sahip
+// paneli bununla hesaplar. Ana anahtar 64 haneli onaltılık değerdir, bayt olarak kullanılır.
+export const siteninSahipAnahtari = (anaAnahtar: string, ortam: string, kodAdi: string): string =>
+  createHmac("sha256", Buffer.from(anaAnahtar, "hex")).update(`${ortam}:${kodAdi}`).digest("hex");

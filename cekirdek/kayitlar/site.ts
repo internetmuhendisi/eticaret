@@ -27,6 +27,10 @@ export type SiteOrtami = (typeof siteOrtamlari)[number];
 // Değişkeni okuyan davranış, değer yoksa canlı ortamdaki gibi davranır (cekirdek/katalog/acik-mi.ts).
 export const siteOrtamiDegiskeni = "SITE_ORTAMI";
 
+// Çekirdeğin parmak izi (karar 0205): yayın kutuya kendi kaydındaki izi verir, durum ucu söyler (kart 0399). Kutunun
+// dışında (yerel, eski yayın) yoktur.
+export const cekirdekIziDegiskeni = "CEKIRDEK_IZI";
+
 // Tema demosunun adresi (kart 0148, karar 0127). Panelin tema ekranının "Demoyu gez" bağlantısı bu adrese
 // "?tema=<kod>" ekler. Değeri demo sitesinin kimliğinden komutlar verir (komutlar/tema-demosu-adresi.mts): çekirdek
 // demo sitesinin adını bilmez. Değer yoksa ya da geçerli bir adres değilse bağlantı çizilmez.

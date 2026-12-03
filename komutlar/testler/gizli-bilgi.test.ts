@@ -14,9 +14,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { siteninSahipAnahtari } from "../../cekirdek/kapi/sahip-anahtari.ts";
 import {
   denemeSiteNumarasi,
   disaridanKurmaAdimlari,
+  durumAnahtariBetigi,
   gizliKlasor,
   ikinciDenemeSiteNumarasi,
   kayittaAramaKomutu,
@@ -24,6 +26,8 @@ import {
   kutuGizliTanimi,
   kutuKullanicisi,
   sablonParcalari,
+  sahipAnaAnahtari,
+  sahipUretmeBetigi,
   silmeBetigi,
   siteNumaralariHatalari,
   siteNumaralariniOku,
@@ -101,6 +105,68 @@ describe("üretme betiği", () => {
       "postgres://site_ornek_magaza:",
       "@veritabani:5432/site_ornek_magaza",
     ]);
+  });
+});
+
+// Kart 0399 (karar 0239): sitenin durum anahtarı sahip panelinin ana anahtarından türetilir. Betik geçici klasörde
+// gerçek openssl ile çalışır (sudo'suz, kutunun kullanıcısı yerine bu sürecin kullanıcısı).
+describe("durum ucunun anahtarı", () => {
+  const kok = mkdtempSync(join(tmpdir(), "durum-anahtari-"));
+  afterAll(() => rmSync(kok, { recursive: true, force: true }));
+  const kullanici = process.getuid?.() ?? 0;
+  const calistir = (ortam: "deneme" | "canli", kodAdi: string) =>
+    spawnSync("bash", ["-s"], {
+      input: durumAnahtariBetigi(ortam, kodAdi, kullanici, { kok, sudo: "" }),
+      encoding: "utf8",
+    });
+
+  it("ana anahtar yoksa durur, dosya yazmaz", () => {
+    const sonuc = calistir("deneme", "anahtarsiz");
+    expect(sonuc.status).not.toBe(0);
+    expect(sonuc.stderr).toContain("ana anahtarı yok");
+    expect(() => statSync(join(kok, "deneme", "anahtarsiz", "sahip_durum_anahtari"))).toThrow();
+  });
+
+  it("sahip panelinin hesabıyla aynı değeri 0400 dosyaya yazar; site ve ortam başına ayrı", () => {
+    const ana = randomBytes(32).toString("hex");
+    mkdirSync(join(kok, "deneme", "altyapi--sahip"), { recursive: true });
+    writeFileSync(join(kok, "deneme", "altyapi--sahip", sahipAnaAnahtari.dosya), ana);
+    const okunan: string[] = [];
+    for (const [ortam, kodAdi] of [
+      ["deneme", "ornek-magaza"],
+      ["deneme", "toprak-atolye"],
+      ["canli", "ornek-magaza"],
+    ] as const) {
+      const sonuc = calistir(ortam, kodAdi);
+      expect(sonuc.stderr).toBe("");
+      expect(sonuc.status).toBe(0);
+      expect(sonuc.stdout).toContain(`türetildi   ${ortam}/${kodAdi}/sahip_durum_anahtari`);
+      const dosya = join(kok, ortam, kodAdi, "sahip_durum_anahtari");
+      const deger = readFileSync(dosya, "utf8");
+      expect(deger).toBe(siteninSahipAnahtari(ana, ortam, kodAdi));
+      expect(statSync(dosya).mode & 0o777).toBe(0o400);
+      // Değer betikte ve çıktıda geçmez.
+      expect(sonuc.stdout).not.toContain(deger);
+      okunan.push(deger);
+    }
+    expect(new Set(okunan).size).toBe(3);
+    // Yeniden çalışınca aynı değeri yerine koyar (0400 dosyanın üstüne).
+    expect(calistir("deneme", "ornek-magaza").status).toBe(0);
+    expect(readFileSync(join(kok, "deneme", "ornek-magaza", "sahip_durum_anahtari"), "utf8")).toBe(
+      okunan[0],
+    );
+    expect(readdirSync(join(kok, "deneme", "ornek-magaza"))).toEqual(["sahip_durum_anahtari"]);
+  });
+
+  it("değer taşımaz, kod adına kabuk parçası sokulamaz", () => {
+    expect(durumAnahtariBetigi("deneme", "ornek-magaza", 30001)).not.toMatch(/[0-9a-f]{32}/);
+    expect(() => durumAnahtariBetigi("deneme", "a;rm", 30001)).toThrow("Geçersiz kod adı");
+  });
+
+  it("sahip panelinin üretme betiği ana anahtarı da üretir, yenilemez", () => {
+    const betik = sahipUretmeBetigi("deneme", { yenile: true });
+    expect(betik).toContain("/srv/altyapi/gizli/deneme/altyapi--sahip/sahip_ana_anahtari");
+    expect(betik).toContain("üretildi    deneme/altyapi--sahip/sahip_ana_anahtari");
   });
 });
 

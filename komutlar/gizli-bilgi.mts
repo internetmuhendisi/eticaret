@@ -17,10 +17,20 @@ import {
   type DisaridanGizliBilgi,
   disaridanGizliBilgiler,
 } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.ts";
-import { dosyaEki, type GizliBilgi, gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
+import {
+  dosyaEki,
+  type GizliBilgi,
+  gizliBilgiler,
+  sahipDurumAnahtari,
+} from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import type { SiteOrtami } from "../cekirdek/kayitlar/site.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
-import { sahipAdi, sahipKullanicisi, sahipVeritabani } from "./sahip-paneli-adlari.mts";
+import {
+  sahipAdi,
+  sahipKullanicisi,
+  sahipOrtami,
+  sahipVeritabani,
+} from "./sahip-paneli-adlari.mts";
 
 const kok = join(import.meta.dirname, "..");
 export const siteKullanicilariDosyasi = join(kok, "sunucu", "site-kullanicilari.json");
@@ -66,11 +76,22 @@ export const yedekDeposuGizliBilgisi = {
   sahip: 0,
 } as const;
 
-// Sahip panelinin gizli bilgileri (kart 0398, karar 0237): veritabanı adresi ve iki aşamalı giriş anahtarı, kutunun
-// kullanıcısına aittir. Kurulum yeri: sahip-paneli-yayini.mts.
+// Sahip panelinin ana anahtarı (kart 0399, karar 0239): her sitenin durum ucunun anahtarı bundan türetilir
+// (durumAnahtariBetigi). Rastgeledir, yenilenmez: yenilenirse her site yeniden yayınlanana kadar sahip paneli o siteye
+// soramaz. Sahip panelinin kutusuna bağlanır; sitelere bağlanmaz.
+export const sahipAnaAnahtari = {
+  dosya: "sahip_ana_anahtari",
+  degisken: "SAHIP_ANA_ANAHTARI",
+} as const;
+
+// Sahip panelinin gizli bilgileri (kart 0398, karar 0237): veritabanı adresi, iki aşamalı giriş anahtarı ve ana anahtar
+// (kart 0399), kutunun kullanıcısına aittir. Kurulum yeri: sahip-paneli-yayini.mts.
 const sahipGizliKlasoru = {
   [sahipAdi]: Object.fromEntries(
-    Object.values(gizliBilgiler).map(({ dosya }) => [dosya, sahipKullanicisi]),
+    [...Object.values(gizliBilgiler), sahipAnaAnahtari].map(({ dosya }) => [
+      dosya,
+      sahipKullanicisi,
+    ]),
   ),
 };
 
@@ -163,6 +184,14 @@ export const gizliKlasor = (ortam: Ortam, kodAdi: string): string => {
 
 const adlar = Object.keys(gizliBilgiler) as GizliBilgi[];
 
+// Üretilen bir gizli bilginin satırı: dosyası, ön ve son parçası, yenilenip yenilenmediği.
+type UretilenBilgi = { dosya: string; on: string; son: string; yenilenir: boolean };
+const siteninBilgileri = (parcalar: (ad: GizliBilgi) => [string, string]): UretilenBilgi[] =>
+  adlar.map((ad) => {
+    const [on, son] = parcalar(ad);
+    return { dosya: gizliBilgiler[ad].dosya, on, son, yenilenir: gizliBilgiler[ad].yenilenir };
+  });
+
 // Ön ve son parçayı sitenin adlarıyla doldurur. Parçalar gizli değildir; betiğe yalnız izin
 // verilen karakterlerle girer.
 export const sablonParcalari = (ad: GizliBilgi, kodAdi: string): [string, string] => {
@@ -199,7 +228,7 @@ export const uretmeBetigi = (
     ad: kodAdi,
     klasor: gizliKlasor(ortam, kodAdi),
     kullanici: kutuKullanicisi(ortam, siteNumarasi),
-    parcalar: (bilgi) => sablonParcalari(bilgi, kodAdi),
+    bilgiler: siteninBilgileri((bilgi) => sablonParcalari(bilgi, kodAdi)),
     yenile,
   });
 
@@ -211,7 +240,10 @@ export const sahipUretmeBetigi = (ortam: Ortam, { yenile = false } = {}): string
     ad: sahipAdi,
     klasor: `${gizliKok}/${ortam}/${sahipAdi}`,
     kullanici: sahipKullanicisi,
-    parcalar: (bilgi) => veritabaniParcalari(bilgi, sahipVeritabani),
+    bilgiler: [
+      ...siteninBilgileri((bilgi) => veritabaniParcalari(bilgi, sahipVeritabani)),
+      { dosya: sahipAnaAnahtari.dosya, on: "", son: "", yenilenir: false },
+    ],
     yenile,
   });
 
@@ -220,14 +252,14 @@ const gizliUretmeBetigi = ({
   ad: kodAdi,
   klasor,
   kullanici,
-  parcalar,
+  bilgiler,
   yenile,
 }: {
   ortam: Ortam;
   ad: string;
   klasor: string;
   kullanici: number;
-  parcalar: (ad: GizliBilgi) => [string, string];
+  bilgiler: UretilenBilgi[];
   yenile: boolean;
 }): string => {
   const kur = (i: number) => `kur_${i}`;
@@ -236,17 +268,17 @@ const gizliUretmeBetigi = ({
     `sudo install -d -m 0755 -o root -g root /srv/altyapi`,
     `sudo install -d -m 0700 -o root -g root ${gizliKok} ${gizliKok}/${ortam} ${klasor}`,
   ];
-  adlar.forEach((ad, i) => {
-    const dosya = `${klasor}/${gizliBilgiler[ad].dosya}`;
+  bilgiler.forEach((bilgi, i) => {
+    const dosya = `${klasor}/${bilgi.dosya}`;
     satirlar.push(
       `durum=$(sudo sh -c 'if [ -s ${dosya} ]; then echo var; else echo yok; fi')`,
       `case "$durum" in var|yok) ;; *) echo "durum okunamadı: ${dosya}" >&2; exit 1 ;; esac`,
-      `if [ "$durum" = yok ] || [ ${yenile && gizliBilgiler[ad].yenilenir ? "evet" : "hayir"} = evet ]; then ${kur(i)}=evet; else ${kur(i)}=hayir; fi`,
+      `if [ "$durum" = yok ] || [ ${yenile && bilgi.yenilenir ? "evet" : "hayir"} = evet ]; then ${kur(i)}=evet; else ${kur(i)}=hayir; fi`,
     );
   });
-  adlar.forEach((ad, i) => {
-    const gecici = `${klasor}/.${gizliBilgiler[ad].dosya}.yeni`;
-    const [on, son] = parcalar(ad);
+  bilgiler.forEach((bilgi, i) => {
+    const gecici = `${klasor}/.${bilgi.dosya}.yeni`;
+    const { on, son } = bilgi;
     // Değer kök kabuğunun değişkeninde üretilir; printf kabuğun kendi komutudur, değer hiçbir
     // sürecin komut satırında görünmez.
     const yaz = [
@@ -260,14 +292,14 @@ const gizliUretmeBetigi = ({
       `if [ "$${kur(i)}" = evet ]; then sudo sh -c "${yaz.replaceAll('"', '\\"').replaceAll("$", "\\$")}"; fi`,
     );
   });
-  adlar.forEach((ad, i) => {
-    const dosya = `${klasor}/${gizliBilgiler[ad].dosya}`;
-    const gecici = `${klasor}/.${gizliBilgiler[ad].dosya}.yeni`;
-    const ad_ = `${ortam}/${kodAdi}/${gizliBilgiler[ad].dosya}`;
+  bilgiler.forEach((bilgi, i) => {
+    const dosya = `${klasor}/${bilgi.dosya}`;
+    const gecici = `${klasor}/.${bilgi.dosya}.yeni`;
+    const ad_ = `${ortam}/${kodAdi}/${bilgi.dosya}`;
     satirlar.push(
       `if [ "$${kur(i)}" = evet ]; then`,
       `  sudo mv -f ${gecici} ${dosya}`,
-      `  echo "${yenile && gizliBilgiler[ad].yenilenir ? "yenilendi  " : "üretildi   "} ${ad_}"`,
+      `  echo "${yenile && bilgi.yenilenir ? "yenilendi  " : "üretildi   "} ${ad_}"`,
       "else",
       `  echo "zaten var   ${ad_}"`,
       "fi",
@@ -278,10 +310,44 @@ const gizliUretmeBetigi = ({
   return `${satirlar.join("\n")}\n`;
 };
 
+// Sitenin durum ucunun anahtarını (kart 0399, karar 0239) sahip panelinin ana anahtarından türetir ve sitenin
+// klasörüne yazar: HMAC-SHA256(ana anahtar, "<ortam>:<kod adı>"), onaltılık. Sahip paneli aynı değeri
+// siteninSahipAnahtari ile hesaplar (cekirdek/kapi/sahip-anahtari.ts). Yayın her seferinde yeniden yazar (ana anahtar
+// değişmişse site yeniyle açılır). Ana anahtar yoksa durur: önce sahip paneli yayınlanır.
+// Değer kök kabuğunun değişkenindedir; ana anahtar openssl'in komut satırında bir an görünür (yalnız kökün ve yayın
+// kullanıcısının olduğu sunucu, karar 0239).
+export const durumAnahtariBetigi = (
+  ortam: Ortam,
+  kodAdi: string,
+  kullanici: number,
+  { kok = gizliKok, sudo = "sudo " }: { kok?: string; sudo?: string } = {},
+): string => {
+  kodAdiniDenetle(kodAdi);
+  const ana = `${kok}/${sahipOrtami}/${sahipAdi}/${sahipAnaAnahtari.dosya}`;
+  const klasor = `${kok}/${ortam}/${kodAdi}`;
+  const dosya = `${klasor}/${sahipDurumAnahtari.dosya}`;
+  const gecici = `${klasor}/.${sahipDurumAnahtari.dosya}.yeni`;
+  const govde = [
+    "set -eu",
+    "umask 077",
+    `[ -s ${ana} ] || { echo "HATA sahip panelinin ana anahtarı yok (önce: pnpm sahip-paneli-yayinla)" >&2; exit 1; }`,
+    `install -d -m 0700 ${klasor}`,
+    `k=$(cat ${ana})`,
+    `d=$(printf '%s' '${ortam}:${kodAdi}' | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$k" -r | cut -d' ' -f1)`,
+    `printf '%s' "$d" > ${gecici}`,
+    `grep -Eq '^[0-9a-f]{64}$' ${gecici} || { rm -f ${gecici}; echo "HATA anahtar türetilemedi" >&2; exit 1; }`,
+    `chown ${kullanici}:${kullanici} ${gecici}`,
+    `chmod 0400 ${gecici}`,
+    `mv -f ${gecici} ${dosya}`,
+  ].join("\n");
+  return `set -eu\n${sudo}sh -s <<'DURUM_ANAHTARI_SONU'\n${govde}\nDURUM_ANAHTARI_SONU\necho "türetildi   ${ortam}/${kodAdi}/${sahipDurumAnahtari.dosya}"\n`;
+};
+
 export const silmeBetigi = (ortam: Ortam, kodAdi: string): string => {
   const klasor = gizliKlasor(ortam, kodAdi);
   const satirlar = ["set -eu"];
   for (const ad of adlar) satirlar.push(`sudo rm -f ${klasor}/${gizliBilgiler[ad].dosya}`);
+  satirlar.push(`sudo rm -f ${klasor}/${sahipDurumAnahtari.dosya}`);
   // Dışarıdan gelen anahtarlar da (kart 0060): klasör boşalmazsa kalırdı.
   for (const { dosya } of Object.values(disaridanGizliBilgiler)) {
     satirlar.push(`sudo rm -f ${klasor}/${dosya}`);
@@ -302,11 +368,21 @@ export const kutuGizliTanimi = (
   kodAdi: string,
   siteNumarasi: number,
   disaridan: readonly DisaridanGizliBilgi[] = [],
+  // Durum ucunun anahtarı (kart 0399): yalnız yayın bağlar, dosyayı durumAnahtariBetigi aynı yayında yazar.
+  { durumAnahtari = false }: { durumAnahtari?: boolean } = {},
 ) => {
   const klasor = gizliKlasor(ortam, kodAdi);
   const kullanici = kutuKullanicisi(ortam, siteNumarasi);
   const dosyalar = [
     ...adlar.map((ad) => ({ dosya: gizliBilgiler[ad].dosya, degisken: `${ad}${dosyaEki}` })),
+    ...(durumAnahtari
+      ? [
+          {
+            dosya: sahipDurumAnahtari.dosya,
+            degisken: `${sahipDurumAnahtari.ad}${dosyaEki}`,
+          },
+        ]
+      : []),
     ...disaridan.map((ad) => ({
       dosya: disaridanGizliBilgiler[ad].dosya,
       degisken: disaridanGizliBilgiler[ad].dosyaDegiskeni,
@@ -385,6 +461,7 @@ export const yerlesimHatalari = (satirlar: string[], numaralar: SiteNumaralari):
   const hatalar: string[] = [];
   const dosyaAdlari = new Set<string>([
     ...adlar.map((ad) => gizliBilgiler[ad].dosya),
+    sahipDurumAnahtari.dosya,
     ...Object.values(disaridanGizliBilgiler).map(({ dosya }) => dosya),
   ]);
   for (const satir of satirlar.filter(Boolean)) {

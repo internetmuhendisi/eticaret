@@ -109,3 +109,6 @@ export const arkaPlanKutusuVarMi = (surum: string): boolean => surumEnAz(surum, 
 
 // Bu sürümden eski yayınların dosya klasörü yoktur (kart 0072, karar 0058).
 export const dosyaKlasoruVarMi = (surum: string): boolean => surumEnAz(surum, [0, 15, 0]);
+
+// Sitenin durum ucunun anahtarı (kart 0399): 0.89.0 ve sonraki yayında kutuya bağlanır; eski yayında yoktur.
+export const durumAnahtariVarMi = (surum: string): boolean => surumEnAz(surum, [0, 89, 0]);

@@ -7,6 +7,7 @@ import { satistaMi, siparisAlinirMi } from "../../ayar-semasi/satis.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { hatayiKaydet } from "../../izleme/hata-katmani.ts";
 import { isDurumu } from "../../kayitlar/arka-plan.ts";
+import { cekirdekIziDegiskeni } from "../../kayitlar/site.ts";
 import { gunEkle, takvimGunu } from "../../metinler/bicimleyici.ts";
 import { cekirdekSurumu } from "../../surum.ts";
 import type { Veritabani } from "../../veritabani/baglanti.ts";
@@ -16,8 +17,8 @@ import { siparisler } from "../siparis/model.ts";
 import { siparisYonetimi } from "../siparis/yonetim.ts";
 import { durumBicimi, type SiteDurumu } from "./sema.ts";
 
-// Görüntüye yazılan parmak izi (sunucu/cekirdek/Dockerfile, CEKIRDEK_IZI); yerelde yoktur.
-const cekirdekIzi = (): string | null => process.env["CEKIRDEK_IZI"] || null;
+// Yayının kutuya verdiği parmak izi (komutlar/yayin.mts); yerelde ve eski yayında yoktur.
+const cekirdekIzi = (): string | null => process.env[cekirdekIziDegiskeni] || null;
 
 export const siteDurumu = async (
   vt: Veritabani,
