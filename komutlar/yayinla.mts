@@ -3,7 +3,7 @@
 //   pnpm yayinla siteler/<kod adı> deneme [--yedekten-onayli]
 //
 // --yedekten-onayli: yayın geri alınamayan ("yedekten") veritabanı değişikliği getiriyorsa ister; komut önce sitenin
-// yedeğini alır, sonra uygular (karar 0244). Onaysız komut veritabanına ve kutulara dokunmadan durur, değişikliklerin adını söyler (başarısız yayın satırı yazılır).
+// yedeğini alır, sonra uygular (karar 0244). Onaysız komut sunucuya bir şey kurmadan durur, değişikliklerin adını söyler (başarısız yayın satırı yazılır).
 //
 // Önce kilitler: kontrol hattı bu kayıt için yeşil, kaydedilmemiş değişiklik yok, hat dosyası ana
 // daldakiyle aynı (yayin-hazirligi.mts), ardından hızlı sunucu denetimi yeşil. Site klasörü ve görüntü bu kayıttan gelir; sürüm yalnız

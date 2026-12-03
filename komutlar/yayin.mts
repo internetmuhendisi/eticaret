@@ -285,14 +285,18 @@ export const geriDonusHedefi = (
 };
 
 // "Yedekten" notlu değişiklik (karar 0244): bu yayının uygulayacağı değişiklikler arasında notu "geri alınabilir"
-// olmayanların adları. Sitede şimdiye kadar uygulanmış değişiklik sayısı kayıttaki en büyük toplamdır (yarıda kalan
-// yayın da sayılır, geriDonusHedefi gibi). Hiç toplamı olan kayıt yoksa sitenin ilk yayınıdır: korunacak veri yoktur.
+// olmayanların adları. Uygulanmış sayısı başarılı yayınların en büyük toplamıdır: başarısız yayın toplamını değişiklikleri
+// uygulamadan önce yazar (geri dönüş için), sayılsaydı yarıda kalan onaylı yayından sonraki deneme onay ve yeni yedek
+// istemezdi. Başarısız yayın değişikliği gerçekten uyguladıysa yeniden onay ve yedek istenir: zararsızdır. Başarılı yayını
+// olmayan sitenin ilk yayınıdır: korunacak veri yoktur. Toplamı sayı olmayan (eski biçim) satır sayılmaz.
 export const bekleyenYedektenler = (
   kayitlar: YayinKaydi[],
   dosyalar: { ad: string; not: string }[],
 ): string[] => {
   const toplamlar = kayitlar.flatMap((kayit) =>
-    kayit.degisiklikToplami === null ? [] : [kayit.degisiklikToplami],
+    kayit.sonuc === "basarili" && typeof kayit.degisiklikToplami === "number"
+      ? [kayit.degisiklikToplami]
+      : [],
   );
   if (toplamlar.length === 0) return [];
   return dosyalar
@@ -631,6 +635,23 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
       cekirdekIzi(kok, k),
     );
     if (cakisma) throw new Error(cakisma);
+    // "Yedekten" notlu değişiklik (karar 0244): eski koda dönüş yoktur, bozulursa ileri düzeltilir. Yalnız açık onayla
+    // uygulanır; onay sunucuya yazan her adımdan (durum anahtarı, hata izleme projesi) önce denetlenir.
+    const yedektenler = bekleyenYedektenler(
+      kayitlar,
+      degisiklikDosyalari(degisiklikKlasoru).map(({ ad }, sira) => ({
+        ad,
+        not: notlar[sira] ?? "notsuz",
+      })),
+    );
+    if (yedektenler.length > 0) {
+      if (!girdi.yedektenOnayli) {
+        throw new Error(
+          `Bu yayın geri alınamayan ("yedekten") veritabanı değişikliği getiriyor: ${yedektenler.join(", ")}. Yayından sonra eski koda dönülemez, bozulursa ileri düzeltilir (karar 0244). Onaylıyorsanız: pnpm yayinla <site klasörü> ${ortam} --yedekten-onayli`,
+        );
+      }
+      yaz(`onaylı      geri alınamayan değişiklik: ${yedektenler.join(", ")}`);
+    }
     const hatalar = goruntuyuDenetle(girdi.etiket);
     if (hatalar.length > 0) throw new Error(`Görüntü denetimden geçmedi: ${hatalar.join("; ")}`);
     // Panelin "Demoyu gez" bağlantısı (kart 0148): demo sitesi projenin siteler/ klasöründen bulunur. Birden çok
@@ -657,22 +678,8 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
     }
     const hataIzlemeAdresi = projeAdresiniHazirla(ipv4, ortam, kodAdi);
     yaz(`hazır       ${ortam}/${kodAdi} hata izleme projesi`);
-    // "Yedekten" notlu değişiklik (karar 0244): eski koda dönüş yoktur, bozulursa ileri düzeltilir. Yalnız açık onayla
-    // uygulanır ve hemen önce sitenin yedeği alınır; yedek alınamazsa veritabanına dokunulmaz.
-    const yedektenler = bekleyenYedektenler(
-      kayitlar,
-      degisiklikDosyalari(degisiklikKlasoru).map(({ ad }, sira) => ({
-        ad,
-        not: notlar[sira] ?? "notsuz",
-      })),
-    );
+    // Onaylı yayın (karar 0244): değişiklikler uygulanmadan hemen önce yedek; alınamazsa veritabanına dokunulmaz.
     if (yedektenler.length > 0) {
-      if (!girdi.yedektenOnayli) {
-        throw new Error(
-          `Bu yayın geri alınamayan ("yedekten") veritabanı değişikliği getiriyor: ${yedektenler.join(", ")}. Yayından sonra eski koda dönülemez, bozulursa ileri düzeltilir (karar 0244). Onaylıyorsanız: pnpm yayinla <site klasörü> ${ortam} --yedekten-onayli`,
-        );
-      }
-      yaz(`onaylı      geri alınamayan değişiklik: ${yedektenler.join(", ")}`);
       yaz(sunucudaCalistir(ipv4, yedekAlmaBetigi(ortam, kodAdi, "yayin-oncesi"), 900_000).trim());
     }
     // Değişiklik adımı yarıda kalırsa hepsi uygulanmış sayılır: geri dönüş "yedekten" notunu kaçırmaz.

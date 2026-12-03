@@ -610,15 +610,29 @@ describe("geri alınamayan değişiklik getiren yayın", () => {
     expect(bekleyenYedektenler([kayit({ degisiklikToplami: 4 })], dosyalar)).toEqual([]);
   });
 
-  it("uygulanmış sayısı kayıtların en büyüğüdür, yarıda kalan başarısız yayın da sayılır", () => {
+  it("başarısız yayının toplamı sayılmaz: yarıda kalan onaylı yayından sonra yeniden onay ve yedek istenir", () => {
     const kayitlar = [
       kayit({ no: 1, degisiklikToplami: 1 }),
-      kayit({ no: 2, sonuc: "basarisiz", degisiklikToplami: 3 }),
+      kayit({ no: 2, sonuc: "basarisiz", degisiklikToplami: 4 }),
       kayit({ no: 3, tur: "geri-donus", degisiklikToplami: null }),
-      // Daha az değişiklikle biten sonraki kayıt (ör. değişiklik adımından önce düşen yayın) en büyüğü düşürmez.
-      kayit({ no: 4, sonuc: "basarisiz", degisiklikToplami: 1 }),
     ];
-    expect(bekleyenYedektenler(kayitlar, dosyalar)).toEqual(["0003_d"]);
+    expect(bekleyenYedektenler(kayitlar, dosyalar)).toEqual(["0001_b", "0003_d"]);
+    expect(
+      bekleyenYedektenler([kayit({ sonuc: "basarisiz", degisiklikToplami: 1 })], dosyalar),
+    ).toEqual([]);
+  });
+
+  it("uygulanmış sayısı başarılı yayınların en büyüğüdür, toplamı olmayan eski satır sayılmaz", () => {
+    expect(
+      bekleyenYedektenler(
+        [kayit({ no: 1, degisiklikToplami: 2 }), kayit({ no: 2, degisiklikToplami: 1 })],
+        dosyalar,
+      ),
+    ).toEqual(["0003_d"]);
+    const eski = { ...kayit({ no: 2 }), degisiklikToplami: undefined } as unknown as YayinKaydi;
+    expect(bekleyenYedektenler([kayit({ no: 1, degisiklikToplami: 2 }), eski], dosyalar)).toEqual([
+      "0003_d",
+    ]);
   });
 
   // Akışın sırası yazıyla denetlenir: yayın sunucuya bağlanır.
@@ -631,6 +645,8 @@ describe("geri alınamayan değişiklik getiren yayın", () => {
     const hazirla = govde.indexOf("siteVeritabaniniHazirla(");
     expect(karar).toBeGreaterThan(0);
     expect(karar).toBeLessThan(durma);
+    // Onay, sunucuya yazan ilk adımdan (durum anahtarı) önce denetlenir.
+    expect(durma).toBeLessThan(govde.indexOf("durumAnahtariBetigi("));
     expect(durma).toBeLessThan(yedek);
     expect(yedek).toBeLessThan(hazirla);
     expect(govde.slice(durma, yedek)).toMatch(
