@@ -27,4 +27,4 @@ Kontrol hattı 47018721406 (kayıt 8dabb269, 2026-12-03) yalnız bu testte kırm
 
 ## Durum
 
-yapılacak
+bitti
