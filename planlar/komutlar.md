@@ -262,6 +262,27 @@ Güncellenen: Örnek Mağaza, çekirdek `0.1.0` → `0.2.0` (ana sayfada "Yakın
 - **Hata izleme:** "Yayından sonra bu siteye ait yeni hata var mı" sorusunu cevaplayan bir komut gerekir (14. adım). Bugsink'in okuma ucu bunu verebilir.
 - **Henüz yapılamayanlar:** 6 (kişisel bilgisi silinmiş kopya), 10 (yedek), 13 (sahip paneli), ekran ölçümü ve 14'ün komutu.
 
+### Bir siteyi güncellemek: elle, Örnek Mağaza 0.89.0 → 0.92.0 (kart 0403, 2026-12-03)
+
+Kart 0403'ün "önce elle" maddesi Örnek Mağaza'da yapıldı (kullanıcı kararı: Tema Galerisi sunucuda yok). Aradaki sürümlerde veritabanı değişikliği ve siteden istenen bir şey yoktu. Saatler UTC.
+
+| Adım | Ne oldu |
+|---|---|
+| 8. Kimlikte sürüm | Kimlik `0.92.0` olarak kaydedildi (dbcd6afa). |
+| 10. Yedek | 23:51:52'de elle yedek (`20261203T235152Z-elle.dump.age`). |
+| 11. Yayın | `pnpm yayinla` 23:52–23:55:31, yayın 21. Yayın kilidi ana klasördeki son kaydın yeşil hattan geçmiş olmasını ister. O sırada gönderilmemiş bir kayıt vardı, bu yüzden sahip panelinin yayını ayrı bir çalışma kopyasından yapıldı. |
+| 12. Sağlık ve ekran ölçümü | Sağlık ve `pnpm sunucu-denetle` yeşil. Canlıda ekran ölçümü yine yok. |
+| 13. Sahip paneli | Siteler ekranı Örnek Mağaza'yı 0.92.0'da gösterdi, 23:58'deki bekçi turu yeşildi. |
+| 14. Bir saat gözlem | Yayından 00:56'ya kadar 13 bekçi turunun hepsi Örnek Mağaza'da yeşil: site açık, sertifika, yedek, kuyruk, hatalı işler, e-posta (prova 00:18'de yeşil). Uyarı açılmadı. Hata izleme aracında yayından sonra tek olay var: 00:00:12'de dosya temizliğinin gece raporu ("dosya deposunda bakılması gereken dosyalar var", 420 kayıtsız dosya). Bu rapor 30 Kasım'dan beri her gece aynı sayıyla geliyor, güncellemeyle gelmedi (kart 0416). 2026-12-04 02:40'ta yeniden okundu: başka olay ve sorunlu bekçi turu yok. Gözlem yayın anında beklenmedi, sonradan hata izleme aracından (`sonOlaylariOku`, sınır yayının başlangıcı) ve sahip panelinin bekçi raporlarından okundu. |
+| 15. Mağaza sahibine e-posta | Demo site, gerekmedi. |
+
+Öğrenilenler, komut yazılırken uyulacak:
+
+- **Gözlemin kaynağı:** Bir saatlik gözlem yeni bir araç istemiyor. Bekçi raporları (sitenin her kontrolü beş dakikada bir) ve hata izleme aracının yayından sonraki olayları yetiyor. Komut gözlemi bu ikisinden okur.
+- **Bilinen olay:** Gözlem, yayından önce de gelen olayı yeni hatadan ayırmalı. Örnekte her gece gelen temizlik raporu ilk bakışta yeni hata gibi görünüyordu. Komut olayı yayından önceki günlerle karşılaştırır, önceden de geliyorsa ayrı söyler.
+- **Öteki siteler:** Aynı saatte Toprak Atölye'nin üç kontrolü "ölçülemedi" (durum ucu cevap vermedi). Site 0.85.0'da, durum ucu 0.89.0'la geldi; güncellemeyle ilgisi yok. Gözlem yalnız güncellenen sitenin kontrollerine bakar.
+- **Henüz yapılamayanlar:** 6 (kişisel bilgisi silinmiş kopya) ve canlıda ekran ölçümü.
+
 ### Teslim: ilk kez elle, Toprak Atölye (kart 0375, 2026-12-01)
 
 Teslim edilen: Toprak Atölye, çekirdek `0.85.0`, asıl adres `https://seramik.eticaretmagazasi.com`. Örnek mağazadır (satıcısız, karar 0227): satıcı bilgileri ve banka hesabı uydurma, vitrinde "Bu bir örnek mağazadır, siparişler işleme alınmaz." duyurusu, gerçek para geçen ödeme denenmedi.
