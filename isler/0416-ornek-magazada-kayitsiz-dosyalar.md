@@ -28,6 +28,16 @@ Kayıtsız dosya temizlikte silinmez, yalnız bildirilir (karar 0207). Sebebi ö
 - Sebep kodsa düzeltildi ve testte; kod değilse karar ya da tarifte yazılı.
 - Örnek Mağaza'nın gece raporu temiz ya da kalan dosyalar için kullanıcının kararı uygulandı.
 
+## Notlar
+
+- **Ölçüm (2026-12-04):** Sebep `pnpm site-sifirla`: yalnız veritabanını boşaltır, dosya klasörüne dokunmaz.
+  - 70 dosya yayın 11'in kataloğu (2026-11-08 19:39 UTC); 11-11 01:19 sıfırlamasıyla kayıtsız kaldı.
+  - 350 dosya 11-11 01:19–01:20'de yeniden kurulan katalog; 11-16 03:10 sıfırlamasıyla kayıtsız kaldı.
+  - 420 dosyanın hepsinin kopyası depoda (`dosyalar/`). Toprak Atölye temiz (330/330).
+- **Kullanıcı kararı:** dosyalar diskte kalır, sıfırlama dosyalara dokunmaz. Gece raporu bu dosyaları "bilinen" diye ayırır, yeni kayıtsız dosya çıkarsa uyarır (karar 0247).
+- **Yapılan:** çekirdek 0.94.0 (`bilinen_kayitsiz_dosyalar`, `pnpm kayitsiz-dosyalar`), testleri `cekirdek/moduller/dosya/testler/bilinen-kayitsiz.test.ts`, yönetici aracında gerçek süreçle, betikte.
+- **Kalan:** Örnek Mağaza'nın 0.94.0'a güncellenmesi ve `pnpm kayitsiz-dosyalar siteler/ornek-magaza --bilinen=420 --neden="..."`; ertesi gece raporunun temiz olduğu.
+
 ## Durum
 
 yapılacak

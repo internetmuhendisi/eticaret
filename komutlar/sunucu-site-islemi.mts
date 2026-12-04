@@ -10,14 +10,16 @@ import { yayindakiSiteleriOku, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, sshKomutu } from "./sunucu.mts";
 import {
   acilisOlcumunuOku,
+  bilinenSonucunuOku,
   davetBaglantisiniOku,
   demoDurumunuOku,
   iceAktarmaKimliginiOku,
+  kayitsizDurumunuOku,
   type SiteliIslem,
   siteliYoneticiBetigi,
   surumBildirimiSonucunuOku,
 } from "./sunucu-yonetici.mts";
-import { yayinGoruntusu, yayinKlasoru } from "./yayin.mts";
+import { sunucuDosyaKlasoru, yayinGoruntusu, yayinKlasoru } from "./yayin.mts";
 
 // Davet bağlantısı ekrana değil buraya yazılır (yalnız bu kullanıcı okur): komutu Claude çalıştırdığında bağlantı
 // onun çıktısına düşmesin diye. Altyapı sahibi bağlantıyı mağaza sahibine iletir ve dosyayı siler.
@@ -38,6 +40,7 @@ const siteliIslem = (klasor: string, girdi: SiteliIslem): { stdout: string; stde
     siteNumarasiAl(kodAdi),
     yayinGoruntusu(yayinOrtami, kodAdi, no),
     `${yayinKlasoru(yayinOrtami, kodAdi)}/${no}`,
+    sunucuDosyaKlasoru(yayinOrtami, kodAdi),
   );
   const kutu = sshKomutu(sunucu.ipv4, betik);
   return { stdout: kutu.stdout, stderr: kutu.stderr };
@@ -101,4 +104,24 @@ export const acilisOlcumuIste = (klasor: string): { olcum: unknown } | { hata: s
   }
   const olcum = acilisOlcumunuOku(kutu.stdout);
   return olcum === null ? { hata: kutu.stderr.trim() || "ölçüm okunamadı" } : { olcum };
+};
+
+// Sitenin kayıtsız dosyaları (kart 0416, karar 0247): yeni ve bilinen sayısı. Hiçbir şey yazmaz.
+export const kayitsizDurumu = (klasor: string): { yeni: number; bilinen: number } => {
+  const kutu = siteliIslem(klasor, { islem: "kayitsiz-durum" });
+  const durum = kayitsizDurumunuOku(kutu.stdout);
+  if (durum === null) throw new Error(kutu.stderr.trim() || "Kayıtsız dosyalar okunamadı.");
+  return durum;
+};
+
+// O anki yeni kayıtsız dosyaların hepsini nedeniyle bilinen sayar; sayı görülenle tutmazsa hiçbir şey yazılmaz.
+export const kayitsizlariBilinenYapIste = (
+  klasor: string,
+  girdi: { sayi: number; neden: string },
+): { tamam: true; eklenen: number } | { tamam: false; kayitsiz: number } => {
+  const kutu = siteliIslem(klasor, { islem: "kayitsiz-bilinen", ...girdi });
+  const sonuc = bilinenSonucunuOku(kutu.stdout);
+  if (sonuc === null)
+    throw new Error(kutu.stderr.trim() || "Kayıtsız dosyalar bilinen yapılamadı.");
+  return sonuc;
 };

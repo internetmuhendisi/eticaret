@@ -46,6 +46,7 @@
     "acilis-kontrolu": "node komutlar/acilis-kontrolu.mts",
     "sunucu-yonetici-kapat": "node komutlar/sunucu-yonetici-kapat.mts",
     "sunucu-yonetici-iki-asama-sifirla": "node komutlar/sunucu-yonetici-iki-asama-sifirla.mts",
+    "kayitsiz-dosyalar": "node komutlar/kayitsiz-dosyalar.mts",
     "panel-denemesi": "node komutlar/panel-denemesi.mts",
     "veritabani-degisikligi-uret": "drizzle-kit generate",
     "sahip-veritabani-degisikligi-uret": "drizzle-kit generate --config sahip-paneli/drizzle.config.ts",

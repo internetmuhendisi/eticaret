@@ -1,6 +1,15 @@
 // Sunucuda yönetici açan parça, gerçek süreç ve gerçek veritabanıyla (kart 0048, karar 0054).
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -10,6 +19,7 @@ import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { degisiklikKayitlari } from "../../degisiklik-kaydi/model.ts";
 import { demoIceAktarmalari } from "../../demo/model.ts";
+import { bilinenKayitsizDosyalar } from "../../dosya/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
 import { hesapSifresiniDogrula } from "../../oturum/servis.ts";
@@ -286,6 +296,49 @@ describe(
       const bozuk = siteli("surum-bildirimi", "0.85.0;rm");
       expect(bozuk.status).toBe(1);
       expect(bozuk.stdout).not.toContain("surum ");
+    });
+
+    // Kart 0416, karar 0247: dosya klasörü salt okunur bağlanır (DOSYA_KLASORU).
+    it("kayıtsız dosyaları sayar; görülen sayı tutunca bilinen yapar, tutmazsa hiçbir şey yazmaz", async () => {
+      const dosyaKlasoru = mkdtempSync(join(tmpdir(), "yonetici-kayitsiz-"));
+      try {
+        const once = (Date.now() - 2 * 3_600_000) / 1000;
+        for (const ad of [
+          "dddddddd-dddd-4ddd-8ddd-dddddddddddd.webp",
+          "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee.jpg",
+        ]) {
+          writeFileSync(join(dosyaKlasoru, ad), "x");
+          utimesSync(join(dosyaKlasoru, ad), once, once);
+        }
+        const dosyali = (...kalan: string[]) =>
+          spawnSync(
+            process.execPath,
+            [join(import.meta.dirname, "..", "sunucuda-yonetici.ts"), kodAdi, ...kalan],
+            {
+              encoding: "utf8",
+              env: { ...process.env, VERITABANI_ADRESI: adres, DOSYA_KLASORU: dosyaKlasoru },
+            },
+          );
+        const neden = Buffer.from("demo sıfırlaması 'eski' $(id)", "utf8").toString("base64url");
+        expect(dosyali("kayitsiz-durum").stdout).toMatch(/^kayitsiz 2 bilinen 0$/m);
+        const tutmayan = dosyali("kayitsiz-bilinen", "1", neden);
+        expect(tutmayan.stdout).toMatch(/^kayitsiz-tutmadi 2$/m);
+        expect(await vt.select().from(bilinenKayitsizDosyalar)).toEqual([]);
+        const tutan = dosyali("kayitsiz-bilinen", "2", neden);
+        expect(tutan.stderr).toBe("");
+        expect(tutan.stdout).toMatch(/^bilinen 2$/m);
+        const satirlar = await vt.select().from(bilinenKayitsizDosyalar);
+        expect(satirlar.map((s) => s.neden)).toEqual([
+          "demo sıfırlaması 'eski' $(id)",
+          "demo sıfırlaması 'eski' $(id)",
+        ]);
+        expect(dosyali("kayitsiz-durum").stdout).toMatch(/^kayitsiz 0 bilinen 2$/m);
+        expect(dosyali("kayitsiz-bilinen", "2;rm", neden).status).toBe(1);
+        // Dosya klasörü bağlanmadıysa iş yapılmaz.
+        expect(siteli("kayitsiz-durum").status).toBe(1);
+      } finally {
+        rmSync(dosyaKlasoru, { recursive: true, force: true });
+      }
     });
 
     it("demo içe aktarmayı ister ve sorar; işi kuyrukta, satır bekliyor", async () => {

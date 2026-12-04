@@ -2,6 +2,7 @@
 // parçasını sitenin kutu kullanıcısıyla, sitenin ağında, salt okunur ve yetkisiz çalıştırır. Günlük kapalıdır:
 // şifre Docker'ın kutu günlüğüne de yazılmaz, yalnız çağıranın ekranına gelir.
 import { kutudakiDemoKlasoru } from "../cekirdek/kayitlar/demo-paketi.ts";
+import { dosyaKlasoruDegiskeni, kutudakiDosyaKlasoru } from "../cekirdek/kayitlar/dosya.ts";
 import { gizliBilgiler } from "../cekirdek/kayitlar/gizli-bilgiler.ts";
 import { epostaSemasi } from "../cekirdek/moduller/oturum/semalar.ts";
 import { gizliKlasor, kutuKullanicisi, type Ortam } from "./gizli-bilgi.mts";
@@ -51,7 +52,16 @@ export type SiteliIslem =
   | { islem: "demo-durum"; kimlik: string }
   | { islem: "acilis-durumu" }
   // Kart 0403: güncellemeden sonra mağaza sahibine sürüm bildirimi; eski sürüm biçimle denetlenir.
-  | { islem: "surum-bildirimi"; eski: string };
+  | { islem: "surum-bildirimi"; eski: string }
+  // Kart 0416: kayıtsız dosyaların sayısı ve görülen sayıyla bilinen yapılması; dosya klasörü salt okunur bağlanır.
+  | { islem: "kayitsiz-durum" }
+  | { islem: "kayitsiz-bilinen"; sayi: number; neden: string };
+
+// Sitenin dosya klasörünü isteyen işlemler.
+export const dosyaKlasoruIsteyenIslemler: readonly SiteliIslem["islem"][] = [
+  "kayitsiz-durum",
+  "kayitsiz-bilinen",
+];
 
 const kimlikKalibi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -66,6 +76,13 @@ export const siteliIslemArgumanlari = (girdi: SiteliIslem): string => {
     return `demo-iste ${kabukEpostasi(girdi.isteyen)} ${girdi.demo} ${girdi.ornekVeri ? "ornekli" : "orneksiz"}${girdi.temaDegissin ? " tema" : ""}`;
   }
   if (girdi.islem === "acilis-durumu") return "acilis-durumu";
+  if (girdi.islem === "kayitsiz-durum") return "kayitsiz-durum";
+  if (girdi.islem === "kayitsiz-bilinen") {
+    if (!Number.isInteger(girdi.sayi) || girdi.sayi < 0 || girdi.sayi > 9_999_999) {
+      throw new Error(`Geçersiz sayı: ${girdi.sayi}`);
+    }
+    return `kayitsiz-bilinen ${girdi.sayi} ${Buffer.from(girdi.neden, "utf8").toString("base64url")}`;
+  }
   if (girdi.islem === "surum-bildirimi") {
     if (!/^\d+\.\d+\.\d+$/.test(girdi.eski)) throw new Error(`Geçersiz sürüm: ${girdi.eski}`);
     return `surum-bildirimi ${girdi.eski}`;
@@ -82,15 +99,24 @@ export const siteliYoneticiBetigi = (
   etiket: string,
   // Yayının klasörü (yayin.mts yayinKlasoru/<no>): site/ ve demolar/ onun altındadır.
   yayinKlasoru: string,
+  // Sitenin sunucudaki dosya klasörü (yayin.mts sunucuDosyaKlasoru); yalnız dosyaKlasoruIsteyenIslemler'de bağlanır.
+  dosyaKlasoru?: string,
 ): string => {
   if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
   if (!/^\/[A-Za-z0-9/_.-]+$/.test(yayinKlasoru)) throw new Error("Geçersiz yayın klasörü.");
+  const dosyaIster = dosyaKlasoruIsteyenIslemler.includes(girdi.islem);
+  if (dosyaIster && (dosyaKlasoru === undefined || !/^\/[A-Za-z0-9/_.-]+$/.test(dosyaKlasoru))) {
+    throw new Error("Geçersiz dosya klasörü.");
+  }
+  const dosyaBagi = dosyaIster
+    ? ` -v ${dosyaKlasoru}:${kutudakiDosyaKlasoru}:ro -e ${dosyaKlasoruDegiskeni}=${kutudakiDosyaKlasoru}`
+    : "";
   const argumanlar = siteliIslemArgumanlari(girdi);
   const kullanici = kutuKullanicisi(ortam, siteNumarasi);
   const dosya = `${gizliKlasor(ortam, kodAdi)}/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
   const ic = `/run/secrets/${gizliBilgiler.VERITABANI_ADRESI.dosya}`;
   return `set -eu
-docker run --rm --log-driver none --network ${siteAgi(ortam, kodAdi)} --user ${kullanici}:${kullanici} --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v ${dosya}:${ic}:ro -v ${yayinKlasoru}/site:/siteler/${kodAdi}:ro -v ${yayinKlasoru}/demolar:${kutudakiDemoKlasoru}:ro -e VERITABANI_ADRESI_DOSYASI=${ic} -e SITE_KLASORU=/siteler/${kodAdi} ${etiket} node yonetici/yonetici.mjs ${kodAdi} ${argumanlar}
+docker run --rm --log-driver none --network ${siteAgi(ortam, kodAdi)} --user ${kullanici}:${kullanici} --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v ${dosya}:${ic}:ro -v ${yayinKlasoru}/site:/siteler/${kodAdi}:ro -v ${yayinKlasoru}/demolar:${kutudakiDemoKlasoru}:ro -e VERITABANI_ADRESI_DOSYASI=${ic} -e SITE_KLASORU=/siteler/${kodAdi}${dosyaBagi} ${etiket} node yonetici/yonetici.mjs ${kodAdi} ${argumanlar}
 `;
 };
 
@@ -119,3 +145,19 @@ export const demoDurumunuOku = (cikti: string): { durum: string; hata?: string }
 export const surumBildirimiSonucunuOku = (cikti: string): string | null =>
   /^surum (yazildi|zaten-yazildi|alici-yok|gorunur-degil|surum-eski-degil)$/m.exec(cikti)?.[1] ??
   null;
+
+// Kayıtsız dosyaların durumu (kart 0416): "kayitsiz <yeni> bilinen <n>". Biçimi bozuksa null.
+export const kayitsizDurumunuOku = (cikti: string): { yeni: number; bilinen: number } | null => {
+  const e = /^kayitsiz (\d+) bilinen (\d+)$/m.exec(cikti);
+  return e ? { yeni: Number(e[1]), bilinen: Number(e[2]) } : null;
+};
+
+// Bilinen yapmanın sonucu: eklenen sayı ya da tutmayan sayı. Biçimi bozuksa null.
+export const bilinenSonucunuOku = (
+  cikti: string,
+): { tamam: true; eklenen: number } | { tamam: false; kayitsiz: number } | null => {
+  const e = /^bilinen (\d+)$/m.exec(cikti);
+  if (e) return { tamam: true, eklenen: Number(e[1]) };
+  const t = /^kayitsiz-tutmadi (\d+)$/m.exec(cikti);
+  return t ? { tamam: false, kayitsiz: Number(t[1]) } : null;
+};

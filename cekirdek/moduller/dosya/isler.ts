@@ -8,7 +8,8 @@ import { dosyaKlasoru } from "./servis.ts";
 import { dosyaTemizligi } from "./temizlik.ts";
 
 // Kaydı olmayan ve kaydı olup diskte olmayan dosya hata izleme aracına bildirilir; adlar kaydın kimliğidir,
-// kişisel veri taşımaz. Kullanılmayan dosyaların sayısı yalnız günlüğe yazılır.
+// kişisel veri taşımaz. Bilinen kayıtsız dosyalar (kart 0416, karar 0247) bildirilmez, sayıları günlüğe yazılır; yalnız
+// yeni kayıtsız dosya bildirilir. Kullanılmayan dosyaların sayısı yalnız günlüğe yazılır.
 export const dosyaTemizligiIsi = isTanimla({
   tur: "dosya-temizligi",
   sema: z.strictObject({}),
@@ -18,12 +19,14 @@ export const dosyaTemizligiIsi = isTanimla({
       isaretlenenBelge: sonuc.isaretlenenBelge,
       kaliciSilinen: sonuc.kaliciSilinen,
       kayitsiz: sonuc.kayitsiz.length,
+      bilinenKayitsiz: sonuc.bilinenKayitsiz,
       eksik: sonuc.eksik.length,
       kullanilmayan: sonuc.kullanilmayan,
     });
     if (sonuc.kayitsiz.length > 0 || sonuc.eksik.length > 0) {
       hatayiKaydet(new Error("dosya deposunda bakılması gereken dosyalar var"), {
         kayitsiz: sonuc.kayitsiz.length,
+        bilinenKayitsiz: sonuc.bilinenKayitsiz,
         eksik: sonuc.eksik.length,
         kayitsizOrnek: sonuc.kayitsiz.slice(0, dosyaTemizligiAyari.ornekSayisi),
         eksikOrnek: sonuc.eksik.slice(0, dosyaTemizligiAyari.ornekSayisi),

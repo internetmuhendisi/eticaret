@@ -10,6 +10,12 @@
 //   node yonetici/yonetici.mjs <kod adı> demo-durum <içe aktarma kimliği>
 //   node yonetici/yonetici.mjs <kod adı> acilis-durumu
 //   node yonetici/yonetici.mjs <kod adı> surum-bildirimi <eski sürüm>
+//   node yonetici/yonetici.mjs <kod adı> kayitsiz-durum
+//   node yonetici/yonetici.mjs <kod adı> kayitsiz-bilinen <görülen sayı> <neden, base64url>
+// kayitsiz-durum ve kayitsiz-bilinen (kart 0416, karar 0247) sitenin dosya klasörünü ister (DOSYA_KLASORU, salt okunur
+// bağlanır). kayitsiz-durum yeni ve bilinen kayıtsız dosyaların sayısını yazar ("kayitsiz <yeni> bilinen <n>"), hiçbir
+// şey yazmaz. kayitsiz-bilinen o anki yeni kayıtsız dosyaların hepsini nedeniyle bilinen sayar; sayı görülenle
+// tutmazsa hiçbir şey yazmaz ("kayitsiz-tutmadi <sayı>").
 // surum-bildirimi (kart 0403, karar 0246): güncellemeden sonra mağaza sahibine yeni sürümün panel bildirimi; aradaki
 // sürümlerin hiçbiri görünür değilse yazmaz ("surum gorunur-degil"). Aynı sürüm için ikinci çağrı yeni satır yazmaz.
 // acilis-durumu (kart 0374): açılış kontrolünün sitedeki ölçümü, tek satır JSON ("acilis {...}"). Sitenin klasörünü
@@ -28,16 +34,25 @@ import { isEkle } from "../../arka-plan-isleri/kuyruk.ts";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
+import { dosyaKlasoruDegiskeni } from "../../kayitlar/dosya.ts";
 import { surumBicimi } from "../../surum-notlari/bilgi.ts";
 import { baglan, siteninAdresi } from "../../veritabani/baglanti.ts";
 import { davetKabulAdresi } from "../../yonetim-paneli/adresler.ts";
 import { acilisOlcumu, saltOkunurAdres } from "../acilis/olcum.ts";
 import { calisanSiteninDemoServisi, demoIceAktarmaIsi } from "../demo/isler.ts";
+import { diskiKarsilastir, kayitsizlariBilinenYap } from "../dosya/temizlik.ts";
 import { epostaSemasi } from "../oturum/semalar.ts";
 import { surumBildirimiYaz } from "../yonetici-bildirimi/surum.ts";
 import { magazaSahibiDavetiHazirla } from "./davet.ts";
 import { roller, yoneticiler, yoneticiRolleri } from "./model.ts";
 import { ikiAsamaliGirisiSifirla, tamYetkiliYoneticiAc, yoneticiHesabiKapat } from "./servis.ts";
+
+// Sitenin dosya klasörü (kart 0416): dosya servisi sharp'ı yüklediği için oradan alınmaz, paket sharp'ı gömmez.
+const dosyaKlasoru = (): string => {
+  const klasor = process.env[dosyaKlasoruDegiskeni];
+  if (!klasor) throw new Error(`${dosyaKlasoruDegiskeni} yok: sitenin dosya klasörü bağlanmadı.`);
+  return klasor;
+};
 
 const yaz = (satir: string): void => {
   process.stdout.write(`${satir}\n`);
@@ -82,6 +97,8 @@ const yeniIslemler = [
   "demo-durum",
   "acilis-durumu",
   "surum-bildirimi",
+  "kayitsiz-durum",
+  "kayitsiz-bilinen",
 ] as const;
 
 // İş kuralı hatasının hangisi olduğu ayrıntının ilk kodundadır (son-sahip, kurulu-degil).
@@ -106,18 +123,22 @@ if (
     !yeniIslem)
 ) {
   hata(
-    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu, surum-bildirimi <eski sürüm> ya da sahip-sayisi",
+    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu, surum-bildirimi <eski sürüm>, kayitsiz-durum, kayitsiz-bilinen <sayı> <neden> ya da sahip-sayisi",
   );
 } else if (
   islem !== "sahip-sayisi" &&
   islem !== "demo-durum" &&
   islem !== "acilis-durumu" &&
   islem !== "surum-bildirimi" &&
+  islem !== "kayitsiz-durum" &&
+  islem !== "kayitsiz-bilinen" &&
   !eposta.success
 ) {
   hata("E-posta geçersiz.");
 } else if (islem === "surum-bildirimi" && !surumBicimi.test(epostaGirdisi ?? "")) {
   hata("Eski sürüm geçersiz.");
+} else if (islem === "kayitsiz-bilinen" && !/^\d{1,7}$/.test(epostaGirdisi ?? "")) {
+  hata("Görülen sayı geçersiz.");
 } else if (adres === null) {
   hata(`Veritabanı adresi ${kodAdi} sitesinin değil, hiçbir şey yapılmadı.`);
 } else {
@@ -126,6 +147,17 @@ if (
   try {
     if (islem === "acilis-durumu") {
       yaz(`acilis ${JSON.stringify(await acilisOlcumu(veritabani, calisanSite()))}`);
+    } else if (islem === "kayitsiz-durum") {
+      const disk = await diskiKarsilastir(veritabani, dosyaKlasoru());
+      yaz(`kayitsiz ${disk.kayitsiz.length} bilinen ${disk.bilinenKayitsiz}`);
+    } else if (islem === "kayitsiz-bilinen") {
+      const sonuc = await kayitsizlariBilinenYap(veritabani, dosyaKlasoru(), {
+        beklenen: Number(epostaGirdisi),
+        neden: Buffer.from(ekler[0] ?? "", "base64url").toString("utf8"),
+      });
+      if (sonuc.tamam) yaz(`bilinen ${sonuc.eklenen}`);
+      else if (sonuc.kod === "sayi-tutmadi") yaz(`kayitsiz-tutmadi ${sonuc.kayitsiz}`);
+      else hata("Neden geçersiz: boş, 300 harften uzun ya da denetim karakterli.");
     } else if (islem === "surum-bildirimi") {
       yaz(`surum ${await surumBildirimiYaz(veritabani, { eski: epostaGirdisi ?? "" })}`);
     } else if (islem === "demo-durum") {

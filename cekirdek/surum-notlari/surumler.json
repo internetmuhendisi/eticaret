@@ -793,5 +793,11 @@
     "magazaSahibineGorunur": false,
     "degisiklikler": ["0087_surum-bildirimi"],
     "istekler": []
+  },
+  "0.94.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0088_bilinen-kayitsiz-dosyalar"],
+    "istekler": []
   }
 }

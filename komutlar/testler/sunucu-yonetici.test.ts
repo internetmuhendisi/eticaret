@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   acilisOlcumunuOku,
+  bilinenSonucunuOku,
   davetBaglantisiniOku,
   demoDurumunuOku,
   iceAktarmaKimliginiOku,
+  kayitsizDurumunuOku,
   sahipSayisiniOku,
   sifreyiOku,
   siteliIslemArgumanlari,
@@ -141,6 +143,55 @@ describe("sitenin klasörünü isteyen yönetici işlemleri", () => {
     expect(surumBildirimiSonucunuOku("x\nsurum yazildi\n")).toBe("yazildi");
     expect(surumBildirimiSonucunuOku("surum gorunur-degil")).toBe("gorunur-degil");
     expect(surumBildirimiSonucunuOku("surum baska")).toBeNull();
+  });
+
+  it("kayıtsız dosyalar: yalnız bu iki işlemde dosya klasörü salt okunur bağlanır, neden base64url gider (kart 0416)", () => {
+    const dosyalar = "/srv/altyapi/dosyalar/deneme/cini";
+    const durum = siteliYoneticiBetigi(
+      { islem: "kayitsiz-durum" },
+      "deneme",
+      "cini",
+      5,
+      "yayin-deneme-cini:4",
+      yayin,
+      dosyalar,
+    );
+    expect(durum).toContain(`-v ${dosyalar}:/dosyalar:ro -e DOSYA_KLASORU=/dosyalar`);
+    expect(durum).toContain("yonetici.mjs cini kayitsiz-durum");
+    const neden = "demo 'sıfırlaması' $(touch x)";
+    const bilinen = siteliYoneticiBetigi(
+      { islem: "kayitsiz-bilinen", sayi: 420, neden },
+      "deneme",
+      "cini",
+      5,
+      "yayin-deneme-cini:4",
+      yayin,
+      dosyalar,
+    );
+    expect(bilinen).toContain(
+      `kayitsiz-bilinen 420 ${Buffer.from(neden, "utf8").toString("base64url")}`,
+    );
+    expect(bilinen).not.toContain("touch");
+    expect(spawnSync("bash", ["-n"], { input: bilinen }).status).toBe(0);
+    // Öteki işlemler dosya klasörünü bağlamaz, verilse de.
+    expect(
+      siteliYoneticiBetigi(davet, "deneme", "cini", 5, "yayin-deneme-cini:4", yayin, dosyalar),
+    ).not.toContain("/dosyalar");
+    // Klasörsüz ya da bozuk klasörle ve bozuk sayıyla betik kurulmaz.
+    expect(() => siteli({ islem: "kayitsiz-durum" })).toThrow();
+    expect(() =>
+      siteliYoneticiBetigi({ islem: "kayitsiz-durum" }, "deneme", "cini", 5, "e:1", yayin, "/a b"),
+    ).toThrow();
+    for (const sayi of [-1, 1.5, 10_000_000]) {
+      expect(() =>
+        siteliIslemArgumanlari({ islem: "kayitsiz-bilinen", sayi, neden: "x" }),
+      ).toThrow();
+    }
+    expect(kayitsizDurumunuOku("x\nkayitsiz 3 bilinen 420\n")).toEqual({ yeni: 3, bilinen: 420 });
+    expect(kayitsizDurumunuOku("kayitsiz x")).toBeNull();
+    expect(bilinenSonucunuOku("bilinen 420")).toEqual({ tamam: true, eklenen: 420 });
+    expect(bilinenSonucunuOku("kayitsiz-tutmadi 421")).toEqual({ tamam: false, kayitsiz: 421 });
+    expect(bilinenSonucunuOku("Neden geçersiz")).toBeNull();
   });
 
   it.each([
