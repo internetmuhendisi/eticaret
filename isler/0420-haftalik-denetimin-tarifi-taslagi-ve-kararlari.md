@@ -109,7 +109,7 @@ Bölüm: Düzenli denetim (yirminci bölüm). Bölümün ilk işi.
 - **Ölçülen süreler.**
   - Kontrol hattı on yeşil çalışmada 60–87 dk.
   - Gerçek veritabanlı bir test dosyası bu bilgisayarda 18,6 sn.
-  - Prova sunucusunda ölçüm ilk denetimde (kart 0426).
+  - Denetimin kendi süresi ilk denetimde (kart 0426).
 - **Depo herkese açık** (`gh repo view`, `PUBLIC`). Hattın ücretli olup olmadığına kullanıcı fatura sayfasından bakacak, şimdilik ücretli varsayılıyor.
 - **Kararlar (2026-12-04).** Kullanıcı önerileri onayladı, karar 0249'a yazıldı:
   - güvenlik ve yetki bulgusu düzelene kadar yalnız panelde ve e-postada;
@@ -118,13 +118,20 @@ Bölüm: Düzenli denetim (yirminci bölüm). Bölümün ilk işi.
   - 90 dakika sınır;
   - haftada 20 bozma;
   - dört önem basamağı.
-- **Çalışma yeri.** Kullanıcı önce ayrı küçük makineyi seçti, aynı gün yeni sunucu açılmamasını ve prova sunucusunun (kart 0411, karar 0248) kullanılmasını istedi. Koşulu: prova ile saatler çakışmaz, ikisi aynı anda ağır iş yapmaz. Teknik karşılığı:
-  - ortak kilit;
-  - denetim için yedek anahtarlarını okuyamayan, sudo ve Docker yetkisi olmayan ayrı bir kullanıcı;
-  - depoya yazan anahtar yok, kartların metni raporla gelir, dal bilgisayardan kurulur.
+- **Çalışma yeri.** Karar üç adımda verildi:
+  - Kullanıcı önce ayrı küçük makineyi seçti.
+  - Sonra yeni sunucu açılmamasını ve prova sunucusunun kullanılmasını istedi.
+  - Bedeli okuyunca geri döndü: yedek anahtarlarının durduğu makinede depodaki kod çalışmaz.
 
-  Bedeli karar 0249'un "Sonuçları"nda: anahtarları yalnız kullanıcı ayrımı korur.
-- **Sıra.** Kart 0411 (prova sunucusu) kart 0424'ten önce biter.
+  Sonuç GitHub'ın zamanlanmış hattıdır, ayrı bir iş olarak:
+  - sunucu yok;
+  - yedek anahtarı hiçbir yerde yok;
+  - iki gizli bilgi, depoya yalnız okuma;
+  - günlüğe yalnız sayılar yazılır, iş kendi günlüğünü tarar;
+  - kartların metni raporla gelir, dal bilgisayardan kurulur.
+
+  Önce ölçülecek: denetçinin dökümü günlüğe düşmeden yürüyor mu? Yürümezse ayrı küçük makineye dönülür (kullanıcının kararı, kart 0424).
+- **Taslak onayı.** Kullanıcı taslağın dört ekranına tarayıcıda baktı ve onayladı (2026-12-04).
 - **Kartlar 0421–0426 kararlara göre güncellendi.**
 
 ## Durum

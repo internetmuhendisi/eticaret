@@ -1439,9 +1439,9 @@ function epostaEkrani() {
 function yerEkrani() {
   return sahipY('denetim', `
     ${komut(['Sahip paneli', 'Denetim', 'Çalışma yeri'], 'Denetim nerede çalışır', 'Kullanıcının kararı (karar 0249)', '')}
-    <div class="panel-govde"><section class="panel-kart genis-kart" aria-labelledby="y-b"><h2 id="y-b">Prova sunucusu</h2><p>Testler, bozmalar ve denetçi (Claude) prova sunucusunda, yedek anahtarlarını okuyamayan ayrı bir kullanıcıyla çalışır. Yeni sunucu açılmaz.</p>
-      <dl class="bilgi-satirlari"><dt>Zaman</dt><dd>Denetim pazar 03.00 (00.00 UTC), en çok ${durum.sinir} dk; prova her gece 05.00 UTC</dd><dt>Çakışma</dt><dd>İkisi aynı kilidi tutar: biri sürerken öteki bekler</dd><dt>Anahtarlar</dt><dd>Yedek anahtarları kökte; denetim kullanıcısının sudo ve Docker yetkisi yok</dd><dt>Sunucu ve siteler</dt><dd>Ana sunucuya erişim yok; sunucuya yalnız raporu gönderen tek istek gider</dd><dt>Satıştaki mağaza</dt><dd>Hiç istek gitmez</dd><dt>Depo</dt><dd>Yalnız okur; kartların metni raporla gelir, dal bilgisayardan kurulur</dd></dl></section>
-    ${not('Ölçüm: kontrol hattı 60–87 dk (on yeşil çalışma); gerçek veritabanlı bir test dosyası bu bilgisayarda 18,6 sn. Prova sunucusunda (2 çekirdek, 4 GB) ölçüm ilk denetimde.')}</div>`);
+    <div class="panel-govde"><section class="panel-kart genis-kart" aria-labelledby="y-b"><h2 id="y-b">GitHub'ın zamanlanmış hattı</h2><p>Denetim haftada bir, hattın her seferinde yeni ve geçici makinesinde ayrı bir iş olarak çalışır. Sunucu açılmaz; yedek anahtarları hiçbir yerde yoktur.</p>
+      <dl class="bilgi-satirlari"><dt>Zaman</dt><dd>Pazar 03.00 (00.00 UTC), en çok ${durum.sinir} dk</dd><dt>Gizli bilgi</dt><dd>Yalnız raporu gönderen anahtar ve denetçinin anahtarı</dd><dt>Depo</dt><dd>Yalnız okur; kartların metni raporla gelir, dal bilgisayardan kurulur</dd><dt>Günlük</dt><dd>Herkese açık: yalnız sayılar yazılır, iş kendi günlüğünü tarar</dd><dt>Sunucu ve siteler</dt><dd>Sunucuya yalnız raporu gönderen tek istek gider</dd><dt>Satıştaki mağaza</dt><dd>Hiç istek gitmez</dd></dl></section>
+    ${not('Ölçüm: kontrol hattı 60–87 dk (on yeşil çalışma); gerçek veritabanlı bir test dosyası bu bilgisayarda 18,6 sn. İlk ölçülecek: denetçinin dökümü günlüğe düşmeden yürüyor mu (yürümezse ayrı küçük makine) ve ücret.')}</div>`);
 }
 
 const gunYazi = () => ({ pazar: 'pazar 03.00', cuma: 'cuma 22.00', pazartesi: 'pazartesi 06.00' }[durum.gun]);

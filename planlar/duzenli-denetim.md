@@ -111,29 +111,23 @@ Raporda gizli bilgi, kişisel veri ve sitelerin verisi yoktur. Raporlar 52 hafta
 
 ## Çalışma yeri
 
-Prova sunucusu (kullanıcı kararı, karar 0249; sunucu kart 0411, karar 0248). Önce ayrı küçük bir makine seçildi, kullanıcı aynı gün yeni sunucu açılmamasını istedi.
+GitHub'ın zamanlanmış hattı (kullanıcı kararı, karar 0249). Önce ayrı küçük bir makine, sonra prova sunucusu düşünüldü. Kullanıcı yedek anahtarlarının durduğu makinede depodaki kodun çalışmasını kabul etmedi ve sunucu gerektirmeyen bir yer istedi.
 
-- **Prova ile çakışmaz.** Prova her gece 05.00 UTC'de çalışır. Denetim pazar 00.00 UTC'de (03.00 İstanbul) başlar, en geç 90 dakikada biter. İkisi aynı kilidi tutar: biri sürerken öteki bekler, aynı anda ağır iş yapmazlar.
-- **Anahtarlardan ayrı.** Sunucu yedeklerin açma anahtarlarını tutar (kök, 0400). Denetim ayrı ve yetkisiz bir kullanıcıyla çalışır:
-  - anahtarları okuyamaz;
-  - sudo yetkisi yoktur;
-  - Docker grubunda değildir, çünkü Docker grubu köke denktir;
-  - veritabanı ve tarayıcı bu kullanıcının kendi süreçleridir.
-
-  Sunucu denetimi bu ayrımı ölçer: kullanıcının grupları ve anahtarların izni.
-- **Erişimsiz.**
-  - Ana sunucuya, sitelerin veritabanına, ödeme ya da e-posta hizmetine erişen anahtar yoktur.
-  - Yedek deposunun okuma anahtarı yalnız provanındır, denetim kullanıcısı onu göremez.
-  - Dışarıya tek yazma, raporu sahip panelinin ucuna gönderen istektir.
-  - Denetçinin (Claude) kullanım anahtarı yalnız denetim kullanıcısındadır.
-- **Depoya yazmaz.** Kodu herkese açık depodan anahtarsız okur, depoya yazan anahtar yoktur. Kartların metni raporla sahip paneline gider. Dal bilgisayardan, kullanıcının isteğiyle bir komutla kurulur.
-- **Kaynak.** Sunucu 2 çekirdek ve 4 GB. Denetimin bellek ve işlemci sınırı konur. Tarayıcı bozmasının (derleme) sığdığı ilk çalışmada ölçülür; sığmazsa tarayıcı bozması örnekten çıkar ve raporda yazılır.
+- **Ayrı iş.** Denetim hattın ayrı bir iş akışıdır (`.github/workflows/`), pazar 00.00 UTC'de zamanlanır ve elle de başlar. Kontrol hattından ayrıdır, gönderimle tetiklenmez.
+- **Anahtarsız.** Yedek açma anahtarları hiçbir yerde yoktur. Ana sunucuya, sitelerin veritabanına, ödeme ya da e-posta hizmetine erişen anahtar da yoktur.
+- **İki gizli bilgi.** İşe yalnız raporu gönderen anahtar ve denetçinin (Claude) anahtarı verilir. Zamanlanmış iş yalnız ana dalda çalışır.
+- **Yalnız okur.** İşin depo yetkisi yalnız okumadır (`contents: read`). Kartların metni raporla sahip paneline gider. Dal bilgisayardan, kullanıcının isteğiyle bir komutla kurulur.
+- **Herkese açık günlük.**
+  - Günlüğe yalnız sayılar yazılır. Test çıktısı ve denetçinin dökümü dosyaya gider, dosya yüklenmez.
+  - Rapor doğrudan sahip panelinin ucuna gider.
+  - İş bitince kendi günlüğünü tarar. Bulgunun ayrıntısını bulursa kırmızı biter ve raporda söyler; o çalışmanın günlüğü elle silinir.
+- **Önce ölçülecek.** Denetçi, yaptığı işin dökümünü günlüğe basmadan yürüyor mu? Yürüyemiyorsa ayrı küçük makineye dönülür (kart 0424'ün ilk ölçümü).
 
 ### Ölçülenler
 
 - Kontrol hattı (GitHub Actions, 4 işlemci) son on yeşil çalışmada 60–87 dakika sürdü (2026-12-03/04, `gh run list`).
 - Gerçek veritabanlı bir birim test dosyası (`cekirdek/moduller/stok/testler/servis.test.ts`, 29 test) bu bilgisayarda tek başına 18,6 sn sürdü (2026-12-04).
-- Prova sunucusunda henüz ölçüm yok. Haftalık işin tahmini aşağıda.
+- Denetimin kendi işi henüz ölçülmedi. Haftalık işin tahmini aşağıda.
 
 ### Haftalık iş (tahmin)
 
@@ -145,11 +139,11 @@ Prova sunucusu (kullanıcı kararı, karar 0249; sunucu kart 0411, karar 0248). 
 | Bozma örneklemesi (0422) | Kurulum + 20 bozma × bir test dosyası | 10 dk + 20 × 1–2 dk |
 | Tarayıcı bozması | Derleme + test | bozma başına 5–15 dk, en çok 2 |
 
-Toplam 90 dakikalık sınırın içinde beklenir. İlk denetimde ölçülür (kart 0426). Denetçinin (Claude) ücreti de ilk çalışmada ölçülür.
+Toplam 90 dakikalık sınırın içinde beklenir. İlk denetimde ölçülür (kart 0426). Hattın dakikası (ücretli varsayılıyor) ve denetçinin (Claude) ücreti de ilk çalışmada ölçülür.
 
 ## Gün ve saat
 
-Pazar 03.00 (İstanbul), 00.00 UTC (karar 0249). Haftanın hatları birikmiş olur. Prova 05.00 UTC'dedir, ikisi aynı kilidi tutar.
+Pazar 03.00 (İstanbul), 00.00 UTC (karar 0249). Haftanın hatları birikmiş olur. GitHub zamanlanmış işi yükte birkaç dakika geciktirebilir; rapor gelmedi uyarısı bu yüzden 6 saat bekler.
 
 ## Örnek büyüklüğü
 

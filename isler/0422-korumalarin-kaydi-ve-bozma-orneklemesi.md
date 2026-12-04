@@ -24,7 +24,7 @@ Bölüm: Düzenli denetim (yirminci bölüm).
   - bozma artık uygulanamıyor: kod değişti, kayıt bayat;
   - ölçülemedi: ortam hatası. Kırmızı sayılmaz, raporda ayrı yazılır.
 - **Kayıt bozuk örneklerle denetlenir:** testi olmayan koruma, olmayan dosya, tekrarlanan bozma.
-- **Örnekleme aynı anda tek ağır iş çalıştırır.** 90 dakikalık sınır (karar 0249) dolunca durur ve kalanı raporda söyler. Prova sunucusunun 4 GB belleğine sığar; tarayıcı bozması sığmazsa örnekten çıkar ve raporda yazılır.
+- **Örnekleme aynı anda tek ağır iş çalıştırır.** 90 dakikalık sınır (karar 0249) dolunca durur ve kalanı raporda söyler. Hattın makinesinde çalışır (karar 0249). Bozmanın kendisi ve sonucu günlüğe yazılmaz, yalnız rapora girer.
 
 ## Sınırlar
 
@@ -36,7 +36,7 @@ Bölüm: Düzenli denetim (yirminci bölüm).
 - Kayıt var, başlangıç korumaları içinde. Kaydın kuralları bozuk örnekleriyle testte.
 - Örnekleme bir haftalık örneği çalıştırıp her bozmanın sonucunu yazıyor. Bilerek yeşil kalacak biçimde zayıflatılmış bir test "koruma kayıp" olarak yakalanıyor.
 - Uygulanamayan bozma "kayıt bayat" olarak ayrılıyor.
-- Bir haftalık örneğin süresi prova sunucusunda ölçüldü, 90 dakikalık sınırın altında (karar 0249).
+- Bir haftalık örneğin süresi hattın makinesinde ölçüldü, 90 dakikalık sınırın altında (karar 0249).
 - Kontrol tablosunun "Kendi kendini denetleme" satırı güncellendi. Kayda yazma kuralı `.claude/rules/`'a girdi.
 
 ## Durum
