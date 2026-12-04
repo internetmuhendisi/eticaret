@@ -27,6 +27,7 @@
     "tarayici-testleri-gelistirme": "playwright test --config playwright.gelistirme.config.ts",
     "hiz-olcumu": "playwright test --config playwright.hiz.config.ts",
     "test-gecmisi": "node komutlar/test-gecmisi-oku.mts",
+    "bozma-orneklemesi": "node komutlar/bozma-orneklemesi.mts",
     "sahip-tarayici-testleri": "playwright test --config playwright.sahip.config.ts",
     "denetim": "biome check --error-on-warnings",
     "bicimle": "biome format --write",

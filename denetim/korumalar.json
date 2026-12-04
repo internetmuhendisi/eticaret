@@ -1,0 +1,344 @@
+{
+  "korumalar": [
+    {
+      "kod": "izin-yonetici-izni",
+      "kart": "0026",
+      "alan": "yetki",
+      "kural": "İzni olmayan yönetici uca erişemez; kapı her istekte izni sorar.",
+      "dosya": "cekirdek/kapi/izin-kontrolu.ts",
+      "bul": "  if (!(await izniVarMi[tur](hesapKimligi, izin))) throw new BilinenHata(\"yetki\");\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/kapi/testler/izin-kontrolu.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "izin-giris-esitligi",
+      "kart": "0026",
+      "alan": "yetki",
+      "kural": "Başka girişin izniyle uç açılmaz: yönetici izni müşteri girişinde geçmez.",
+      "dosya": "cekirdek/kapi/izin-kontrolu.ts",
+      "bul": "if (tur === undefined || izin === herkeseAcik || izinler[izin]?.giris !== giris) {",
+      "yerine": "if (tur === undefined || izin === herkeseAcik) {",
+      "test": {
+        "dosya": "cekirdek/kapi/testler/izin-kontrolu.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "sahip-anahtari",
+      "kart": "0399",
+      "alan": "yetki",
+      "kural": "Sahip girişi yalnız sitenin anahtarıyla açılır.",
+      "dosya": "cekirdek/kapi/sahip-anahtari.ts",
+      "bul": "  return timingSafeEqual(ozet(gelen), ozet(beklenen));",
+      "yerine": "  return ozet(gelen).length === ozet(beklenen).length;",
+      "test": {
+        "dosya": "cekirdek/kapi/testler/site-durumu-ucu.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "stok-yeterliyse-dus",
+      "kart": "0082",
+      "alan": "stok",
+      "kural": "Stok yalnız yeterliyse düşer; son ürün iki kez satılmaz.",
+      "dosya": "cekirdek/moduller/stok/servis.ts",
+      "bul": "sql`${birimStoklari.miktar} - ${digerAyirmalar(birim, secenekler.oturum)} >= ${adet}`,",
+      "yerine": "sql`true`,",
+      "test": {
+        "dosya": "cekirdek/moduller/stok/testler/servis.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "vergi-yarim-kurus",
+      "kart": "0075",
+      "alan": "vergi",
+      "kural": "Yarım kuruş ve üstü yukarı yuvarlanır.",
+      "dosya": "cekirdek/moduller/vergi/yuvarlama.ts",
+      "bul": "  return (2n * pay + payda) / (2n * payda);",
+      "yerine": "  return pay / payda;",
+      "test": {
+        "dosya": "cekirdek/moduller/vergi/testler/yuvarlama.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "vergi-kalan-kurus",
+      "kart": "0075",
+      "alan": "vergi",
+      "kural": "Oranla dağıtılan payların toplamı her zaman toplama eşittir.",
+      "dosya": "cekirdek/moduller/vergi/yuvarlama.ts",
+      "bul": "    paylar[yer] = (paylar[yer] ?? 0n) + 1n;\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/moduller/vergi/testler/yuvarlama.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "kartla-odeme-bildirim-imzasi",
+      "kart": "0215",
+      "alan": "odeme",
+      "kural": "İmzası tutmayan ödeme bildirimi kabul edilmez.",
+      "dosya": "cekirdek/eklentiler/kartla-odeme/iyzico.ts",
+      "bul": "  if (!imzaAyniMi(beklenen, imza)) return undefined;\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/eklentiler/kartla-odeme/testler/servis.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "maske-sorgu-degerleri",
+      "kart": "0039",
+      "alan": "gizli-bilgi",
+      "kural": "Sorgu hatasının değerleri günlüğe yazılmaz.",
+      "dosya": "cekirdek/izleme/maskele.ts",
+      "bul": "  [/(\\bparams\"?\\s*[=:]\\s*)[^\\r\\n]*/giu, (_, on = \"\") => `${on}${gizliIsareti}`],\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/izleme/testler/maskele.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "maske-adres-sifresi",
+      "kart": "0014",
+      "alan": "gizli-bilgi",
+      "kural": "Bağlantı adresindeki şifre günlüğe yazılmaz.",
+      "dosya": "cekirdek/izleme/maskele.ts",
+      "bul": "  [/(\\b[a-z][\\w+.-]*:\\/\\/[^\\s:/@]*:)[^\\s@/]+@/giu, (_, on = \"\") => `${on}${gizliIsareti}@`],\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/izleme/testler/maskele.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "favori-musteri-suzgeci",
+      "kart": "0140",
+      "alan": "yetki",
+      "kural": "Müşteri yalnız kendi favorilerini görür.",
+      "dosya": "cekirdek/moduller/favori/servis.ts",
+      "bul": "    .where(and(eq(favoriler.musteri_kimligi, musteri), sayfaKosulu(an)));",
+      "yerine": "    .where(sayfaKosulu(an));",
+      "test": {
+        "dosya": "cekirdek/moduller/favori/testler/servis.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "yedek-kilidi",
+      "kart": "0024",
+      "alan": "yedek",
+      "kural": "Yedek depoya silinemez kilitle yüklenir.",
+      "dosya": "sunucu/yedek/gece.sh",
+      "bul": "  RC_BAGLA=\"$klasor:/veri:ro\" rc \"$ortam\" copyto \"/veri/$ad\" \"$hedef\" \\\n    --s3-no-check-bucket --s3-object-lock-mode COMPLIANCE --s3-object-lock-retain-until-date \"$bitis\" || return 1",
+      "yerine": "  RC_BAGLA=\"$klasor:/veri:ro\" rc \"$ortam\" copyto \"/veri/$ad\" \"$hedef\" \\\n    --s3-no-check-bucket || return 1",
+      "test": {
+        "dosya": "komutlar/testler/yedek.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "gizli-dosya-izni",
+      "kart": "0019",
+      "alan": "gizli-bilgi",
+      "kural": "Gizli bilgi dosyası yalnız sahibine okunur (0400).",
+      "dosya": "komutlar/gizli-bilgi.mts",
+      "bul": "      `chmod 0400 ${gecici}`,\n    ].join(\" && \");\n    satirlar.push(",
+      "yerine": "      `chmod 0644 ${gecici}`,\n    ].join(\" && \");\n    satirlar.push(",
+      "test": {
+        "dosya": "komutlar/testler/gizli-bilgi.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "odeme-gorulen-toplam",
+      "kart": "0213",
+      "alan": "odeme",
+      "kural": "Müşterinin gördüğü toplam bugünkü toplamdan farklıysa ödeme oturumu açılmaz.",
+      "dosya": "cekirdek/moduller/odeme/servis.ts",
+      "bul": "      (girdi.gorulenToplam !== undefined && girdi.gorulenToplam !== hesap.toplam)\n",
+      "yerine": "      false\n",
+      "test": {
+        "dosya": "cekirdek/moduller/odeme/testler/servis.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "odeme-gorulen-sozlesme",
+      "kart": "0369",
+      "alan": "odeme",
+      "kural": "Müşterinin gördüğü sözleşme metni değiştiyse sipariş verilmez.",
+      "dosya": "cekirdek/moduller/odeme/servis.ts",
+      "bul": "        if (girdi.gorulenMetinler !== undefined && gorulen !== kopya?.ozet) {",
+      "yerine": "        if (girdi.gorulenMetinler === undefined && gorulen !== kopya?.ozet) {",
+      "test": {
+        "dosya": "cekirdek/moduller/odeme/testler/servis.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "iade-elle-tutar",
+      "kart": "0235",
+      "alan": "odeme",
+      "kural": "Elle girilen iade tutarı sıfır ya da eksi olamaz.",
+      "dosya": "cekirdek/moduller/siparis/iade-hesabi.ts",
+      "bul": "    if (!Number.isSafeInteger(secim.elleTutar) || secim.elleTutar <= 0) {",
+      "yerine": "    if (!Number.isSafeInteger(secim.elleTutar)) {",
+      "test": {
+        "dosya": "cekirdek/moduller/siparis/testler/iade-hesabi.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "kupon-en-az-tutar",
+      "kart": "0312",
+      "alan": "odeme",
+      "kural": "En az tutarın altındaki sepette kupon geçmez.",
+      "dosya": "cekirdek/moduller/kampanya/hesap.ts",
+      "bul": "  if (kupon.enAzTutar !== null && durum.araToplam < kupon.enAzTutar) {",
+      "yerine": "  if (kupon.enAzTutar !== null && durum.araToplam < 0) {",
+      "test": {
+        "dosya": "cekirdek/moduller/kampanya/testler/hesap.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "kupon-sifira-inmez",
+      "kart": "0312",
+      "alan": "odeme",
+      "kural": "Kupon ürünleri sıfıra indiremez, en az 1 kuruş kalır.",
+      "dosya": "cekirdek/moduller/kampanya/hesap.ts",
+      "bul": "  let enCok = urunToplami - 1n;",
+      "yerine": "  let enCok = urunToplami;",
+      "test": {
+        "dosya": "cekirdek/moduller/kampanya/testler/hesap.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "sahte-istek-kaynak",
+      "kart": "0025",
+      "alan": "yetki",
+      "kural": "Başka siteden gelen veri değiştiren istek reddedilir.",
+      "dosya": "cekirdek/kapi/sahte-istek.ts",
+      "bul": "  if (host !== adres) return true;\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/kapi/testler/sahte-istek.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "govde-siniri-akis",
+      "kart": "0289",
+      "alan": "oteki",
+      "kural": "Uzunluk bildirmeyen gövde okunurken sınırda kesilir.",
+      "dosya": "cekirdek/kapi/uc.ts",
+      "bul": "    if (toplam > sinir) {\n      await okuyucu.cancel();",
+      "yerine": "    if (toplam < 0) {\n      await okuyucu.cancel();",
+      "test": {
+        "dosya": "cekirdek/kapi/testler/govde-siniri.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "aciklama-baglanti-semasi",
+      "kart": "0138",
+      "alan": "gizli-bilgi",
+      "kural": "Ürün açıklamasında javascript: ve data: bağlantısı kalmaz.",
+      "dosya": "cekirdek/moduller/urun/aciklama.ts",
+      "bul": "  allowedSchemes: [...aciklamaBaglantiSemalari],\n",
+      "yerine": "  allowedSchemes: [...aciklamaBaglantiSemalari, \"javascript\", \"data\"],\n",
+      "test": {
+        "dosya": "cekirdek/moduller/urun/testler/aciklama.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "giris-deneme-siniri",
+      "kart": "0027",
+      "alan": "yetki",
+      "kural": "Deneme sınırı dolunca giriş bekletilir.",
+      "dosya": "cekirdek/moduller/oturum/deneme-siniri.ts",
+      "bul": "    if (sayac !== undefined && sayac.bitis > simdi && sayac.sayi >= deneme) {",
+      "yerine": "    if (sayac !== undefined && sayac.bitis > simdi && sayac.sayi > deneme * 1000) {",
+      "test": {
+        "dosya": "cekirdek/moduller/oturum/testler/deneme-siniri.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "siparislerim-musteri-suzgeci",
+      "kart": "0238",
+      "alan": "yetki",
+      "kural": "Müşteri yalnız kendi siparişinin ayrıntısını görür.",
+      "dosya": "cekirdek/moduller/siparis/musteri.ts",
+      "bul": "      .where(and(eq(siparisler.numara, numara), eq(siparisler.musteri_kimligi, musteri)));",
+      "yerine": "      .where(eq(siparisler.numara, numara));",
+      "test": {
+        "dosya": "cekirdek/moduller/siparis/testler/musteri.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "veri-ayrimi-veritabani-izni",
+      "kart": "0012",
+      "alan": "veri-ayrimi",
+      "kural": "Bir site ötekinin veritabanına bağlanamaz: sitenin veritabanı herkese kapalıdır.",
+      "dosya": "komutlar/site-veritabani-ac.sql",
+      "bul": "REVOKE ALL ON DATABASE :\"ad\" FROM PUBLIC;\n",
+      "yerine": "",
+      "test": {
+        "dosya": "cekirdek/testler/veri-ayrimi.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "veri-ayrimi-ust-bilgi",
+      "kart": "0037",
+      "alan": "veri-ayrimi",
+      "kural": "Site, başka sitelerin sayaçlarını okuyan işlevleri çağıramaz.",
+      "dosya": "komutlar/site-ust-bilgi.mts",
+      "bul": "    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', r.islev);\n",
+      "yerine": "    NULL;\n",
+      "test": {
+        "dosya": "cekirdek/testler/veri-ayrimi.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "cerez-izni-olcum-araci",
+      "kart": "0370",
+      "alan": "gizli-bilgi",
+      "kural": "İzin verilmeden ölçüm aracının betiği istenmez.",
+      "dosya": "cekirdek/vitrin/cerez-bandi-icerigi.tsx",
+      "bul": "    if (secim === null) return;\n    const izinliler = veri.araclar.filter(({ grup }) => secim[grup]);",
+      "yerine": "    const izinliler = veri.araclar;",
+      "test": {
+        "dosya": "cekirdek/testler/uctan-uca/cerez-bandi.test.ts",
+        "ad": "izin verilmeden ölçüm aracına istek gitmez"
+      },
+      "agirlik": "tarayici"
+    },
+    {
+      "kod": "hesap-sayfasi-girisi",
+      "kart": "0237",
+      "alan": "yetki",
+      "kural": "Girişsiz ziyaretçi hesap sayfasını göremez, girişe gider.",
+      "dosya": "cekirdek/vitrin/hesap/oturum.ts",
+      "bul": "  if (oturum === null) redirect(girisAdresiDonuslu(adres));",
+      "yerine": "  if (oturum === null) return adres === \"\" ? redirect(girisAdresiDonuslu(adres)) : { kimlik: \"\", eposta: \"\" };",
+      "test": {
+        "dosya": "cekirdek/testler/uctan-uca/hesabim.test.ts",
+        "ad": "girişsiz müşteri hesabına girmek isteyince girişe gider"
+      },
+      "agirlik": "tarayici"
+    }
+  ]
+}
