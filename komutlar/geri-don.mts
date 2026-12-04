@@ -4,7 +4,8 @@
 //
 // Dönülen yayının kutusu kendi klasörü ve görüntüsüyle yeniden açılır, sağlık kontrolünden sonra
 // trafik ona verilir. Veritabanına dokunulmaz: aradaki değişikliklerden biri "yedekten" notu
-// taşıyorsa dönülmez, komut bunu söyler. Kontrol hattı kilidi yoktur; dönülen yayın zaten
+// taşıyorsa ya da koşullu değişikliğin koşulu sitede tutuyorsa (geri-donus-kosullari.mts, kart 0415)
+// dönülmez, komut bunu söyler. Kontrol hattı kilidi yoktur; dönülen yayın zaten
 // yayınlanmış ve hattan geçmiş bir kayıttır. Her çalıştırma yayın kaydına yazılır.
 
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";

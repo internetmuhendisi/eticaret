@@ -43,6 +43,13 @@ import {
   surumCakismasi,
 } from "./cekirdek-izi.mts";
 import {
+  type GeriDonusKosulu,
+  geriDonusKosullari,
+  kosulluDegisiklikler,
+  kosulOlcumBetigi,
+  kosulSonucu,
+} from "./geri-donus-kosullari.mts";
+import {
   disaridanVarMiKomutu,
   durumAnahtariBetigi,
   kutuGizliTanimi,
@@ -76,6 +83,7 @@ import {
   sifreyiEsitle,
   siteVeritabaniniHazirla,
   sunucudaCalistir,
+  veritabaniKutusu,
 } from "./sunucu-veritabani.mts";
 import {
   demoSitesi,
@@ -251,9 +259,11 @@ export const sonrakiNumara = (kayitlar: YayinKaydi[]): number =>
 
 // Geri dönüşün hedefi ve engeli. Veritabanında hedef yayından sonra uygulanmış değişikliklerden
 // biri "yedekten" (ya da notsuz) ise dönülmez: eski kod yeni veritabanıyla çalışamayabilir.
+// aralik o değişikliklerin sırasıdır [hedefin toplamı, en büyük toplam); koşullu olanlar ayrıca sorulur
+// (geri-donus-kosullari.mts, kart 0415).
 export const geriDonusHedefi = (
   kayitlar: YayinKaydi[],
-): { hedef: YayinKaydi; etkin: number } | { engel: string } => {
+): { hedef: YayinKaydi; etkin: number; aralik: readonly [number, number] } | { engel: string } => {
   const yigin = etkinYigini(kayitlar);
   const etkin = yigin.at(-1);
   const hedefNo = yigin.at(-2);
@@ -281,7 +291,7 @@ export const geriDonusHedefi = (
       engel: `${hedefNo} numaralı yayından sonra veritabanına geri alınamayan değişiklik uygulanmış ("yedekten"). Geri dönüş yedekten yapılmalı (kart 0024); hiçbir şeye dokunulmadı.`,
     };
   }
-  return { hedef, etkin };
+  return { hedef, etkin, aralik: [hedef.degisiklikToplami, enYeni?.degisiklikToplami ?? 0] };
 };
 
 // "Yedekten" notlu değişiklik (karar 0244): bu yayının uygulayacağı değişiklikler arasında notu "geri alınabilir"
@@ -434,6 +444,17 @@ export const kutuyuDurdurmaBetigi = (ortam: Ortam, kodAdi: string, no: number): 
 if [ -f ${d}/compose.json ]; then docker compose -f ${d}/compose.json down --timeout 10 </dev/null >/dev/null 2>&1 || true; fi
 docker rm -f ${siteKutusuAdi(ortam, kodAdi, no)} ${arkaPlanKutuAdi(siteKutusuAdi(ortam, kodAdi, no))} >/dev/null 2>&1 || true
 `;
+};
+
+// Yayının arka plan sürecini durdurur ve yeniden başlatır (geri dönüşün koşulu, kart 0415). Eski yayında arka plan kutusu
+// olmayabilir: yoksa ikisi de bir şey yapmaz.
+export const arkaPlaniDurdurmaBetigi = (ortam: Ortam, kodAdi: string, no: number): string => {
+  const arkaPlan = arkaPlanKutuAdi(siteKutusuAdi(ortam, kodAdi, no));
+  return `set -eu\nif docker inspect ${arkaPlan} >/dev/null 2>&1; then docker stop --timeout 30 ${arkaPlan} >/dev/null; fi\n`;
+};
+export const arkaPlaniBaslatmaBetigi = (ortam: Ortam, kodAdi: string, no: number): string => {
+  const arkaPlan = arkaPlanKutuAdi(siteKutusuAdi(ortam, kodAdi, no));
+  return `set -eu\nif docker inspect ${arkaPlan} >/dev/null 2>&1; then docker start ${arkaPlan} >/dev/null; fi\n`;
 };
 
 // Yayını bütünüyle siler: kutu, görüntü etiketi, klasör.
@@ -794,6 +815,7 @@ const geriDonKilitli = async (girdi: {
   let onKapiDegisti = false;
   let kutuAcildi = false;
   let trafikGecti = false;
+  let arkaPlanDurdu: number | undefined;
   try {
     if ("engel" in sonuc) throw new Error(sonuc.engel);
     const { hedef, etkin } = sonuc;
@@ -804,6 +826,41 @@ const geriDonKilitli = async (girdi: {
     }
     if (!sunucudakiYayinlar(ipv4, ortam, kodAdi).includes(hedef.etkin)) {
       throw new Error(`${hedef.etkin} numaralı yayın sunucuda saklanmıyor; geri dönülemez.`);
+    }
+    // Koşullu "geri alınabilir" değişiklikler (kart 0415, karar 0245): koşul sitenin veritabanında, kilidin içinde ve
+    // kutuya dokunmadan önce sorulur. Tutarsa ya da ölçülemezse durulur. Önce etkin yayının arka plan süreci durur:
+    // koşulu değiştiren iş (kanalın siparişini çekmek) oradadır; durmazsa koşul sorulduktan sonra eski kutu açılıp trafik
+    // geçene kadar (dakikalar) yeni sipariş gelebilirdi. Geri dönüş olmazsa süreç yeniden başlar.
+    const adlar = degisiklikDosyalari(degisiklikKlasoru).map(({ ad }) => ad);
+    const kosullular = kosulluDegisiklikler(sonuc.aralik, adlar);
+    if (kosullular.length > 0) {
+      const durdur = sshKomutu(ipv4, "bash -s", {
+        girdi: arkaPlaniDurdurmaBetigi(ortam, kodAdi, etkin),
+      });
+      if (durdur.status !== 0) {
+        throw new Error(
+          `etkin yayının arka plan süreci durdurulamadı (${durdur.stderr.trim() || "cevap yok"}); hiçbir şeye dokunulmadı.`,
+        );
+      }
+      arkaPlanDurdu = etkin;
+    }
+    for (const ad of kosullular) {
+      const kosul = geriDonusKosullari[ad] as GeriDonusKosulu;
+      const olcum = sshKomutu(ipv4, "bash -s", {
+        girdi: kosulOlcumBetigi(veritabaniKutusu(ortam), kodAdi, kosul.sorgu),
+      });
+      const karar = kosulSonucu(olcum.status, olcum.stdout);
+      if (karar === "engel") {
+        throw new Error(
+          `${ad}: ${kosul.engel} Geri dönüş yapılmaz, ileri düzeltilir (karar 0245); hiçbir şeye dokunulmadı.`,
+        );
+      }
+      if (karar === "olculemedi") {
+        throw new Error(
+          `${ad}: geri dönüşün koşulu ölçülemedi (${olcum.stderr.trim() || olcum.stdout.trim() || "cevap yok"}); hiçbir şeye dokunulmadı.`,
+        );
+      }
+      yaz(`koşul      ${ad}: tutmuyor, dönülebilir`);
     }
     yaz(`geri dönüş ${ortam}/${kodAdi} ${etkin} → ${hedef.etkin} (sürüm ${hedef.surum})`);
     kutuAcildi = true;
@@ -830,6 +887,15 @@ const geriDonKilitli = async (girdi: {
     // Dönülen yayının kutusu durdurulur; klasörü ve görüntüsü kalır.
     if (kutuAcildi && hedef) {
       sshKomutu(ipv4, "bash -s", { girdi: kutuyuDurdurmaBetigi(ortam, kodAdi, hedef.etkin) });
+    }
+    // Etkin yayın sürüyor: durdurulan arka plan süreci yeniden başlar.
+    if (arkaPlanDurdu !== undefined) {
+      const baslat = sshKomutu(ipv4, "bash -s", {
+        girdi: arkaPlaniBaslatmaBetigi(ortam, kodAdi, arkaPlanDurdu),
+      });
+      if (baslat.status !== 0) {
+        kayit.neden += ` | etkin yayının arka plan süreci yeniden başlatılamadı (sunucuda: docker start ${arkaPlanKutuAdi(siteKutusuAdi(ortam, kodAdi, arkaPlanDurdu))}): ${baslat.stderr.trim()}`;
+      }
     }
   }
   if (trafikGecti && "etkin" in sonuc) {
