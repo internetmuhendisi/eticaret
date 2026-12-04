@@ -211,7 +211,14 @@ if (import.meta.main) {
     sebepsizDusenler: sebepsiz.map(kartla),
     yavaslayanlar: yavas.map(kartla),
   };
-  if (args.includes("--json")) {
+  const raporDosyasi = args.includes("--rapor") ? args[args.indexOf("--rapor") + 1] : undefined;
+  if (raporDosyasi !== undefined) {
+    // Haftalık denetim (kart 0424): ayrıntı dosyaya, günlüğe yalnız sayılar.
+    writeFileSync(raporDosyasi, `${JSON.stringify(sonuc, null, 2)}\n`);
+    console.log(
+      `test geçmişi: ${sonuc.hat.okunan} hat denemesi, okunamayan ${okunamayan}; sebepsiz düşen ${sonuc.sebepsizDusenler.length}, yavaşlayan ${sonuc.yavaslayanlar.length}`,
+    );
+  } else if (args.includes("--json")) {
     console.log(JSON.stringify(sonuc, null, 2));
   } else {
     console.log(

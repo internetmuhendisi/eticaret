@@ -73,6 +73,16 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 - **Okuyarak bulunanlar** `denetim/okuma-talimati.md`'ye göre: kural ve kodun ayrışması, kuralı tam görmeyen koruma, kodun gerisinde kalan belge, kopyalanıp ayrışmış kural.
 - **Açık kartla eşleşme.** Bulgu, açık kartın metni bulgunun bütün anahtarlarını (dosya yolu, komut) içeriyorsa o kartla eşleşir; yeni kart açılmaz.
 
+### Haftalık işin kendisi (kart 0424)
+
+- **Komut.** `pnpm haftalik-denetim` (`komutlar/haftalik-denetim.mts`) dört parçayı sırayla çalıştırır: mekanik belge denetimi (en çok 5 dk), testlerin geçmişi (10 dk), denetçinin okuması (25 dk), bozma örneklemesi (kalan süre). Toplam 85 dakika; parça kendi sınırında takılırsa "çalışamadı", denetimin kalan süresi kestiyse "yarıda kaldı" olur.
+- **Günlük.** Her parçanın çıktısı `sunucu/olusan/denetim/<parça>.log`'a gider. Ekrana iki satır düşer: parçaların sayıları ve raporun özeti. İş akışı bu çıktıyı dosyaya da yazar, `komutlar/gunluk-taramasi.mts` onu tarar: depodaki bir dosya yolu (iş akışının kendi komutları dışında), bir koruma kodu ya da raporun bir bulgu metni geçen satır ayrıntıdır.
+- **Denetçi.** Claude Code, sürümü iş akışında sabit, `--bare` ile (kanca, hafıza ve proje ayarları yüklenmez), yalnız okuma araçlarıyla (Read, Grep, Glob), haftalık bütçe sınırıyla (varsayılan 5 ABD doları, ilk ölçümle ayarlanır). Ortamında yalnız kendi anahtarı vardır. Yönergesi `denetim/okuma-talimati.md`'den ve haftanın kuralından üretilir: o hafta en çok değişen dosyayı gösteren kural dosyası, yoksa haftanın sırasıyla dönen kural. Cevabı şemadan geçmezse okuma "çalışamadı" olur.
+- **Önem.** Kritik alanın koruma kaybı kritik, öteki koruma kaybı yüksek, bayat bozma kaydı orta. Son 4 haftada en az iki kez düşen sebepsiz test yüksek, bir kez düşen orta. Sınırına yaklaşan test orta, yalnız süresi artan düşük. Belge denetiminin ve okumanın bulgusu kendi önemiyle (orta ya da düşük).
+- **Geçen hafta.** Bulgu haftadan haftaya anahtarıyla tanınır. Geçen hafta olan bulgu "süren"dir, kartı geçen haftanınkidir. Geçen haftanın bu hafta görülmeyen bulgusu, onu bulan parça bu hafta çalıştıysa "düzelen"dir; bozmada ayrıca o koruma bu haftanın örneğinde kırmızıya düşmüş olmalıdır. Ölçülmeyen bulgu sürer.
+- **Kartlar.** Yeni bulgu yeni kart alır, numara ana dalın en büyük numarasından sırayla. `pnpm denetim-dali --rapor <dosya>` raporu okuyup `denetim/<yıl>-<hafta>` dalını çalışma kopyasına ve ana dala dokunmadan yazar: güvenlik bulgusunun kartını yazmaz, bugün ana dalda olan numarayı yeniden verir, var olan karta bulguları tek bir "Notlar" satırı olarak ekler, aynı haftanın dalını ikinci kez yazmaz.
+- **Gönderim.** `komutlar/denetim-raporu-gonder.mts` raporu şemadan geçirip sahip panelinin `/kapi/denetim/rapor` ucuna gönderir (kart 0425), yalnız https. Uç ayarlı değilse iş kırmızı olmaz.
+
 ## Önem sırası
 
 | Basamak | Ne | E-postada |
