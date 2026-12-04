@@ -258,8 +258,11 @@ describe("bildirim zili", () => {
     });
     ciz();
     const panel = await ac();
-    const [satir] = within(panel).getAllByRole("link");
-    if (satir === undefined) throw new Error("satır yok");
+    const [baglanti] = within(panel).getAllByRole("link");
+    const satir = baglanti?.closest("li");
+    if (!baglanti || !satir) throw new Error("satır yok");
+    // Maddeler bağlantının dışında: bağlantının adı kısa kalır, maddeler satırın içinde okunur.
+    expect(baglanti.textContent).not.toContain("yenilik");
     const maddeler = within(satir).getAllByRole("listitem");
     expect(maddeler.map((m) => m.textContent)).toEqual(["Bir yenilik.", "İki yenilik."]);
     expect(maddeler[0]?.className).not.toContain("truncate");

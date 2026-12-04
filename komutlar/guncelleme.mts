@@ -89,21 +89,22 @@ export const guncellemeAdimlari: readonly GuncellemeAdimi[] = [
   },
   {
     kod: "yedek",
-    ad: "Yayından hemen önce sitenin yedeği",
+    ad: "Güncelleme saati, önkoşulların yeniden ölçümü ve yayından hemen önce yedek",
     yer: "sunucu",
     onay: "yok",
     oncekiler: ["hat"],
-    denetim: 'Gece yedeğinin betiği "guncelleme-oncesi" türünde başarıyla biter',
+    denetim:
+      'Satıştaki mağazada güncelleme saati; önkoşullar yeniden tutar; gece yedeğinin betiği "guncelleme-oncesi" türünde başarıyla biter',
     geriAlis: "Yedek saklama süresinde silinir",
   },
   {
     kod: "yayin",
-    ad: "Yayın, sağlık kontrolü (satıştaki mağaza yalnız güncelleme saatinde)",
+    ad: "Yayın ve sağlık kontrolü",
     yer: "sunucu",
     onay: "yedektense",
     oncekiler: ["yedek"],
     denetim:
-      "Satıştaki mağazada güncelleme saati; yayın komutunun kilitleri, sağlık kontrolü içeriden ve dışarıdan",
+      "Yayın komutunun kilitleri, sağlık kontrolü içeriden ve dışarıdan; yarıda kalan yayın yeniden yapılmaz, etkin yayından okunur",
     geriAlis: 'pnpm geri-don ("yedekten" değişiklikte dönülmez, ileri düzeltilir)',
   },
   {
@@ -113,7 +114,7 @@ export const guncellemeAdimlari: readonly GuncellemeAdimi[] = [
     onay: "yok",
     oncekiler: ["yayin"],
     denetim:
-      "Sağlık ucu art arda iki kez düşmez, yayından sonra sitede bekçi uyarısı açılmaz, yayından önceki yedi günde görülmemiş hata gelmez; bozulursa yalnız bu site önceki yayına döner",
+      "Sağlık ucu art arda iki kez düşmez, yayından sonra sitede bekçi uyarısı açılmaz, sunucuda yayından önceki yedi günde görülmemiş hata gelmez; bozulursa yalnız bu site önceki yayına döner ve döndüğü ölçülür",
     geriAlis: "Gerekmez",
   },
   {
@@ -173,8 +174,35 @@ export const guncellemeDurumuSemasi = z.strictObject({
   gozlemBasi: z.string().optional(),
   sonuc: z.enum(guncellemeSonuclari).optional(),
   neden: z.string().optional(),
+  // Sonucun sunucudaki güncelleme kaydına yazılıp yazılmadığı: yazılamadıysa sonraki çalışma yeniden dener.
+  kayitYazildi: z.boolean().optional(),
 });
 export type GuncellemeDurumu = z.infer<typeof guncellemeDurumuSemasi>;
+
+// Yeni güncellemenin başlangıcı. Biten ya da durmuş güncelleme sürmez. Geri dönülmüş ya da yayını düşmüş
+// güncellemeden sonra kimlik o güncellemenin sürümündedir, site eski sürümde çalışır: yeni güncelleme çalışan
+// sürümden başlar (karar 0246). Yarım güncelleme (ya da kaydı yazılamamış sonuç) başka bir hedefe sürülmez.
+export const baslangicDurumu = (
+  onceki: GuncellemeDurumu | undefined,
+  kimlikSurumu: string,
+  hedef: string,
+): GuncellemeDurumu | { hata: string } => {
+  if (onceki !== undefined && (onceki.sonuc === undefined || onceki.kayitYazildi === false)) {
+    if (onceki.hedef !== hedef) {
+      return {
+        hata: `${onceki.hedef} güncellemesi yarım; çekirdek ${hedef}: önce o güncelleme bitirilir.`,
+      };
+    }
+    return onceki;
+  }
+  const calisan =
+    onceki !== undefined &&
+    onceki.hedef === kimlikSurumu &&
+    (onceki.sonuc === "geri-donuldu" || onceki.sonuc === "yayin-basarisiz")
+      ? onceki.eski
+      : kimlikSurumu;
+  return { eski: calisan, hedef, yapilan: [] };
+};
 
 export const adimGerekliMi = (adim: GuncellemeAdimi, aradaki: AradakiSurumler): boolean => {
   if (adim.kod === "istekler") return aradaki.istekler.length > 0;
@@ -191,17 +219,15 @@ export type SiradakiGuncelleme =
   | { tur: "onay-gerekli"; adim: GuncellemeAdimi }
   | { tur: "calistir"; adim: GuncellemeAdimi };
 
-// Sıradaki adım. Sonucu tamam olmayan güncelleme sürmez: yeni güncelleme yeni durumla başlar. Gönderilmiş kaydın
-// adımı (kimlik) yeniden onay istemez.
+// Sıradaki adım. Sonucu yazılmış güncelleme sürmez (tamam da durmuş sayılır): yeni güncelleme yeni durumla
+// başlar. Gönderilmiş kaydın adımı (kimlik) yeniden onay istemez.
 export const siradakiGuncellemeAdimi = (
   durum: GuncellemeDurumu,
   aradaki: AradakiSurumler,
   onaylar: readonly string[],
   adimlar: readonly GuncellemeAdimi[] = guncellemeAdimlari,
 ): SiradakiGuncelleme => {
-  if (durum.sonuc !== undefined && durum.sonuc !== "tamam") {
-    return { tur: "durdu", sonuc: durum.sonuc };
-  }
+  if (durum.sonuc !== undefined) return { tur: "durdu", sonuc: durum.sonuc };
   const yapilan = new Set(durum.yapilan);
   const adim = adimlar.find((a) => adimGerekliMi(a, aradaki) && !yapilan.has(a.kod));
   if (adim === undefined) return { tur: "bitti" };
@@ -224,6 +250,8 @@ export const adimYapildi = (
 
 // Sitenin bekçideki hâli: her kontrolün son raporu ve uyarıları (sahip panelinin veritabanından, bekciDurumuBetigi).
 export const bekciDurumuSemasi = z.object({
+  // Bekçinin herhangi bir yerdeki son raporu: bekçi durmuşsa eski yeşil raporlar geçmesin.
+  sonRapor: z.string().nullable(),
   raporlar: z.array(
     z.object({ kontrol: z.string(), sonuc: z.string(), neden: z.string().nullable() }),
   ),
@@ -237,6 +265,9 @@ export const bekciDurumuSemasi = z.object({
   ),
 });
 export type BekciDurumu = z.infer<typeof bekciDurumuSemasi>;
+
+// Bekçiler beş dakikada bir çalışır: üç tur kaçarsa bekçinin raporları bayattır.
+export const bekciBayatlikMs = 15 * 60_000;
 
 export type OnkosulGirdisi = {
   kodAdi: string;
@@ -275,6 +306,10 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
     hatalar.push(`site cevap vermiyor: ${g.saglikHatasi}`);
   } else if (g.saglikSurumu !== g.eski) {
     hatalar.push(`çalışan sürüm ${g.saglikSurumu ?? "bilinmiyor"}, kimlikteki ${g.eski}`);
+  }
+  const son = g.bekci.sonRapor === null ? Number.NaN : Date.parse(g.bekci.sonRapor);
+  if (!(g.simdi.getTime() - son <= bekciBayatlikMs)) {
+    hatalar.push(`bekçi ${g.bekci.sonRapor ?? "hiç"} anından beri rapor yazmıyor`);
   }
   for (const r of g.bekci.raporlar.filter((r) => r.sonuc === "sorun")) {
     hatalar.push(`bekçi ${r.kontrol}: ${r.neden ?? "sorun"}`);
@@ -319,7 +354,7 @@ export const yayinSaatiBekletir = (site: GuncellemeSitesi, simdi: Date): string 
 // --- Gözlem ---
 
 // Hata izleme olayının tanınması: kaynak, hatanın türü ve iletinin başı (değerler maskelenmiştir).
-export type OlayOzu = { an: number; imza: string };
+export type OlayOzu = { an: number; imza: string; tarayici: boolean };
 export const olayOzu = (olay: {
   timestamp?: unknown;
   tags?: { kaynak?: unknown };
@@ -328,8 +363,16 @@ export const olayOzu = (olay: {
   const t = olay.timestamp;
   const an = typeof t === "number" ? t * 1000 : typeof t === "string" ? Date.parse(t) : Number.NaN;
   const hata = olay.exception?.values?.[0];
-  const ileti = String(hata?.value ?? "").slice(0, 80);
-  return { an, imza: `${String(olay.tags?.kaynak ?? "")}|${String(hata?.type ?? "")}|${ileti}` };
+  // Sayılar (numara, süre, sayaç) silinir: aynı hatanın her tekrarı ayrı imza almasın.
+  const ileti = String(hata?.value ?? "")
+    .replace(/\d+/g, "#")
+    .slice(0, 80);
+  const kaynak = String(olay.tags?.kaynak ?? "");
+  return {
+    an,
+    imza: `${kaynak}|${String(hata?.type ?? "")}|${ileti}`,
+    tarayici: kaynak === "tarayici",
+  };
 };
 
 export type GozlemGirdisi = {
@@ -341,7 +384,9 @@ export type GozlemGirdisi = {
 };
 
 // Bozuldu mu: art arda iki sağlık hatası, yayından sonra açılan bekçi uyarısı ya da yayından önceki yedi günde
-// görülmemiş hata. Yayından önce de gelen olay bilinen olaydır (kart 0403'ün elle gözlemi: gece dosya temizliği).
+// görülmemiş sunucu hatası. Yayından önce de gelen olay bilinen olaydır (kart 0403'ün elle gözlemi: gece dosya
+// temizliği). Tarayıcının hatası geri dönüş sebebi değildir (eski sekmenin yükleyemediği kod parçası, ziyaretçinin
+// eklentisi), yalnız söylenir (gozlemUyarilari).
 export const gozlemNedenleri = (g: GozlemGirdisi): string[] => {
   const nedenler: string[] = [];
   const bas = g.yayinBasi.getTime();
@@ -360,7 +405,7 @@ export const gozlemNedenleri = (g: GozlemGirdisi): string[] => {
       .map((o) => o.imza),
   );
   const yeniler = new Set(
-    g.olaylar.filter((o) => o.an >= bas && !bilinen.has(o.imza)).map((o) => o.imza),
+    g.olaylar.filter((o) => o.an >= bas && !o.tarayici && !bilinen.has(o.imza)).map((o) => o.imza),
   );
   for (const imza of yeniler) nedenler.push(`yeni hata: ${imza}`);
   return nedenler;
@@ -394,9 +439,18 @@ export const bekciDurumuSorgusu = (yer: string): string => {
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(yer)) throw new Error(`Geçersiz yer: ${yer}`);
   return `select json_build_object(
   'raporlar', (select coalesce(json_agg(r), '[]') from (select distinct on (kontrol) kontrol, sonuc, neden from bekci_raporlari where yer = '${yer}' order by kontrol, an desc) r),
+  'sonRapor', (select max(an) from bekci_raporlari),
   'uyarilar', (select coalesce(json_agg(u), '[]') from (select kontrol, ilk_neden, acilma, kapanma from bekci_uyarilari where yer = '${yer}' and (kapanma is null or kapanma > now() - interval '30 days')) u)
 );`;
 };
 
 export const tarihceSatiri = (kodAdi: string, k: GuncellemeKaydi): string =>
   `${kodAdi}: ${k.eski} → ${k.yeni}, ${k.sonuc === "tamam" ? `yayın ${k.yayinNo ?? "?"}, 30 dakika gözlem temiz` : `${k.sonuc}${k.neden ? `: ${k.neden}` : ""}`}`;
+
+// Geri dönüş sebebi olmayan ama söylenen: tarayıcıda yayından önce görülmemiş hata.
+export const gozlemUyarilari = (g: GozlemGirdisi): string[] => {
+  const bas = g.yayinBasi.getTime();
+  const bilinen = new Set(g.olaylar.filter((o) => o.an < bas).map((o) => o.imza));
+  const yeniler = g.olaylar.filter((o) => o.an >= bas && o.tarayici && !bilinen.has(o.imza));
+  return [...new Set(yeniler.map((o) => o.imza))].map((imza) => `tarayıcıda yeni hata: ${imza}`);
+};

@@ -44,7 +44,7 @@ export type PanelBildirimOzeti = {
   // Kart 0390: reddedilen bildirimin türü (hazırlama, fatura, faturalandı, tedarik edilemedi); kayıt siparişin kimliği.
   "trendyol-siparis-ret": { tur: TrendyolSiparisBildirimTuru };
   // Kart 0403: sitenin güncellendiği sürüm ve aradaki sürümlerin mağaza sahibi notları (boşsa genel cümle).
-  surum: { surum: string; notlar: string[] };
+  surum: { surum: string; notlar: string[]; notsuz?: true };
 };
 
 // İlgili kaydı sipariş olan bildirimler.

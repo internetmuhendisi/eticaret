@@ -218,16 +218,6 @@ export function BildirimZili({
                     {bildirim.alt === "" ? null : (
                       <span className="truncate text-kucuk text-soluk-yazi">{bildirim.alt}</span>
                     )}
-                    {/* Kart 0403: sürüm bildiriminin yenilikleri kesilmeden, madde madde. */}
-                    {bildirim.maddeler === undefined ? null : (
-                      <ul className="list-disc pl-4 text-kucuk text-soluk-yazi">
-                        {bildirim.maddeler.map((madde) => (
-                          <li key={madde} className="break-words">
-                            {madde}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                     {/* Telefonda zaman alt yazının altındadır: başlık dar panelde bölünmesin. */}
                     <time
                       dateTime={bildirim.an}
@@ -243,6 +233,17 @@ export function BildirimZili({
                     {bildirim.zaman}
                   </time>
                 </Link>
+                {/* Kart 0403: sürüm bildiriminin yenilikleri bağlantının dışında, kesilmeden, madde madde:
+                    bağlantının adı kısa kalır, maddeler satırın metni olarak okunur. Sol boşluk ikonun genişliği. */}
+                {bildirim.maddeler === undefined ? null : (
+                  <ul className="list-disc pr-4 pb-2 pl-20 text-kucuk text-soluk-yazi">
+                    {bildirim.maddeler.map((madde) => (
+                      <li key={madde} className="break-words">
+                        {madde}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

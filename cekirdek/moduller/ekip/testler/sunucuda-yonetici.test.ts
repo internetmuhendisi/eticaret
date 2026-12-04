@@ -276,7 +276,7 @@ describe(
       const ilk = siteli("surum-bildirimi", "0.85.0");
       expect(ilk.stderr).toBe("");
       expect(ilk.stdout).toMatch(/^surum yazildi$/m);
-      expect(siteli("surum-bildirimi", "0.85.0").stdout).toMatch(/^surum yazildi$/m);
+      expect(siteli("surum-bildirimi", "0.85.0").stdout).toMatch(/^surum zaten-yazildi$/m);
       const satirlar = await vt
         .select()
         .from(panelBildirimleri)

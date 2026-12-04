@@ -115,6 +115,7 @@ export const demoDurumunuOku = (cikti: string): { durum: string; hata?: string }
   return eslesme[2] ? { durum: eslesme[1], hata: eslesme[2] } : { durum: eslesme[1] };
 };
 
-// Kart 0403: sürüm bildiriminin sonucu ("surum yazildi", "surum gorunur-degil", "surum surum-eski-degil").
+// Kart 0403: sürüm bildiriminin sonucu (cekirdek/moduller/yonetici-bildirimi/surum.ts, SurumBildirimiSonucu).
 export const surumBildirimiSonucunuOku = (cikti: string): string | null =>
-  /^surum (yazildi|gorunur-degil|surum-eski-degil)$/m.exec(cikti)?.[1] ?? null;
+  /^surum (yazildi|zaten-yazildi|alici-yok|gorunur-degil|surum-eski-degil)$/m.exec(cikti)?.[1] ??
+  null;

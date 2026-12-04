@@ -724,7 +724,7 @@ describe("sürüm bildirimi", () => {
       "yazildi",
     );
     expect(await surumBildirimiYaz(h.vt, { eski: "1.2.0", yeni: "1.3.0", bilgiler })).toBe(
-      "yazildi",
+      "zaten-yazildi",
     );
     expect(await turleri(h.vt, h.kisiler.sahip)).toEqual(["surum"]);
     for (const kisi of [h.kisiler.gorevli, h.kisiler.siparisGorevlisi, h.kisiler.editor]) {
@@ -752,6 +752,30 @@ describe("sürüm bildirimi", () => {
       "surum-eski-degil",
     );
     expect(await turleri(h.vt, h.kisiler.sahip)).toEqual([]);
+  });
+
+  it("izni olan yönetici yoksa yazılmaz, sonucu söylenir", async () => {
+    vi.stubEnv("SITE_ADRESI", "");
+    const deneme = await denemeSitesiAc("surum-bildirimi");
+    temizlenecekler.push(deneme.sil);
+    expect(await surumBildirimiYaz(deneme.vt, { eski: "1.0.0", yeni: "1.3.0", bilgiler })).toBe(
+      "alici-yok",
+    );
+  });
+
+  it("notu yazılmamış görünür sürüm varsa notlara genel cümle eklenir", async () => {
+    const h = await hazirla();
+    const karisik = surumBilgileriSemasi.parse({
+      "2.0.0": b(false),
+      "2.1.0": b(true),
+      "2.2.0": b(true, ["Yeni."]),
+    });
+    await surumBildirimiYaz(h.vt, { eski: "2.0.0", yeni: "2.2.0", bilgiler: karisik });
+    const liste = await oku(h.vt, h.kisiler.sahip);
+    expect(panelBildiriminiKur(liste.satirlar[0] as never, new Date(), site).maddeler).toEqual([
+      "Yeni.",
+      "Panelde yenilikler var.",
+    ]);
   });
 
   it("notu yazılmamış sürümde genel cümle", () => {

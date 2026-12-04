@@ -23,6 +23,7 @@ import { saglikCoz, sahipOrtami } from "../sahip-paneli/bekci/sunucu-kurallari.t
 import { etkinYigini, okumaKoku, type YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
 import {
   calistir,
+  dalVar,
   git,
   type HatAdimi,
   hattiBekle,
@@ -32,6 +33,7 @@ import {
 import {
   adimYapildi,
   type BekciDurumu,
+  baslangicDurumu,
   bekciDurumuSemasi,
   bekciDurumuSorgusu,
   denemeSitesiKodu,
@@ -40,6 +42,7 @@ import {
   type GuncellemeKaydi,
   type GuncellemeSonucu,
   gozlemNedenleri,
+  gozlemUyarilari,
   guncellemeAdimlari,
   guncellemeDurumuSemasi,
   guncellemeKaydiYolu,
@@ -111,49 +114,58 @@ type Baglam = {
 type AdimSonucu = { tur: "bitti" } | { tur: "bekle"; neden: string } | { tur: "son" };
 const bitti: AdimSonucu = { tur: "bitti" };
 
-// Güncellemenin sonucu yazılır: durum, sunucudaki güncelleme kaydı.
-const sonucuYaz = (b: Baglam, sonuc: GuncellemeSonucu, neden?: string): void => {
-  b.durum = { ...b.durum, sonuc, ...(neden ? { neden } : {}) };
-  b.durumuYaz(b.durum);
+// Güncellemenin sonucu önce durum dosyasına, sonra sunucudaki güncelleme kaydına yazılır. Kayıt yazılamazsa
+// (ssh kopar) durum bunu taşır, sonraki çalışma yalnız kaydı yeniden dener (kayitYazildi).
+const kaydiYaz = (b: Baglam): void => {
   const kayit: GuncellemeKaydi = {
     zaman: b.a.simdi().toISOString(),
     eski: b.durum.eski,
     yeni: b.durum.hedef,
-    sonuc,
+    sonuc: b.durum.sonuc ?? "tamam",
     ...(b.durum.yayinNo === undefined ? {} : { yayinNo: b.durum.yayinNo }),
-    ...(neden ? { neden } : {}),
+    ...(b.durum.neden ? { neden: b.durum.neden } : {}),
   };
   b.a.kayitEkle(b.g.kodAdi, kayit);
+  b.durum = { ...b.durum, kayitYazildi: true };
+  b.durumuYaz(b.durum);
   b.a.yaz(`tarihçe     ${tarihceSatiri(b.g.kodAdi, kayit)}`);
 };
+const sonucuYaz = (b: Baglam, sonuc: GuncellemeSonucu, neden?: string): void => {
+  b.durum = { ...b.durum, sonuc, kayitYazildi: false, ...(neden ? { neden } : {}) };
+  b.durumuYaz(b.durum);
+  kaydiYaz(b);
+};
+
+// Sitenin ve deneme sitesinin hâli (önkoşullar): ilk adımda ve yedekten hemen önce yeniden.
+const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
+  const saglik = await a.saglik(g.kodAdi);
+  return onkosulHatalari({
+    kodAdi: g.kodAdi,
+    eski: durum.eski,
+    hedef: g.hedef,
+    aradaki: g.aradaki,
+    etkinSurum: a.etkinYayin(g.kodAdi)?.surum,
+    saglikSurumu: saglik.surum,
+    saglikHatasi: saglik.hata,
+    bekci: a.bekci(g.kodAdi),
+    ...(g.kodAdi === denemeSitesiKodu
+      ? {}
+      : {
+          deneme: {
+            etkin: a.etkinYayin(denemeSitesiKodu),
+            bekci: a.bekci(denemeSitesiKodu),
+          },
+        }),
+    simdi: a.simdi(),
+  });
+};
+const onkosulBeklemesi = (hatalar: string[]): AdimSonucu | undefined =>
+  hatalar.length > 0
+    ? { tur: "bekle", neden: `önkoşullar tutmuyor:\n  ${hatalar.join("\n  ")}` }
+    : undefined;
 
 const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu> | AdimSonucu> = {
-  onkosullar: async ({ g, a, durum }) => {
-    const saglik = await a.saglik(g.kodAdi);
-    const hatalar = onkosulHatalari({
-      kodAdi: g.kodAdi,
-      eski: durum.eski,
-      hedef: g.hedef,
-      aradaki: g.aradaki,
-      etkinSurum: a.etkinYayin(g.kodAdi)?.surum,
-      saglikSurumu: saglik.surum,
-      saglikHatasi: saglik.hata,
-      bekci: a.bekci(g.kodAdi),
-      ...(g.kodAdi === denemeSitesiKodu
-        ? {}
-        : {
-            deneme: {
-              etkin: a.etkinYayin(denemeSitesiKodu),
-              bekci: a.bekci(denemeSitesiKodu),
-            },
-          }),
-      simdi: a.simdi(),
-    });
-    if (hatalar.length > 0) {
-      return { tur: "bekle", neden: `önkoşullar tutmuyor:\n  ${hatalar.join("\n  ")}` };
-    }
-    return bitti;
-  },
+  onkosullar: async (b) => onkosulBeklemesi(await onkosullariOlc(b)) ?? bitti,
   // Onayla gelir: altyapı sahibi istekleri yaptı.
   istekler: () => bitti,
   kimlik: (b) => {
@@ -172,14 +184,32 @@ const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu>
     }
     return bitti;
   },
-  yedek: ({ g, a }) => {
-    a.yedekAl(g.kodAdi);
+  // Satıştaki mağazada güncelleme saati beklenir; hat ve saat beklenirken geçen sürede site ya da deneme sitesi
+  // bozulmuş olabilir: önkoşullar yeniden ölçülür. Yedek ondan sonra, yayından hemen önce alınır.
+  yedek: async (b) => {
+    const saat = yayinSaatiBekletir(b.g.site, b.a.simdi());
+    if (saat !== undefined) return { tur: "bekle", neden: saat };
+    const bekleme = onkosulBeklemesi(await onkosullariOlc(b));
+    if (bekleme !== undefined) return bekleme;
+    b.a.yedekAl(b.g.kodAdi);
     return bitti;
   },
   yayin: (b) => {
     const { g, a } = b;
-    const saat = yayinSaatiBekletir(g.site, a.simdi());
-    if (saat !== undefined) return { tur: "bekle", neden: saat };
+    // Yayın komutu başlamış, durum yazılmadan yarıda kalmışsa yeniden yayınlanmaz: sonucu etkin yayından okunur
+    // (ikinci yayın geri dönüşün hedefini yeni sürüme kaydırırdı).
+    const onceki = a.etkinYayin(g.kodAdi);
+    if (b.durum.yayinBasi !== undefined && onceki?.surum === g.hedef) {
+      b.durum = { ...b.durum, yayinNo: onceki.no };
+      b.durumuYaz(b.durum);
+      return bitti;
+    }
+    // Yedek alındıktan sonra saat geçtiyse (komut yarıda kaldı) yedek yeniden alınır: yayından hemen önce.
+    if (yayinSaatiBekletir(g.site, a.simdi()) !== undefined) {
+      b.durum = { ...b.durum, yapilan: b.durum.yapilan.filter((k) => k !== "yedek") };
+      b.durumuYaz(b.durum);
+      return { tur: "bekle", neden: "güncelleme saati geçti, yedek saatinde yeniden alınır" };
+    }
     b.durum = { ...b.durum, yayinBasi: a.simdi().toISOString() };
     b.durumuYaz(b.durum);
     try {
@@ -205,18 +235,30 @@ const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu>
     }
     const yayinBasi = new Date(b.durum.yayinBasi ?? b.durum.gozlemBasi ?? "");
     const bitis = Date.parse(b.durum.gozlemBasi ?? "") + guncellemeSureleri.gozlemMs;
-    const sinir = Math.floor((yayinBasi.getTime() - guncellemeSureleri.olayGecmisiMs) / 1000);
+    // Yayından önceki yedi günün olayları bir kez okunur; her yoklamada yalnız yayından sonrakiler.
+    const once = a
+      .olaylar(
+        g.kodAdi,
+        Math.floor((yayinBasi.getTime() - guncellemeSureleri.olayGecmisiMs) / 1000),
+      )
+      .filter((o) => o.an < yayinBasi.getTime());
     const saglik: (string | undefined)[] = [];
+    const soylenen = new Set<string>();
     for (;;) {
       const kalan = bitis - a.simdi().getTime();
       if (kalan > 0) await a.bekle(Math.min(kalan, guncellemeSureleri.yoklamaMs));
       saglik.push((await a.saglik(g.kodAdi)).hata);
-      const nedenler = gozlemNedenleri({
+      const girdi = {
         yayinBasi,
         saglik,
         bekci: a.bekci(g.kodAdi),
-        olaylar: a.olaylar(g.kodAdi, sinir),
-      });
+        olaylar: [...once, ...a.olaylar(g.kodAdi, Math.floor(yayinBasi.getTime() / 1000))],
+      };
+      for (const uyari of gozlemUyarilari(girdi).filter((u) => !soylenen.has(u))) {
+        soylenen.add(uyari);
+        a.yaz(`uyarı       ${uyari}`);
+      }
+      const nedenler = gozlemNedenleri(girdi);
       if (nedenler.length > 0) {
         a.yaz(`BOZULDU     ${nedenler.join("; ")}`);
         if (g.aradaki.yedektenDonus) {
@@ -228,10 +270,15 @@ const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu>
           return { tur: "son" };
         }
         const donus = await a.geriDon(g.kodAdi);
+        // Dönüldüğü ölçülür: etkin yayın eski sürümde olmalı.
+        const etkin = a.etkinYayin(g.kodAdi)?.surum;
+        const dondu = donus.basarili && etkin === b.durum.eski;
         sonucuYaz(
           b,
-          donus.basarili ? "geri-donuldu" : "ileri-duzeltilecek",
-          donus.basarili ? nedenler[0] : `${nedenler[0]}; geri dönülemedi: ${donus.neden ?? ""}`,
+          dondu ? "geri-donuldu" : "ileri-duzeltilecek",
+          dondu
+            ? nedenler[0]
+            : `${nedenler[0]}; geri dönülemedi: ${donus.neden ?? `etkin sürüm ${etkin ?? "yok"}`}`,
         );
         return { tur: "son" };
       }
@@ -257,6 +304,8 @@ export const guncelle = async (
   durumuYaz: (d: GuncellemeDurumu) => void,
 ): Promise<GuncellemeSonu> => {
   const b: Baglam = { g, a, durum, durumuYaz };
+  // Sonucu kayda yazılamamış güncelleme: yalnız kayıt yeniden denenir.
+  if (b.durum.sonuc !== undefined && b.durum.kayitYazildi === false) kaydiYaz(b);
   for (;;) {
     const siradaki = siradakiGuncellemeAdimi(b.durum, g.aradaki, g.onaylar);
     if (siradaki.tur === "bitti") return { tur: "bitti", sonuc: "tamam" };
@@ -330,10 +379,16 @@ export const gercekAraclar = (): GuncellemeAraclari => {
       const dal = `guncelle-${kodAdi}`;
       const kopya = join(kok, ".claude", "worktrees", dal);
       const dosya = join("siteler", kodAdi, "kimlik.json");
-      if (!existsSync(kopya)) git(["worktree", "add", "-b", dal, kopya, "main"]);
+      const surumu = (yol: string) =>
+        (JSON.parse(readFileSync(yol, "utf8")) as { cekirdekSurumu: string }).cekirdekSurumu;
+      // Kopya yalnız kimlik henüz ana dalda değişmediyse ve dal yoksa açılır; dal duruyorsa kaydetVeGonder onu
+      // kaldığı yerden sürer (yarıda kalan kayıt).
+      if (!existsSync(kopya) && !dalVar(dal) && surumu(join(kok, dosya)) !== hedef) {
+        git(["worktree", "add", "-b", dal, kopya, "main"]);
+      }
       const yol = join(kopya, dosya);
-      const kimlik = JSON.parse(readFileSync(yol, "utf8")) as { cekirdekSurumu: string };
-      if (kimlik.cekirdekSurumu !== hedef) {
+      if (existsSync(yol) && surumu(yol) !== hedef) {
+        const kimlik = JSON.parse(readFileSync(yol, "utf8")) as Record<string, unknown>;
         writeFileSync(yol, `${JSON.stringify({ ...kimlik, cekirdekSurumu: hedef }, null, 2)}\n`);
       }
       return kaydetVeGonder({
@@ -346,7 +401,10 @@ export const gercekAraclar = (): GuncellemeAraclari => {
     hat: (kayit) => {
       if (!iceriyor(kayit, "HEAD"))
         throw new Error(`Ana dal ${kayit.slice(0, 12)} kaydını içermiyor.`);
-      return hattiBekle(kayit);
+      // Yayın komutu HEAD'in hattını ister: kayıt yeşil olsa da ana dal ilerlediyse HEAD'in hattı beklenir.
+      const hat = hattiBekle(kayit);
+      const bas = git(["rev-parse", "HEAD"]);
+      return hat.tur === "bitti" && hat.kayit !== bas ? hattiBekle(bas) : hat;
     },
     yedekAl: (kodAdi) => {
       console.log(
@@ -408,22 +466,8 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   const onceki = existsSync(dosya)
     ? guncellemeDurumuSemasi.parse(JSON.parse(readFileSync(dosya, "utf8")))
     : undefined;
-  // Biten ya da durmuş güncelleme yeniden başlamaz: yeni güncelleme kimlikteki sürümden başlar.
-  const surer = onceki !== undefined && onceki.sonuc === undefined;
-  if (surer && onceki.hedef !== cekirdekSurumu) {
-    throw new Error(
-      `${dosya}: ${onceki.hedef} güncellemesi yarım. Çekirdek ${cekirdekSurumu}: önce o güncelleme bitirilir.`,
-    );
-  }
-  // Geri dönülmüş güncellemeden sonra kimlik o güncellemenin sürümünde kalır, site eski sürümde çalışır: yeni
-  // güncelleme çalışan sürümden başlar.
-  const geriDonulmus =
-    onceki?.sonuc === "geri-donuldu" && onceki.hedef === kimlik.cekirdekSurumu
-      ? onceki.eski
-      : undefined;
-  const durum: GuncellemeDurumu = surer
-    ? onceki
-    : { eski: geriDonulmus ?? kimlik.cekirdekSurumu, hedef: cekirdekSurumu, yapilan: [] };
+  const durum = baslangicDurumu(onceki, kimlik.cekirdekSurumu, cekirdekSurumu);
+  if ("hata" in durum) throw new Error(`${dosya}: ${durum.hata}`);
   const aradaki = aradakiSurumler(durum.eski, durum.hedef, {
     geriDonus: geriDonusOkuyucu(join(kok, "cekirdek", "veritabani", "degisiklikler")),
   });

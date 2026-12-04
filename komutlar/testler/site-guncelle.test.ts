@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GuncellemeSitesi } from "../../cekirdek/ayar-semasi/guncelleme-saati.ts";
 import type { AradakiSurumler } from "../../cekirdek/surum-notlari/bilgi.ts";
 import type { YayinKaydi } from "../../sahip-paneli/sunucu-kayitlari.ts";
-import type { BekciDurumu, GuncellemeDurumu, GuncellemeKaydi } from "../guncelleme.mts";
+import type { BekciDurumu, GuncellemeDurumu, GuncellemeKaydi, OlayOzu } from "../guncelleme.mts";
 import { type GuncellemeAraclari, guncelle } from "../site-guncelle.mts";
 
 const aradaki = (ek: Partial<AradakiSurumler> = {}): AradakiSurumler => ({
@@ -27,7 +27,7 @@ const site = (satis: "acik" | "kapali" = "kapali"): GuncellemeSitesi => ({
     guncellemeSaati: { baslangic: 2, bitis: 5 },
   },
 });
-const temiz: BekciDurumu = { raporlar: [], uyarilar: [] };
+const temiz: BekciDurumu = { sonRapor: null, raporlar: [], uyarilar: [] };
 const kaydi = (surum: string, no: number, zaman = "2026-12-03T00:00:00Z"): YayinKaydi =>
   ({
     no,
@@ -55,6 +55,9 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
     yayinHatasi: undefined as string | undefined,
     geriDonus: { basarili: true } as { basarili: boolean; neden?: string },
     bekci: temiz,
+    olaylar: [] as OlayOzu[],
+    etkinYayin: undefined as ((kod: string) => YayinKaydi | undefined) | undefined,
+    kayitHatasi: false,
   };
   const a: GuncellemeAraclari = {
     simdi: () => new Date(saat),
@@ -64,14 +67,19 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
     },
     yaz: () => {},
     etkinYayin: (kod) =>
-      kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-03T00:00:00Z") : kaydi(surum, 7),
+      s.etkinYayin?.(kod) ??
+      (kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-03T00:00:00Z") : kaydi(surum, 7)),
     saglik: async () => {
       // Önkoşulda sağlık eski sürümü, sonra kuyruğun sıradaki cevabını söyler.
       const hata = surum === "0.92.0" ? undefined : saglik.shift();
       return hata === undefined ? { surum } : { hata };
     },
-    bekci: () => s.bekci,
-    olaylar: () => [],
+    // Bekçinin son raporu: verilmediyse bir dakika önce (taze).
+    bekci: () => ({
+      ...s.bekci,
+      sonRapor: s.bekci.sonRapor ?? new Date(saat - 60_000).toISOString(),
+    }),
+    olaylar: (_kod, sinir) => s.olaylar.filter((o) => o.an >= sinir * 1000),
     kimligiGonder: () => {
       cagrilar.push("kimlik");
       return "abc123";
@@ -98,6 +106,7 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
       return "yazildi";
     },
     kayitEkle: (_kod, k) => {
+      if (s.kayitHatasi) throw new Error("ssh koptu");
       cagrilar.push(`kayit:${k.sonuc}`);
       kayitlar.push(k);
     },
@@ -158,7 +167,11 @@ describe("site güncelleme akışı", () => {
 
   it("önkoşul tutmazsa durur, hiçbir şeye dokunmaz", async () => {
     const d = dunya();
-    d.s.bekci = { raporlar: [{ kontrol: "yedek", sonuc: "sorun", neden: "eski" }], uyarilar: [] };
+    d.s.bekci = {
+      sonRapor: null,
+      raporlar: [{ kontrol: "yedek", sonuc: "sorun", neden: "eski" }],
+      uyarilar: [],
+    };
     const sonuc = await calistir(d, bas());
     expect(sonuc.tur === "durdu" && sonuc.neden).toContain("bekçi yedek: eski");
     expect(d.cagrilar).toEqual([]);
@@ -178,13 +191,15 @@ describe("site güncelleme akışı", () => {
   it("satıştaki mağaza güncelleme saatinin dışında yayından önce durur, saatinde sürer", async () => {
     const d = dunya({ baslangic: "2026-12-05T12:00:00Z" });
     expect(await calistir(d, bas(), { site: site("acik") })).toMatchObject({ tur: "durdu" });
-    expect(d.cagrilar).toEqual(["kimlik", "hat", "yedek"]);
+    // Yedek de saatini bekler: yayından hemen önce alınır.
+    expect(d.cagrilar).toEqual(["kimlik", "hat"]);
     // İstanbul 02.00 = 23.00 UTC.
     d.saatiIlerlet(11 * 3_600_000);
     expect(await calistir(d, son(d), { site: site("acik"), onaylar: [] })).toEqual({
       tur: "bitti",
       sonuc: "tamam",
     });
+    expect(d.cagrilar.slice(2, 4)).toEqual(["yedek", "yayinla"]);
   });
 
   it("yayın başarısızsa gözleme geçmez, kayda yayin-basarisiz yazılır", async () => {
@@ -239,5 +254,97 @@ describe("site güncelleme akışı", () => {
     expect(await calistir(d, yarim, { onaylar: [] })).toEqual({ tur: "bitti", sonuc: "tamam" });
     // 11.40'ta başlayan gözlemin 12.00'de 10 dakikası kalmış: iki yoklama.
     expect(d.cagrilar.filter((c) => c.startsWith("bekle"))).toEqual(["bekle:5", "bekle:5"]);
+  });
+
+  it("önkoşullar yedekten önce yeniden ölçülür: hat beklenirken deneme sitesinde açılan uyarı yedeği ve yayını durdurur", async () => {
+    const d = dunya();
+    d.s.hat = { tur: "bekle", neden: "hat sürüyor" };
+    await calistir(d, bas());
+    d.s.hat = { tur: "bitti", kayit: "abc123" };
+    d.s.bekci = {
+      sonRapor: null,
+      raporlar: [],
+      uyarilar: [
+        { kontrol: "site-acik", ilk_neden: "502", acilma: "2026-12-05T11:00:00Z", kapanma: null },
+      ],
+    };
+    const sonuc = await calistir(d, son(d), { onaylar: [] });
+    expect(sonuc.tur === "durdu" && sonuc.neden).toContain("açık bekçi uyarısı site-acik");
+    expect(d.cagrilar).toEqual(["kimlik", "hat", "hat"]);
+  });
+
+  it("yedekten sonra güncelleme saati geçtiyse yedek saatinde yeniden alınır", async () => {
+    // İstanbul 04.55: yedek alınır, yayından önce komut yarıda kalır.
+    const d = dunya({ baslangic: "2026-12-05T01:55:00Z" });
+    const yarim: GuncellemeDurumu = {
+      ...bas(),
+      yapilan: ["onkosullar", "kimlik", "hat", "yedek"],
+      kayit: "abc123",
+    };
+    d.saatiIlerlet(10 * 60_000);
+    expect(await calistir(d, yarim, { site: site("acik"), onaylar: [] })).toMatchObject({
+      tur: "durdu",
+    });
+    expect(d.cagrilar).toEqual([]);
+    expect(son(d).yapilan).not.toContain("yedek");
+    d.saatiIlerlet(21 * 3_600_000);
+    expect(await calistir(d, son(d), { site: site("acik"), onaylar: [] })).toMatchObject({
+      sonuc: "tamam",
+    });
+    expect(d.cagrilar.slice(0, 2)).toEqual(["yedek", "yayinla"]);
+  });
+
+  it("yayın komutu bitip durum yazılmadan yarıda kaldıysa yeniden yayınlanmaz", async () => {
+    const d = dunya();
+    d.a.yayinla("x", false);
+    d.cagrilar.length = 0;
+    const yarim: GuncellemeDurumu = {
+      ...bas(),
+      yapilan: ["onkosullar", "kimlik", "hat", "yedek"],
+      kayit: "abc123",
+      yayinBasi: "2026-12-05T11:59:00Z",
+    };
+    expect(await calistir(d, yarim, { onaylar: [] })).toMatchObject({ sonuc: "tamam" });
+    expect(d.cagrilar).not.toContain("yayinla");
+    expect(d.kayitlar[0]?.yayinNo).toBe(7);
+  });
+
+  it("geri dönüş başarılı dese de etkin sürüm eskiye dönmediyse ileri düzeltilecek", async () => {
+    const d = dunya({ saglik: ["502", "502"] });
+    d.s.etkinYayin = (kod) =>
+      kod === "deneme-magaza" && d.cagrilar.some((c) => c.startsWith("geri-don"))
+        ? kaydi("0.93.0", 9)
+        : undefined;
+    expect(await calistir(d, bas())).toMatchObject({ sonuc: "ileri-duzeltilecek" });
+    expect(d.kayitlar[0]?.neden).toContain("etkin sürüm 0.93.0");
+  });
+
+  it("sunucuda yeni hata geri döndürür; tarayıcıdaki yeni hata ve yayından önce görülen hata döndürmez", async () => {
+    const gun = 86_400_000;
+    const yayin = Date.parse("2026-12-05T12:00:00Z");
+    const olay = (an: number, imza: string, tarayici = false): OlayOzu => ({ an, imza, tarayici });
+    const temizGecer = dunya();
+    temizGecer.s.olaylar = [
+      olay(yayin - gun, "sunucu|Error|temizlik"),
+      olay(yayin + 60_000, "sunucu|Error|temizlik"),
+      olay(yayin + 60_000, "tarayici|ChunkLoadError|x", true),
+    ];
+    expect(await calistir(temizGecer, bas())).toMatchObject({ sonuc: "tamam" });
+    const bozulan = dunya();
+    bozulan.s.olaylar = [olay(yayin + 60_000, "sunucu|TypeError|x")];
+    expect(await calistir(bozulan, bas())).toMatchObject({ sonuc: "geri-donuldu" });
+    expect(bozulan.kayitlar[0]?.neden).toBe("yeni hata: sunucu|TypeError|x");
+  });
+
+  it("sonuç kayda yazılamazsa sonraki çalışma yalnız kaydı yeniden yazar", async () => {
+    const d = dunya();
+    d.s.kayitHatasi = true;
+    await expect(calistir(d, bas())).rejects.toThrow("ssh koptu");
+    expect(son(d)).toMatchObject({ sonuc: "tamam", kayitYazildi: false });
+    d.s.kayitHatasi = false;
+    d.cagrilar.length = 0;
+    expect(await calistir(d, son(d), { onaylar: [] })).toMatchObject({ sonuc: "tamam" });
+    expect(d.cagrilar).toEqual(["kayit:tamam"]);
+    expect(son(d).kayitYazildi).toBe(true);
   });
 });

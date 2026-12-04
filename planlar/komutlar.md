@@ -107,21 +107,21 @@ Satıştaki mağaza yalnız güncelleme saatinde yayınlanır (site ayarı `gunc
 
 | Sıra | Adım | Ne yapar | Onay |
 |---|---|---|---|
-| 1 | `onkosullar` | Kimlikteki sürüm çekirdekten eski ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, son bekçi raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur | Yok |
+| 1 | `onkosullar` | Kimlikteki sürüm çekirdekten eski ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, bekçi son 15 dakikada rapor yazmış, son raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur | Yok |
 | 2 | `istekler` | Aradaki sürümlerin siteden istedikleri (site klasörü, ayar, gizli bilgi) varsa altyapı sahibi yapar | Her zaman |
 | 3 | `kimlik` | Kimlikteki sürümü yazar, kaydeder, ana dala alır ve gönderir. Yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister (kart 0041) | Her zaman |
 | 4 | `hat` | Kontrol hattı yeşil: site klasörü hedef şemadan, çekirdeğin ve sitenin testlerinden geçer. Hat sürerken komut durur | Yok |
-| 5 | `yedek` | Sitenin yedeği, "guncelleme-oncesi" türünde, dosyalarıyla | Yok |
-| 6 | `yayin` | Satıştaki mağazada güncelleme saati; `pnpm yayinla` (veritabanı değişiklikleri, sağlık kontrolü içeriden ve dışarıdan; sağlık geçmezse eski kutu çalışmaya devam eder) | Yalnız "yedekten" değişiklikte |
-| 7 | `gozlem` | 30 dakika, beş dakikada bir: sağlık ucu art arda iki kez düşmez, yayından sonra sitede bekçi uyarısı açılmaz, hata izlemede yayından önceki yedi günde görülmemiş hata gelmez | Yok |
+| 5 | `yedek` | Satıştaki mağazada güncelleme saati beklenir; önkoşullar yeniden ölçülür (hat ve saat beklenirken site ya da Örnek Mağaza bozulmuş olabilir); sitenin yedeği, "guncelleme-oncesi" türünde, dosyalarıyla. Yedekten sonra saat geçtiyse yedek saatinde yeniden alınır | Yok |
+| 6 | `yayin` | `pnpm yayinla` (veritabanı değişiklikleri, sağlık kontrolü içeriden ve dışarıdan; sağlık geçmezse eski kutu çalışmaya devam eder). Yarıda kalan yayın yeniden yapılmaz, etkin yayından okunur | Yalnız "yedekten" değişiklikte |
+| 7 | `gozlem` | 30 dakika, beş dakikada bir: sağlık ucu art arda iki kez düşmez, yayından sonra sitede bekçi uyarısı açılmaz, hata izlemede sunucudan yayından önceki yedi günde görülmemiş hata gelmez (iletideki sayılar silinerek). Tarayıcıdaki yeni hata yalnız söylenir | Yok |
 | 8 | `bildirim` | Aradaki sürümlerden biri mağaza sahibine görünürse panel bildirimi, bir kez | Yok |
 | 9 | `kayit` | Sahip panelinin okuduğu güncelleme kaydına (`/srv/altyapi/okuma/guncelleme/<ortam>/<kod>.jsonl`) bir satır; tarihçe satırını yazar | Yok |
 
-Yapılan adımlar `sunucu/olusan/guncelleme/<kod>.durum.json`'dadır: komut yeniden çalıştırılınca kaldığı yerden sürer (gönderilmiş kimlik yeniden gönderilmez, yarıda kalan gözlem başladığı andan sürer). Biten güncellemenin durumu silinir. Tarihçeyi komut kaydetmez: gönderilmemiş kayıt sonraki yayının hat kilidini durdururdu; satırı altyapı sahibinin sıradaki kaydına girer.
+Yapılan adımlar `sunucu/olusan/guncelleme/<kod>.durum.json`'dadır: komut yeniden çalıştırılınca kaldığı yerden sürer (gönderilmiş kimlik yeniden gönderilmez, yarıda kalan gözlem başladığı andan sürer). Biten güncellemenin durumu silinir. Sonuç güncelleme kaydına yazılamazsa (bağlantı koptu) sonraki çalışma yalnız kaydı yeniden yazar. Tarihçeyi komut kaydetmez: gönderilmemiş kayıt sonraki yayının hat kilidini durdururdu; satırı altyapı sahibinin sıradaki kaydına girer.
 
 Komut yapmaz, yalnız disiplindir: veritabanı değişikliğinin canlının kişisel bilgileri silinmiş kopyasında denenmesi (kart 0403'ün elle güncellemesinde de yapılamadı), canlıda ekran ölçümü.
 
-Geri dönüş: Gözlemde site bozulursa komut yalnız bu siteyi `geriDon` ile önceki yayına döndürür ve durur (sonuç `geri-donuldu`); dönülen yayın kendi kutu tanımını, site klasörünü ve görüntüsünü kullanır (karar 0035). Kimlikteki sürüm ana dalda yeni sürümde kalır; sonraki güncelleme çalışan sürümden başlar. "Yedekten" değişiklikte ya da geri dönüşün koşulu tuttuğunda (karar 0244, 0245) dönülmez, sonuç `ileri-duzeltilecek`: düzeltme yeni bir sürümle gelir. Yayın başarısızsa (`yayin-basarisiz`) eski kutu zaten çalışır. 5. adımdaki yedek veri bozulmasına karşıdır: `pnpm yedek-geri-yukle` veriyi getirir ama bugünkü kodla açar.
+Geri dönüş: Gözlemde site bozulursa komut yalnız bu siteyi `geriDon` ile önceki yayına döndürür, etkin yayının eski sürümde olduğunu ölçer ve durur (sonuç `geri-donuldu`); dönülen yayın kendi kutu tanımını, site klasörünü ve görüntüsünü kullanır (karar 0035). Kimlikteki sürüm ana dalda yeni sürümde kalır; geri dönülmüş ya da yayını düşmüş güncellemeden sonraki güncelleme çalışan sürümden başlar. "Yedekten" değişiklikte ya da geri dönüşün koşulu tuttuğunda (karar 0244, 0245) dönülmez, sonuç `ileri-duzeltilecek`: düzeltme yeni bir sürümle gelir. Yayın başarısızsa (`yayin-basarisiz`) eski kutu zaten çalışır. 5. adımdaki yedek veri bozulmasına karşıdır: `pnpm yedek-geri-yukle` veriyi getirir ama bugünkü kodla açar.
 
 ### Ne zaman bitmiş sayılır
 

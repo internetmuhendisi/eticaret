@@ -9,9 +9,11 @@ import type { YayinKaydi } from "../../sahip-paneli/sunucu-kayitlari.ts";
 import {
   adimYapildi,
   type BekciDurumu,
+  baslangicDurumu,
   bekciDurumuSorgusu,
   type GuncellemeDurumu,
   gozlemNedenleri,
+  gozlemUyarilari,
   guncellemeAdimlari,
   guncellemeSureleri,
   guncellemeTarifiHatalari,
@@ -34,6 +36,7 @@ const aradaki = (ek: Partial<AradakiSurumler> = {}): AradakiSurumler => ({
   ...ek,
 });
 const temizBekci: BekciDurumu = {
+  sonRapor: "2026-12-05T11:58:00Z",
   raporlar: [{ kontrol: "site-acik", sonuc: "tamam", neden: null }],
   uyarilar: [],
 };
@@ -113,6 +116,7 @@ describe("önkoşullar", () => {
 
   it("bekçide sorunlu rapor ve açık uyarı durdurur, ölçülemeyen ve kapanmış uyarı durdurmaz", () => {
     const bekci: BekciDurumu = {
+      sonRapor: "2026-12-05T11:58:00Z",
       raporlar: [
         { kontrol: "yedek", sonuc: "sorun", neden: "yedek 30 saatlik" },
         { kontrol: "eposta", sonuc: "olculemedi", neden: "zaman aşımı" },
@@ -161,6 +165,7 @@ describe("önkoşullar", () => {
       onkosulHatalari(girdi({ aradaki: guvenlik, deneme: deneme("2026-12-05T11:30:00Z") })).join(),
     ).toMatch(/güvenlik sürümü, 1 saat\): 30 dakika/);
     const uyari = (acilma: string, kapanma: string | null): BekciDurumu => ({
+      sonRapor: null,
       raporlar: [],
       uyarilar: [{ kontrol: "site-acik", ilk_neden: "502", acilma, kapanma }],
     });
@@ -256,6 +261,7 @@ describe("gözlem", () => {
 
   it("yayından sonra açılan bekçi uyarısı bozar, önceki bozmaz", () => {
     const uyari = (acilma: number) => ({
+      sonRapor: null,
       raporlar: [],
       uyarilar: [
         {
@@ -273,7 +279,7 @@ describe("gözlem", () => {
   });
 
   it("yayından önceki yedi günde görülen olay bilinir; görülmemiş ya da daha eski olay yeni hatadır", () => {
-    const olay = (dk: number, imza: string) => ({ an: an(dk), imza });
+    const olay = (dk: number, imza: string) => ({ an: an(dk), imza, tarayici: false });
     const gun = 24 * 60;
     expect(
       gozlemNedenleri({
@@ -300,8 +306,83 @@ describe("gözlem", () => {
         tags: { kaynak: "uc" },
         exception: { values: [{ type: "Error", value: "x".repeat(100) }] },
       }),
-    ).toEqual({ an: 1_765_000_000_500, imza: `uc|Error|${"x".repeat(80)}` });
+    ).toEqual({ an: 1_765_000_000_500, imza: `uc|Error|${"x".repeat(80)}`, tarayici: false });
+    // Sayılar silinir: aynı hatanın her tekrarı aynı imza; tarayıcının olayı işaretlidir.
+    const tekrar = (ileti: string) =>
+      olayOzu({
+        tags: { kaynak: "tarayici" },
+        exception: { values: [{ type: "E", value: ileti }] },
+      });
+    expect(tekrar("Sipariş 1042 2300 ms").imza).toBe(tekrar("Sipariş 77 15 ms").imza);
+    expect(tekrar("x").tarayici).toBe(true);
     expect(olayOzu({ timestamp: "2026-12-05T02:00:00Z" }).an).toBe(yayinBasi.getTime());
+  });
+});
+
+describe("tarayıcının hatası ve başlangıç durumu", () => {
+  const yayinBasi = new Date("2026-12-05T02:00:00Z");
+  const sonra = yayinBasi.getTime() + 60_000;
+
+  it("tarayıcıda yeni hata geri döndürmez, uyarı olarak söylenir; yayından önce görüleni söylenmez", () => {
+    const g = {
+      yayinBasi,
+      saglik: [],
+      bekci: temizBekci,
+      olaylar: [
+        { an: sonra, imza: "tarayici|ChunkLoadError|#", tarayici: true },
+        { an: yayinBasi.getTime() - 60_000, imza: "tarayici|Eski|", tarayici: true },
+        { an: sonra, imza: "tarayici|Eski|", tarayici: true },
+      ],
+    };
+    expect(gozlemNedenleri(g)).toEqual([]);
+    expect(gozlemUyarilari(g)).toEqual(["tarayıcıda yeni hata: tarayici|ChunkLoadError|#"]);
+  });
+
+  it("bekçi 15 dakikadan uzun süredir rapor yazmıyorsa önkoşul tutmaz", () => {
+    const bekci = (sonRapor: string | null) => ({ ...temizBekci, sonRapor });
+    expect(onkosulHatalari(girdi({ bekci: bekci("2026-12-05T11:45:00Z") }))).toEqual([]);
+    expect(onkosulHatalari(girdi({ bekci: bekci("2026-12-05T11:44:59Z") })).join()).toMatch(
+      /rapor yazmıyor/,
+    );
+    expect(onkosulHatalari(girdi({ bekci: bekci(null) })).join()).toMatch(/hiç anından/);
+  });
+
+  it("başlangıç: yarım sürer, başka hedefe sürülmez; geri dönülmüş ve yayını düşmüş güncellemeden sonra çalışan sürümden", () => {
+    const d = (ek: Partial<GuncellemeDurumu>): GuncellemeDurumu => ({
+      eski: "0.92.0",
+      hedef: "0.93.0",
+      yapilan: ["onkosullar"],
+      ...ek,
+    });
+    expect(baslangicDurumu(undefined, "0.92.0", "0.93.0")).toEqual({
+      eski: "0.92.0",
+      hedef: "0.93.0",
+      yapilan: [],
+    });
+    expect(baslangicDurumu(d({}), "0.93.0", "0.93.0")).toEqual(d({}));
+    expect(baslangicDurumu(d({}), "0.93.0", "0.94.0")).toMatchObject({
+      hata: expect.stringMatching(/yarım/),
+    });
+    expect(
+      baslangicDurumu(d({ sonuc: "tamam", kayitYazildi: false }), "0.93.0", "0.93.0"),
+    ).toMatchObject({
+      sonuc: "tamam",
+    });
+    for (const sonuc of ["geri-donuldu", "yayin-basarisiz"] as const) {
+      expect(baslangicDurumu(d({ sonuc, kayitYazildi: true }), "0.93.0", "0.94.0")).toMatchObject({
+        eski: "0.92.0",
+        hedef: "0.94.0",
+      });
+    }
+    // İleri düzeltilecekte site yeni sürümde çalışır; biten güncellemenin hedefi kimliktedir.
+    expect(
+      baslangicDurumu(d({ sonuc: "ileri-duzeltilecek", kayitYazildi: true }), "0.93.0", "0.94.0"),
+    ).toMatchObject({ eski: "0.93.0" });
+    expect(
+      baslangicDurumu(d({ sonuc: "tamam", kayitYazildi: true }), "0.93.0", "0.94.0"),
+    ).toMatchObject({
+      eski: "0.93.0",
+    });
   });
 });
 

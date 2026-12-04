@@ -201,10 +201,13 @@ export const panelBildiriminiKur = (
         ...ortak,
         baslik: baslik("surum"),
         alt: "",
-        maddeler:
-          satir.ozet.notlar.length > 0
-            ? satir.ozet.notlar
-            : [metin("yonetim.bildirimler.surumGenel")],
+        // Aynı not iki sürümde yazılmışsa bir kez (zilde maddenin anahtarı metnidir).
+        maddeler: [
+          ...new Set(satir.ozet.notlar),
+          ...(satir.ozet.notlar.length === 0 || satir.ozet.notsuz === true
+            ? [metin("yonetim.bildirimler.surumGenel")]
+            : []),
+        ],
         adres: panelAdresi,
       };
     case "hatali-is":
