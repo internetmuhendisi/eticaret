@@ -28,6 +28,10 @@ Bölüm: Test altyapısı. Kart 0239 sırasında bulundu, o karta karıştırıl
 - Bu bilgisayarda değişikliksiz `pnpm birim-testleri` art arda iki kez yeşil, "out of shared memory" yok.
 - Sebep ve ölçümler karta yazıldı.
 
+## Kapanış (2026-12-04)
+
+Kart 0378'de birleşti (kullanıcı kararı): aynı sorun, aynı makine. Bu kartın işi yapılmadı; ölçümleri ve maddeleri 0378'e taşındı, iş orada yapılır.
+
 ## Durum
 
-yapılacak
+bitti

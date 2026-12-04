@@ -36,7 +36,11 @@ Kayıtsız dosya temizlikte silinmez, yalnız bildirilir (karar 0207). Sebebi ö
   - 420 dosyanın hepsinin kopyası depoda (`dosyalar/`). Toprak Atölye temiz (330/330).
 - **Kullanıcı kararı:** dosyalar diskte kalır, sıfırlama dosyalara dokunmaz. Gece raporu bu dosyaları "bilinen" diye ayırır, yeni kayıtsız dosya çıkarsa uyarır (karar 0247).
 - **Yapılan:** çekirdek 0.94.0 (`bilinen_kayitsiz_dosyalar`, `pnpm kayitsiz-dosyalar`), testleri `cekirdek/moduller/dosya/testler/bilinen-kayitsiz.test.ts`, yönetici aracında gerçek süreçle, betikte.
-- **Kalan:** Örnek Mağaza'nın 0.94.0'a güncellenmesi ve `pnpm kayitsiz-dosyalar siteler/ornek-magaza --bilinen=420 --neden="..."`; ertesi gece raporunun temiz olduğu.
+- **Yapılan (2026-12-04):**
+  - Örnek Mağaza 0.94.0'a güncellendi (yayın 23, `pnpm site-guncelle`, 30 dakika gözlem temiz).
+  - `pnpm kayitsiz-dosyalar siteler/ornek-magaza` 420 yeni kayıtsız dosya gördü. `--bilinen=420` ile işaretlendi, nedeni: "Demo sıfırlamalarından kalan katalog görselleri (11-11 ve 11-16, kart 0416, karar 0247)".
+  - Sonra 0 yeni, 420 bilinen.
+- **Kalan:** ertesi gecenin (2026-12-05 00:00 UTC) raporunun temiz olduğu.
 
 ## Durum
 

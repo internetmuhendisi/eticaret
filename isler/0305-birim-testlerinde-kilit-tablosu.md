@@ -25,6 +25,10 @@
 - Yerelde bütün birim takımı iki kez art arda bu hatasız geçer.
 - Değişiklikten önce aynı takımın hatayla düştüğü ölçülmüştür.
 
+## Kapanış (2026-12-04)
+
+Kart 0378'de birleşti (kullanıcı kararı): aynı sorun, aynı makine. Bu kartın işi yapılmadı; ölçümleri ve maddeleri 0378'e taşındı, iş orada yapılır.
+
 ## Durum
 
-yapılacak
+bitti
