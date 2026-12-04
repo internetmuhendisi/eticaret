@@ -42,7 +42,8 @@ export const kontroller = [
     kod: "prova",
     kapsam: "site",
     aralikSaniye: 60 * 60,
-    olctugu: "Son başarılı geri yükleme provası 8 günden yeni (prova sunucusu kart 0411'de).",
+    olctugu:
+      "Son geri yükleme provası (prova sunucusunun ya da elle) başarılı ve 8 günden yeni (kart 0411).",
   },
   {
     kod: "kuyruk",

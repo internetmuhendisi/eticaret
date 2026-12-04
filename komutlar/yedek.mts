@@ -29,6 +29,13 @@ import {
   yayinKilidiyle,
   yayinOrtami,
 } from "./on-kapi.mts";
+import {
+  type DosyaOzeti,
+  dosyaFarklari,
+  type Ozet,
+  ozetFarklari,
+  ozetiOku,
+} from "./prova-karsilastirma.mts";
 import { sahipAdi, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { guvenliOturum, ustBilgiKapatmaSql } from "./site-ust-bilgi.mts";
 import { kok, sshKomutu, sunucuTanimi } from "./sunucu.mts";
@@ -406,70 +413,7 @@ printf '${onek} sema %s\\n' "$(sema_ozeti ${kutu} ${veritabani})"
 ${tabloOzetiKomutu(kutu, kullanici, veritabani, `sed 's/^/${onek} tablo /'`)}
 `;
 
-export type DosyaOzeti = { toplam: number; bulunan: number; tutan: number };
-export type Ozet = {
-  sema: string;
-  tablolar: Map<string, { satir: number; icerik: string }>;
-  dosya?: DosyaOzeti;
-};
-
-export const ozetiOku = (cikti: string, onek: string): Ozet => {
-  const ozet: Ozet = { sema: "", tablolar: new Map() };
-  for (const satir of cikti.split("\n")) {
-    if (satir.startsWith(`${onek} sema `)) ozet.sema = satir.slice(`${onek} sema `.length).trim();
-    if (satir.startsWith(`${onek} dosya `)) {
-      const [toplam = Number.NaN, bulunan = Number.NaN, tutan = Number.NaN] = satir
-        .slice(`${onek} dosya `.length)
-        .trim()
-        .split(" ")
-        .map(Number);
-      ozet.dosya = { toplam, bulunan, tutan };
-    }
-    if (satir.startsWith(`${onek} tablo `)) {
-      const [ad = "", sayi = "", icerik = ""] = satir.slice(`${onek} tablo `.length).split("|");
-      ozet.tablolar.set(ad, { satir: Number(sayi), icerik });
-    }
-  }
-  return ozet;
-};
-
-// Provanın dosya farkları (kart 0093): yedekte depodaki kopyalar, canlıda disk. Sayılar okunamazsa da farktır.
-// Canlı ile yedeğin kayıt sayısının farkı tablo özetinde görünür (dosyalar tablosu).
-export const dosyaFarklari = (canli: Ozet, yedek: Ozet): string[] => {
-  const farklar: string[] = [];
-  for (const [yer, ozet, bulunamadi, tutmadi] of [
-    ["yedek", yedek.dosya, "depoda kopyası yok", "kopyası açılınca kayıtla tutmuyor"],
-    ["canlı", canli.dosya, "diskte yok", "diskteki içeriği kayıtla tutmuyor"],
-  ] as const) {
-    if (!ozet || ![ozet.toplam, ozet.bulunan, ozet.tutan].every(Number.isInteger)) {
-      farklar.push(`dosyalar (${yer}): özet okunamadı`);
-      continue;
-    }
-    if (ozet.bulunan < ozet.toplam)
-      farklar.push(`dosyalar (${yer}): ${ozet.toplam - ozet.bulunan} dosyanın ${bulunamadi}`);
-    if (ozet.tutan < ozet.bulunan)
-      farklar.push(`dosyalar (${yer}): ${ozet.bulunan - ozet.tutan} dosyanın ${tutmadi}`);
-  }
-  return farklar;
-};
-
-// Fark yoksa boş liste. Boş özet (hiç tablo ya da düzen yok) eşit sayılmaz.
-export const ozetFarklari = (kaynak: Ozet, yedek: Ozet): string[] => {
-  const farklar: string[] = [];
-  if (kaynak.tablolar.size === 0) farklar.push("kaynakta tablo yok");
-  if (yedek.tablolar.size === 0) farklar.push("yedekte tablo yok");
-  if (!kaynak.sema || kaynak.sema !== yedek.sema) farklar.push("tablo düzeni farklı");
-  for (const [ad, deger] of kaynak.tablolar) {
-    const oteki = yedek.tablolar.get(ad);
-    if (!oteki) farklar.push(`${ad}: yedekte yok`);
-    else if (oteki.satir !== deger.satir)
-      farklar.push(`${ad}: ${deger.satir} satır, yedekte ${oteki.satir}`);
-    else if (oteki.icerik !== deger.icerik) farklar.push(`${ad}: içerik farklı`);
-  }
-  for (const ad of yedek.tablolar.keys())
-    if (!kaynak.tablolar.has(ad)) farklar.push(`${ad}: yalnız yedekte var`);
-  return farklar;
-};
+export { type DosyaOzeti, dosyaFarklari, type Ozet, ozetFarklari, ozetiOku };
 
 // --- Prova: yedek ayrı, geçici, ağsız bir veritabanı kutusunda açılır, canlıya yazılmaz ---
 
@@ -485,29 +429,33 @@ const acmaAnahtariSatiri = (anahtar: string): string => {
 // "ozetler/<yedeğin adı>" olarak yanına koyar. Prova yedeği onunla karşılaştırır: yedekten sonra canlıya yazılan satır
 // fark sayılmaz. Özeti olmayan (karardan önceki) yedekte "ANLIK yok" yazılır ve canlının özeti alınır. Özet var ama
 // açılamazsa ANLIK satırı gelmez: karşılaştırma boş özetle kırmızıdır.
+// Prova sunucusunda (kart 0411, karar 0248) canlı yoktur: özeti olmayan yedekte yalnız "ANLIK yok" yazılır, karşılaştırma
+// boş özetle kırmızıdır.
 const anlikOzetKomutu = (
   ortam: Ortam,
   kodAdi: string,
   dosya: string,
-  canliKutu: string,
-  ad: string,
-): string => `if ozetler="$(rc ${ortam} lsf --files-only "$OKU/${ortam}/${kodAdi}/ozetler" 2>/dev/null)" && grep -qxF '${dosya}' <<<"$ozetler"; then
+  canli: { kutu: string; ad: string } | undefined,
+): string => `if ozetler="$(rc ${ortam} lsf --files-only "$OKU/${ortam}/${kodAdi}/ozetler" 2>/dev/null)" && grep -qxF "${dosya}" <<<"$ozetler"; then
   rc ${ortam} cat "$OKU/${ortam}/${kodAdi}/ozetler/${dosya}" | age -d -i <(printf '%s\\n' "$anahtar") | grep -E '^ANLIK (sema|tablo) ' || true
 else
   echo "ANLIK yok"
-${ozetKomutu(canliKutu, ad, ad, "CANLI")}
+${canli === undefined ? "" : ozetKomutu(canli.kutu, canli.ad, canli.ad, "CANLI")}
 fi`;
 
-export const provaBetigi = (
+// Provanın gövdesi (kart 0024, 0411): yedeği ağsız, geçici bir veritabanı kutusunda açar, özet satırlarını yazar.
+// "anahtarSatiri" $anahtar değişkenini kurar; "dosya" yedeğin adıdır (ana sunucuda doğrulanmış ad, prova sunucusunda
+// "$dosya"). Canlı verilirse (ana sunucu) canlının özeti ve diski de ölçülür.
+export const provaGovdesi = (
   ortam: Ortam,
   kodAdi: string,
   dosya: string,
-  anahtar: string,
+  anahtarSatiri: string,
+  canli: boolean,
 ): string => {
-  if (!dosyaAdiGecerli(dosya)) throw new Error(`Geçersiz yedek dosyası: ${dosya}`);
   const kutu = '"$prova"';
   const ad = siteKullanicisi(siteVeritabaniAdi(kodAdi));
-  return kokBetigi(`${acmaAnahtariSatiri(anahtar)}
+  return `${anahtarSatiri}
 prova="yedek-prova-$$"
 g="$(mktemp -d -p "$K/gecici")"
 trap 'docker rm -f "$prova" >/dev/null 2>&1 || true; rm -rf "$g"' EXIT
@@ -523,8 +471,18 @@ done
 docker exec "$prova" psql -U postgres -q -v ON_ERROR_STOP=1 -c 'CREATE ROLE "${ad}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS' -c 'CREATE DATABASE prova OWNER "${ad}"' </dev/null >/dev/null
 ${yedekAcmaBoru(ortam, kodAdi, dosya)} | ${siteYuklemeKomutu(kutu, ad, "prova")} 2>/dev/null
 ${ozetKomutu(kutu, ad, "prova", "YEDEK")}
-${anlikOzetKomutu(ortam, kodAdi, dosya, veritabaniKutusu(ortam), ad)}
-${dosyaProvasi(ortam, kodAdi, kutu, ad)}`);
+${anlikOzetKomutu(ortam, kodAdi, dosya, canli ? { kutu: veritabaniKutusu(ortam), ad } : undefined)}
+${dosyaProvasi(ortam, kodAdi, kutu, ad, "prova", canli)}`;
+};
+
+export const provaBetigi = (
+  ortam: Ortam,
+  kodAdi: string,
+  dosya: string,
+  anahtar: string,
+): string => {
+  if (!dosyaAdiGecerli(dosya)) throw new Error(`Geçersiz yedek dosyası: ${dosya}`);
+  return kokBetigi(provaGovdesi(ortam, kodAdi, dosya, acmaAnahtariSatiri(anahtar), true));
 };
 
 // Provanın dosya kısmı (kart 0093, karar 0207). Yedeğin gösterdiği her silinmemiş dosyanın depoda kopyası olmalı ve
@@ -536,9 +494,10 @@ export const dosyaProvasi = (
   kutu: string,
   ad: string,
   yedekVeritabani = "prova",
+  canli = true,
 ): string => `
 ${dosyaListesiKomutu(kutu, ad, yedekVeritabani, '"$g/yedek"')}
-${dosyaListesiKomutu(veritabaniKutusu(ortam), ad, ad, '"$g/canli"')}
+${canli ? dosyaListesiKomutu(veritabaniKutusu(ortam), ad, ad, '"$g/canli"') : ""}
 depodaki_dosyalar ${ortam} ${kodAdi} >"$g/depoda"
 declare -A en=()
 while read -r a z; do [ -n "$a" ] && en["$a"]="$z"; done <"$g/depoda"
@@ -561,7 +520,9 @@ while read -r a o; do
   fi
 done <"$g/yedek"
 printf 'YEDEK dosya %s %s %s\n' "$toplam" "$bulunan" "$tutan"
-toplam=0 bulunan=0 tutan=0
+${
+  canli
+    ? `toplam=0 bulunan=0 tutan=0
 while read -r a o; do
   [ -n "$a" ] || continue
   toplam=$((toplam + 1))
@@ -573,7 +534,9 @@ while read -r a o; do
   fi
 done <"$g/canli"
 printf 'CANLI dosya %s %s %s\n' "$toplam" "$bulunan" "$tutan"
-`;
+`
+    : ""
+}`;
 
 export const kaydaYazBetigi = (
   ortam: Ortam,

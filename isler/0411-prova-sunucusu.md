@@ -29,6 +29,12 @@ Bölüm: Tek yerden yönetim.
 - Provanın ana sunucuya ve depoya yükü ölçüldü.
 - Kural tablosunun ilgili satırları güncellendi.
 
+## Notlar
+
+- **Kullanıcı kararları (2026-12-04):** cx23, aylık 6,49 € onaylandı. Hetzner'de ayrı projeyle yalnız okuyan anahtar olmadı; prova R2'deki ikinci kopyadan, yalnız okuyan anahtarla okur (karar 0248).
+- **Yapılan (sunucusuz kısım):** sahip panelinin sonuç ucu ve tablosu, bekçinin iki kaynağı okuması, prova betiğinin canlısız hâli (gerçek döküm ve geçici kutuyla yerelde denendi), sonuç paketi, kurulum ve anahtar komutu (`pnpm prova-sunucusu-kur`), ortak sunucu açma (`sunucu-acma.mts`), denetimde prova sunucusu, yeni site tarifinde adım.
+- **Kalan (anahtar `.env`'e yazılınca):** R2 anahtarının yazamadığını ve silemediğini ölçmek, sunucuyu açmak, ilk prova (iki sitede ve sahip panelinde yeşil), bilerek bozulan bir yedekte provanın kırmızı olması ve bekçinin uyarı açması, provanın R2'ye ve sahip paneline yükü, sahip panelinin yayını (yeni uç ve tablo).
+
 ## Durum
 
 yapılacak

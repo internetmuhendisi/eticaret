@@ -98,8 +98,10 @@ export const yedekKarari = (
   );
 };
 
-// Prova kaydı: asıl depodan "prova", ikinci kopyadan "prova-ikinci" (karar 0226). Son başarılı olanın yaşı ölçülür;
-// en son prova başarısızsa da sorundur.
+// Prova kaydı: asıl depodan elle "prova", ikinci kopyadan elle "prova-ikinci" (karar 0226), prova sunucusundan
+// "prova-sunucusu" (kart 0411, karar 0248). Her kaynağın son provası ayrı okunur: son sınır içindeki (8 gün) provası
+// başarısız olan kaynak sorundur, başka kaynağın sonraki başarısı onu örtmez (asıl depoyu sınayan elle prova ikinci
+// kopyanın bozukluğunu düzeltmez). En yeni başarılı provanın yaşı da ölçülür.
 export const provaKarari = (
   yer: { ortam: string; kodAdi: string },
   kayitlar: YedekKaydi[] | null,
@@ -109,10 +111,18 @@ export const provaKarari = (
   const provalar = kayitlar.filter(
     (k) => k.ortam === yer.ortam && k.site === yer.kodAdi && k.tur.startsWith("prova"),
   );
-  const son = provalar.at(-1);
-  if (son === undefined) return sorunlar(["hiç prova yapılmamış"]);
-  if (son.sonuc !== "basarili") return sorunlar([`son prova başarısız (${son.sebep})`]);
-  const gun = Math.floor((simdi.getTime() - Date.parse(son.zaman)) / 86_400_000);
+  if (provalar.length === 0) return sorunlar(["hiç prova yapılmamış"]);
+  const yas = (k: YedekKaydi) => Math.floor((simdi.getTime() - Date.parse(k.zaman)) / 86_400_000);
+  // Kayıt zaman sırasındadır (yedek kaydı yazıldıkça büyür, provalariKat sıralar): her kaynağın sonuncusu kalır.
+  const sonlar = new Map(provalar.map((k) => [k.tur, k]));
+  const basarisizlar = [...sonlar.values()].filter(
+    (k) => k.sonuc !== "basarili" && yas(k) <= bekciAyari.provaEnEskiGun,
+  );
+  if (basarisizlar.length > 0)
+    return sorunlar(basarisizlar.map((k) => `son prova başarısız (${k.tur}: ${k.sebep})`));
+  const basarililar = provalar.filter((k) => k.sonuc === "basarili");
+  if (basarililar.length === 0) return sorunlar(["hiç başarılı prova yok"]);
+  const gun = Math.min(...basarililar.map(yas));
   return gun > bekciAyari.provaEnEskiGun ? sorunlar([`son başarılı prova ${gun} gün önce`]) : tamam;
 };
 

@@ -66,6 +66,7 @@
     "hat-ortami-hazirla": "node komutlar/hat-ortami-hazirla.mts",
     "hat-sonucu": "node komutlar/hat-sonucu.mts",
     "sunucu-kur": "node komutlar/sunucu-kur.mts",
+    "prova-sunucusu-kur": "node komutlar/prova-sunucusu-kur.mts",
     "sunucu-denetle": "node komutlar/sunucu-denetle.mts",
     "sunucu-gizli": "node komutlar/sunucu-gizli.mts",
     "sunucu-disaridan-gizli": "node --env-file=.env komutlar/sunucu-disaridan-gizli.mts",

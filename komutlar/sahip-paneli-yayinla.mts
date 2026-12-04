@@ -8,6 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import { provaSatiriMi } from "./on-kapi.mts";
 import { sahipOlcumOneki } from "./sahip-paneli-adlari.mts";
 import { sahipPaneliniYayinla } from "./sahip-paneli-yayini.mts";
 import { kok, kayitlariOku as sunuculariOku } from "./sunucu.mts";
@@ -25,7 +26,7 @@ try {
   const ozet = (denetim.stdout ?? "").match(/Denetim kırmızı: (\d+) ölçüm tutmadı\./);
   const tamamlandi =
     ozet !== null && Number(ozet[1]) === kalanlar.length && !denetim.stderr?.trim();
-  const sahibinki = (satir: string) => satir.includes(sahipOlcumOneki);
+  const sahibinki = (satir: string) => satir.includes(sahipOlcumOneki) || provaSatiriMi(satir);
   if (
     denetim.status !== 0 &&
     (!tamamlandi || kalanlar.length === 0 || !kalanlar.every(sahibinki))

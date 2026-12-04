@@ -45,7 +45,7 @@ import {
 import { siteNumaralariHatalari, yeniSiteNumarasi } from "./gizli-bilgi.mts";
 import { type AdimKodu, kurulusAdimlari, projedekiKodAdlari } from "./kurulus-tarifi.mts";
 import { denemeAdresi, postaAlanAdi, yayinOrtami } from "./on-kapi.mts";
-import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
+import { kayitlariOku, kok, provaKayitDosyasi, sshKomutu } from "./sunucu.mts";
 import {
   davetKlasoru,
   demoIceAktarmaDurumu,
@@ -296,6 +296,15 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
   },
   yedek: () => {
     calistir("pnpm", ["yedek-kur"]);
+    return bitti;
+  },
+  "prova-sunucusu": () => {
+    if (!existsSync(provaKayitDosyasi)) {
+      console.log("atlandı     prova sunucusu yok (kart 0411)");
+      return bitti;
+    }
+    calistir("pnpm", ["prova-sunucusu-kur", "--betikler"]);
+    calistir("pnpm", ["prova-sunucusu-kur", "--anahtarlar"]);
     return bitti;
   },
   "hata-izleme": (b) => {

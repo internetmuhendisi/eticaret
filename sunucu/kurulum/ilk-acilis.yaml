@@ -6,7 +6,8 @@
 #
 # Sonuç:
 # - Giriş yalnız "yonetici" kullanıcısıyla ve anahtarla. Şifreyle giriş ve kökle giriş kapalı.
-# - İçerideki duvar (ufw) yalnız 22, 80 ve 443'e izin verir. Dıştaki duvar Hetzner'dedir.
+# - İçerideki duvar (ufw) yalnız sunucunun açık kapılarına izin verir (ana sunucu 22, 80, 443; prova sunucusu 22;
+#   ilkAcilisAyari yazar). Dıştaki duvar Hetzner'dedir.
 # - Docker resmi kaynağından kurulur. Ubuntu güvenlik güncellemeleri kendiliğinden kurulur,
 #   gerekirse sunucu gece 04:00'te (Türkiye) kendiliğinden yeniden başlar.
 # - Kurulum başarıyla bitince /var/lib/altyapi/kurulum-tamam dosyası yazılır.
@@ -59,7 +60,7 @@ write_files:
 
 runcmd:
   - [sh, -c, "ufw default deny incoming && ufw default allow outgoing"]
-  - [sh, -c, "ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable"]
+  - [sh, -c, "__ACIK_KAPILAR__ && ufw --force enable"]
   - [install, -m, "0755", -d, /etc/apt/keyrings]
   - [curl, -fsSL, "https://download.docker.com/linux/ubuntu/gpg", -o, /etc/apt/keyrings/docker.asc]
   - [chmod, a+r, /etc/apt/keyrings/docker.asc]

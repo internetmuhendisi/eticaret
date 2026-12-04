@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   duvarKurallari,
+  duvarKurallariniKur,
   fazlaKurallar,
   girisYontemleri,
   ilkAcilisAyari,
@@ -10,6 +11,8 @@ import {
   ipv6Adresi,
   type KapiDurumu,
   kapiHatalari,
+  provaSunucusuTanimi,
+  sunucuTanimi,
   yalnizAnahtarla,
 } from "../sunucu.mts";
 
@@ -130,10 +133,53 @@ describe("ilk açılış ayarı", () => {
     expect(() => ilkAcilisAyari(`${ornekAnahtar}\nruncmd: [kotu]`)).toThrow();
   });
 
-  it("içerideki duvar yalnız gereken kapılara izin verir", () => {
-    const izinler = [
-      ...readFileSync(ilkAcilisDosyasi, "utf8").matchAll(/ufw allow (\d+)\/tcp/g),
-    ].map((m) => Number(m[1]));
-    expect(izinler).toEqual([22, 80, 443]);
+  const izinler = (ayar: string) =>
+    [...ayar.matchAll(/ufw allow (\d+)\/tcp/g)].map((m) => Number(m[1]));
+
+  it("içerideki duvar yalnız sunucunun kapılarına izin verir (kart 0411)", () => {
+    expect(izinler(readFileSync(ilkAcilisDosyasi, "utf8"))).toEqual([]);
+    expect(izinler(ilkAcilisAyari(ornekAnahtar))).toEqual([22, 80, 443]);
+    expect(izinler(ilkAcilisAyari(ornekAnahtar, provaSunucusuTanimi.kapilar))).toEqual([22]);
+    expect(ilkAcilisAyari(ornekAnahtar)).not.toContain("__ACIK_KAPILAR__");
+  });
+
+  it("ssh kapısı olmayan ya da geçersiz kapı listesi durur", () => {
+    expect(() => ilkAcilisAyari(ornekAnahtar, [80])).toThrow();
+    expect(() => ilkAcilisAyari(ornekAnahtar, [22, 70000])).toThrow();
+  });
+
+  it("prova sunucusu ana sunucudan ayrı veri merkezinde, Almanya'da, yalnız ssh açık", () => {
+    expect(provaSunucusuTanimi.konum).not.toBe(sunucuTanimi.konum);
+    expect(["fsn1", "nbg1"]).toContain(provaSunucusuTanimi.konum);
+    expect(provaSunucusuTanimi.duvarAdi).not.toBe(sunucuTanimi.duvarAdi);
+    expect(provaSunucusuTanimi.ad).not.toBe(sunucuTanimi.ad);
+    expect(duvarKurallariniKur(provaSunucusuTanimi.kapilar).map((k) => k.port)).toEqual(["22"]);
+  });
+});
+
+describe("prova sunucusunun kapıları (kart 0411)", () => {
+  it("prova sunucusunda 80 ve 443 açıksa kırmızı, yalnız 22 açıksa yeşil", () => {
+    const yalniz22 = new Map<number, KapiDurumu>([
+      [22, "acik"],
+      [80, "yanitsiz"],
+      [443, "yanitsiz"],
+    ]);
+    expect(kapiHatalari(yalniz22, provaSunucusuTanimi.kapilar)).toEqual([]);
+    const webAcik = new Map<number, KapiDurumu>([
+      [22, "acik"],
+      [80, "acik"],
+      [443, "acik"],
+    ]);
+    expect(kapiHatalari(webAcik, provaSunucusuTanimi.kapilar)).toHaveLength(2);
+    // Ana sunucunun kuralı değişmedi.
+    expect(kapiHatalari(webAcik)).toEqual([]);
+  });
+
+  it("prova sunucusunun duvarında 80 kuralı fazladır", () => {
+    expect(fazlaKurallar(duvarKurallari, provaSunucusuTanimi.kapilar)).toEqual([
+      "in tcp 80",
+      "in tcp 443",
+    ]);
+    expect(fazlaKurallar(duvarKurallari)).toEqual([]);
   });
 });

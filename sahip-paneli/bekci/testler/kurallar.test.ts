@@ -262,8 +262,29 @@ describe("yedek ve prova", () => {
     });
     expect(
       provaKarari(yer, [yedek("prova", gun(1)), yedek("prova-ikinci", 1, "basarisiz")], simdi),
-    ).toEqual({ sonuc: "sorun", neden: "son prova başarısız (depo yok)" });
+    ).toEqual({ sonuc: "sorun", neden: "son prova başarısız (prova-ikinci: depo yok)" });
     expect(provaKarari(yer, [yedek("gece", 1)], simdi).neden).toBe("hiç prova yapılmamış");
+  });
+
+  it("prova: bir kaynağın başarısız son provasını başka kaynağın sonraki başarısı örtmez (kart 0411)", () => {
+    const gun = (n: number) => n * 24;
+    expect(
+      provaKarari(yer, [yedek("prova-sunucusu", gun(1), "basarisiz"), yedek("prova", 2)], simdi),
+    ).toMatchObject({ sonuc: "sorun", neden: "son prova başarısız (prova-sunucusu: depo yok)" });
+    // Aynı kaynağın sonraki başarısı düzeltir.
+    expect(
+      provaKarari(
+        yer,
+        [yedek("prova-sunucusu", gun(2), "basarisiz"), yedek("prova-sunucusu", gun(1))],
+        simdi,
+      ).sonuc,
+    ).toBe("tamam");
+    // Sınırdan eski başarısız prova (kaynak artık kullanılmıyor) sorun değildir.
+    expect(
+      provaKarari(yer, [yedek("prova-ikinci", gun(9), "basarisiz"), yedek("prova", 1)], simdi)
+        .sonuc,
+    ).toBe("tamam");
+    expect(provaKarari(yer, [yedek("prova", gun(1), "basarisiz")], simdi).sonuc).toBe("sorun");
   });
 });
 
@@ -411,6 +432,18 @@ describe("değerlendirme", () => {
         .map((k) => k.kod)
         .sort(),
     );
+  });
+
+  it("prova kontrolü prova kaydını, yedek kontrolü yalnız yedek kaydını okur (kart 0411)", () => {
+    const prova = degerlendir({
+      siteler: [site()],
+      yedekKayitlari: [],
+      provaKayitlari: [yedek("prova-sunucusu", 1)],
+      sunucu: sunucu(),
+      simdi,
+      sonAnlar: new Map(),
+    }).find((d) => d.kontrol === "prova" && d.yer === "deneme/ornek");
+    expect(prova?.karar.sonuc).toBe("tamam");
   });
 
   it("aralığı dolmamış kontrol atlanır: prova saatte bir, ötekiler her çalışmada", () => {

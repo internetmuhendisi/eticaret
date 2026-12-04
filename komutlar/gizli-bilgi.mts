@@ -317,6 +317,10 @@ const gizliUretmeBetigi = ({
 // değişmişse site yeniyle açılır). Ana anahtar yoksa durur: önce sahip paneli yayınlanır.
 // Değer kök kabuğunun değişkenindedir; ana anahtar openssl'in komut satırında bir an görünür (yalnız kökün ve yayın
 // kullanıcısının olduğu sunucu, karar 0239).
+// Sahip panelinin ana anahtarının sunucudaki yolu (kart 0399, 0411).
+export const sahipAnaAnahtarYolu = (kok = gizliKok): string =>
+  `${kok}/${sahipOrtami}/${sahipAdi}/${sahipAnaAnahtari.dosya}`;
+
 export const durumAnahtariBetigi = (
   ortam: Ortam,
   kodAdi: string,
@@ -324,7 +328,7 @@ export const durumAnahtariBetigi = (
   { kok = gizliKok, sudo = "sudo " }: { kok?: string; sudo?: string } = {},
 ): string => {
   kodAdiniDenetle(kodAdi);
-  const ana = `${kok}/${sahipOrtami}/${sahipAdi}/${sahipAnaAnahtari.dosya}`;
+  const ana = sahipAnaAnahtarYolu(kok);
   const klasor = `${kok}/${ortam}/${kodAdi}`;
   const dosya = `${klasor}/${sahipDurumAnahtari.dosya}`;
   const gecici = `${klasor}/.${sahipDurumAnahtari.dosya}.yeni`;

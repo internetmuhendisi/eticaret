@@ -10,7 +10,7 @@
 // e-postaları uyarılarınkinden sonra gönderilir, 52 haftadan eski raporlar silinir.
 // Aynı anda tek çalışma olur (danışma kilidi). Ölçüm ve değerlendirme bir işlemde, e-posta işlemden sonra gider.
 import { createHmac } from "node:crypto";
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
 import { doldur } from "../../cekirdek/metinler/doldur";
 import { htmlKacir } from "../../cekirdek/metinler/html-kacir";
@@ -22,6 +22,8 @@ import { uyarilarAdresi } from "../adresler";
 import { denetimEpostasi } from "../denetim/eposta";
 import { raporEpostalariniGonder, raporlariTemizle, sonRaporAni } from "../denetim/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
+import { provalariKat } from "../prova/kayit";
+import { provaSonuclari } from "../prova/model";
 import type { YedekKaydi } from "../sunucu-kayitlari";
 import { yoklamaAyari } from "../yoklama/kayit";
 import type { SunucudakiSite } from "../yoklama/kaynaklar";
@@ -61,6 +63,8 @@ export const siradaMi = (
 export type DegerlendirmeGirdisi = {
   siteler: SiteGirdisi[];
   yedekKayitlari: YedekKaydi[] | null;
+  // Prova kontrolünün okuduğu kayıt: yedek kaydı ve prova sunucusunun sonuçları (kart 0411); verilmezse yedek kaydı.
+  provaKayitlari?: YedekKaydi[] | null;
   sunucu: SunucuGirdisi;
   simdi: Date;
   // "<kontrol> <yer>" → son raporun anı.
@@ -71,6 +75,7 @@ export type DegerlendirmeGirdisi = {
 export const degerlendir = ({
   siteler,
   yedekKayitlari,
+  provaKayitlari = yedekKayitlari,
   sunucu,
   simdi,
   sonAnlar,
@@ -87,7 +92,7 @@ export const degerlendir = ({
       ekle(kod as KontrolKodu, yer, () => kural(site, simdi));
     }
     ekle("yedek", yer, () => yedekKarari(site, yedekKayitlari, simdi));
-    ekle("prova", yer, () => provaKarari(site, yedekKayitlari, simdi));
+    ekle("prova", yer, () => provaKarari(site, provaKayitlari, simdi));
   }
   ekle("yedek", sahipYeri, () =>
     yedekKarari({ ortam: sahipOrtami, kodAdi: sahipSunucuAdi }, yedekKayitlari, simdi),
@@ -450,9 +455,14 @@ export const bekciCalistir = async (
           where an > ${new Date(an.getTime() - 2 * 86_400_000)} group by kontrol, yer`)
       ).rows.map((r) => [`${r.kontrol} ${r.yer}`, new Date(r.an)] as const),
     );
+    const provalar = await islem
+      .select()
+      .from(provaSonuclari)
+      .where(gt(provaSonuclari.an, new Date(an.getTime() - 30 * 86_400_000)));
     const degerlendirmeler = degerlendir({
       siteler,
       yedekKayitlari,
+      provaKayitlari: provalariKat(yedekKayitlari, provalar),
       sunucu: {
         olcumler,
         siteler: sorular.flatMap(({ site }) =>

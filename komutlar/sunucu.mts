@@ -18,6 +18,19 @@ export const ilkAcilisDosyasi = join(kok, "sunucu", "kurulum", "ilk-acilis.yaml"
 export const kayitDosyasi = join(kok, "sunucu", "sunucular.json");
 
 // Sunucunun tanımı. Boyut: site başına yarım GB tahminiyle 8 GB, yaklaşık 10 site (karar 0030).
+export type SunucuTanimi = {
+  ad: string;
+  tip: string;
+  konum: string;
+  ulke: string;
+  imaj: string;
+  duvarAdi: string;
+  anahtarAdi: string;
+  kullanici: string;
+  // Dışarıya açık kapılar: dıştaki duvar ve içerideki duvar (ufw) yalnız bunlara izin verir.
+  kapilar: readonly number[];
+};
+
 export const sunucuTanimi = {
   ad: "altyapi-1",
   tip: "cx33",
@@ -27,20 +40,42 @@ export const sunucuTanimi = {
   duvarAdi: "altyapi-duvar",
   anahtarAdi: "altyapi-giris",
   kullanici: "yonetici",
-} as const;
+  kapilar: [22, 80, 443],
+} as const satisfies SunucuTanimi;
+
+// Prova sunucusu (kart 0411, karar 0248): sitelerin açma anahtarlarını tutar, yedekleri açıp sınar. Ana sunucudan ayrı
+// veri merkezinde, en küçük boyutta (kullanıcı onayı: cx23, aylık 6,49 €). Dışarıdan yalnız ssh; hiçbir hizmet
+// dinlemez. Giriş anahtarı ana sunucununkiyle aynıdır (bilgisayardadır, sunucularda değil).
+export const provaSunucusuTanimi = {
+  ad: "altyapi-prova-1",
+  tip: "cx23",
+  konum: "nbg1",
+  ulke: "DE",
+  imaj: "ubuntu-24.04",
+  duvarAdi: "altyapi-prova-duvar",
+  anahtarAdi: "altyapi-giris",
+  kullanici: "yonetici",
+  kapilar: [22],
+} as const satisfies SunucuTanimi;
+
+// Prova sunucusunun denetim ölçümlerinin öneki: yayın komutları bu satırlarda durmaz (on-kapi.mts,
+// yayiniDurdurmayanSatir; sahip-paneli-yayinla.mts).
+export const provaOlcumOneki = "prova sunucusu";
 
 // Dışarıya açık olan kapılar. Bunlar dışında her kapı dıştaki duvarda yanıtsız kalmalıdır.
-export const acikKapilar = [22, 80, 443] as const;
+export const acikKapilar = sunucuTanimi.kapilar;
 export const yonetimKapisi = 22;
 
 // Dıştaki duvarın kuralları: yalnız gereken kapılar, her yerden. Kurma komutu duvarı her
 // çalışmada bu kurallara eşitler (elle eklenmiş kural silinir), denetim de bunlarla karşılaştırır.
-export const duvarKurallari = acikKapilar.map((kapi) => ({
-  direction: "in",
-  protocol: "tcp",
-  port: String(kapi),
-  source_ips: ["0.0.0.0/0", "::/0"],
-}));
+export const duvarKurallariniKur = (kapilar: readonly number[]) =>
+  kapilar.map((kapi) => ({
+    direction: "in",
+    protocol: "tcp",
+    port: String(kapi),
+    source_ips: ["0.0.0.0/0", "::/0"],
+  }));
+export const duvarKurallari = duvarKurallariniKur(acikKapilar);
 
 export type DuvarKurali = {
   direction: string;
@@ -50,8 +85,13 @@ export type DuvarKurali = {
 };
 
 // Bir duvarın kuralları yalnız gereken kurallardan oluşuyorsa boş liste döner.
-export const fazlaKurallar = (kurallar: DuvarKurali[]): string[] => {
-  const izinli = new Set(duvarKurallari.map((k) => `${k.direction} ${k.protocol} ${k.port}`));
+export const fazlaKurallar = (
+  kurallar: DuvarKurali[],
+  kapilar: readonly number[] = acikKapilar,
+): string[] => {
+  const izinli = new Set(
+    duvarKurallariniKur(kapilar).map((k) => `${k.direction} ${k.protocol} ${k.port}`),
+  );
   return kurallar
     .map((k) => `${k.direction} ${k.protocol} ${k.port ?? "hepsi"}`)
     .filter((k) => !izinli.has(k));
@@ -149,13 +189,20 @@ export type SunucuKaydi = {
   acilis: string;
 };
 
-export const kayitlariOku = (): SunucuKaydi[] =>
-  existsSync(kayitDosyasi) ? (JSON.parse(readFileSync(kayitDosyasi, "utf8")) as SunucuKaydi[]) : [];
+// Prova sunucusunun kaydı ayrı dosyadadır (kart 0411): sunucu/sunucular.json yalnız ana sunucuyu taşır, komutlar onun
+// ilk satırını ana sunucu sayar.
+export const provaKayitDosyasi = join(kok, "sunucu", "prova-sunucusu.json");
 
-export const kaydiYaz = (kayit: SunucuKaydi): void => {
-  const oteki = kayitlariOku().filter((k) => k.ad !== kayit.ad);
-  writeFileSync(kayitDosyasi, `${JSON.stringify([...oteki, kayit], null, 2)}\n`);
+export const kayitlariOku = (dosya = kayitDosyasi): SunucuKaydi[] =>
+  existsSync(dosya) ? (JSON.parse(readFileSync(dosya, "utf8")) as SunucuKaydi[]) : [];
+
+export const kaydiYaz = (kayit: SunucuKaydi, dosya = kayitDosyasi): void => {
+  const oteki = kayitlariOku(dosya).filter((k) => k.ad !== kayit.ad);
+  writeFileSync(dosya, `${JSON.stringify([...oteki, kayit], null, 2)}\n`);
 };
+
+export const kayitDosyasiniSec = (t: SunucuTanimi): string =>
+  t.ad === provaSunucusuTanimi.ad ? provaKayitDosyasi : kayitDosyasi;
 
 // --- Giriş anahtarı ---
 
@@ -175,16 +222,30 @@ export const girisAnahtariniHazirla = (): string => {
 
 export const anahtarYeri = "__GIRIS_ANAHTARI__";
 
-export const ilkAcilisAyari = (acikAnahtar: string): string => {
+export const kapilarYeri = "__ACIK_KAPILAR__";
+
+export const ilkAcilisAyari = (
+  acikAnahtar: string,
+  kapilar: readonly number[] = acikKapilar,
+): string => {
   if (!/^ssh-ed25519 [A-Za-z0-9+/=]+( \S+)?$/.test(acikAnahtar)) {
     throw new Error("Açık giriş anahtarı beklenen biçimde değil.");
   }
+  if (
+    !kapilar.includes(yonetimKapisi) ||
+    !kapilar.every((k) => Number.isInteger(k) && k > 0 && k < 65536)
+  ) {
+    throw new Error("Açık kapılar geçersiz: ssh kapısı listede olmalı.");
+  }
   const ayar = readFileSync(ilkAcilisDosyasi, "utf8");
-  if (ayar.split(anahtarYeri).length !== 2) {
-    throw new Error(`İlk açılış ayarında ${anahtarYeri} tam bir kez geçmeli.`);
+  for (const yer of [anahtarYeri, kapilarYeri]) {
+    if (ayar.split(yer).length !== 2)
+      throw new Error(`İlk açılış ayarında ${yer} tam bir kez geçmeli.`);
   }
   // İşlevle verilir: anahtardaki "$&" gibi kalıplar özel anlam taşımaz.
-  return ayar.replace(anahtarYeri, () => acikAnahtar);
+  return ayar
+    .replace(anahtarYeri, () => acikAnahtar)
+    .replace(kapilarYeri, () => kapilar.map((k) => `ufw allow ${k}/tcp`).join(" && "));
 };
 
 // Hetzner sunucuya bir IPv6 ağı (/64) verir; sunucunun adresi o ağın ::1'idir.
@@ -261,7 +322,10 @@ export type KapiDurumu = "acik" | "reddetti" | "yanitsiz" | "hata";
 
 // Gereken kapılar dışında her kapı yanıtsız olmalı (dıştaki duvar düşürür).
 // Yönetim kapısı açık olmalı; web kapıları henüz dinleyen yoksa reddedebilir.
-export const kapiHatalari = (durumlar: Map<number, KapiDurumu>): string[] => {
+export const kapiHatalari = (
+  durumlar: Map<number, KapiDurumu>,
+  kapilar: readonly number[] = acikKapilar,
+): string[] => {
   const hatalar: string[] = [];
   const agHatasi = [...durumlar].filter(([, durum]) => durum === "hata").map(([kapi]) => kapi);
   if (agHatasi.length > 0) {
@@ -269,7 +333,7 @@ export const kapiHatalari = (durumlar: Map<number, KapiDurumu>): string[] => {
   }
   for (const [kapi, durum] of durumlar) {
     if (durum === "hata") continue;
-    const gerekli = (acikKapilar as readonly number[]).includes(kapi);
+    const gerekli = kapilar.includes(kapi);
     if (!gerekli && durum !== "yanitsiz") hatalar.push(`${kapi} dışarıya açık (${durum})`);
     if (gerekli && durum === "yanitsiz") hatalar.push(`${kapi} duvarda kapalı, açık olmalı`);
   }

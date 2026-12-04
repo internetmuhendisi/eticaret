@@ -43,3 +43,7 @@ Haftalık denetimin raporu (kart 0425, karar 0249). GitHub'ın zamanlanmış iş
 ### GET /kapi/herkese-acik/denetim-raporu-indir
 
 Bir denetim raporunun JSON'u (kart 0425): kartları dala yazan komut okur (`komutlar/denetim-dali.mts --rapor`). Oturum ister (`oturumuIste`). Girdi `{ kimlik }`, sınır `genel`. Dosya indirilir (`denetim-<hafta>.json`, `private, no-store`); olmayan rapor `bulunamadi`.
+
+### POST /kapi/herkese-acik/prova-sonucu
+
+Prova sunucusunun bir provanın sonucunu yazması (kart 0411, karar 0248). Oturum ve çerez yoktur: istek `Authorization: Bearer <prova anahtarı>` taşır; anahtar sahip panelinin ana anahtarından türer (`provaAnahtari`, `sahip-paneli/prova/sonuc.ts`), yanlış ya da eksikse ve ana anahtar yoksa `oturum-yok`, hiçbir şey yazılmaz. Girdi `provaSonucuSemasi`: `{ site, yedek, sonuc, sebep, tablolar, satirlar, dosyalar, farklar, sureMs }` (site `<ortam>/<kod adı>`, farklar en çok 20 satır, tablo adlarıyla, içeriksiz). Sınır `genel`. Satır `prova_sonuclari`'na yazılır, 90 günden eskiler silinir; veri `{}`.

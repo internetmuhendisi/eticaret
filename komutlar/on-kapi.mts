@@ -31,7 +31,7 @@ import {
 } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { bellekBaytlari, kaliciKutu, kutuKuraliDogru, yenidenBaslama } from "./kutu-kurali.mts";
 import { sahipAdi, sahipAgi, sahipKlasoru, sahipKutusu } from "./sahip-paneli-adlari.mts";
-import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
+import { kok, provaOlcumOneki, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 
 // --- Adresler ---
 
@@ -453,8 +453,15 @@ export const bakimUnutulduMetni = "elle bakım unutulmamış";
 // Asıl adresin ölçümleri (karar 0202) öteki sitelerin yayınını durdurmaz: o sitenin adres sorunu (örneğin mağaza
 // sahibinin açmadığı kayıt) başka sitenin yayınıyla değişmez.
 export const asilAdresOlcumOneki = "asıl adres";
+// Prova sunucusunun ölçümleri (kart 0411) sitelerin ve sahip panelinin yayınıyla ilgili değildir: ilk provadan önce de
+// yayın yapılabilmeli.
+export const provaSatiriMi = (satir: string): boolean =>
+  satir.startsWith(`HATA   ${provaOlcumOneki}: `);
+
 export const yayiniDurdurmayanSatir = (satir: string): boolean =>
-  satir.includes(bakimUnutulduMetni) || satir.includes(`: ${asilAdresOlcumOneki}`);
+  satir.includes(bakimUnutulduMetni) ||
+  satir.includes(`: ${asilAdresOlcumOneki}`) ||
+  provaSatiriMi(satir);
 
 export const bakimIsaretiBetigi = (
   kodAdi: string,

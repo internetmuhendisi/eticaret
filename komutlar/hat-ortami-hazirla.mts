@@ -66,6 +66,8 @@ const degerler: Record<string, string> = {
   IKINCI_DEPO_HESAP: "",
   IKINCI_DEPO_ERISIM_ANAHTARI: "",
   IKINCI_DEPO_GIZLI_ANAHTARI: "",
+  PROVA_DEPO_ERISIM_ANAHTARI: "",
+  PROVA_DEPO_GIZLI_ANAHTARI: "",
   // Ödeme kuruluşunun gerçek anahtarı da hatta yoktur: tarayıcı testleri sahte kuruluşun anahtarını kullanır
   // (playwright.config.ts), birim testleri kendi anahtarını verir (kart 0215, karar 0142).
   KARTLA_ODEME_ANAHTARI: "",

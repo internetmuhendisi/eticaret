@@ -333,6 +333,7 @@ export type AdimKodu =
   | "demo-ice-aktarma"
   | "sahip-daveti"
   | "yedek"
+  | "prova-sunucusu"
   | "hata-izleme"
   | "denetim"
   | "yedek-prova"
@@ -499,6 +500,20 @@ export const kurulusAdimlari: readonly Adim[] = [
     denetim: "sunucu denetimi: son gece yedeği ve son dosya yedeği, anahtarın ayarla aynılığı",
     geriAlis:
       "ayardan satır silinir; depodaki yedek ve dosya kopyaları süresi dolmadan silinemez (silme kilidi)",
+  },
+  {
+    // Kart 0411, karar 0248: açma anahtarı yalnız prova sunucusuna ve bilgisayara gider, ana sunucuya hiç gitmez.
+    kod: "prova-sunucusu",
+    ad: "Prova sunucusu: sitenin prova betiği ve açma anahtarı",
+    komut: "pnpm prova-sunucusu-kur --betikler; pnpm prova-sunucusu-kur --anahtarlar",
+    elle: "prova sunucusu yoksa (sunucu/prova-sunucusu.json) adım atlanır; anahtarın prova sunucusunda durduğunu sunucu denetimi ölçer",
+    yer: "sunucu",
+    geriAlinamaz: false,
+    oncekiler: ["yedek"],
+    denetim:
+      "sunucu denetimi: prova sunucusunda anahtar yalnız köke açık; bir sonraki gece provası sahip panelinde",
+    geriAlis:
+      "pnpm prova-sunucusu-kur --betikler siteyi listeden çıkarır; anahtar dosyası prova sunucusunda elle silinir",
   },
   {
     kod: "hata-izleme",

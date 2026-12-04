@@ -1,0 +1,9 @@
+[Unit]
+Description=Geri yükleme provası (kart 0411)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/altyapi/prova/prova.sh
+Nice=10

@@ -46,6 +46,8 @@ const geciciDosyalar = [
   "komutlar/yedek.mts",
   "komutlar/yedek-denemesi.mts",
   "sunucu/yedek/ortak.sh",
+  // Prova sunucusunun sonuç paketini açan geçici kutu (kart 0411): --rm ile açılır.
+  "sunucu/prova/prova.sh",
   // Dosya klasörlerinin ayrımını ölçen geçici kutular (kart 0072): --rm ile açılır.
   "komutlar/yerel-ortam-testi.mts",
 ];
