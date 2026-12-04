@@ -48,6 +48,7 @@ const playwrightHam = {
           file: "u/y.test.ts",
           tests: [
             {
+              timeout: 90_000,
               projectName: "chromium",
               results: [
                 { status: "timedOut", duration: 60_000, retry: 0, error: { message: gizli } },
@@ -104,7 +105,7 @@ describe("çevirme", () => {
       },
     ]);
   });
-  test("Playwright: yeniden denemede geçen testin önceki düşüşü de kayda girer, projenin sınırı ve grup", () => {
+  test("Playwright: yeniden denemede geçen testin önceki düşüşü de kayda girer, testin kendi sınırı, yoksa projeninki ve grup", () => {
     expect(playwrightRaporunuCevir(playwrightHam, "tarayici", kok)).toEqual([
       {
         adim: "tarayici",
@@ -112,7 +113,7 @@ describe("çevirme", () => {
         ad: "[chromium] > bir düşer bir geçer",
         sonuc: "gecti",
         sure: 4_000,
-        sinir: 60_000,
+        sinir: 90_000,
         deneme: 2,
       },
       {
@@ -121,7 +122,7 @@ describe("çevirme", () => {
         ad: "[chromium] > bir düşer bir geçer",
         sonuc: "dustu",
         sure: 60_000,
-        sinir: 60_000,
+        sinir: 90_000,
         deneme: 1,
       },
       {
@@ -208,7 +209,18 @@ describe("günlükten okuma", () => {
     ].join("\n");
     expect(gunluktenTestler(gunluk)).toEqual([
       { adim: "birim", dosya: "cekirdek/a.test.ts", ad: "grup > düşer", sonuc: "dustu", deneme: 1 },
-    ]);
+    ]); // İki yazılış ayrı ayrı da okunur.
+    for (const tek of gunluk.split("\n").slice(0, 2)) {
+      expect(gunluktenTestler(tek)).toEqual([
+        {
+          adim: "birim",
+          dosya: "cekirdek/a.test.ts",
+          ad: "grup > düşer",
+          sonuc: "dustu",
+          deneme: 1,
+        },
+      ]);
+    }
   });
   test("Playwright satırı: süre, yeniden deneme, projesiz satır ve adım", () => {
     const gunluk = [
@@ -380,6 +392,16 @@ describe("sebepsiz düşen", () => {
       ),
     ).toHaveLength(1);
   });
+  test("sonucu bilinmeyen hat (adım çalışmadı) atlanır, sonraki bilinen sonuca bakılır", () => {
+    const hatlar = [
+      hat(1, gun(4), "k1", [t("dustu")]),
+      hat(2, gun(3), "k2", [], { birim: "calismadi" }),
+      hat(3, gun(2), "k3", [t("gecti")]),
+    ];
+    expect(
+      sebepsizDusenler(hatlar, hicDokunmaz, simdi)[0]?.dususler.map((d) => d.gecen.hat),
+    ).toEqual([3]);
+  });
   test("8 haftadan eski düşüş sayılmaz", () => {
     expect(
       sebepsizDusenler(
@@ -435,6 +457,18 @@ describe("yavaşlayan", () => {
         simdi,
       ),
     ).toHaveLength(0);
+  });
+  test("ortancası sınırı aşan test (kendi sınırını uzatmış) sınıra yakın sayılmaz", () => {
+    const hatlar = [20, 10, 2].map((g, i) =>
+      hat(i, gun(g), `s${i}`, [sureli(186_000, { adim: "tarayici" })]),
+    );
+    expect(yavaslayanlar(hatlar, simdi)).toHaveLength(0);
+  });
+  test("sınırı yazılı olmayan kayıt (günlükten) sınıra yakın sayılmaz", () => {
+    const hatlar = [20, 10, 2].map((g, i) =>
+      hat(i, gun(g), `s${i}`, [sureli(41_000, { adim: "tarayici" })]),
+    );
+    expect(yavaslayanlar(hatlar, simdi)).toHaveLength(0);
   });
   test("üçten az ölçüm ve düşen denemenin süresi sayılmaz", () => {
     expect(yavaslayanlar(seri(2_000, 3_000).slice(0, 5), simdi)).toHaveLength(0);

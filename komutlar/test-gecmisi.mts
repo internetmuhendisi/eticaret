@@ -75,6 +75,7 @@ export const vitestRaporunuCevir = (rapor: VitestRaporu, kok: string, sinir: num
 
 // ——— Playwright'ın JSON çıktısı ———
 type PlaywrightTesti = {
+  timeout?: number;
   projectName?: string;
   results?: { status?: string; duration?: number; retry?: number }[];
 };
@@ -105,7 +106,8 @@ export const playwrightRaporunuCevir = (
         const sonuclar = test.results ?? [];
         const son = sonuclar.at(-1);
         if (son === undefined) continue;
-        const sinir = sinirlar.get(test.projectName ?? "");
+        // Testin kendi sınırı (test.setTimeout dahil), yoksa projeninki.
+        const sinir = test.timeout ?? sinirlar.get(test.projectName ?? "");
         kayitlar.push({
           adim,
           dosya: yol(spec.file ?? takim.file ?? ""),
@@ -327,6 +329,8 @@ export const sebepsizDusenler = (
 // ——— Yavaşlayan testler ———
 // Ölçüt (planlar/duzenli-denetim.md): son 4 haftanın süre ortancası önceki 4 haftanınkinden en az %50 ve en az
 // 1 saniye fazla; ya da son 4 haftanın ortancası testin sınırının %60'ını geçmiş. Yalnız geçen denemelerin süresi.
+// Sınırı yazılı olmayan kayıtta (günlükten okunan eski hat) sınır bilinmez: testin kendi uzattığı sınır günlüğe
+// yazılmaz (ör. 400 sn'lik demo testi), adımın sınırı varsayılırsa yanlış bulgu çıkar. O kayıt yalnız artışa sayılır.
 export const yavaslamaKurali = {
   haftaGun: 28,
   artisOrani: 1.5,
@@ -376,7 +380,8 @@ export const yavaslayanlar = (hatlar: HatGecmisi[], simdi: Date): Yavaslama[] =>
     if (s.length < k.enAzOlcum) continue;
     const so = ortanca(s);
     const temel = { adim: t.adim, dosya: t.dosya, ad: t.ad, sonOrtanca: so, olcum: s.length };
-    if (sinir !== undefined && so >= sinir * k.sinirOrani) {
+    // Ortancası sınırı aşan test kendi sınırını uzatmıştır (test.setTimeout); günlükte yazmayan o sınır bilinmez.
+    if (sinir !== undefined && so >= sinir * k.sinirOrani && so <= sinir) {
       sonuc.push({
         ...temel,
         sinir,
