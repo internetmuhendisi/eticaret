@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
+import { playwrightRaporculari } from "./cekirdek/testler/test-gecmisi-raporcusu.ts";
 
 // Ayar her işçide yeniden okunur: değerler ilk okumada ortama yazılır, işçiler aynı değerleri alır.
 const port = process.env["SAHIP_TARAYICI_PORTU"] ?? "3401";
@@ -49,7 +50,8 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 60_000,
   forbidOnly: true,
-  reporter: "list",
+  // Hatta ekrana yazmanın yanında testlerin sonuç ve süre geçmişi (kart 0421).
+  reporter: playwrightRaporculari("sahip"),
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   webServer: {
     command: "node komutlar/sahip-tarayici-sunucusu.mts",

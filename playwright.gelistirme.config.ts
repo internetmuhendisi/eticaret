@@ -8,6 +8,7 @@
 // Ortam, sunucu günlüğü ve kartla ödemenin sahte kuruluşu asıl ayardan gelir; asıl ayar içe aktarılınca kurulur.
 // Çalıştırma: pnpm tarayici-testleri-gelistirme (asıl aşama bittikten sonra: ikisi de 3000 portunu kullanır).
 import { defineConfig, devices } from "@playwright/test";
+import { playwrightRaporculari } from "./cekirdek/testler/test-gecmisi-raporcusu.ts";
 import asil from "./playwright.config";
 
 // Asıl aşamanın etiket süzgeci, hazırlığı, sunucusu ve projeleri buraya geçmez.
@@ -19,6 +20,8 @@ const dislananlar = [ortak.testIgnore ?? []].flat();
 
 export default defineConfig({
   ...ortak,
+  // Asıl aşamanın raporcusu kendi dosyasına yazar; bu aşama ayrı dosyaya (kart 0421).
+  reporter: playwrightRaporculari("tarayici-gelistirme"),
   // Sitenin kurulumundan sonra yollar bir kez istenir (kart 0222): uçlar tarayıcı turunda açılmaz.
   globalSetup: [
     "./cekirdek/testler/uctan-uca/hazirlik.ts",

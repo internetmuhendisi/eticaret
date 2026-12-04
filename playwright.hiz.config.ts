@@ -6,6 +6,7 @@ import { mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { defineConfig } from "@playwright/test";
 import { dosyaKlasoruDegiskeni } from "./cekirdek/kayitlar/dosya";
+import { playwrightRaporculari } from "./cekirdek/testler/test-gecmisi-raporcusu.ts";
 
 // Site ve dosya klasörü tarayıcı testleriyle aynı kuralla seçilir (playwright.config.ts).
 const { SITE_KLASORU = join(import.meta.dirname, "siteler", "ornek-magaza") } = process.env;
@@ -46,7 +47,8 @@ export default defineConfig({
   fullyParallel: false,
   timeout: 300_000,
   forbidOnly: true,
-  reporter: "list",
+  // Hatta ekrana yazmanın yanında testlerin sonuç ve süre geçmişi (kart 0421).
+  reporter: playwrightRaporculari("hiz"),
   use: { baseURL: `https://127.0.0.1:${HIZ_PORTU}`, ignoreHTTPSErrors: true },
   webServer: {
     command: "node komutlar/hiz-sunucusu.mts",

@@ -6,6 +6,7 @@ import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 import { dosyaKlasoruDegiskeni } from "./cekirdek/kayitlar/dosya";
 import { temaDemosuAdresiDegiskeni } from "./cekirdek/kayitlar/site";
+import { playwrightRaporculari } from "./cekirdek/testler/test-gecmisi-raporcusu.ts";
 import {
   demoSitesi,
   projedekiSiteler,
@@ -98,7 +99,8 @@ export default defineConfig({
   // değişmez.
   timeout: 60_000,
   forbidOnly: true,
-  reporter: "list",
+  // Hatta ekrana yazmanın yanında testlerin sonuç ve süre geçmişi (kart 0421).
+  reporter: playwrightRaporculari("tarayici"),
   // Düşen testin izi (kart 0207, karar 0131): her adımın zamanı, ağ istekleri ve sayfanın görüntüleri test-results/
   // altında kalır; geçen testinki silinir. Kontrol hattı düşüşte bu klasörü saklar: yerelde üretilemeyen düşüşün
   // hangi adımda beklediği izden okunur.

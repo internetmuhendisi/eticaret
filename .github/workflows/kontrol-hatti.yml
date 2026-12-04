@@ -20,6 +20,9 @@ env:
   # pnpm'in sürümünü kurulumda pnpm'in kendisi değil bu dosya sabitler (karar 0027).
   PNPM_CONFIG_PM_ON_FAIL: ignore
   NEXT_TELEMETRY_DISABLED: "1"
+  # Test araçları ekrandaki çıktının yanında JSON çıktısını yazar; son adım testlerin sonuç ve süre geçmişini kurar
+  # (kart 0421, cekirdek/testler/test-gecmisi-raporcusu.ts).
+  TEST_GECMISI: "1"
 
 jobs:
   kontroller:
@@ -126,3 +129,19 @@ jobs:
 
       - name: Yerel ortam denemesi
         run: pnpm yerel-ortam-testi
+
+      # Testlerin sonuç ve süre geçmişi (kart 0421, karar 0249): düşen ya da geçen her çalışmada test başına sonuç,
+      # süre, sınır ve deneme. Hata iletisi yazılmaz, .env'deki gizli değeri adında taşıyan test yazılmaz.
+      # Haftalık denetim ve pnpm test-gecmisi son 8 haftayı okur; saklama 90 gün.
+      - name: Testlerin sonuç ve süre geçmişi
+        if: ${{ !cancelled() }}
+        run: node komutlar/test-gecmisi-yaz.mts
+
+      - name: Testlerin sonuç ve süre geçmişini sakla
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-gecmisi-${{ github.run_id }}-${{ github.run_attempt }}
+          path: sunucu/olusan/test-gecmisi/gecmis.json
+          retention-days: 90
+          if-no-files-found: ignore
