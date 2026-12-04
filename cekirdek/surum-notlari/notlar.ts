@@ -2,9 +2,9 @@
 // verilir: sahip panelinin kutusunda notlar ve değişiklikler görüntünün içindedir, yerelde depodadır.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { geriDonusNotu } from "../veritabani/geri-donus-notu";
-import type { GeriDonus } from "./bilgi";
-import { surumBicimi } from "./bilgi";
+import { geriDonusNotu } from "../veritabani/geri-donus-notu.ts";
+import type { GeriDonus } from "./bilgi.ts";
+import { surumBicimi } from "./bilgi.ts";
 
 export type SurumNotu = {
   surum: string;

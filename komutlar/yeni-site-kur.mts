@@ -16,7 +16,6 @@
 // durur; sonra aynı cevaplarla yeniden çalıştırılır. Hat kırmızıysa düzeltme ana dala alınıp gönderilir, komut
 // ana dalın yeşil kaydıyla sürer.
 
-import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -34,8 +33,16 @@ import { disaridanEnvAdi } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.t
 import { eklentiKodlari } from "../cekirdek/kayitlar/eklentiler.ts";
 import { takvimGunu } from "../cekirdek/metinler/bicimleyici.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import {
+  anaTemiz,
+  calistir,
+  dalVar,
+  git,
+  hattiBekle,
+  iceriyor,
+  kaydetVeGonder,
+} from "./git-kaydi.mts";
 import { siteNumaralariHatalari, yeniSiteNumarasi } from "./gizli-bilgi.mts";
-import { hatSonucunuOku } from "./hat-sonucu.mts";
 import { type AdimKodu, kurulusAdimlari, projedekiKodAdlari } from "./kurulus-tarifi.mts";
 import { denemeAdresi, postaAlanAdi, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, kok, sshKomutu } from "./sunucu.mts";
@@ -57,7 +64,6 @@ import {
   kapasiteBetigi,
   kapasiteHatalari,
   kapasiteyiCoz,
-  kayitIslemleri,
   kodAdiOnerisi,
   kurulusGirdisi,
   onDogrulama,
@@ -100,28 +106,12 @@ type Baglam = {
 type Sonuc = { tur: "bitti" } | { tur: "bekle"; neden: string };
 const bitti: Sonuc = { tur: "bitti" };
 
-const calistir = (komut: string, argumanlar: string[], cwd = kok): void => {
-  const sonuc = spawnSync(komut, argumanlar, { cwd, stdio: "inherit" });
-  if (sonuc.status !== 0) {
-    throw new Error(`${komut} ${argumanlar.join(" ")} geçmedi (çıkış ${sonuc.status ?? "yok"}).`);
-  }
-};
-const git = (argumanlar: string[], cwd = kok): string => {
-  const sonuc = spawnSync("git", argumanlar, { cwd, encoding: "utf8" });
-  if (sonuc.status !== 0) throw new Error(`git ${argumanlar.join(" ")}: ${sonuc.stderr.trim()}`);
-  return sonuc.stdout.trim();
-};
-const gitGecti = (argumanlar: string[], cwd = kok): boolean =>
-  spawnSync("git", argumanlar, { cwd, encoding: "utf8" }).status === 0;
 const sunucu = () => {
   const [kayit] = kayitlariOku();
   if (!kayit) throw new Error("sunucu/sunucular.json'da sunucu yok.");
   return kayit;
 };
 const siteYolu = (b: Baglam) => `siteler/${b.kodAdi}`;
-const anaTemiz = () => git(["status", "--porcelain"]) === "";
-const dalVar = (dal: string) => gitGecti(["rev-parse", "--verify", "--quiet", `refs/heads/${dal}`]);
-const iceriyor = (ata: string, uc: string) => gitGecti(["merge-base", "--is-ancestor", ata, uc]);
 
 // Sitenin saat dilimindeki bugün (tarihçe ve KURALLAR.md).
 const bugun = (cevap: Cevaplar): string =>
@@ -139,48 +129,14 @@ const siteyiBicimle = (b: Baglam): void => {
   calistir("pnpm", ["exec", "biome", "format", "--write", ...bicimlenecekler(b)], b.kopya);
 };
 
-// Kayıt, ana dala alma ve gönderme; her alt adım git'in hâli ölçülerek yapılır ya da atlanır (kayitIslemleri).
-const kaydetVeGonder = (b: Baglam): string => {
-  const var_ = dalVar(b.dal);
-  // Dal ana dala alınmadıysa işler kopyada yapılır (yeniden temele alma ana klasörün dalını değiştirmesin): kopya
-  // kaldırılmışsa dalıyla yeniden açılır.
-  if (var_ && !existsSync(b.kopya) && !iceriyor(b.dal, "HEAD")) {
-    git(["worktree", "add", b.kopya, b.dal]);
-  }
-  const kopyaVar = existsSync(b.kopya);
-  const islemler = kayitIslemleri({
-    anaDalAdi: git(["rev-parse", "--abbrev-ref", "HEAD"]),
-    anaTemiz: anaTemiz(),
-    kopyaVar,
-    kopyadaDegisiklik: kopyaVar && git(["status", "--porcelain"], b.kopya) !== "",
-    dalVar: var_,
-    anaDalDalinAtasi: var_ && iceriyor("HEAD", b.dal),
-    anaDalDaliIceriyor: var_ ? iceriyor(b.dal, "HEAD") : true,
-    uzakAnaDaliIceriyor:
-      gitGecti(["fetch", "--quiet", "origin", "main"]) && iceriyor("HEAD", "origin/main"),
+// Kayıt, ana dala alma ve gönderme (git-kaydi.mts): site klasörü ve kullanıcılar dosyası.
+const kaydet = (b: Baglam): string =>
+  kaydetVeGonder({
+    kopya: b.kopya,
+    dal: b.dal,
+    dosyalar: bicimlenecekler(b),
+    mesaj: `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`,
   });
-  if ("hata" in islemler) throw new Error(islemler.hata);
-  for (const islem of islemler) {
-    console.log(`git         ${islem}`);
-    if (islem === "kaydet") {
-      // Kayıt öncesi kontrol biçimi denetler: dosyalar önce projenin biçimleyicisinden geçer.
-      siteyiBicimle(b);
-      git(["add", siteYolu(b), "sunucu/site-kullanicilari.json"], b.kopya);
-      git(["commit", "-m", `Yeni site: ${b.cevap.gorunenAd} (${b.kodAdi})`], b.kopya);
-    } else if (islem === "yeniden-temele-al") {
-      git(["rebase", "main"], b.kopya);
-    } else if (islem === "ana-dala-al") {
-      git(["merge", "--ff-only", b.dal]);
-    } else if (islem === "gonder") {
-      git(["push", "origin", "main"]);
-    } else if (islem === "kopyayi-kaldir") {
-      git(["worktree", "remove", b.kopya]);
-    } else {
-      git(["branch", "-d", b.dal]);
-    }
-  }
-  return git(["rev-parse", "HEAD"]);
-};
 
 // Her tarif adımının yürütücüsü. Tarifte olup burada olmayan adım birim testinde kırmızıdır.
 export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc> = {
@@ -241,26 +197,16 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
   // ana dal kaydı içeriyorsa komut onun hattıyla sürer (yayın HEAD'den yapılır).
   "kayit-ve-hat": (b) => {
     if (b.durum.kayit === undefined) {
-      b.durum = { ...b.durum, kayit: kaydetVeGonder(b) };
+      b.durum = { ...b.durum, kayit: kaydet(b) };
       b.durumuYaz();
     }
-    const kayit = b.durum.kayit ?? "";
-    const hat = hatSonucunuOku(kayit);
-    if (hat.yesil) return bitti;
-    if (hat.bekleniyor) return { tur: "bekle", neden: hat.neden };
-    const bas = git(["rev-parse", "HEAD"]);
-    if (bas !== kayit && iceriyor(kayit, bas)) {
-      const yeni = hatSonucunuOku(bas);
-      if (yeni.yesil) {
-        b.durum = { ...b.durum, kayit: bas };
-        b.durumuYaz();
-        return bitti;
-      }
-      if (yeni.bekleniyor) return { tur: "bekle", neden: yeni.neden };
+    const hat = hattiBekle(b.durum.kayit ?? "");
+    if (hat.tur === "bekle") return hat;
+    if (hat.kayit !== b.durum.kayit) {
+      b.durum = { ...b.durum, kayit: hat.kayit };
+      b.durumuYaz();
     }
-    throw new Error(
-      `${hat.neden}\nDüzeltme ana dala alınıp gönderildikten sonra komut ana dalın hattıyla sürer.`,
-    );
+    return bitti;
   },
   "alan-adi": () => {
     calistir("pnpm", ["alan-adi", "--onayli"]);

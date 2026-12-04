@@ -1,0 +1,402 @@
+// Bir siteyi güncellemenin tarifi ve kuralları (kart 0403, karar 0236, 0246). Adımlar tek tanımdadır
+// (guncellemeAdimlari): komut (site-guncelle.mts), planın tablosu (planlar/komutlar.md, "2. Bir siteyi güncellemek")
+// ve testler buradan okur. Buradaki işlevler saftır: sunucuya ve git'e dokunmaz, ölçümleri girdi olarak alır.
+import { z } from "zod";
+import {
+  type GuncellemeSitesi,
+  guncellenebilirMi,
+} from "../cekirdek/ayar-semasi/guncelleme-saati.ts";
+import { type AradakiSurumler, surumKarsilastir } from "../cekirdek/surum-notlari/bilgi.ts";
+import type { YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
+
+// --- Süreler (karar 0236) ---
+
+export const guncellemeSureleri = {
+  // Deneme sitesinde sorunsuz bekleme: olağan sürümde 24 saat, güvenlik sürümünde 1 saat.
+  denemeBeklemesiMs: 24 * 3_600_000,
+  guvenlikBeklemesiMs: 3_600_000,
+  // Yayından sonra gözlem ve yoklama aralığı (bekçiler beş dakikada bir çalışır).
+  gozlemMs: 30 * 60_000,
+  yoklamaMs: 5 * 60_000,
+  // Hata izlemede "yeni hata": yayından önceki bu süre içinde görülmemiş olay.
+  olayGecmisiMs: 7 * 24 * 3_600_000,
+} as const;
+
+// Deneme sitesi (karar 0007): her sürüm önce onda yayınlanır ve beklenir; kendisi güncellenirken bu koşul yoktur.
+export const denemeSitesiKodu = "ornek-magaza";
+
+// --- Adımlar ---
+
+export type GuncellemeAdimKodu =
+  | "onkosullar"
+  | "istekler"
+  | "kimlik"
+  | "hat"
+  | "yedek"
+  | "yayin"
+  | "gozlem"
+  | "bildirim"
+  | "kayit";
+
+export type GuncellemeAdimi = {
+  kod: GuncellemeAdimKodu;
+  ad: string;
+  yer: "bilgisayar" | "sunucu" | "github";
+  // Onaysız çalışmayan adım: dışarıya giden ya da geri alınamaz iş (planlar/komutlar.md, ortak kurallar).
+  onay: "her-zaman" | "yedektense" | "yok";
+  oncekiler: GuncellemeAdimKodu[];
+  denetim: string;
+  geriAlis: string;
+};
+
+export const guncellemeAdimlari: readonly GuncellemeAdimi[] = [
+  {
+    kod: "onkosullar",
+    ad: "Önkoşullar: sürüm, deneme sitesi, sitenin hâli",
+    yer: "bilgisayar",
+    onay: "yok",
+    oncekiler: [],
+    denetim:
+      "Kimlikteki sürüm çekirdekten eski, büyük sürüm aynı; site açık, çalışan sürüm kimliktekiyle aynı, son bekçi raporlarında sorun ve açık uyarı yok; hedef sürüm deneme sitesinde yayında, bekleme süresi dolmuş, o süre içinde uyarı açılmamış",
+    geriAlis: "Hiçbir şey yazılmaz",
+  },
+  {
+    kod: "istekler",
+    ad: "Aradaki sürümlerin siteden istedikleri yapıldı",
+    yer: "bilgisayar",
+    onay: "her-zaman",
+    oncekiler: ["onkosullar"],
+    denetim: "Altyapı sahibi istekleri (site klasörü, ayar, gizli bilgi) yaptığını onayla bildirir",
+    geriAlis: "İsteğin kendi geri alışı",
+  },
+  {
+    kod: "kimlik",
+    ad: "Kimlikte yeni sürüm: kayıt ve gönderme",
+    yer: "github",
+    onay: "her-zaman",
+    oncekiler: ["onkosullar", "istekler"],
+    denetim: "Kayıt öncesi kontroller; kayıt ana dala alınıp gönderilir",
+    geriAlis: "Yeni kayıtla eski sürüm yazılır (gönderilmiş kayıt değiştirilmez)",
+  },
+  {
+    kod: "hat",
+    ad: "Kontrol hattı yeşil: site klasörü hedef şemadan ve sitenin testlerinden geçer",
+    yer: "github",
+    onay: "yok",
+    oncekiler: ["kimlik"],
+    denetim: "Gönderilen kaydın (ya da onu içeren ana dalın) hattı yeşil",
+    geriAlis: "Gerekmez",
+  },
+  {
+    kod: "yedek",
+    ad: "Yayından hemen önce sitenin yedeği",
+    yer: "sunucu",
+    onay: "yok",
+    oncekiler: ["hat"],
+    denetim: 'Gece yedeğinin betiği "guncelleme-oncesi" türünde başarıyla biter',
+    geriAlis: "Yedek saklama süresinde silinir",
+  },
+  {
+    kod: "yayin",
+    ad: "Yayın, sağlık kontrolü (satıştaki mağaza yalnız güncelleme saatinde)",
+    yer: "sunucu",
+    onay: "yedektense",
+    oncekiler: ["yedek"],
+    denetim:
+      "Satıştaki mağazada güncelleme saati; yayın komutunun kilitleri, sağlık kontrolü içeriden ve dışarıdan",
+    geriAlis: 'pnpm geri-don ("yedekten" değişiklikte dönülmez, ileri düzeltilir)',
+  },
+  {
+    kod: "gozlem",
+    ad: "30 dakika gözlem: sağlık, bekçiler, hata izleme",
+    yer: "sunucu",
+    onay: "yok",
+    oncekiler: ["yayin"],
+    denetim:
+      "Sağlık ucu art arda iki kez düşmez, yayından sonra sitede bekçi uyarısı açılmaz, yayından önceki yedi günde görülmemiş hata gelmez; bozulursa yalnız bu site önceki yayına döner",
+    geriAlis: "Gerekmez",
+  },
+  {
+    kod: "bildirim",
+    ad: "Mağaza sahibine panel bildirimi (görünür yenilik varsa)",
+    yer: "sunucu",
+    onay: "yok",
+    oncekiler: ["gozlem"],
+    denetim: "Bildirim aradaki sürümlerin mağaza sahibi notlarıyla bir kez yazılır",
+    geriAlis: "Bildirim okunup silinir",
+  },
+  {
+    kod: "kayit",
+    ad: "Güncelleme kaydı ve tarihçe satırı",
+    yer: "sunucu",
+    onay: "yok",
+    oncekiler: ["gozlem"],
+    denetim: "Sahip panelinin okuduğu güncelleme kaydına bir satır eklenir",
+    geriAlis: "Gerekmez",
+  },
+];
+
+// Tarifin iç tutarlılığı: tekil kodlar, her önceki kendisinden önce.
+export const guncellemeTarifiHatalari = (
+  adimlar: readonly GuncellemeAdimi[] = guncellemeAdimlari,
+): string[] => {
+  const hatalar: string[] = [];
+  const gorulen = new Set<string>();
+  for (const adim of adimlar) {
+    if (gorulen.has(adim.kod)) hatalar.push(`${adim.kod} iki kez`);
+    for (const onceki of adim.oncekiler) {
+      if (!gorulen.has(onceki)) hatalar.push(`${adim.kod}: ${onceki} kendisinden önce değil`);
+    }
+    gorulen.add(adim.kod);
+  }
+  return hatalar;
+};
+
+// --- Durum ---
+
+export const guncellemeSonuclari = [
+  "tamam",
+  "yayin-basarisiz",
+  "geri-donuldu",
+  "ileri-duzeltilecek",
+] as const;
+export type GuncellemeSonucu = (typeof guncellemeSonuclari)[number];
+
+export const guncellemeDurumuSemasi = z.strictObject({
+  eski: z.string(),
+  hedef: z.string(),
+  yapilan: z.array(z.string()),
+  kayit: z.string().optional(),
+  // Yayın komutundan önceki an (ISO) ve yayının numarası.
+  yayinBasi: z.string().optional(),
+  yayinNo: z.number().optional(),
+  gozlemBasi: z.string().optional(),
+  sonuc: z.enum(guncellemeSonuclari).optional(),
+  neden: z.string().optional(),
+});
+export type GuncellemeDurumu = z.infer<typeof guncellemeDurumuSemasi>;
+
+export const adimGerekliMi = (adim: GuncellemeAdimi, aradaki: AradakiSurumler): boolean => {
+  if (adim.kod === "istekler") return aradaki.istekler.length > 0;
+  if (adim.kod === "bildirim") return aradaki.magazaSahibineGorunur.length > 0;
+  return true;
+};
+
+export const onayGerekirMi = (adim: GuncellemeAdimi, aradaki: AradakiSurumler): boolean =>
+  adim.onay === "her-zaman" || (adim.onay === "yedektense" && aradaki.yedektenDonus);
+
+export type SiradakiGuncelleme =
+  | { tur: "bitti" }
+  | { tur: "durdu"; sonuc: GuncellemeSonucu }
+  | { tur: "onay-gerekli"; adim: GuncellemeAdimi }
+  | { tur: "calistir"; adim: GuncellemeAdimi };
+
+// Sıradaki adım. Sonucu tamam olmayan güncelleme sürmez: yeni güncelleme yeni durumla başlar. Gönderilmiş kaydın
+// adımı (kimlik) yeniden onay istemez.
+export const siradakiGuncellemeAdimi = (
+  durum: GuncellemeDurumu,
+  aradaki: AradakiSurumler,
+  onaylar: readonly string[],
+  adimlar: readonly GuncellemeAdimi[] = guncellemeAdimlari,
+): SiradakiGuncelleme => {
+  if (durum.sonuc !== undefined && durum.sonuc !== "tamam") {
+    return { tur: "durdu", sonuc: durum.sonuc };
+  }
+  const yapilan = new Set(durum.yapilan);
+  const adim = adimlar.find((a) => adimGerekliMi(a, aradaki) && !yapilan.has(a.kod));
+  if (adim === undefined) return { tur: "bitti" };
+  const gonderilmis = adim.kod === "kimlik" && durum.kayit !== undefined;
+  if (onayGerekirMi(adim, aradaki) && !gonderilmis && !onaylar.includes(adim.kod)) {
+    return { tur: "onay-gerekli", adim };
+  }
+  return { tur: "calistir", adim };
+};
+
+export const adimYapildi = (
+  durum: GuncellemeDurumu,
+  kod: GuncellemeAdimKodu,
+): GuncellemeDurumu => ({
+  ...durum,
+  yapilan: durum.yapilan.includes(kod) ? durum.yapilan : [...durum.yapilan, kod],
+});
+
+// --- Önkoşullar ---
+
+// Sitenin bekçideki hâli: her kontrolün son raporu ve uyarıları (sahip panelinin veritabanından, bekciDurumuBetigi).
+export const bekciDurumuSemasi = z.object({
+  raporlar: z.array(
+    z.object({ kontrol: z.string(), sonuc: z.string(), neden: z.string().nullable() }),
+  ),
+  uyarilar: z.array(
+    z.object({
+      kontrol: z.string(),
+      ilk_neden: z.string(),
+      acilma: z.string(),
+      kapanma: z.string().nullable(),
+    }),
+  ),
+});
+export type BekciDurumu = z.infer<typeof bekciDurumuSemasi>;
+
+export type OnkosulGirdisi = {
+  kodAdi: string;
+  eski: string;
+  hedef: string;
+  aradaki: AradakiSurumler;
+  // Sitenin etkin yayınının sürümü ve sağlık ucunun söylediği (undefined: cevap yok).
+  etkinSurum: string | undefined;
+  saglikSurumu: string | undefined;
+  saglikHatasi: string | undefined;
+  bekci: BekciDurumu;
+  // Deneme sitesinin etkin yayını ve bekçideki hâli (site deneme sitesinin kendisiyse yok).
+  deneme?: { etkin: YayinKaydi | undefined; bekci: BekciDurumu };
+  simdi: Date;
+};
+
+const buyuk = (surum: string) => surum.split(".")[0];
+
+// Durduran önkoşullar; boşsa güncelleme başlar.
+export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
+  const hatalar: string[] = [];
+  if (surumKarsilastir(g.eski, g.hedef) >= 0) {
+    return [`kimlikteki sürüm ${g.eski}, çekirdek ${g.hedef}: güncellenecek bir şey yok`];
+  }
+  if (buyuk(g.eski) !== buyuk(g.hedef)) {
+    hatalar.push(
+      `büyük sürüm değişiyor (${g.eski} → ${g.hedef}): komut büyük sürümü yapmaz, notları elle okunur`,
+    );
+  }
+  if (g.etkinSurum !== g.eski) {
+    hatalar.push(
+      `sitenin etkin yayını ${g.etkinSurum ?? "yok"}, kimlikteki ${g.eski}: önce farkın nedeni`,
+    );
+  }
+  if (g.saglikHatasi !== undefined) {
+    hatalar.push(`site cevap vermiyor: ${g.saglikHatasi}`);
+  } else if (g.saglikSurumu !== g.eski) {
+    hatalar.push(`çalışan sürüm ${g.saglikSurumu ?? "bilinmiyor"}, kimlikteki ${g.eski}`);
+  }
+  for (const r of g.bekci.raporlar.filter((r) => r.sonuc === "sorun")) {
+    hatalar.push(`bekçi ${r.kontrol}: ${r.neden ?? "sorun"}`);
+  }
+  for (const u of g.bekci.uyarilar.filter((u) => u.kapanma === null)) {
+    hatalar.push(`açık bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
+  }
+  if (g.deneme !== undefined) {
+    const { etkin, bekci } = g.deneme;
+    if (etkin?.surum !== g.hedef) {
+      hatalar.push(
+        `${g.hedef} deneme sitesinde (${denemeSitesiKodu}) yayında değil (etkin ${etkin?.surum ?? "yok"})`,
+      );
+    } else {
+      const guvenlik = g.aradaki.guvenlik.length > 0;
+      const bekleme = guvenlik
+        ? guncellemeSureleri.guvenlikBeklemesiMs
+        : guncellemeSureleri.denemeBeklemesiMs;
+      const yayin = Date.parse(etkin.zaman);
+      const kalan = yayin + bekleme - g.simdi.getTime();
+      if (kalan > 0) {
+        hatalar.push(
+          `deneme sitesinde bekleme sürüyor (${guvenlik ? "güvenlik sürümü, 1 saat" : "24 saat"}): ${Math.ceil(kalan / 60_000)} dakika kaldı`,
+        );
+      }
+      for (const u of bekci.uyarilar.filter(
+        (u) => u.kapanma === null || Date.parse(u.acilma) >= yayin,
+      )) {
+        hatalar.push(`deneme sitesinde bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
+      }
+    }
+  }
+  return hatalar;
+};
+
+// Yayından hemen önce: satıştaki mağaza yalnız güncelleme saatinde (karar 0236). Değilse bekleme nedeni.
+export const yayinSaatiBekletir = (site: GuncellemeSitesi, simdi: Date): string | undefined => {
+  const sonuc = guncellenebilirMi(site, simdi);
+  return sonuc.evet ? undefined : sonuc.neden;
+};
+
+// --- Gözlem ---
+
+// Hata izleme olayının tanınması: kaynak, hatanın türü ve iletinin başı (değerler maskelenmiştir).
+export type OlayOzu = { an: number; imza: string };
+export const olayOzu = (olay: {
+  timestamp?: unknown;
+  tags?: { kaynak?: unknown };
+  exception?: { values?: { type?: unknown; value?: unknown }[] };
+}): OlayOzu => {
+  const t = olay.timestamp;
+  const an = typeof t === "number" ? t * 1000 : typeof t === "string" ? Date.parse(t) : Number.NaN;
+  const hata = olay.exception?.values?.[0];
+  const ileti = String(hata?.value ?? "").slice(0, 80);
+  return { an, imza: `${String(olay.tags?.kaynak ?? "")}|${String(hata?.type ?? "")}|${ileti}` };
+};
+
+export type GozlemGirdisi = {
+  yayinBasi: Date;
+  // Yoklamalardaki sağlık hataları, sırayla (undefined: sağlıklı).
+  saglik: (string | undefined)[];
+  bekci: BekciDurumu;
+  olaylar: OlayOzu[];
+};
+
+// Bozuldu mu: art arda iki sağlık hatası, yayından sonra açılan bekçi uyarısı ya da yayından önceki yedi günde
+// görülmemiş hata. Yayından önce de gelen olay bilinen olaydır (kart 0403'ün elle gözlemi: gece dosya temizliği).
+export const gozlemNedenleri = (g: GozlemGirdisi): string[] => {
+  const nedenler: string[] = [];
+  const bas = g.yayinBasi.getTime();
+  for (let i = 1; i < g.saglik.length; i++) {
+    if (g.saglik[i] !== undefined && g.saglik[i - 1] !== undefined) {
+      nedenler.push(`sağlık art arda iki yoklamada düştü: ${g.saglik[i]}`);
+      break;
+    }
+  }
+  for (const u of g.bekci.uyarilar.filter((u) => Date.parse(u.acilma) >= bas)) {
+    nedenler.push(`bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
+  }
+  const bilinen = new Set(
+    g.olaylar
+      .filter((o) => o.an < bas && o.an >= bas - guncellemeSureleri.olayGecmisiMs)
+      .map((o) => o.imza),
+  );
+  const yeniler = new Set(
+    g.olaylar.filter((o) => o.an >= bas && !bilinen.has(o.imza)).map((o) => o.imza),
+  );
+  for (const imza of yeniler) nedenler.push(`yeni hata: ${imza}`);
+  return nedenler;
+};
+
+// --- Kayıt ---
+
+export type GuncellemeKaydi = {
+  zaman: string;
+  eski: string;
+  yeni: string;
+  sonuc: GuncellemeSonucu;
+  yayinNo?: number;
+  neden?: string;
+};
+
+// Sahip panelinin okuma klasöründeki güncelleme kaydı (sahip-paneli/sunucu-kayitlari.ts'in okuma kökü).
+export const guncellemeKaydiYolu = (okumaKoku: string, ortam: string, kodAdi: string): string =>
+  `${okumaKoku}/guncelleme/${ortam}/${kodAdi}.jsonl`;
+
+// Kayda bir satır ekleyen betik; satır base64 ile gider (kabuğa yalnız güvenli karakterler).
+export const kayitEklemeBetigi = (yol: string, kayit: GuncellemeKaydi): string => {
+  const satir = Buffer.from(`${JSON.stringify(kayit)}\n`, "utf8").toString("base64");
+  const klasor = yol.slice(0, yol.lastIndexOf("/"));
+  return `set -eu\nsudo install -d -m 0755 ${klasor}\necho ${satir} | base64 -d | sudo tee -a ${yol} >/dev/null\nsudo chmod 0644 ${yol}\n`;
+};
+
+// Sahip panelinin veritabanından sitenin bekçi hâli: her kontrolün son raporu, son 30 günün uyarıları. Yer
+// "<ortam>/<kod adı>"; ikisi de çağıranda denetlenmiştir (kod adı kuralı, ortam listesi).
+export const bekciDurumuSorgusu = (yer: string): string => {
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(yer)) throw new Error(`Geçersiz yer: ${yer}`);
+  return `select json_build_object(
+  'raporlar', (select coalesce(json_agg(r), '[]') from (select distinct on (kontrol) kontrol, sonuc, neden from bekci_raporlari where yer = '${yer}' order by kontrol, an desc) r),
+  'uyarilar', (select coalesce(json_agg(u), '[]') from (select kontrol, ilk_neden, acilma, kapanma from bekci_uyarilari where yer = '${yer}' and (kapanma is null or kapanma > now() - interval '30 days')) u)
+);`;
+};
+
+export const tarihceSatiri = (kodAdi: string, k: GuncellemeKaydi): string =>
+  `${kodAdi}: ${k.eski} → ${k.yeni}, ${k.sonuc === "tamam" ? `yayın ${k.yayinNo ?? "?"}, 30 dakika gözlem temiz` : `${k.sonuc}${k.neden ? `: ${k.neden}` : ""}`}`;

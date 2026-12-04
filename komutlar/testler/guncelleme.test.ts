@@ -1,0 +1,329 @@
+// Site güncellemenin kuralları (kart 0403, karar 0236): tarifin tutarlılığı ve planla aynılığı, önkoşullar (sürüm,
+// büyük sürüm, çalışan sürüm, bekçiler, deneme sitesinin beklemesi), sıradaki adım ve onaylar, gözlemin bozulma
+// kuralları, kayıt betiği.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { AradakiSurumler } from "../../cekirdek/surum-notlari/bilgi.ts";
+import type { YayinKaydi } from "../../sahip-paneli/sunucu-kayitlari.ts";
+import {
+  adimYapildi,
+  type BekciDurumu,
+  bekciDurumuSorgusu,
+  type GuncellemeDurumu,
+  gozlemNedenleri,
+  guncellemeAdimlari,
+  guncellemeSureleri,
+  guncellemeTarifiHatalari,
+  kayitEklemeBetigi,
+  type OnkosulGirdisi,
+  olayOzu,
+  onkosulHatalari,
+  siradakiGuncellemeAdimi,
+} from "../guncelleme.mts";
+
+const aradaki = (ek: Partial<AradakiSurumler> = {}): AradakiSurumler => ({
+  surumler: ["0.93.0"],
+  guvenlik: [],
+  magazaSahibineGorunur: [],
+  istekler: [],
+  degisiklikler: [],
+  yedektenDonus: false,
+  magazaSahibineNotlari: [],
+  notsuzGorunur: false,
+  ...ek,
+});
+const temizBekci: BekciDurumu = {
+  raporlar: [{ kontrol: "site-acik", sonuc: "tamam", neden: null }],
+  uyarilar: [],
+};
+const yayin = (surum: string, zaman: string): YayinKaydi =>
+  ({
+    no: 5,
+    tur: "yayin",
+    etkin: 5,
+    kayit: "abc",
+    surum,
+    goruntu: "x",
+    zaman,
+    sonuc: "basarili",
+    degisiklikToplami: 0,
+    degisiklikNotlari: [],
+  }) as YayinKaydi;
+const simdi = new Date("2026-12-05T12:00:00Z");
+const girdi = (ek: Partial<OnkosulGirdisi> = {}): OnkosulGirdisi => ({
+  kodAdi: "deneme-magaza",
+  eski: "0.92.0",
+  hedef: "0.93.0",
+  aradaki: aradaki(),
+  etkinSurum: "0.92.0",
+  saglikSurumu: "0.92.0",
+  saglikHatasi: undefined,
+  bekci: temizBekci,
+  deneme: { etkin: yayin("0.93.0", "2026-12-04T12:00:00Z"), bekci: temizBekci },
+  simdi,
+  ...ek,
+});
+
+describe("tarif", () => {
+  it("tutarlı: tekil kodlar, her önceki kendisinden önce; bozuk örnekler", () => {
+    expect(guncellemeTarifiHatalari()).toEqual([]);
+    const [ilk, ikinci] = guncellemeAdimlari;
+    if (!ilk || !ikinci) throw new Error("tarif boş");
+    expect(guncellemeTarifiHatalari([ikinci, ilk])).toContain(
+      "istekler: onkosullar kendisinden önce değil",
+    );
+    expect(guncellemeTarifiHatalari([ilk, ilk])).toContain("onkosullar iki kez");
+  });
+
+  it("planın tablosu tarifin her adımını sırayla yazar", () => {
+    const plan = readFileSync(
+      join(import.meta.dirname, "..", "..", "planlar", "komutlar.md"),
+      "utf8",
+    );
+    const bolum = plan.slice(plan.indexOf("## 2. Bir siteyi güncellemek"), plan.indexOf("## 3."));
+    let yer = 0;
+    for (const adim of guncellemeAdimlari) {
+      const bulunan = bolum.indexOf(`\`${adim.kod}\``, yer);
+      expect(bulunan, adim.kod).toBeGreaterThan(-1);
+      yer = bulunan;
+    }
+  });
+});
+
+describe("önkoşullar", () => {
+  it("temiz site, deneme sitesinde 24 saat dolmuş: geçer", () => {
+    expect(onkosulHatalari(girdi())).toEqual([]);
+  });
+
+  it("aynı ya da yeni sürüm, büyük sürüm değişimi", () => {
+    expect(onkosulHatalari(girdi({ eski: "0.93.0" }))[0]).toMatch(/güncellenecek bir şey yok/);
+    expect(onkosulHatalari(girdi({ hedef: "1.0.0" })).join()).toMatch(/büyük sürüm değişiyor/);
+  });
+
+  it("etkin yayın, çalışan sürüm ve sağlık kimliktekiyle aynı olmalı", () => {
+    expect(onkosulHatalari(girdi({ etkinSurum: "0.91.0" })).join()).toMatch(/etkin yayını 0.91.0/);
+    expect(onkosulHatalari(girdi({ saglikSurumu: "0.91.0" })).join()).toMatch(
+      /çalışan sürüm 0.91.0/,
+    );
+    expect(onkosulHatalari(girdi({ saglikHatasi: "sağlık ucu 502" })).join()).toMatch(
+      /cevap vermiyor: sağlık ucu 502/,
+    );
+  });
+
+  it("bekçide sorunlu rapor ve açık uyarı durdurur, ölçülemeyen ve kapanmış uyarı durdurmaz", () => {
+    const bekci: BekciDurumu = {
+      raporlar: [
+        { kontrol: "yedek", sonuc: "sorun", neden: "yedek 30 saatlik" },
+        { kontrol: "eposta", sonuc: "olculemedi", neden: "zaman aşımı" },
+      ],
+      uyarilar: [
+        {
+          kontrol: "kuyruk",
+          ilk_neden: "iş birikti",
+          acilma: "2026-12-05T10:00:00Z",
+          kapanma: null,
+        },
+        {
+          kontrol: "disk",
+          ilk_neden: "dolu",
+          acilma: "2026-12-01T00:00:00Z",
+          kapanma: "2026-12-01T01:00:00Z",
+        },
+      ],
+    };
+    expect(onkosulHatalari(girdi({ bekci }))).toEqual([
+      "bekçi yedek: yedek 30 saatlik",
+      "açık bekçi uyarısı kuyruk: iş birikti",
+    ]);
+  });
+
+  it("deneme sitesi: hedef yayında olmalı, 24 saat (güvenlikte 1 saat) beklenir, o süre içinde uyarı açılmamış olmalı", () => {
+    const deneme = (zaman: string, bekci = temizBekci) => ({
+      etkin: yayin("0.93.0", zaman),
+      bekci,
+    });
+    expect(
+      onkosulHatalari(
+        girdi({ deneme: { etkin: yayin("0.92.0", "2026-12-01T00:00:00Z"), bekci: temizBekci } }),
+      ).join(),
+    ).toMatch(/deneme sitesinde \(ornek-magaza\) yayında değil/);
+    // Sınırda: tam 24 saat geçer, bir dakika eksik geçmez.
+    expect(onkosulHatalari(girdi({ deneme: deneme("2026-12-04T12:00:00Z") }))).toEqual([]);
+    expect(onkosulHatalari(girdi({ deneme: deneme("2026-12-04T12:01:00Z") })).join()).toMatch(
+      /24 saat\): 1 dakika kaldı/,
+    );
+    const guvenlik = aradaki({ guvenlik: ["0.93.0"] });
+    expect(
+      onkosulHatalari(girdi({ aradaki: guvenlik, deneme: deneme("2026-12-05T11:00:00Z") })),
+    ).toEqual([]);
+    expect(
+      onkosulHatalari(girdi({ aradaki: guvenlik, deneme: deneme("2026-12-05T11:30:00Z") })).join(),
+    ).toMatch(/güvenlik sürümü, 1 saat\): 30 dakika/);
+    const uyari = (acilma: string, kapanma: string | null): BekciDurumu => ({
+      raporlar: [],
+      uyarilar: [{ kontrol: "site-acik", ilk_neden: "502", acilma, kapanma }],
+    });
+    expect(
+      onkosulHatalari(
+        girdi({
+          deneme: deneme(
+            "2026-12-04T00:00:00Z",
+            uyari("2026-12-04T06:00:00Z", "2026-12-04T06:10:00Z"),
+          ),
+        }),
+      ).join(),
+    ).toMatch(/deneme sitesinde bekçi uyarısı site-acik/);
+    expect(
+      onkosulHatalari(
+        girdi({
+          deneme: deneme(
+            "2026-12-04T00:00:00Z",
+            uyari("2026-12-03T06:00:00Z", "2026-12-03T06:10:00Z"),
+          ),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("deneme sitesinin kendisi güncellenirken deneme koşulu yok", () => {
+    const { deneme: _, ...kendisi } = girdi();
+    expect(onkosulHatalari(kendisi)).toEqual([]);
+  });
+});
+
+describe("sıradaki adım", () => {
+  const durum = (ek: Partial<GuncellemeDurumu> = {}): GuncellemeDurumu => ({
+    eski: "0.92.0",
+    hedef: "0.93.0",
+    yapilan: [],
+    ...ek,
+  });
+  const kodu = (s: ReturnType<typeof siradakiGuncellemeAdimi>) =>
+    "adim" in s ? `${s.tur}:${s.adim.kod}` : s.tur;
+
+  it("istek yoksa istekler atlanır; kimlik onay ister, gönderilmişse istemez", () => {
+    expect(kodu(siradakiGuncellemeAdimi(durum(), aradaki(), []))).toBe("calistir:onkosullar");
+    const d = adimYapildi(durum(), "onkosullar");
+    expect(kodu(siradakiGuncellemeAdimi(d, aradaki(), []))).toBe("onay-gerekli:kimlik");
+    expect(kodu(siradakiGuncellemeAdimi(d, aradaki(), ["kimlik"]))).toBe("calistir:kimlik");
+    expect(kodu(siradakiGuncellemeAdimi({ ...d, kayit: "abc" }, aradaki(), []))).toBe(
+      "calistir:kimlik",
+    );
+  });
+
+  it("istek varsa onayla geçilir; yedekten değişiklikte yayın onay ister", () => {
+    const d = adimYapildi(durum(), "onkosullar");
+    const istekli = aradaki({ istekler: [{ surum: "0.93.0", tur: "ayar", aciklama: "x" }] });
+    expect(kodu(siradakiGuncellemeAdimi(d, istekli, []))).toBe("onay-gerekli:istekler");
+    const yayindan = ["onkosullar", "kimlik", "hat", "yedek"].reduce(
+      (a, k) => adimYapildi(a, k as "hat"),
+      durum(),
+    );
+    expect(kodu(siradakiGuncellemeAdimi(yayindan, aradaki(), []))).toBe("calistir:yayin");
+    expect(kodu(siradakiGuncellemeAdimi(yayindan, aradaki({ yedektenDonus: true }), []))).toBe(
+      "onay-gerekli:yayin",
+    );
+  });
+
+  it("bildirim yalnız görünür sürümde; tamam olmayan sonuçta durur", () => {
+    const gozlemden = ["onkosullar", "kimlik", "hat", "yedek", "yayin", "gozlem"].reduce(
+      (a, k) => adimYapildi(a, k as "hat"),
+      durum(),
+    );
+    expect(kodu(siradakiGuncellemeAdimi(gozlemden, aradaki(), []))).toBe("calistir:kayit");
+    expect(
+      kodu(siradakiGuncellemeAdimi(gozlemden, aradaki({ magazaSahibineGorunur: ["0.93.0"] }), [])),
+    ).toBe("calistir:bildirim");
+    expect(kodu(siradakiGuncellemeAdimi(durum({ sonuc: "geri-donuldu" }), aradaki(), []))).toBe(
+      "durdu",
+    );
+  });
+});
+
+describe("gözlem", () => {
+  const yayinBasi = new Date("2026-12-05T02:00:00Z");
+  const an = (dk: number) => yayinBasi.getTime() + dk * 60_000;
+  const temiz = { yayinBasi, saglik: [undefined, undefined], bekci: temizBekci, olaylar: [] };
+
+  it("temiz gözlem; tek sağlık hatası bozmaz, art arda iki hata bozar", () => {
+    expect(gozlemNedenleri(temiz)).toEqual([]);
+    expect(gozlemNedenleri({ ...temiz, saglik: ["502", undefined, "502"] })).toEqual([]);
+    expect(gozlemNedenleri({ ...temiz, saglik: [undefined, "502", "yanıt yok"] })).toEqual([
+      "sağlık art arda iki yoklamada düştü: yanıt yok",
+    ]);
+  });
+
+  it("yayından sonra açılan bekçi uyarısı bozar, önceki bozmaz", () => {
+    const uyari = (acilma: number) => ({
+      raporlar: [],
+      uyarilar: [
+        {
+          kontrol: "kuyruk",
+          ilk_neden: "birikti",
+          acilma: new Date(acilma).toISOString(),
+          kapanma: null,
+        },
+      ],
+    });
+    expect(gozlemNedenleri({ ...temiz, bekci: uyari(an(-1)) })).toEqual([]);
+    expect(gozlemNedenleri({ ...temiz, bekci: uyari(an(0)) })).toEqual([
+      "bekçi uyarısı kuyruk: birikti",
+    ]);
+  });
+
+  it("yayından önceki yedi günde görülen olay bilinir; görülmemiş ya da daha eski olay yeni hatadır", () => {
+    const olay = (dk: number, imza: string) => ({ an: an(dk), imza });
+    const gun = 24 * 60;
+    expect(
+      gozlemNedenleri({
+        ...temiz,
+        olaylar: [olay(-gun, "dosya|temizlik|"), olay(10, "dosya|temizlik|")],
+      }),
+    ).toEqual([]);
+    expect(
+      gozlemNedenleri({
+        ...temiz,
+        olaylar: [olay(10, "uc|TypeError|x"), olay(20, "uc|TypeError|x")],
+      }),
+    ).toEqual(["yeni hata: uc|TypeError|x"]);
+    expect(
+      gozlemNedenleri({ ...temiz, olaylar: [olay(-8 * gun, "a|b|c"), olay(5, "a|b|c")] }),
+    ).toEqual(["yeni hata: a|b|c"]);
+    expect(guncellemeSureleri.olayGecmisiMs).toBe(7 * gun * 60_000);
+  });
+
+  it("olayın özü: saniye ya da ISO zaman, kaynak, tür ve iletinin başı", () => {
+    expect(
+      olayOzu({
+        timestamp: 1_765_000_000.5,
+        tags: { kaynak: "uc" },
+        exception: { values: [{ type: "Error", value: "x".repeat(100) }] },
+      }),
+    ).toEqual({ an: 1_765_000_000_500, imza: `uc|Error|${"x".repeat(80)}` });
+    expect(olayOzu({ timestamp: "2026-12-05T02:00:00Z" }).an).toBe(yayinBasi.getTime());
+  });
+});
+
+describe("kayıt ve sorgu", () => {
+  it("kayıt satırı base64 ile gider, açılınca aynı JSON; dosya 0644", () => {
+    const kayit = {
+      zaman: "2026-12-05T03:00:00Z",
+      eski: "0.92.0",
+      yeni: "0.93.0",
+      sonuc: "tamam" as const,
+      yayinNo: 22,
+    };
+    const betik = kayitEklemeBetigi("/srv/altyapi/okuma/guncelleme/deneme/x.jsonl", kayit);
+    const parca = /echo (\S+) \| base64 -d/.exec(betik)?.[1] ?? "";
+    expect(JSON.parse(Buffer.from(parca, "base64").toString("utf8"))).toEqual(kayit);
+    expect(betik).toContain("chmod 0644 /srv/altyapi/okuma/guncelleme/deneme/x.jsonl");
+  });
+
+  it("bekçi sorgusu yalnız ortam/kod adı biçimindeki yeri alır", () => {
+    expect(bekciDurumuSorgusu("deneme/ornek-magaza")).toContain("yer = 'deneme/ornek-magaza'");
+    for (const yer of ["deneme/x'; drop table y; --", "deneme", "Deneme/x"]) {
+      expect(() => bekciDurumuSorgusu(yer)).toThrow();
+    }
+  });
+});

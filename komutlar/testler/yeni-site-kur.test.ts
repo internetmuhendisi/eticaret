@@ -24,7 +24,10 @@ describe("yeni site kur", () => {
       kaynak.slice(kaynak.indexOf(adim), kaynak.indexOf("  },", kaynak.indexOf(adim)));
     expect(govde('"site-klasoru": (b) =>')).toContain("siteyiBicimle(b)");
     expect(govde("dogrulama: (b) =>")).toContain('"biome", "check"');
-    const kaydet = kaynak.slice(kaynak.indexOf('if (islem === "kaydet")'));
-    expect(kaydet.indexOf("siteyiBicimle(b)")).toBeLessThan(kaydet.indexOf('"commit"'));
+    // Kayıt ortak dosyada (git-kaydi.mts, kart 0403): kaydedilen dosyalar önce biçimlenir.
+    expect(govde("const kaydet = (b: Baglam)")).toContain("dosyalar: bicimlenecekler(b)");
+    const ortak = readFileSync(join(import.meta.dirname, "..", "git-kaydi.mts"), "utf8");
+    const kaydet = ortak.slice(ortak.indexOf('if (islem === "kaydet")'));
+    expect(kaydet.indexOf('"biome", "format"')).toBeLessThan(kaydet.indexOf('"commit"'));
   });
 });

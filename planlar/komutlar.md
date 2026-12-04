@@ -86,53 +86,50 @@ Tarifte olmayanlar: deneme adreslerinin alan adı kaydı (joker kayıt, karar 00
 
 ## 2. Bir siteyi güncellemek
 
+Komut: `pnpm site-guncelle siteler/<kod-adi> [--onay=<adım>]` (kart 0403, karar 0236, 0246). Adımların tek tanımı `komutlar/guncelleme.mts`'tedir; aşağıdaki tablo onun metnidir, sırası testte denetlenir (`komutlar/testler/guncelleme.test.ts`).
+
 ### Ne zaman kullanılır
 
 - Çekirdeğin yeni bir sürümü çıktığında, bir siteyi o sürüme geçirmek için.
 - Güvenlik açığı kapatan bir sürüm çıktığında. Sahip paneli bu siteleri ayrıca işaretler, bunlar önce güncellenir.
 
-Yalnız site klasörü değiştiğinde (örneğin altyapı sahibinin bir ayarı) bu komut değil, yayın komutu kullanılır. Bir güncellemeyi geri almak için de yayın komutu kullanılır.
+Yalnız site klasörü değiştiğinde (örneğin altyapı sahibinin bir ayarı) bu komut değil, yayın komutu kullanılır. Birden çok sitenin sırası kart 0404'tedir; bu komut bir siteyi güncellemektedir.
 
-**Sıra:** Her yeni sürüm önce Örnek Mağaza'ya gider (karar 0007). Örnek Mağaza o sürümde sorunsuz çalışmadan başka bir site o sürüme geçirilmez, komut bunu kontrol eder.
+**Sıra:** Her yeni sürüm önce Örnek Mağaza'ya gider (karar 0007). Başka bir site o sürüme ancak sürüm Örnek Mağaza'da yayında olduktan, 24 saat (güvenlik sürümünde 1 saat) geçtikten ve o sürede Örnek Mağaza'da bekçi uyarısı açılmadıktan sonra geçer; komut bunu ölçer.
 
 ### Sorduğu sorular
 
-1. **Hangi site?** Komut sahip panelinden siteleri, çalıştıkları sürümü ve bekleyen güvenlik güncellemesini gösterir.
-2. **Hangi sürüme?** Önerilen: yayınlanmış en yeni sürüm. Komut aradaki bütün sürümlerin notlarını sade dille özetler: ne değişti, bu siteye etkisi, mağaza sahibi panelde yeni bir şey görecek mi.
-3. **Ne zaman?** Hemen ya da mağazanın en az ziyaret aldığı saatte (önerilen: gece). Yayın kesintisizdir, bakıma gerek yoktur. Veri düzenini riskli biçimde değiştiren güncellemede site elle bakıma alınır (`pnpm bakim`, karar 0038) ve bu ayrıca söylenir.
-4. **Mağaza sahibine haber verilsin mi?** Yalnız sürüm notunda mağaza sahibinin göreceği bir değişiklik varsa sorulur.
+Komut soru sormaz, hedef sürüm bu çekirdeğin sürümüdür. Başta aradaki sürümleri, güvenlik sürümlerini, siteden istenenleri ve "yedekten" değişikliği yazar. Mağaza sahibine e-posta gitmez: aradaki sürümlerden biri mağaza sahibine görünürse panelde "Mağazanız güncellendi" bildirimi sürümlerin yenilik notlarıyla çıkar (karar 0246).
 
-Büyük sürümde (ilk sayı artıyorsa) site klasöründe de değişiklik gerekir. Komut bu değişiklikleri gösterir ve ayrıca onay alır. Veritabanı değişikliği geri alınamıyorsa ("yedekten" notu) bu baştan söylenir: yayından sonra eski koda dönülemez (karar 0244).
+Satıştaki mağaza yalnız güncelleme saatinde yayınlanır (site ayarı `guncellemeSaati`, varsayılan 02.00–05.00 sitenin saat diliminde); saatin dışındaysa komut yayından önce durur, saatinde yeniden çalıştırılır. Büyük sürümde (ilk sayı artıyorsa) komut durur.
 
 ### Adımlar
 
-1. Sitenin şu anki durumunu kontrol eder: site açık, son kontroller yeşil, çalışan sürüm kimlikteki sürümle aynı. Değilse durur, önce bu düzeltilir.
-2. Örnek Mağaza'nın hedef sürümde çalıştığını kontrol eder (güncellenen site Örnek Mağaza değilse).
-3. Çalışma kopyasını açar.
-4. Büyük sürümse site klasöründeki gerekli değişiklikleri yapar.
-5. Site klasörünü hedef sürümün ayar şemasıyla doğrular.
-6. Veritabanı değişikliği varsa onu canlının kişisel bilgileri silinmiş bir kopyasında dener.
-7. Çekirdeğin ve sitenin testlerini hedef sürümle çalıştırır.
-8. Kimlik dosyasındaki sürümü değiştirir, kaydeder ve kontrol hattından geçirir. Yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister, bu yüzden bu adım yayından öncedir (kart 0041).
-9. Siteyi önce deneme adresinde hedef sürümle yayınlar ve kontrolleri orada çalıştırır.
-10. Canlı veritabanının yedeğini hemen alır (`pnpm yedek-al siteler/<kod-adi> <ortam>`).
-11. Yayın komutunu çalıştırır: veritabanı değişikliklerini sırayla uygular, siteyi yayınlar, sağlık kontrolü yapar. Sorun çıkarsa site kendiliğinden önceki sürüme döner ve komut durur.
-12. Yayından sonra sağlık kontrolünü ve ekran ölçümünü canlıda çalıştırır.
-13. Sahip panelinde çalışan sürümün hedef sürüm olduğunu kontrol eder.
-14. Bir saat boyunca hata izleme aracında bu siteye ait yeni hata olup olmadığına bakar.
-15. İstendiyse mağaza sahibine yenilikleri anlatan e-postayı gönderir.
-16. Ana dala alır, çalışma kopyasını kaldırır, tarihçeye yazar.
+| Sıra | Adım | Ne yapar | Onay |
+|---|---|---|---|
+| 1 | `onkosullar` | Kimlikteki sürüm çekirdekten eski ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, son bekçi raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur | Yok |
+| 2 | `istekler` | Aradaki sürümlerin siteden istedikleri (site klasörü, ayar, gizli bilgi) varsa altyapı sahibi yapar | Her zaman |
+| 3 | `kimlik` | Kimlikteki sürümü yazar, kaydeder, ana dala alır ve gönderir. Yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister (kart 0041) | Her zaman |
+| 4 | `hat` | Kontrol hattı yeşil: site klasörü hedef şemadan, çekirdeğin ve sitenin testlerinden geçer. Hat sürerken komut durur | Yok |
+| 5 | `yedek` | Sitenin yedeği, "guncelleme-oncesi" türünde, dosyalarıyla | Yok |
+| 6 | `yayin` | Satıştaki mağazada güncelleme saati; `pnpm yayinla` (veritabanı değişiklikleri, sağlık kontrolü içeriden ve dışarıdan; sağlık geçmezse eski kutu çalışmaya devam eder) | Yalnız "yedekten" değişiklikte |
+| 7 | `gozlem` | 30 dakika, beş dakikada bir: sağlık ucu art arda iki kez düşmez, yayından sonra sitede bekçi uyarısı açılmaz, hata izlemede yayından önceki yedi günde görülmemiş hata gelmez | Yok |
+| 8 | `bildirim` | Aradaki sürümlerden biri mağaza sahibine görünürse panel bildirimi, bir kez | Yok |
+| 9 | `kayit` | Sahip panelinin okuduğu güncelleme kaydına (`/srv/altyapi/okuma/guncelleme/<ortam>/<kod>.jsonl`) bir satır; tarihçe satırını yazar | Yok |
 
-Geri dönüş: Sorun yayından sonra çıkarsa `pnpm geri-don` siteyi önceki yayına döndürür; dönülen yayın kendi kutu tanımını, site klasörünü ve görüntüsünü kullanır (karar 0035). Kimlikteki sürüm ana dalda yeni sürümde kalır; kimliği eski sürüme çekip yeniden yayınlamak olmaz, çünkü yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister. Düzeltme yeni bir sürümle yayınlanır. Veritabanı değişikliği geri alınamıyorsa ("yedekten" notu) geri dönüş durur ve eski koda dönülmez: düzeltme yeni bir sürümle gelir (karar 0244). Böyle bir sürümün yayını açık onay ister (`pnpm yayinla ... --yedekten-onayli`) ve uygulamadan önce kendi yedeğini alır. 10. adımdaki yedek veri bozulmasına karşıdır: `pnpm yedek-geri-yukle` veriyi getirir ama bugünkü kodla açar.
+Yapılan adımlar `sunucu/olusan/guncelleme/<kod>.durum.json`'dadır: komut yeniden çalıştırılınca kaldığı yerden sürer (gönderilmiş kimlik yeniden gönderilmez, yarıda kalan gözlem başladığı andan sürer). Biten güncellemenin durumu silinir. Tarihçeyi komut kaydetmez: gönderilmemiş kayıt sonraki yayının hat kilidini durdururdu; satırı altyapı sahibinin sıradaki kaydına girer.
+
+Komut yapmaz, yalnız disiplindir: veritabanı değişikliğinin canlının kişisel bilgileri silinmiş kopyasında denenmesi (kart 0403'ün elle güncellemesinde de yapılamadı), canlıda ekran ölçümü.
+
+Geri dönüş: Gözlemde site bozulursa komut yalnız bu siteyi `geriDon` ile önceki yayına döndürür ve durur (sonuç `geri-donuldu`); dönülen yayın kendi kutu tanımını, site klasörünü ve görüntüsünü kullanır (karar 0035). Kimlikteki sürüm ana dalda yeni sürümde kalır; sonraki güncelleme çalışan sürümden başlar. "Yedekten" değişiklikte ya da geri dönüşün koşulu tuttuğunda (karar 0244, 0245) dönülmez, sonuç `ileri-duzeltilecek`: düzeltme yeni bir sürümle gelir. Yayın başarısızsa (`yayin-basarisiz`) eski kutu zaten çalışır. 5. adımdaki yedek veri bozulmasına karşıdır: `pnpm yedek-geri-yukle` veriyi getirir ama bugünkü kodla açar.
 
 ### Ne zaman bitmiş sayılır
 
 - [ ] Kimlik dosyasında yeni sürüm yazıyor ve ana dalda.
 - [ ] Sahip panelinde çalışan sürüm ile kimlikteki sürüm aynı.
-- [ ] Testler, sağlık kontrolü ve ekran ölçümü geçti.
-- [ ] Bir saat içinde bu siteye ait yeni hata yok.
+- [ ] Hat, sağlık kontrolü ve 30 dakikalık gözlem geçti.
 - [ ] Güncellemeden hemen önce alınan yedek duruyor.
-- [ ] Yayın kaydında ve tarihçede giriş var.
+- [ ] Yayın kaydında, güncelleme kaydında ve tarihçede giriş var.
 - [ ] Güvenlik güncellemesiyse sahip panelindeki işaret kalktı.
 
 ## 3. Bir siteyi mağaza sahibine teslim etmek

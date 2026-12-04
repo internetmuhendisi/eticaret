@@ -204,4 +204,4 @@ Durum: 2026-10-28 tarihinde kullanıcı onayıyla yazıldı. Aynı gün ilk site
 
 | Ayar | Kim değiştirir | Varsayılan | Örnek Mağaza | Not |
 |---|---|---|---|---|
-| Güncelleme saati | Altyapı sahibi | Gerçek mağazada 02.00–05.00, demo sitede her saat (sitenin saat diliminde) | — (deneme sitesi, her saat) | Çekirdek güncellemesi siteye yalnız bu saatlerde yayınlanır; güncelleme sırası satıştaki mağazayı bu pencereye kadar bekletir (kart 0403, 0404, karar 0236). Mağaza sahibi değiştirmez. Satıştaki her mağazanın en az ziyaret aldığı saat farklı olabileceği için site ayarıdır |
+| Güncelleme saati | Altyapı sahibi | 02.00–05.00 (sitenin saat diliminde) | — (deneme sitesi, her saat) | `guncellemeSaati`: başlangıç dahil, bitiş hariç, gece yarısını aşabilir (23–2). Yalnız satıştaki mağazayı sınırlar: satışta olmayan site (demo, açılmamış gerçek mağaza) her saat güncellenir. `pnpm site-guncelle` satıştaki mağazayı bu pencereye kadar bekletir (kart 0403, 0404, karar 0236, 0246). Mağaza sahibi değiştirmez. Satıştaki her mağazanın en az ziyaret aldığı saat farklı olabileceği için site ayarıdır |
