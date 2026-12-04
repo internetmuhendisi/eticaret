@@ -8,6 +8,8 @@ Kart 0267'de bulundu. `cekirdek/yonetim-paneli/testler/panel-formu.test.tsx` pan
 
 Bölüm: Yönetim paneli.
 
+Haftalık denetimin okuma denemesi (kart 0423, 2026-12-04) bu kartı okumadan aynı zayıflığı buldu ve bugün bir ihlal ölçtü: `cekirdek/yonetim-paneli/raporlar/donem-secici.tsx` satır 151'de elle `<Form` satır sonunda duruyor, dosya istisna listesinde değil (kart 0318 ile geldi). Tarama düzelince bu dosya ya ortak yapıya geçer ya da gerekçesiyle istisna olur. Denetçinin öteki iki notu: takma adla içe aktarılan `Form` ve taramanın iki klasörle sınırlı kapsamı (`cekirdek/eklentiler/*/panel/` dışındaki eklenti panel parçaları, `cekirdek/uygulama/app/yonetim/`); bugün ikisinde de kullanım yok.
+
 ## Olmazsa olmazlar
 
 - Tarama satır sonunda biten `<Form` yazılışını da yakalar; bozuk örneği testte.

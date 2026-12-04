@@ -49,6 +49,22 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 - **Yavaşlama.** Yalnız geçen denemelerin süresi sayılır, dönemde en az 3 ölçüm gerekir. Tarayıcı testinin sınırı testin kendi sınırıdır (`test.setTimeout` dahil). Birim testinde sınır ayarınkidir (15 sn), dosyanın kendi sınırı (`vi.setConfig`) kayda geçmez. Günlükten okunan eski hatta sınır yazılı değildir: o hat yalnız artışa sayılır. Ortancası sınırını aşan test kendi sınırını uzatmıştır, sınıra yakın sayılmaz.
 - **Kart eşleşmesi.** Kartın metninde testin yolu geçiyorsa kart adaydır. Dosyanın yalnız adı geçiyorsa, aday ancak depoda o adla tek test dosyası varsa olur. Birden çok aday varsa testin adı seçer.
 
+### Kural, kod ve belge uyumu (kart 0423)
+
+- **Mekanik denetimler** `pnpm belge-denetimi` ile çalışır (`komutlar/belge-denetimi.mts`, 10 saniye kadar), bulguları `sunucu/olusan/belge-denetimi.json`'a yazar, günlüğe yalnız sayıları:
+  - `klasor-duzeni.md`'nin ağacındaki klasör ve dosyalar, modül listesindeki modüller;
+  - kural dosyalarının `paths` kalıpları en az bir dosyayı göstermeli;
+  - `CLAUDE.md`, kural dosyaları ve komut tarifleri ters tırnakla andıkları dosyayı göstermeli (göreli yol sonuyla eşleşir; yer tutucu ve ürün adı yol sayılmaz);
+  - kontrol tablosunda her yayında çalıştığı ve kurulduğu yazılan kontrolün hattan çağrılması: ilk cümlesindeki komutlardan biri hattan (doğrudan ya da betik üzerinden), anılan dosyalardan biri hattın komutlarında ya da anılan bir test dosyası; hattın yorumları sayılmaz;
+  - `CLAUDE.md` 200 satır;
+  - karar kaydı yazıldığı hâliyle kalır, yalnız "yerine geçti" notu eklenebilir. Yazıldığı hâl, onu yazan kartın bitti kaydına (`/is-bitti`) kadarki son hâldir; bitti kaydı yoksa başka kartın ilk kaydına kadar;
+  - belgede anılan `pnpm` komutu bir `package.json`'da olmalı;
+  - bitmiş kartın "bitti sayılır" maddelerindeki dosya;
+  - 12 sözcükten uzun aynı cümle iki ayrı kural dosyasında;
+  - test dosyası tür kontrolünden geçmeli (`test.md`), klasör başına bir bulgu.
+- **Okuyarak bulunanlar** `denetim/okuma-talimati.md`'ye göre: kural ve kodun ayrışması, kuralı tam görmeyen koruma, kodun gerisinde kalan belge, kopyalanıp ayrışmış kural.
+- **Açık kartla eşleşme.** Bulgu, açık kartın metni bulgunun bütün anahtarlarını (dosya yolu, komut) içeriyorsa o kartla eşleşir; yeni kart açılmaz.
+
 ## Önem sırası
 
 | Basamak | Ne | E-postada |
