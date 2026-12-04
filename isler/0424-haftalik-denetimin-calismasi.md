@@ -51,7 +51,7 @@ Bölüm: Düzenli denetim (yirminci bölüm).
 - Kartları dala yazan komut bir raporla denendi, güvenlik bulgusunun kartını yazmadı.
 - Süre sınırı küçültülerek "yarıda kaldı" raporu ölçüldü.
 - Aynı bulgu ikinci haftada yeni kart açmadan "süren" olarak görünüyor.
-- Bir çalışmanın süresi ve ücreti (hattın dakikası ve denetçinin kullanımı) ölçüldü, sınırın altında.
+- Bir çalışmanın süresi ve ücreti (hattın dakikası ve denetçinin kullanımı) ölçüldü, sınırın altında. Ücret kart 0420'den devralındı: `planlar/duzenli-denetim.md`'ye ve karar 0249'un ölçümüne yazılır.
 - Kontrol tablosunda denetimin satırı var.
 
 ## Durum

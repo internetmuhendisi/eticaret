@@ -133,7 +133,8 @@ Bölüm: Düzenli denetim (yirminci bölüm). Bölümün ilk işi.
   Önce ölçülecek: denetçinin dökümü günlüğe düşmeden yürüyor mu? Yürümezse ayrı küçük makineye dönülür (kullanıcının kararı, kart 0424).
 - **Taslak onayı.** Kullanıcı taslağın dört ekranına tarayıcıda baktı ve onayladı (2026-12-04).
 - **Kartlar 0421–0426 kararlara göre güncellendi.**
+- **Ücret 0424'e kaldı (kullanıcı kararı, 2026-12-04).** "Süre ve ücret ölçülerek yazıldı" maddesinin süre kısmı tamam. Ücret ölçülmedi: hattın dakika ücreti fatura sayfasına bağlı, denetçinin ücreti ilk çalışmadan önce ölçülemez. İkisi kart 0424'ün ilk ölçümüyle yazılır.
 
 ## Durum
 
-çalışılıyor
+bitti
