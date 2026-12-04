@@ -49,6 +49,14 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 - **Yavaşlama.** Yalnız geçen denemelerin süresi sayılır, dönemde en az 3 ölçüm gerekir. Tarayıcı testinin sınırı testin kendi sınırıdır (`test.setTimeout` dahil). Birim testinde sınır ayarınkidir (15 sn), dosyanın kendi sınırı (`vi.setConfig`) kayda geçmez. Günlükten okunan eski hatta sınır yazılı değildir: o hat yalnız artışa sayılır. Ortancası sınırını aşan test kendi sınırını uzatmıştır, sınıra yakın sayılmaz.
 - **Kart eşleşmesi.** Kartın metninde testin yolu geçiyorsa kart adaydır. Dosyanın yalnız adı geçiyorsa, aday ancak depoda o adla tek test dosyası varsa olur. Birden çok aday varsa testin adı seçer.
 
+### Korumaların kaydı ve bozma örneklemesi (kart 0422)
+
+- **Kayıt.** `denetim/korumalar.json`: kod, kart, alan, kural, korunan dosya, bozma (değiştirilecek metin ve yerine yazılan), beklenen test (dosya ve isteğe bağlı ad) ve ağırlık (hafif, veritabanı, tarayıcı). Bozma metnin kendisiyle yazılır, satır numarasıyla değil: kod yer değiştirse de bulunur. Kuralları `komutlar/korumalar.mts`, birim testi gerçek kaydı da denetler.
+- **Bozma derlenmelidir.** Kullanılmayan içe aktarma bırakan bozma tarayıcı testinin derlemesini düşürür ve "ölçülemedi" olur. Bozma kodu derlenir bırakır.
+- **Bozma ortamın geçmişine bağlı olmamalıdır.** Yerel veritabanında bir kez uygulanıp kalıcı olan bir izni kaldıran bozma yerelde hiçbir şeyi değiştirmez (`REVOKE CONNECT ON DATABASE postgres`); böyle bozma kayda girmez.
+- **Örnekleme.** `pnpm bozma-orneklemesi` haftanın örneğini seçer: kritik alan üç kat ağırdır, uzun süredir denenmeyen ağırlaşır (en çok 90 gün), aynı hafta aynı örneği verir. Hafifler önce, tarayıcı bozmaları sona. Her bozmadan sonra dosya geri alınır ve kopyanın temiz kaldığı ölçülür; temiz kalmazsa örnekleme durur. Kırmızı sonuçta test bir kez de bozmasız çalışır: bozmasız da geçmeyen test "ölçülemedi"dir.
+- **Sonuç ve günlük.** Kırmızı, koruma kayıp, kayıt bayat, ölçülemedi, yapılmadı (süre doldu). Günlüğe yalnız sayılar yazılır, kodlar ve sonuçlar rapor dosyasındadır.
+
 ### Kural, kod ve belge uyumu (kart 0423)
 
 - **Mekanik denetimler** `pnpm belge-denetimi` ile çalışır (`komutlar/belge-denetimi.mts`, 10 saniye kadar), bulguları `sunucu/olusan/belge-denetimi.json`'a yazar, günlüğe yalnız sayıları:
