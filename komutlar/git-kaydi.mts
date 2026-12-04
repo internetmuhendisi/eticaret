@@ -3,7 +3,7 @@
 // Her alt adım git'in hâli ölçülerek yapılır ya da atlanır (kayitIslemleri): yarıda kalan iş kaldığı yerden sürer.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { hatSonucunuOku } from "./hat-sonucu.mts";
+import { type HatSonucu, hatSonucunuOku } from "./hat-sonucu.mts";
 import { kok } from "./sunucu.mts";
 import { kayitIslemleri } from "./yeni-site.mts";
 
@@ -78,20 +78,58 @@ export const kaydetVeGonder = (h: KayitHedefi): string => {
   return git(["rev-parse", "HEAD"]);
 };
 
-// Gönderilen kaydın hattı: yeşilse biter. Kırmızıysa ve ana dal kaydı içeriyorsa ana dalın hattıyla sürer (düzeltme
-// ana dala alınıp gönderilmiştir; yayın HEAD'den yapılır): sürülen kayıt döner.
+// Kaydın hattı (kart 0364, 0403): yeşilse biter. Ana dalın ucu kaydı içeriyorsa (düzeltme ya da kayıtla birlikte
+// gönderilen başka bir kayıt) ucun hattına da bakılır: hat yalnız gönderilen son kayıtta çalışır, kaydın kendi hattı
+// hiç çalışmayabilir. Yayın HEAD'den yapılır; sürülen kayıt döner.
 export type HatAdimi = { tur: "bitti"; kayit: string } | { tur: "bekle"; neden: string };
-export const hattiBekle = (kayit: string): HatAdimi => {
-  const hat = hatSonucunuOku(kayit);
-  if (hat.yesil) return { tur: "bitti", kayit };
-  if (hat.bekleniyor) return { tur: "bekle", neden: hat.neden };
-  const bas = git(["rev-parse", "HEAD"]);
-  if (bas !== kayit && iceriyor(kayit, bas)) {
-    const yeni = hatSonucunuOku(bas);
-    if (yeni.yesil) return { tur: "bitti", kayit: bas };
-    if (yeni.bekleniyor) return { tur: "bekle", neden: yeni.neden };
+export const hatAdimKarari = (g: {
+  kayit: string;
+  kayitHat: HatSonucu;
+  bas: string;
+  basIceriyor: boolean;
+  basHat?: HatSonucu;
+}): HatAdimi | { hata: string } => {
+  if (g.kayitHat.yesil) return { tur: "bitti", kayit: g.kayit };
+  if (g.bas !== g.kayit && g.basIceriyor && g.basHat !== undefined) {
+    if (g.basHat.yesil) return { tur: "bitti", kayit: g.bas };
+    if (g.basHat.bekleniyor) return { tur: "bekle", neden: g.basHat.neden };
   }
-  throw new Error(
-    `${hat.neden}\nDüzeltme ana dala alınıp gönderildikten sonra komut ana dalın hattıyla sürer.`,
-  );
+  if (g.kayitHat.bekleniyor) return { tur: "bekle", neden: g.kayitHat.neden };
+  return {
+    hata: `${g.kayitHat.neden}\nDüzeltme ana dala alınıp gönderildikten sonra komut ana dalın hattıyla sürer.`,
+  };
+};
+
+// Kayıt ana dalda ama uzak ana dalda değilse gönderilir (yarıda kalan ya da atlanmış gönderme, kart 0364).
+export const gonderilmeli = (g: { kayitAnaDalda: boolean; kayitUzakta: boolean }): boolean =>
+  g.kayitAnaDalda && !g.kayitUzakta;
+
+export const hattiBekle = (kayit: string): HatAdimi => {
+  gitGecti(["fetch", "--quiet", "origin", "main"]);
+  if (
+    gonderilmeli({
+      kayitAnaDalda: iceriyor(kayit, "HEAD"),
+      kayitUzakta: iceriyor(kayit, "origin/main"),
+    })
+  ) {
+    if (git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main" || !anaTemiz()) {
+      throw new Error(
+        "Kayıt gönderilmemiş; ana klasör main dalında ve temiz değil, gönderilemedi.",
+      );
+    }
+    console.log("git         gonder");
+    git(["push", "origin", "main"]);
+    return { tur: "bekle", neden: `kayıt gönderildi, hattı başlıyor (${kayit.slice(0, 7)})` };
+  }
+  const bas = git(["rev-parse", "HEAD"]);
+  const basIceriyor = bas !== kayit && iceriyor(kayit, bas);
+  const karar = hatAdimKarari({
+    kayit,
+    kayitHat: hatSonucunuOku(kayit),
+    bas,
+    basIceriyor,
+    ...(basIceriyor ? { basHat: hatSonucunuOku(bas) } : {}),
+  });
+  if ("hata" in karar) throw new Error(karar.hata);
+  return karar;
 };

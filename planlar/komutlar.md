@@ -328,7 +328,7 @@ Komut soruları bir cevap dosyasından okur (`sunucu/olusan/yeni-site/<kod>.ceva
 Öğrenilenler:
 
 - **Kod adı genel bir sözcük olmamalı:** "seramik" çekirdekteki bir demo ürününde ve testlerde geçtiği için site adı taramasında durdu. Kod adı mağazaya özgü seçilir; alt adres kod adından farklı olabilir. Kuru çalıştırma bunu yakalamıyor (kart 0364).
-- **Gönderme ve hat:** İlk kayıtta komut göndermedi, hattı yalnız kaydın kendisinde arıyor (kart 0364).
+- **Gönderme ve hat:** İlk kayıtta komut göndermedi, hattı yalnız kaydın kendisinde arıyor (kart 0364). Örnek Mağaza 0.93.0 güncellemesinde aynısı görüldü, iki kural düzeldi (2026-12-04): ana dala alınan kayıt her zaman gönderilir, ana dalda olup uzakta olmayan kayıt hat beklenirken gönderilir; kaydın hattı hiç çalışmamışsa kaydı içeren ana dal ucunun hattına bakılır (`komutlar/git-kaydi.mts`). Kart 0364'ün kod adı taraması maddesi açık.
 - **Mağaza adresi:** Mağaza bilgileri kurulumda sorulmadığı için adres boştur. Kurulumda sepet açılmadı (`vergi-bolgesi-yok`); kart 0365'ten beri tek ülkeye satan mağazada vergi adres girilene kadar ülkenin genel oranıyla hesaplanır, sepet açılır (karar 0214). Birden çok ülkeye satan mağazada sepet teslimat adresine kadar hesaplanamaz; panel bunu söyler. Adres vitrinin alt kısmında ve e-postalarda görünür: kurulumdan sonra sahibine ilk iş olarak söylenir. Toprak Atölye'de 2026-11-30'da panelden girildi.
 - **Ödeme:** Banka hesabı sorulmaz, kapıda ödeme kapalı başlar; sahibi panelden açana kadar sipariş alınamaz. Sahibi açarsa yasal metinler yer tutucuyken sipariş alınabilir: satışa açılıştan önce sahibine söylenir.
 - **Menü:** Demoyla gelen düzen ve menü demonun kategorilerini gösterir; mağazanın kendi kategorileri menüye kendiliğinden girmez.

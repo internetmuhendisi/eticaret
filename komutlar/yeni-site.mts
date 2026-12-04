@@ -689,7 +689,11 @@ export const kayitIslemleri = (g: KayitGozlemi): KayitIslemi[] | { hata: string 
     if (!g.anaDalDalinAtasi) islemler.push("yeniden-temele-al");
     islemler.push("ana-dala-al");
   }
-  if (!g.uzakAnaDaliIceriyor || !g.anaDalDaliIceriyor) islemler.push("gonder");
+  // Ana dala alınan kayıt her zaman gönderilir: gözlem kayıttan önce yapıldığı için uzak dal "içeriyor" görünebilir
+  // (yeni dalın ucu gönderilmiş ana dalınkiyle aynıdır).
+  if (!g.uzakAnaDaliIceriyor || !g.anaDalDaliIceriyor || islemler.includes("ana-dala-al")) {
+    islemler.push("gonder");
+  }
   if (g.kopyaVar) islemler.push("kopyayi-kaldir");
   if (g.dalVar) islemler.push("dali-sil");
   return islemler;

@@ -649,6 +649,11 @@ describe("kayıt ve gönderme", () => {
       "kopyayi-kaldir",
       "dali-sil",
     ]);
+    // Uzak ana dal da dalın ucunu içeriyor (yeni açılmış dal, ana dal gönderilmiş): kayıt yine gönderilir (kart
+    // 0403'ün Örnek Mağaza güncellemesi: ana dala alındı, gönderilmedi; kart 0364'teki Toprak Atölye kaydı da).
+    expect(
+      kayitIslemleri({ ...temiz, anaDalDaliIceriyor: true, uzakAnaDaliIceriyor: true }),
+    ).toEqual(["kaydet", "ana-dala-al", "gonder", "kopyayi-kaldir", "dali-sil"]);
     // Ana dal arada ilerlediyse kaydedilir ve yeniden temele alınır.
     expect(kayitIslemleri({ ...temiz, anaDalDaliIceriyor: true, anaDalDalinAtasi: false })).toEqual(
       ["kaydet", "yeniden-temele-al", "ana-dala-al", "gonder", "kopyayi-kaldir", "dali-sil"],
