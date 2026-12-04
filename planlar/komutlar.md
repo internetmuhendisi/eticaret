@@ -102,7 +102,7 @@ Yalnız site klasörü değiştiğinde (örneğin altyapı sahibinin bir ayarı)
 3. **Ne zaman?** Hemen ya da mağazanın en az ziyaret aldığı saatte (önerilen: gece). Yayın kesintisizdir, bakıma gerek yoktur. Veri düzenini riskli biçimde değiştiren güncellemede site elle bakıma alınır (`pnpm bakim`, karar 0038) ve bu ayrıca söylenir.
 4. **Mağaza sahibine haber verilsin mi?** Yalnız sürüm notunda mağaza sahibinin göreceği bir değişiklik varsa sorulur.
 
-Büyük sürümde (ilk sayı artıyorsa) site klasöründe de değişiklik gerekir. Komut bu değişiklikleri gösterir ve ayrıca onay alır. Veritabanı değişikliği geri alınamıyor ve yedekten dönmek gerekiyorsa bu da baştan söylenir.
+Büyük sürümde (ilk sayı artıyorsa) site klasöründe de değişiklik gerekir. Komut bu değişiklikleri gösterir ve ayrıca onay alır. Veritabanı değişikliği geri alınamıyorsa ("yedekten" notu) bu baştan söylenir: yayından sonra eski koda dönülemez (karar 0244).
 
 ### Adımlar
 
@@ -123,7 +123,7 @@ Büyük sürümde (ilk sayı artıyorsa) site klasöründe de değişiklik gerek
 15. İstendiyse mağaza sahibine yenilikleri anlatan e-postayı gönderir.
 16. Ana dala alır, çalışma kopyasını kaldırır, tarihçeye yazar.
 
-Geri dönüş: Sorun yayından sonra çıkarsa `pnpm geri-don` siteyi önceki yayına döndürür; dönülen yayın kendi kutu tanımını, site klasörünü ve görüntüsünü kullanır (karar 0035). Kimlikteki sürüm ana dalda yeni sürümde kalır; kimliği eski sürüme çekip yeniden yayınlamak olmaz, çünkü yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister. Düzeltme yeni bir sürümle yayınlanır. Veritabanı değişikliği geri alınamıyorsa ("yedekten" notu) geri dönüş durur, site 10. adımdaki yedekten döner (`pnpm yedek-geri-yukle siteler/<kod-adi> <ortam>` yedekleri listeler, `--dosya=<yedek>` ile döner, karar 0037).
+Geri dönüş: Sorun yayından sonra çıkarsa `pnpm geri-don` siteyi önceki yayına döndürür; dönülen yayın kendi kutu tanımını, site klasörünü ve görüntüsünü kullanır (karar 0035). Kimlikteki sürüm ana dalda yeni sürümde kalır; kimliği eski sürüme çekip yeniden yayınlamak olmaz, çünkü yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister. Düzeltme yeni bir sürümle yayınlanır. Veritabanı değişikliği geri alınamıyorsa ("yedekten" notu) geri dönüş durur ve eski koda dönülmez: düzeltme yeni bir sürümle gelir (karar 0244). Böyle bir sürümün yayını açık onay ister (`pnpm yayinla ... --yedekten-onayli`) ve uygulamadan önce kendi yedeğini alır. 10. adımdaki yedek veri bozulmasına karşıdır: `pnpm yedek-geri-yukle` veriyi getirir ama bugünkü kodla açar.
 
 ### Ne zaman bitmiş sayılır
 
