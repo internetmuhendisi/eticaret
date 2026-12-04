@@ -72,4 +72,4 @@ Bağımsız kontrolün bulgularıyla düzeldi: koşul sorulduktan sonra trafik g
 
 ## Durum
 
-yapılacak
+bitti
