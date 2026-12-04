@@ -25,7 +25,7 @@ Bölüm: Düzenli denetim (yirminci bölüm).
   - durumu "bitti" olan kartın bitti sayılır maddelerinden adı geçen dosyanın var olması;
   - aynı konuyu anlatan kopyalanmış kurallar.
 
-  Liste kart 0420'nin tarifine göre kesinleşir.
+  Liste `planlar/duzenli-denetim.md`'ye göre kesinleşir.
 - **Denetçinin bakışı.** Makinenin ölçemediği uyumsuzlukları denetçi okuyarak bulur. Örnekler: kuralın söylediğini kodun başka yapması, bir ekran değişip yardım içeriğinin değişmemesi. Bu bulgu "okuyarak bulundu" diye işaretlenir ve kanıt olarak dosya ve satır gösterir.
 - **Her mekanik denetim bozuk örnekleriyle testtedir.** Silinmiş klasör, olmayan test dosyası, değişmiş karar kaydı.
 - **Bilinen açık kartlar tanınır.** Aynı bulgu için yeni kart açılmaz.

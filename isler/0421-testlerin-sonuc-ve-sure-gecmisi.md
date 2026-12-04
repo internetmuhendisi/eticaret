@@ -15,7 +15,7 @@ Bölüm: Düzenli denetim (yirminci bölüm).
 
 - **Hat her çalışmada test başına şunları saklar:** dosya, ad, sonuç, süre, kaçıncı denemede geçtiği ve hattın kaydı. Birim, tarayıcı (iki aşama), sahip paneli ve hız ölçümü adımlarının hepsi dahildir.
 - **Saklanan veride gizli bilgi ve kişisel veri yoktur.** Testlerin ürettiği rastgele şifreler de yazılmaz; bozuk örnekle denetlenir.
-- **Ölçütler kart 0420'nin tarifinden alınır.**
+- **Ölçütler `planlar/duzenli-denetim.md`'den alınır.**
   - Sebepsiz düşen test: aynı kodda (aynı kayıt ya da test dosyasına dokunmayan kayıt) bir kez düşüp bir kez geçmiş test.
   - Yavaşlayan test: süresinin son haftalardaki ortancası belirgin artmış ya da sınırına yaklaşmış test. Sınır ve oran tarifte yazılır.
 - **Hesap tek yerdedir.** Bir okuyucu son N hattın verisinden bu iki listeyi çıkarır. Testi bilinen bir açık kartla eşleştirebiliyorsa kartın numarasını da yazar.

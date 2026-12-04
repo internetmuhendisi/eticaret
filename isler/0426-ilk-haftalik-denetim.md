@@ -23,7 +23,8 @@ Bölüm: Düzenli denetim (yirminci bölüm). Bölümün son işi.
   - Rapor sahip panelinde görünüyor.
   - E-posta altyapı sahibine geldi.
   - Bulgular kart olarak kararlaştırılan yere yazıldı, var olanlar yeniden açılmadı.
-- **Süre ve ücret.** Denetimin süresi ve ücreti kart 0420'nin sınırının altında.
+- **Süre ve ücret.** Denetimin süresi 90 dakikanın altında (karar 0249). Ücret ölçülür.
+- **Prova ile çakışmama.** O gece ve ertesi gece prova zamanında ve yeşil. Prova sunucusunun belleği ve işlemcisi denetim boyunca sınırın içinde. Denetim kullanıcısı yedek anahtarlarına erişmedi.
 
 ## Sınırlar
 
@@ -36,7 +37,8 @@ Bölüm: Düzenli denetim (yirminci bölüm). Bölümün son işi.
 - Rapor panelde var, e-posta geldi.
 - Bilinen bulguların hangilerinin bulunduğu ve bulunmayanların nedeni yazıldı.
 - Bilerek kaybedilmiş koruma yakalandı.
-- Sunucunun yükü ve sitelerin sağlığı denetim süresince olağan. Satıştaki mağazaya denetimden istek gitmedi.
+- Ana sunucunun yükü ve sitelerin sağlığı denetim süresince olağan. Satıştaki mağazaya denetimden istek gitmedi.
+- Prova o gece zamanında çalıştı ve yeşil.
 - Süre ve ücret ölçüldü.
 - Kullanıcı raporu gördü.
 

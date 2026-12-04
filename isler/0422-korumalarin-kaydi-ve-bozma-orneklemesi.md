@@ -15,7 +15,7 @@ Bölüm: Düzenli denetim (yirminci bölüm).
   - korunan dosya ve bozma: kodda yapılacak değişiklik, yer değişince bulunabilecek biçimde;
   - onu yakalaması beklenen test;
   - bozmanın ağır mı hafif mi olduğu: gerçek veritabanı, tarayıcı.
-- **Başlangıç kaydı.** Kontrol tablosundaki "bilerek bozularak denendi" maddelerinden önemlileri kayda alınır: yetki, veri ayrımı, ödeme, stok, vergi hesabı, yedek, gizli bilgi. Hangilerinin ve kaç tanesinin alınacağı kart 0420'nin örnek büyüklüğü kararına göredir.
+- **Başlangıç kaydı.** Kontrol tablosundaki "bilerek bozularak denendi" maddelerinden önemlileri kayda alınır: yetki, veri ayrımı, ödeme, stok, vergi hesabı, yedek, gizli bilgi. Haftada 20 bozma, en çok 2'si tarayıcı (karar 0249); başlangıç kaydı en az birkaç haftalık örneği karşılar.
   - Yeni kartların bozmalarının kayda yazılması çalışma düzenine girer. Kayda yazılmayan bozma yalnız disiplindir.
 - **Örnekleme.** Her hafta kayıttan, önem ve son denenme tarihine göre ağırlıklı bir örnek seçilir. Her bozma ayrı ve temiz bir kopyada uygulanır, yalnız beklenen test çalıştırılır.
 - **Sonuçlar:**
@@ -24,19 +24,19 @@ Bölüm: Düzenli denetim (yirminci bölüm).
   - bozma artık uygulanamıyor: kod değişti, kayıt bayat;
   - ölçülemedi: ortam hatası. Kırmızı sayılmaz, raporda ayrı yazılır.
 - **Kayıt bozuk örneklerle denetlenir:** testi olmayan koruma, olmayan dosya, tekrarlanan bozma.
-- **Örnekleme aynı anda tek ağır iş çalıştırır.** Kart 0420'nin süre sınırı dolunca durur ve kalanı raporda söyler.
+- **Örnekleme aynı anda tek ağır iş çalıştırır.** 90 dakikalık sınır (karar 0249) dolunca durur ve kalanı raporda söyler. Prova sunucusunun 4 GB belleğine sığar; tarayıcı bozması sığmazsa örnekten çıkar ve raporda yazılır.
 
 ## Sınırlar
 
 - Korumaların kendisi değişmez. Yeşil kalan bir bozmanın düzeltilmesi ayrı karttır; denetim onu kart olarak açar.
-- Genel amaçlı rastgele kod değiştirme aracı bu kartta değildir. Gerekirse kart 0420'nin kararıyla ayrı kart açılır.
+- Genel amaçlı rastgele kod değiştirme aracı bu kartta değildir. Gerekirse kullanıcının kararıyla ayrı kart açılır.
 
 ## Bitti sayılır
 
 - Kayıt var, başlangıç korumaları içinde. Kaydın kuralları bozuk örnekleriyle testte.
 - Örnekleme bir haftalık örneği çalıştırıp her bozmanın sonucunu yazıyor. Bilerek yeşil kalacak biçimde zayıflatılmış bir test "koruma kayıp" olarak yakalanıyor.
 - Uygulanamayan bozma "kayıt bayat" olarak ayrılıyor.
-- Bir haftalık örneğin süresi ölçüldü, kart 0420'nin sınırının altında.
+- Bir haftalık örneğin süresi prova sunucusunda ölçüldü, 90 dakikalık sınırın altında (karar 0249).
 - Kontrol tablosunun "Kendi kendini denetleme" satırı güncellendi. Kayda yazma kuralı `.claude/rules/`'a girdi.
 
 ## Durum

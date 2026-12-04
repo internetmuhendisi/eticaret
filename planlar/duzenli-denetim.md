@@ -2,7 +2,7 @@
 
 Haftada bir, işi yapmayan bağımsız bir denetçi bütün projeye bakar. Bulduklarını kart olarak açar ve önem sırasıyla bir rapora yazar. Rapor sahip panelinde görünür, özeti altyapı sahibine e-postayla gelir. Bölüm: Düzenli denetim (yirminci bölüm), kartlar 0420–0426.
 
-Bu dosya tariftir. Kod yazılmadan önce yazıldı (kart 0420). Kararlar alındıkça güncellenir. "Karar bekliyor" yazan yerler kullanıcıya sorulmuş, cevaplanmamış sorulardır.
+Bu dosya tariftir. Kod yazılmadan önce yazıldı (kart 0420), kararları karar 0249'dadır.
 
 ## Neden
 
@@ -50,7 +50,7 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 | 3 · Orta | Sınırına yaklaşan test. Kural ve kod uyumsuzluğu. Bayat bozma kaydı. | Sayısı |
 | 4 · Düşük | Bayat belge. Yalnız süresi artan test. | Sayısı |
 
-Karar bekliyor: basamaklar ve e-postada nelerin söyleneceği.
+Basamaklar kullanıcının onayıyla (karar 0249).
 
 ## Bağımsızlık
 
@@ -79,10 +79,10 @@ Depo GitHub'da herkese açık (2026-12-04, `gh repo view`: `PUBLIC`). Üç sonuc
 - Hattın günlükleri ve yüklediği dosyalar herkese açıktır.
 - Koruması kaybolmuş bir yetki ya da güvenlik bulgusu, düzeltilmeden önce herkesin okuyabileceği yere düşer.
 
-Öneri (karar bekliyor):
+Kullanıcının kararı (karar 0249):
 - **Güvenlik ve yetki bulguları** (önem 1'in güvenlik kısmı) düzeltilene kadar yalnız sahip panelinde ve e-postada durur. Kartı düzeltmeyle birlikte depoya girer.
-- **Öteki bulgular** kart olarak denetçinin dalına yazılır: `denetim/<yıl>-<hafta>`.
-- **Ayrıntı yeri.** Herkese açık yerde (hat günlüğü, yüklenen dosya) yalnız sayılar durur, ayrıntı yazılmaz.
+- **Öteki bulgular** kart olarak denetçinin dalına girer: `denetim/<yıl>-<hafta>`.
+- **Ayrıntı yeri.** Herkese açık yere (hat günlüğü, depo) ayrıntı yazılmaz.
 
 ## Bulguların kart olarak girişi
 
@@ -93,9 +93,9 @@ Depo GitHub'da herkese açık (2026-12-04, `gh repo view`: `PUBLIC`). Üç sonuc
   - **Durum:** yapılacak.
 - Numara, denetim anındaki ana dalın en büyük numarasından devam eder. Dal ana dala alınırken çakışan numara yeniden verilir.
 - **Var olan kart.** Aynı bulguyu taşıyan açık kart varsa yeni kart açılmaz. Kartın "Notlar"ına tarihli bir satır eklenir, rapor o kartı gösterir. Eşleşme test adı, dosya ya da kuralla aranır. Emin olunamazsa yeni kart açılır ve "0xxx ile aynı olabilir" yazılır.
-- **Nereye yazılır.** Kartlar denetçinin dalına yazılır. Ana dala kullanıcının onayıyla alınır.
-  - Denetim ana dala yazmaz.
-  - Kontrol hattını tetikleyen gönderim yapmaz: dal hattın çalışmadığı bir ad kalıbında olur ya da depoya hiç gönderilmez. Hangisi olacağı, çalışma yeri kararına bağlıdır.
+- **Nereye yazılır.** Kartların metni raporun içinde sahip paneline gider. Denetimin makinesi depoya yazmaz.
+  - Bilgisayardaki bir komut raporu okuyup kartları `denetim/<yıl>-<hafta>` dalına yazar. Komutu kullanıcı ister.
+  - Dal yerelde kalır, gönderilmez. Ana dala kullanıcının onayıyla alınır ve bir sonraki gönderimle gider; ayrı hat çalışması açılmaz.
 - **Önceki hafta.** Raporda geçen haftaya göre her bulgu yeni, süren ya da düzelen olarak işaretlenir. Süren bulgu için yeni kart açılmaz.
 
 ## Raporun biçimi
@@ -107,17 +107,33 @@ Raporun tek biçimi vardır. Sahip panelinin ekranı ve e-posta onu okur (kart 0
 - **Ölçümler:** bozulan koruma sayısı ve sonuçları, incelenen hat sayısı, mekanik denetim sayısı.
 - **Maliyet:** süre ve ücret.
 
-Raporda gizli bilgi, kişisel veri ve sitelerin verisi yoktur. Saklama süresi öneri olarak 52 hafta.
+Raporda gizli bilgi, kişisel veri ve sitelerin verisi yoktur. Raporlar 52 hafta saklanır.
 
 ## Çalışma yeri
 
-Karar bekliyor. Ölçümler ve tahminler aşağıda. "Ölçüldü" yazmayan her sayı tahmindir.
+Prova sunucusu (kullanıcı kararı, karar 0249; sunucu kart 0411, karar 0248). Önce ayrı küçük bir makine seçildi, kullanıcı aynı gün yeni sunucu açılmamasını istedi.
+
+- **Prova ile çakışmaz.** Prova her gece 05.00 UTC'de çalışır. Denetim pazar 00.00 UTC'de (03.00 İstanbul) başlar, en geç 90 dakikada biter. İkisi aynı kilidi tutar: biri sürerken öteki bekler, aynı anda ağır iş yapmazlar.
+- **Anahtarlardan ayrı.** Sunucu yedeklerin açma anahtarlarını tutar (kök, 0400). Denetim ayrı ve yetkisiz bir kullanıcıyla çalışır:
+  - anahtarları okuyamaz;
+  - sudo yetkisi yoktur;
+  - Docker grubunda değildir, çünkü Docker grubu köke denktir;
+  - veritabanı ve tarayıcı bu kullanıcının kendi süreçleridir.
+
+  Sunucu denetimi bu ayrımı ölçer: kullanıcının grupları ve anahtarların izni.
+- **Erişimsiz.**
+  - Ana sunucuya, sitelerin veritabanına, ödeme ya da e-posta hizmetine erişen anahtar yoktur.
+  - Yedek deposunun okuma anahtarı yalnız provanındır, denetim kullanıcısı onu göremez.
+  - Dışarıya tek yazma, raporu sahip panelinin ucuna gönderen istektir.
+  - Denetçinin (Claude) kullanım anahtarı yalnız denetim kullanıcısındadır.
+- **Depoya yazmaz.** Kodu herkese açık depodan anahtarsız okur, depoya yazan anahtar yoktur. Kartların metni raporla sahip paneline gider. Dal bilgisayardan, kullanıcının isteğiyle bir komutla kurulur.
+- **Kaynak.** Sunucu 2 çekirdek ve 4 GB. Denetimin bellek ve işlemci sınırı konur. Tarayıcı bozmasının (derleme) sığdığı ilk çalışmada ölçülür; sığmazsa tarayıcı bozması örnekten çıkar ve raporda yazılır.
 
 ### Ölçülenler
 
-- Kontrol hattı (GitHub Actions, `ubuntu-24.04`, 4 işlemci) son on yeşil çalışmada 60–87 dakika sürdü (2026-12-03/04, `gh run list`). Bu, bütün takımın bir kez çalışmasıdır.
+- Kontrol hattı (GitHub Actions, 4 işlemci) son on yeşil çalışmada 60–87 dakika sürdü (2026-12-03/04, `gh run list`).
 - Gerçek veritabanlı bir birim test dosyası (`cekirdek/moduller/stok/testler/servis.test.ts`, 29 test) bu bilgisayarda tek başına 18,6 sn sürdü (2026-12-04).
-- Hattın makinesi bu bilgisayardan 2–3 kat yavaş (kart 0133'ün ölçümü). Aynı dosya orada yaklaşık 40–55 sn sürer; bu bir tahmindir.
+- Prova sunucusunda henüz ölçüm yok. Haftalık işin tahmini aşağıda.
 
 ### Haftalık iş (tahmin)
 
@@ -126,39 +142,23 @@ Karar bekliyor. Ölçümler ve tahminler aşağıda. "Ölçüldü" yazmayan her 
 | Test geçmişi (0421) | Saklanmış sonuçları okumak | dakikadan az |
 | Kural uyumu, mekanik (0423) | Betikler | birkaç dakika |
 | Kural uyumu, okuma (0423) | Denetçinin okuması | denetçinin süresi |
-| Bozma örneklemesi (0422) | Kurulum (bağımlılık, veritabanı) + 20 bozma × bir test dosyası | 10 dk + 20 × ~1 dk ≈ 30 dk |
-| Tarayıcı bozması | Kurulum (derleme) + bozma başına derleme ve test | bozma başına 5–10 dk, örnekte en çok 2 |
+| Bozma örneklemesi (0422) | Kurulum + 20 bozma × bir test dosyası | 10 dk + 20 × 1–2 dk |
+| Tarayıcı bozması | Derleme + test | bozma başına 5–15 dk, en çok 2 |
 
-Toplam: hattın bir çalışmasının yarısı ile tamamı arası, artı denetçinin okuma süresi. Denetçinin (Claude) ücreti ölçülmedi. İlk deneme çalışmasında ölçülür ve sınır ona göre konur.
-
-### Seçenekler
-
-| Seçenek | Artı | Eksi |
-|---|---|---|
-| **A. Hattın makinesi (GitHub Actions), haftalık zamanlanmış iş** | Hattın ortamı hazır, temiz makine | Günlük ve yüklenen dosyalar herkese açık: ayrıntı yazılamaz. Ücretli varsayılıyor. Denetçinin okuma kısmı için ayrıca bir Claude çalışması gerekir. |
-| **B. Claude'un bulutta zamanlanmış görevi** | Bağımsız denetçi doğal olarak ayrı oturum. Kod okuyup kart yazabilir. | Ortamında veritabanı ve tarayıcı çalıştırabildiği ölçülmedi. Ücret Claude kullanımıdır. |
-| **C. Ayrı küçük makine** (prova sunucusu gibi, ama ayrı) | Her şey kapalı kalır. Ortam bizim. Sunucuyla hiçbir şey paylaşmaz. | Kurulum ve bakım. Aylık sabit ücret (karar 0241'deki prova sunucusu ölçüsünde, fiyatı sağlayıcıdan bakılır). Claude kullanımı ayrıca. |
-| **D. Birleşim: C'de ağır iş, denetçi C'de Claude ile** | C'nin artıları, tek yer | C'nin eksileri |
-
-Prova sunucusu (kart 0411) seçenek değildir. Yedeklerin açma anahtarlarını tutar, üstünde başka iş çalışmaz (karar 0241). Bu bilgisayar da seçenek değildir: belleği ve işlemcisi başka projelerle paylaşılıyor.
-
-**Öneri: C.** Depo herkese açık olduğu için ayrıntılı bulguların kapalı bir yerde üretilmesi gerekir. Kendi makinemizde ortam tam bizimdir: veritabanı, tarayıcı, sunucuya anahtarsızlık. B ancak ortamı ölçüldükten sonra seçenek olur.
+Toplam 90 dakikalık sınırın içinde beklenir. İlk denetimde ölçülür (kart 0426). Denetçinin (Claude) ücreti de ilk çalışmada ölçülür.
 
 ## Gün ve saat
 
-Öneri: pazar 03.00 (İstanbul). Haftanın hatları birikmiş olur, kullanıcı pazartesi sabahı raporu görür. Siteler denetimden etkilenmediği için gece penceresine bağlı değildir. Karar bekliyor.
+Pazar 03.00 (İstanbul), 00.00 UTC (karar 0249). Haftanın hatları birikmiş olur. Prova 05.00 UTC'dedir, ikisi aynı kilidi tutar.
 
 ## Örnek büyüklüğü
 
-Öneri: haftada 20 bozma, bunların en çok 2'si tarayıcı.
+Haftada 20 bozma, en çok 2'si tarayıcı (karar 0249).
 - Seçim önem (kritik korumalar ağırlıklı) ve son denenme tarihine göredir. Her koruma en geç belirli bir sürede bir kez denenir; bu süre kayıt büyüdükçe hesaplanır.
-- Seçenekler: 10, 20, 40.
-
-Karar bekliyor.
 
 ## E-posta
 
 - **Alıcı:** bekçilerle aynı (kullanıcı kararı, 2026-12-04). Sahip panelinin hesabının e-postası, bugün info@ adresi (karar 0241).
 - **Gönderim:** sahip panelinin kendi Resend anahtarıyla. Ayrı alıcı ayarı yoktur.
-- **Kapsam, öneri:** her hafta bir e-posta. Bulgusuz haftada "temiz" yazar, çünkü e-postanın gelmesi denetimin çalıştığını gösterir. Seçenek: yalnız yeni ya da önemli bulgu varsa. Karar bekliyor.
+- **Kapsam:** her hafta bir e-posta (karar 0249). Bulgusuz haftada "temiz" yazar, çünkü e-postanın gelmesi denetimin çalıştığını gösterir.
 - **Rapor gelmezse:** beklenen gün geçip rapor gelmediyse bekçilerin uyarı yolu "denetim çalışmadı" uyarısını açar (kart 0425).

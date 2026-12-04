@@ -84,6 +84,49 @@ Bölüm: Düzenli denetim (yirminci bölüm). Bölümün ilk işi.
 - Bölümün kartları (0421–0426) kararlara göre güncellendi.
 - Ölçümler ve tarayıcı tek tek çalıştırıldı, sunucu paylaşılıyor.
 
+## Sonuç (2026-12-04)
+
+- **Tarif.** `planlar/duzenli-denetim.md`. İçinde şunlar yazılı:
+  - dört bakış ve ölçütleri;
+  - önem basamakları;
+  - bağımsızlık;
+  - sunucu, siteler ve satıştaki mağaza sınırları;
+  - deponun herkese açık olmasının sonuçları;
+  - bulguların kart olarak girişi;
+  - raporun biçimi, çalışma yeri, gün, örnek büyüklüğü ve e-posta;
+  - kontrol tablosunun üç satırıyla ilişki ("Neden" bölümünde).
+- **Taslak.** `planlar/tasarim-yonu/denetim.html`. Stiller `sahip-paneli.html`'den alındı, o dosya değişmedi. Dört ekranda on hâl var:
+  - **Denetim:** liste, rapor gelmedi, henüz rapor yok;
+  - **Rapor:** bulgulu, yarıda kaldı, temiz, çalışamadı;
+  - **E-posta:** bulgulu, temiz hafta;
+  - **Çalışma yeri.**
+
+  Bilinen bulgular gerçek açık kartlardır. Kaybolan koruma örneği, sayılar ve saatler uydurmadır.
+- **Ölçümler.** Her ekran, her hâl ve her seçenek iki temada ve iki genişlikte gerçek tarayıcıda açıldı: 192 ölçüm.
+  - Sayfa hatası, yana kayma, axe taraması (WCAG 2.2 AA) ve 44 px temiz.
+  - Betik `sunucu/olusan/taslak-0420.mts`'tir, kayda girmez. Biome temiz.
+  - Görüntülerde üç sorun bulundu ve düzeldi: çalışamayan ve yarıda kalan raporun üst satırı "41 dk" yazıyordu, düşük önemli bulgunun "Yeni" rozeti kırmızıydı, orta ve düşük rozetler aynıydı.
+- **Ölçülen süreler.**
+  - Kontrol hattı on yeşil çalışmada 60–87 dk.
+  - Gerçek veritabanlı bir test dosyası bu bilgisayarda 18,6 sn.
+  - Prova sunucusunda ölçüm ilk denetimde (kart 0426).
+- **Depo herkese açık** (`gh repo view`, `PUBLIC`). Hattın ücretli olup olmadığına kullanıcı fatura sayfasından bakacak, şimdilik ücretli varsayılıyor.
+- **Kararlar (2026-12-04).** Kullanıcı önerileri onayladı, karar 0249'a yazıldı:
+  - güvenlik ve yetki bulgusu düzelene kadar yalnız panelde ve e-postada;
+  - e-posta her hafta, info@ adresine (bekçilerle aynı);
+  - pazar 03.00;
+  - 90 dakika sınır;
+  - haftada 20 bozma;
+  - dört önem basamağı.
+- **Çalışma yeri.** Kullanıcı önce ayrı küçük makineyi seçti, aynı gün yeni sunucu açılmamasını ve prova sunucusunun (kart 0411, karar 0248) kullanılmasını istedi. Koşulu: prova ile saatler çakışmaz, ikisi aynı anda ağır iş yapmaz. Teknik karşılığı:
+  - ortak kilit;
+  - denetim için yedek anahtarlarını okuyamayan, sudo ve Docker yetkisi olmayan ayrı bir kullanıcı;
+  - depoya yazan anahtar yok, kartların metni raporla gelir, dal bilgisayardan kurulur.
+
+  Bedeli karar 0249'un "Sonuçları"nda: anahtarları yalnız kullanıcı ayrımı korur.
+- **Sıra.** Kart 0411 (prova sunucusu) kart 0424'ten önce biter.
+- **Kartlar 0421–0426 kararlara göre güncellendi.**
+
 ## Durum
 
-yapılacak
+çalışılıyor
