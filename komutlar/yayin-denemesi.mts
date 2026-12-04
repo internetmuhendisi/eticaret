@@ -16,13 +16,9 @@
 // bilgileri ve ağları silinir.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
-import {
-  markaKlasoru,
-  type Site,
-  siteKlasorunuDogrula,
-} from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import type { Site } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import {
   ekraninSunduklari,
@@ -30,7 +26,7 @@ import {
   kutudakiDemolariCoz,
   kutudakiDemolarSatiri,
 } from "./demo-olcumu.mts";
-import { denemeSitesiAyarDosyasi } from "./deneme-sitesi-ayarlari.mts";
+import { denemeSiteKlasoru } from "./deneme-sitesi.mts";
 import {
   denemeSiteNumarasi,
   ikinciDenemeSiteNumarasi,
@@ -67,12 +63,7 @@ import {
   yayinla,
 } from "./yayin.mts";
 import { denemeLogolari, logoUcu, logoYayiniGosteriyor } from "./yayin-denemesi-logosu.mts";
-import {
-  kayittanDemolariCikar,
-  yayinaGidenDemolar,
-  yayinGoruntusunuHazirla,
-  yayinKilitleri,
-} from "./yayin-hazirligi.mts";
+import { yayinaGidenDemolar, yayinGoruntusunuHazirla, yayinKilitleri } from "./yayin-hazirligi.mts";
 import { vitrinBasligi } from "./yerel-ortam.mts";
 
 const ortam: Ortam = yayinOrtami;
@@ -102,40 +93,8 @@ const olc = (ad: string, gecti: boolean, ayrinti = "") => {
   console.log(`${gecti ? "tamam " : "HATA  "} ${ad}${ayrinti ? `  (${ayrinti})` : ""}`);
 };
 
-// Deneme sitesinin klasörü bilgisayarda üretilir ve şemadan geçer. Klasör deponun düzenindedir
-// (<kök>/siteler/<kod adı>): yayına giden demo paketleri yayın komutundaki gibi kayıttan <kök>/cekirdek/demolar altına
-// çıkarılır (kart 0359).
-const siteKlasoru = (
-  kayit: string,
-  kodAdi: string,
-  gorunenAd: string,
-  logo: Buffer,
-): { klasor: string; site: Site } => {
-  const siteKoku = join(klasorKoku, kodAdi);
-  rmSync(siteKoku, { recursive: true, force: true });
-  const klasor = join(siteKoku, "siteler", kodAdi);
-  mkdirSync(klasor, { recursive: true });
-  const kimlik = {
-    kodAdi,
-    gorunenAd,
-    tur: "demo",
-    adresler: {},
-    cekirdekSurumu,
-    teslimDurumu: {
-      magazaSahibiHesabi: "gerekmez",
-      yurtDisiAktarimBelgeleri: "gerekmez",
-      hukukcuOnayi: "gerekmez",
-    },
-  };
-  writeFileSync(join(klasor, "kimlik.json"), `${JSON.stringify(kimlik, null, 2)}\n`);
-  writeFileSync(join(klasor, "ayarlar.json"), denemeSitesiAyarDosyasi());
-  mkdirSync(join(klasor, markaKlasoru));
-  writeFileSync(join(klasor, markaKlasoru, "logo.webp"), logo);
-  kayittanDemolariCikar(kayit, klasor);
-  const sonuc = siteKlasorunuDogrula(klasor);
-  if (!sonuc.gecerli) throw new Error(`Deneme sitesi geçersiz: ${sonuc.hatalar.join("; ")}`);
-  return { klasor, site: sonuc.site };
-};
+const siteKlasoru = (kayit: string, kodAdi: string, gorunenAd: string, logo: Buffer) =>
+  denemeSiteKlasoru({ klasorKoku, kayit, kodAdi, gorunenAd, logo });
 
 const vitrin = async (ipv4: string, kodAdi: string) => {
   const yanit = await disaridanIste(ipv4, kodAdi, "/");

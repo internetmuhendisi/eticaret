@@ -78,8 +78,9 @@ export type GuncellemeAraclari = {
   kimligiGonder: (kodAdi: string, eski: string, hedef: string) => string;
   hat: (kayit: string) => HatAdimi;
   yedekAl: (kodAdi: string) => void;
-  // Yayın komutu; başarısızsa hata fırlatır (eski kutu çalışmaya devam eder).
-  yayinla: (kodAdi: string, yedektenOnayli: boolean) => void;
+  // Yayın komutu; başarısızsa hata fırlatır (eski kutu çalışmaya devam eder). Güncelleme denemesi yayını kendi
+  // işleviyle yapar ve bozar (guncelleme-denemesi.mts): sonucu beklenir.
+  yayinla: (kodAdi: string, yedektenOnayli: boolean) => void | Promise<void>;
   geriDon: (kodAdi: string) => Promise<{ basarili: boolean; neden?: string }>;
   bildirim: (kodAdi: string, eski: string) => string;
   kayitEkle: (kodAdi: string, kayit: GuncellemeKaydi) => void;
@@ -194,7 +195,7 @@ const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu>
     b.a.yedekAl(b.g.kodAdi);
     return bitti;
   },
-  yayin: (b) => {
+  yayin: async (b) => {
     const { g, a } = b;
     // Yayın komutu başlamış, durum yazılmadan yarıda kalmışsa yeniden yayınlanmaz: sonucu etkin yayından okunur
     // (ikinci yayın geri dönüşün hedefini yeni sürüme kaydırırdı).
@@ -213,7 +214,7 @@ const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu>
     b.durum = { ...b.durum, yayinBasi: a.simdi().toISOString() };
     b.durumuYaz(b.durum);
     try {
-      a.yayinla(g.kodAdi, g.aradaki.yedektenDonus);
+      await a.yayinla(g.kodAdi, g.aradaki.yedektenDonus);
     } catch (hata) {
       sonucuYaz(b, "yayin-basarisiz", (hata as Error).message.split("\n")[0]);
       return { tur: "son" };

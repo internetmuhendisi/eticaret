@@ -25,7 +25,7 @@ describe("deneme sitesi ayarları", () => {
       .filter((ad) => ad.endsWith(".mts"))
       .map((ad) => ({ ad, icerik: readFileSync(join(komutlar, ad), "utf8") }))
       .filter(({ icerik }) => /writeFileSync\([^;]*"ayarlar\.json"/s.test(icerik));
-    expect(yazanlar.map((y) => y.ad).toSorted()).toEqual(["yayin-denemesi.mts", "yerel-ortam.mts"]);
+    expect(yazanlar.map((y) => y.ad).toSorted()).toEqual(["deneme-sitesi.mts", "yerel-ortam.mts"]);
     for (const { ad, icerik } of yazanlar) {
       expect([ad, /"ayarlar\.json"\),\s*denemeSitesiAyarDosyasi\(/.test(icerik)]).toEqual([
         ad,
