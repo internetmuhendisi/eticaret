@@ -218,6 +218,16 @@ export function BildirimZili({
                     {bildirim.alt === "" ? null : (
                       <span className="truncate text-kucuk text-soluk-yazi">{bildirim.alt}</span>
                     )}
+                    {/* Kart 0403: sürüm bildiriminin yenilikleri kesilmeden, madde madde. */}
+                    {bildirim.maddeler === undefined ? null : (
+                      <ul className="list-disc pl-4 text-kucuk text-soluk-yazi">
+                        {bildirim.maddeler.map((madde) => (
+                          <li key={madde} className="break-words">
+                            {madde}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     {/* Telefonda zaman alt yazının altındadır: başlık dar panelde bölünmesin. */}
                     <time
                       dateTime={bildirim.an}

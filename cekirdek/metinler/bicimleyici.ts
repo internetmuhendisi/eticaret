@@ -69,6 +69,10 @@ export const takvimGunu = (an: Date, saatDilimi: string): string => {
   return `${String(yil).padStart(4, "0")}-${ikiHaneli(ay)}-${ikiHaneli(gun)}`;
 };
 
+// Bir anın bir saat dilimindeki saati, 0–23 (kart 0403: güncelleme saati).
+export const yerelSaat = (an: Date, saatDilimi: string): number =>
+  duvarSaati(an, saatDilimi)[3] ?? 0;
+
 // Takvim günü "YYYY-AA-GG" (kart 0267): biçimi, takvimde olup olmadığı ve yılın sınırı (1900–9998). Sınır gunEkle'nin
 // ertesi günü de dört haneli yılla yazmasını sağlar: 9999-12-31'in ertesi günü altı haneli yıl olurdu (bağımsız
 // kontrolün bulgusu); 1900'den önceki yıllar Date.UTC'de 1900'e kayardı.

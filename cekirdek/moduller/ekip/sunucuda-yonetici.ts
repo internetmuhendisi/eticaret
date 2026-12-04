@@ -9,6 +9,9 @@
 //   node yonetici/yonetici.mjs <kod adı> demo-iste <isteyen e-posta> <demo> ornekli|orneksiz [tema]
 //   node yonetici/yonetici.mjs <kod adı> demo-durum <içe aktarma kimliği>
 //   node yonetici/yonetici.mjs <kod adı> acilis-durumu
+//   node yonetici/yonetici.mjs <kod adı> surum-bildirimi <eski sürüm>
+// surum-bildirimi (kart 0403, karar 0246): güncellemeden sonra mağaza sahibine yeni sürümün panel bildirimi; aradaki
+// sürümlerin hiçbiri görünür değilse yazmaz ("surum gorunur-degil"). Aynı sürüm için ikinci çağrı yeni satır yazmaz.
 // acilis-durumu (kart 0374): açılış kontrolünün sitedeki ölçümü, tek satır JSON ("acilis {...}"). Sitenin klasörünü
 // ister; bağlantı salt okunurdur (saltOkunurAdres), hiçbir şey yazılmaz.
 // sahip-davet, demo-iste ve demo-durum (kart 0350, karar 0212) sitenin klasörünü ister (SITE_KLASORU): komut onu ve
@@ -25,11 +28,13 @@ import { isEkle } from "../../arka-plan-isleri/kuyruk.ts";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { sistemIslemi } from "../../kayitlar/degisiklik-islemleri.ts";
+import { surumBicimi } from "../../surum-notlari/bilgi.ts";
 import { baglan, siteninAdresi } from "../../veritabani/baglanti.ts";
 import { davetKabulAdresi } from "../../yonetim-paneli/adresler.ts";
 import { acilisOlcumu, saltOkunurAdres } from "../acilis/olcum.ts";
 import { calisanSiteninDemoServisi, demoIceAktarmaIsi } from "../demo/isler.ts";
 import { epostaSemasi } from "../oturum/semalar.ts";
+import { surumBildirimiYaz } from "../yonetici-bildirimi/surum.ts";
 import { magazaSahibiDavetiHazirla } from "./davet.ts";
 import { roller, yoneticiler, yoneticiRolleri } from "./model.ts";
 import { ikiAsamaliGirisiSifirla, tamYetkiliYoneticiAc, yoneticiHesabiKapat } from "./servis.ts";
@@ -71,7 +76,13 @@ const acikYonetici = async (
   return bulunan?.kimlik;
 };
 
-const yeniIslemler = ["sahip-davet", "demo-iste", "demo-durum", "acilis-durumu"] as const;
+const yeniIslemler = [
+  "sahip-davet",
+  "demo-iste",
+  "demo-durum",
+  "acilis-durumu",
+  "surum-bildirimi",
+] as const;
 
 // İş kuralı hatasının hangisi olduğu ayrıntının ilk kodundadır (son-sahip, kurulu-degil).
 const ayrintiKodu = (ayrinti: unknown): string | undefined => {
@@ -95,15 +106,18 @@ if (
     !yeniIslem)
 ) {
   hata(
-    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu ya da sahip-sayisi",
+    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu, surum-bildirimi <eski sürüm> ya da sahip-sayisi",
   );
 } else if (
   islem !== "sahip-sayisi" &&
   islem !== "demo-durum" &&
   islem !== "acilis-durumu" &&
+  islem !== "surum-bildirimi" &&
   !eposta.success
 ) {
   hata("E-posta geçersiz.");
+} else if (islem === "surum-bildirimi" && !surumBicimi.test(epostaGirdisi ?? "")) {
+  hata("Eski sürüm geçersiz.");
 } else if (adres === null) {
   hata(`Veritabanı adresi ${kodAdi} sitesinin değil, hiçbir şey yapılmadı.`);
 } else {
@@ -112,6 +126,8 @@ if (
   try {
     if (islem === "acilis-durumu") {
       yaz(`acilis ${JSON.stringify(await acilisOlcumu(veritabani, calisanSite()))}`);
+    } else if (islem === "surum-bildirimi") {
+      yaz(`surum ${await surumBildirimiYaz(veritabani, { eski: epostaGirdisi ?? "" })}`);
     } else if (islem === "demo-durum") {
       const durum = await calisanSiteninDemoServisi().durumOku(veritabani);
       const satir = durum.acik

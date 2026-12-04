@@ -64,6 +64,9 @@ export const yalnizPanelBildirimTanimlari = {
   "trendyol-ret": { izin: "trendyol.gor" },
   // Kart 0390: Trendyol siparişin bildirimini (hazırlama, fatura, tedarik edilemedi) reddetti; siparişleri görenlere.
   "trendyol-siparis-ret": { izin: "siparis.gor" },
+  // Kart 0403 (karar 0246): site mağaza sahibinin göreceği bir yenilik getiren sürüme güncellendi; mağaza
+  // ayarlarını görenlere (yalnız mağaza sahibi).
+  surum: { izin: "magaza-ayarlari.gor" },
 } as const satisfies Record<string, { izin: GirisIzni<"yonetici"> }>;
 export type YalnizPanelBildirimi = keyof typeof yalnizPanelBildirimTanimlari;
 

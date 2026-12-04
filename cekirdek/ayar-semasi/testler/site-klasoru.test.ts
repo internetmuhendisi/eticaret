@@ -117,6 +117,7 @@ describe("ayar şeması", () => {
       kartlaOdemeOrtami: "deneme",
       trendyolOrtami: "deneme",
       excelSatirSiniri: 5000,
+      guncellemeSaati: { baslangic: 2, bitis: 5 },
     });
   });
 

@@ -19,6 +19,7 @@ import {
   demolarAdresi,
   demoSonucuAdresi,
   hataliIslerAdresi,
+  panelAdresi,
   siparisAyrintisiAdresi,
   siparislerAdresi,
   urunEkraniAdresi,
@@ -38,6 +39,8 @@ export type PanelBildirimi = {
   zaman: string;
   okundu: boolean;
   adres: string;
+  // Kart 0403: satırın altında tam yazılan maddeler (sürüm bildiriminin yenilikleri); alt yazı tek satırda kesilir.
+  maddeler?: string[];
 };
 export type PanelBildirimListesi = { okunmamis: number; bildirimler: PanelBildirimi[] };
 
@@ -54,6 +57,7 @@ export const bildirimIkonlari: Record<PanelBildirimTuru, PanelIkonAdi> = {
   "hatali-is": "uyari",
   "trendyol-ret": "uyari",
   "trendyol-siparis-ret": "uyari",
+  surum: "bildirim",
 };
 
 const anahtar = (yol: string) => `yonetim.bildirimler.${yol}` as MetinAnahtari;
@@ -190,6 +194,18 @@ export const panelBildiriminiKur = (
         baslik: baslik("trendyol-siparis-ret", { numara }),
         alt: metin(anahtar(`trendyolSiparisRetAlt.${satir.ozet.tur}`)),
         adres: siparisAdresi,
+      };
+    case "surum":
+      // Notu yazılmamış eski sürümlerde genel cümle (karar 0246).
+      return {
+        ...ortak,
+        baslik: baslik("surum"),
+        alt: "",
+        maddeler:
+          satir.ozet.notlar.length > 0
+            ? satir.ozet.notlar
+            : [metin("yonetim.bildirimler.surumGenel")],
+        adres: panelAdresi,
       };
     case "hatali-is":
       return {

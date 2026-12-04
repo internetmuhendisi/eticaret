@@ -3,7 +3,13 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cekirdekSurumu } from "../../surum";
-import { aradakiSurumler, surumBilgileri, surumKarsilastir } from "../bilgi";
+import {
+  aradakiSurumler,
+  notZorunluSurum,
+  surumBilgileri,
+  surumBilgileriSemasi,
+  surumKarsilastir,
+} from "../bilgi";
 import { geriDonusOkuyucu, notOku, notuCoz } from "../notlar";
 
 const geriDonus = geriDonusOkuyucu(
@@ -37,6 +43,10 @@ describe("aradaki sürümler", () => {
     ]);
     expect(o.degisiklikler.every((d) => d.geriDonus === "geri alınabilir")).toBe(true);
     expect(o.yedektenDonus).toBe(false);
+    // Mağaza sahibinin notu (kart 0403): 0.86.0'ın Trendyol notu, notsuz görünür sürüm yok.
+    expect(o.magazaSahibineNotlari).toHaveLength(1);
+    expect(o.magazaSahibineNotlari[0]).toContain("Trendyol");
+    expect(o.notsuzGorunur).toBe(false);
   });
 
   it("0.76.0'daki site 0.91.1'e: Next.js açığı 0.78.0'da, ayar ve gizli bilgi istekleri", () => {
@@ -79,6 +89,52 @@ describe("aradaki sürümler", () => {
   it("sürüm sayıyla karşılaştırılır", () => {
     expect(surumKarsilastir("0.9.0", "0.10.0")).toBeLessThan(0);
     expect(surumKarsilastir("0.73.5", "0.73.10")).toBeLessThan(0);
+  });
+});
+
+describe("mağaza sahibinin notu (kart 0403, karar 0246)", () => {
+  it(`${notZorunluSurum} ve sonrasında her görünür sürümün notu var`, () => {
+    const eksik = Object.entries(surumBilgileri)
+      .filter(([s, b]) => surumKarsilastir(s, notZorunluSurum) >= 0 && b.magazaSahibineGorunur)
+      .filter(([, b]) => b.magazaSahibineNot === undefined)
+      .map(([s]) => s);
+    expect(eksik).toEqual([]);
+  });
+
+  it("not yalnız görünür sürümde yazılır, boş ve sınırı aşan not geçmez", () => {
+    const bilgi = { guvenlik: false, degisiklikler: [], istekler: [] };
+    const gecer = (b: object) => surumBilgileriSemasi.safeParse({ "0.1.0": b }).success;
+    expect(gecer({ ...bilgi, magazaSahibineGorunur: true, magazaSahibineNot: ["Yeni."] })).toBe(
+      true,
+    );
+    expect(gecer({ ...bilgi, magazaSahibineGorunur: false, magazaSahibineNot: ["Yeni."] })).toBe(
+      false,
+    );
+    expect(gecer({ ...bilgi, magazaSahibineGorunur: true, magazaSahibineNot: [] })).toBe(false);
+    expect(gecer({ ...bilgi, magazaSahibineGorunur: true, magazaSahibineNot: [" "] })).toBe(false);
+    expect(
+      gecer({ ...bilgi, magazaSahibineGorunur: true, magazaSahibineNot: ["x".repeat(201)] }),
+    ).toBe(false);
+  });
+
+  it("özet notları eskiden yeniye toplar, notu yazılmamış görünür sürümü söyler", () => {
+    const b = (g: boolean, not?: string[]) => ({
+      guvenlik: false,
+      magazaSahibineGorunur: g,
+      degisiklikler: [],
+      istekler: [],
+      ...(not ? { magazaSahibineNot: not } : {}),
+    });
+    const bilgiler = surumBilgileriSemasi.parse({
+      "0.1.0": b(true),
+      "0.2.0": b(true, ["İki."]),
+      "0.3.0": b(false),
+      "0.4.0": b(true, ["Dört a.", "Dört b."]),
+    });
+    const o = aradakiSurumler("0.1.0", "0.4.0", { geriDonus, bilgiler });
+    expect(o.magazaSahibineNotlari).toEqual(["İki.", "Dört a.", "Dört b."]);
+    expect(o.notsuzGorunur).toBe(false);
+    expect(aradakiSurumler("0.0.1", "0.2.0", { geriDonus, bilgiler }).notsuzGorunur).toBe(true);
   });
 });
 

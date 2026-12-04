@@ -89,7 +89,7 @@ export const panelBildirimleri = pgTable(
       .where(sql`${tablo.okunma_zamani} is not null`),
     check(
       "panel_bildirimleri_bildirim",
-      sql`${tablo.bildirim} in ('yeni-siparis', 'havale-bildirimi', 'iade-talebi', 'iptal', 'stok', 'yorum', 'kartla-odeme-uyusmazligi', 'bekleyen-iade', 'hatali-is', 'demo', 'trendyol-ret', 'trendyol-siparis-ret')`,
+      sql`${tablo.bildirim} in ('yeni-siparis', 'havale-bildirimi', 'iade-talebi', 'iptal', 'stok', 'yorum', 'kartla-odeme-uyusmazligi', 'bekleyen-iade', 'hatali-is', 'demo', 'trendyol-ret', 'trendyol-siparis-ret', 'surum')`,
     ),
   ],
 );

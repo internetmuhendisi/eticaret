@@ -21,6 +21,7 @@ import {
 } from "../../../kayitlar/yonetici-bildirimi.ts";
 import { takvimGunuYazisi } from "../../../metinler/bicimleyici.ts";
 import { siteninBicimleyicisi } from "../../../metinler/site-metni.ts";
+import { surumBilgileriSemasi } from "../../../surum-notlari/bilgi.ts";
 import { gizliGeciyor } from "../../../testler/gizli-deger.ts";
 import { baglantiyiKapat, type Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
@@ -63,6 +64,7 @@ import {
   panelBildirimleriniOku,
 } from "../panel.ts";
 import { yoneticiBildirimiYaz } from "../servis.ts";
+import { surumBildirimiYaz } from "../surum.ts";
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -651,6 +653,7 @@ describe("kayıt", () => {
         "hatali-is": { tur: "eposta-gonder" },
         "trendyol-ret": { urun: "Deneme Atkı" },
         "trendyol-siparis-ret": { tur: "tedarik-edilemedi" },
+        surum: { surum: "0.93.0", notlar: ["Kuponlara bitiş saati eklendi."] },
       };
       const sonuc = panelBildiriminiKur(
         {
@@ -666,7 +669,8 @@ describe("kayıt", () => {
       );
       expect(sonuc.baslik, bildirim).not.toBe("");
       expect(sonuc.zaman).toBe("5 dk. önce");
-      expect(sonuc.adres.startsWith("/yonetim/")).toBe(true);
+      // Sürüm bildirimi panelin açılışına (pano) gider.
+      expect(sonuc.adres).toMatch(/^\/yonetim(\/|$)/);
       // Kayıt bulunamayınca bildirimin izniyle açılan listeye gider.
       if (bildirim === "stok") expect(sonuc.adres).toBe("/yonetim/urunler");
       // Kart 0059: hatalı iş Hatalı işler ekranına gider, alt yazısı işin türünün adıdır.
@@ -678,6 +682,15 @@ describe("kayıt", () => {
           ikon: "uyari",
         });
       }
+      // Kart 0403: sürüm bildiriminin yenilikleri maddeler olarak kesilmeden.
+      if (bildirim === "surum") {
+        expect(sonuc).toMatchObject({
+          baslik: "Mağazanız güncellendi",
+          alt: "",
+          maddeler: ["Kuponlara bitiş saati eklendi."],
+          adres: "/yonetim",
+        });
+      }
       // Kart 0387: reddedilen ürün; kayıt yoksa Ürünler listesine gider.
       if (bildirim === "trendyol-ret") {
         expect(sonuc).toMatchObject({
@@ -686,5 +699,74 @@ describe("kayıt", () => {
         });
       }
     }
+  });
+});
+
+// Kart 0403 (karar 0246): güncellemeden sonra mağaza sahibine sürüm bildirimi.
+describe("sürüm bildirimi", () => {
+  const b = (gorunur: boolean, not?: string[]) => ({
+    guvenlik: false,
+    magazaSahibineGorunur: gorunur,
+    degisiklikler: [],
+    istekler: [],
+    ...(not ? { magazaSahibineNot: not } : {}),
+  });
+  const bilgiler = surumBilgileriSemasi.parse({
+    "1.0.0": b(false),
+    "1.1.0": b(true, ["Bir yenilik."]),
+    "1.2.0": b(false),
+    "1.3.0": b(true, ["İki yenilik.", "Üç yenilik."]),
+  });
+
+  it("yalnız mağaza sahibine, aradaki notlarla; aynı sürüm ikinci kez yazılmaz", async () => {
+    const h = await hazirla();
+    expect(await surumBildirimiYaz(h.vt, { eski: "1.0.0", yeni: "1.3.0", bilgiler })).toBe(
+      "yazildi",
+    );
+    expect(await surumBildirimiYaz(h.vt, { eski: "1.2.0", yeni: "1.3.0", bilgiler })).toBe(
+      "yazildi",
+    );
+    expect(await turleri(h.vt, h.kisiler.sahip)).toEqual(["surum"]);
+    for (const kisi of [h.kisiler.gorevli, h.kisiler.siparisGorevlisi, h.kisiler.editor]) {
+      expect(await turleri(h.vt, kisi)).toEqual([]);
+    }
+    const [satir] = await satirlari(h.vt, h.kisiler.sahip);
+    expect(satir?.ozet).toEqual({
+      surum: "1.3.0",
+      notlar: ["Bir yenilik.", "İki yenilik.", "Üç yenilik."],
+    });
+    const liste = await oku(h.vt, h.kisiler.sahip);
+    expect(panelBildiriminiKur(liste.satirlar[0] as never, new Date(), site).maddeler).toEqual([
+      "Bir yenilik.",
+      "İki yenilik.",
+      "Üç yenilik.",
+    ]);
+  });
+
+  it("görünür sürüm yoksa ve eski sürüm yeni değilse yazılmaz", async () => {
+    const h = await hazirla();
+    expect(await surumBildirimiYaz(h.vt, { eski: "1.1.0", yeni: "1.2.0", bilgiler })).toBe(
+      "gorunur-degil",
+    );
+    expect(await surumBildirimiYaz(h.vt, { eski: "1.3.0", yeni: "1.3.0", bilgiler })).toBe(
+      "surum-eski-degil",
+    );
+    expect(await turleri(h.vt, h.kisiler.sahip)).toEqual([]);
+  });
+
+  it("notu yazılmamış sürümde genel cümle", () => {
+    const sonuc = panelBildiriminiKur(
+      {
+        kimlik: randomUUID(),
+        bildirim: "surum",
+        an: new Date(),
+        okundu: false,
+        ozet: { surum: "0.80.0", notlar: [] },
+        kayit: null,
+      } as Parameters<typeof panelBildiriminiKur>[0],
+      new Date(),
+      site,
+    );
+    expect(sonuc.maddeler).toEqual(["Panelde yenilikler var."]);
   });
 });

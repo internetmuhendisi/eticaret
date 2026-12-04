@@ -5,7 +5,7 @@ import type { SiteTuru } from "../kayitlar/site.ts";
 import type { SatisaAcilis } from "./satis-semasi.ts";
 
 // Hafif dosyadır: komutlar da kullanır (sunucu denetimi).
-type SatisSitesi = { kimlik: { tur: SiteTuru }; ayarlar: { satisaAcilis: SatisaAcilis } };
+export type SatisSitesi = { kimlik: { tur: SiteTuru }; ayarlar: { satisaAcilis: SatisaAcilis } };
 
 export const satistaMi = (site: SatisSitesi, an: Date = new Date()): boolean => {
   if (site.kimlik.tur !== "gercek") return false;

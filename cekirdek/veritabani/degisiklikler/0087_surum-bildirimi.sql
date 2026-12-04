@@ -1,0 +1,4 @@
+-- Geri dönüş: geri alınabilir. Eski kod "surum" bildirimini yazmaz ve okumaz; genişleyen panel bildirimi denetimi yeni hâlinde bırakılır (yeni değerli satır varken eski denetime dönülemez).
+-- Kart 0403 (karar 0246): güncellemeden sonra mağaza sahibine yalnız panelde görünen "surum" bildirimi.
+ALTER TABLE "panel_bildirimleri" DROP CONSTRAINT "panel_bildirimleri_bildirim";--> statement-breakpoint
+ALTER TABLE "panel_bildirimleri" ADD CONSTRAINT "panel_bildirimleri_bildirim" CHECK ("panel_bildirimleri"."bildirim" in ('yeni-siparis', 'havale-bildirimi', 'iade-talebi', 'iptal', 'stok', 'yorum', 'kartla-odeme-uyusmazligi', 'bekleyen-iade', 'hatali-is', 'demo', 'trendyol-ret', 'trendyol-siparis-ret', 'surum'));

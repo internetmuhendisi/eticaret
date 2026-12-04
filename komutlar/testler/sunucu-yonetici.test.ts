@@ -13,6 +13,7 @@ import {
   sifreyiOku,
   siteliIslemArgumanlari,
   siteliYoneticiBetigi,
+  surumBildirimiSonucunuOku,
   yoneticiBetigi,
 } from "../sunucu-yonetici.mts";
 
@@ -128,6 +129,18 @@ describe("sitenin klasörünü isteyen yönetici işlemleri", () => {
     });
     expect(acilisOlcumunuOku("acilis {bozuk}")).toBeNull();
     expect(acilisOlcumunuOku("Beklenmeyen hata, işlem geri alındı.")).toBeNull();
+  });
+
+  it("sürüm bildirimi: yalnız sürüm biçimi kabuğa gider, sonuç satırı okunur (kart 0403)", () => {
+    expect(siteliIslemArgumanlari({ islem: "surum-bildirimi", eski: "0.85.0" })).toBe(
+      "surum-bildirimi 0.85.0",
+    );
+    for (const eski of ["0.85", "0.85.0;rm -rf /", "$(id)", " 0.85.0"]) {
+      expect(() => siteliIslemArgumanlari({ islem: "surum-bildirimi", eski })).toThrow();
+    }
+    expect(surumBildirimiSonucunuOku("x\nsurum yazildi\n")).toBe("yazildi");
+    expect(surumBildirimiSonucunuOku("surum gorunur-degil")).toBe("gorunur-degil");
+    expect(surumBildirimiSonucunuOku("surum baska")).toBeNull();
   });
 
   it.each([

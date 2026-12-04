@@ -736,7 +736,10 @@
       "0086_trendyol-siparis-isleme",
       "0083_trendyol-stok-fiyat"
     ],
-    "istekler": []
+    "istekler": [],
+    "magazaSahibineNot": [
+      "Trendyol bağlantısı geldi: açıldığında ürünlerinizi panelden Trendyol'a gönderebilir, Trendyol siparişlerini panelde görebilirsiniz."
+    ]
   },
   "0.87.0": {
     "guvenlik": false,

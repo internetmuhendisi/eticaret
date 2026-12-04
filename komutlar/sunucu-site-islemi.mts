@@ -15,6 +15,7 @@ import {
   iceAktarmaKimliginiOku,
   type SiteliIslem,
   siteliYoneticiBetigi,
+  surumBildirimiSonucunuOku,
 } from "./sunucu-yonetici.mts";
 import { yayinGoruntusu, yayinKlasoru } from "./yayin.mts";
 
@@ -78,6 +79,15 @@ export const demoIceAktarmaDurumu = (
   if (durum === null)
     throw new Error(kutu.stderr.trim() || "Demo içe aktarmanın durumu okunamadı.");
   return durum;
+};
+
+// Güncellemeden sonra mağaza sahibine sürüm bildirimi (kart 0403, karar 0246): yazıldıysa "yazildi", aradaki
+// sürümlerin hiçbiri görünür değilse "gorunur-degil" döner.
+export const surumBildirimiGonder = (klasor: string, eski: string): string => {
+  const kutu = siteliIslem(klasor, { islem: "surum-bildirimi", eski });
+  const sonuc = surumBildirimiSonucunuOku(kutu.stdout);
+  if (sonuc === null) throw new Error(kutu.stderr.trim() || "Sürüm bildirimi yazılamadı.");
+  return sonuc;
 };
 
 // Açılış kontrolünün sitedeki ölçümü (kart 0374): salt okunur. Ölçülemezse nedeni döner.

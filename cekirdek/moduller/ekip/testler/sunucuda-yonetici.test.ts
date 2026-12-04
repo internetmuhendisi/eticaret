@@ -13,6 +13,7 @@ import { demoIceAktarmalari } from "../../demo/model.ts";
 import { duzenServisi } from "../../duzen/servis.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
 import { hesapSifresiniDogrula } from "../../oturum/servis.ts";
+import { panelBildirimleri } from "../../yonetici-bildirimi/model.ts";
 import {
   yoneticiDavetleri,
   yoneticiIkiAsama,
@@ -266,6 +267,25 @@ describe(
       };
       expect(olcum.yasalMetinler.length).toBeGreaterThan(0);
       expect(Array.isArray(olcum.magazaSahipleri)).toBe(true);
+    });
+
+    it("sürüm bildirimini mağaza sahibine bir kez yazar; bozuk sürüm reddedilir (kart 0403)", async () => {
+      const sahip = "surum-sahibi@ornek.test";
+      calistir(kodAdi, "ac", sahip);
+      // 0.86.0 mağaza sahibine görünür (Trendyol): 0.85.0'dan bu çekirdeğe geçişte bildirim yazılır.
+      const ilk = siteli("surum-bildirimi", "0.85.0");
+      expect(ilk.stderr).toBe("");
+      expect(ilk.stdout).toMatch(/^surum yazildi$/m);
+      expect(siteli("surum-bildirimi", "0.85.0").stdout).toMatch(/^surum yazildi$/m);
+      const satirlar = await vt
+        .select()
+        .from(panelBildirimleri)
+        .where(eq(panelBildirimleri.bildirim, "surum"));
+      const [hesap] = await vt.select().from(yoneticiler).where(eq(yoneticiler.eposta, sahip));
+      expect(satirlar.filter((s) => s.yonetici_kimligi === hesap?.kimlik)).toHaveLength(1);
+      const bozuk = siteli("surum-bildirimi", "0.85.0;rm");
+      expect(bozuk.status).toBe(1);
+      expect(bozuk.stdout).not.toContain("surum ");
     });
 
     it("demo içe aktarmayı ister ve sorar; işi kuyrukta, satır bekliyor", async () => {

@@ -76,6 +76,7 @@ import {
 } from "../moduller/vergi/semalar.ts";
 import { kodSemasi } from "../temalar/sema.ts";
 import { kimlikSemasi } from "../veritabani/kimlik.ts";
+import { guncellemeSaatiSemasi } from "./guncelleme-saati.ts";
 import { satisaAcilisSemasi } from "./satis-semasi.ts";
 
 export type AyarBilgisi = {
@@ -349,6 +350,13 @@ export const ayarSemasi = z.strictObject({
       .max(excelAyari.satirSiniriEnCok)
       .default(excelAyari.satirSiniriVarsayilan),
     altyapiSahibinin("ayar.aciklama.excelSatirSiniri"),
+  ),
+  // Güncelleme saati (kart 0403, karar 0236): satıştaki mağazaya çekirdek güncellemesi yalnız bu saatler arasında
+  // (sitenin saat diliminde, başlangıç dahil, bitiş hariç) yayınlanır; satışta olmayan site her saat güncellenir.
+  // Bitiş başlangıçtan küçükse gece yarısını aşar (23–2).
+  guncellemeSaati: ayar(
+    guncellemeSaatiSemasi.default({ baslangic: 2, bitis: 5 }),
+    altyapiSahibinin("ayar.aciklama.guncellemeSaati"),
   ),
 });
 

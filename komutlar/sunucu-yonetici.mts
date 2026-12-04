@@ -49,7 +49,9 @@ export type SiteliIslem =
   | { islem: "sahip-davet"; gonderen: string; eposta: string; ad: string }
   | { islem: "demo-iste"; isteyen: string; demo: string; ornekVeri: boolean; temaDegissin: boolean }
   | { islem: "demo-durum"; kimlik: string }
-  | { islem: "acilis-durumu" };
+  | { islem: "acilis-durumu" }
+  // Kart 0403: güncellemeden sonra mağaza sahibine sürüm bildirimi; eski sürüm biçimle denetlenir.
+  | { islem: "surum-bildirimi"; eski: string };
 
 const kimlikKalibi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -64,6 +66,10 @@ export const siteliIslemArgumanlari = (girdi: SiteliIslem): string => {
     return `demo-iste ${kabukEpostasi(girdi.isteyen)} ${girdi.demo} ${girdi.ornekVeri ? "ornekli" : "orneksiz"}${girdi.temaDegissin ? " tema" : ""}`;
   }
   if (girdi.islem === "acilis-durumu") return "acilis-durumu";
+  if (girdi.islem === "surum-bildirimi") {
+    if (!/^\d+\.\d+\.\d+$/.test(girdi.eski)) throw new Error(`Geçersiz sürüm: ${girdi.eski}`);
+    return `surum-bildirimi ${girdi.eski}`;
+  }
   if (!kimlikKalibi.test(girdi.kimlik)) throw new Error("Geçersiz içe aktarma kimliği.");
   return `demo-durum ${girdi.kimlik}`;
 };
@@ -108,3 +114,7 @@ export const demoDurumunuOku = (cikti: string): { durum: string; hata?: string }
   if (!eslesme?.[1]) return null;
   return eslesme[2] ? { durum: eslesme[1], hata: eslesme[2] } : { durum: eslesme[1] };
 };
+
+// Kart 0403: sürüm bildiriminin sonucu ("surum yazildi", "surum gorunur-degil", "surum surum-eski-degil").
+export const surumBildirimiSonucunuOku = (cikti: string): string | null =>
+  /^surum (yazildi|gorunur-degil|surum-eski-degil)$/m.exec(cikti)?.[1] ?? null;

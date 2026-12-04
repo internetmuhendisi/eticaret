@@ -610,6 +610,13 @@
       "when": 1796168092478,
       "tag": "0086_trendyol-siparis-isleme",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796354305542,
+      "tag": "0087_surum-bildirimi",
+      "breakpoints": true
     }
   ]
 }

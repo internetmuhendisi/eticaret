@@ -241,6 +241,30 @@ describe("bildirim zili", () => {
     );
   });
 
+  it("sürüm bildiriminin yenilikleri satırın içinde madde madde, kesilmeden (kart 0403)", async () => {
+    cevaplar["panel-bildirimleri"] = () => ({
+      veri: {
+        okunmamis: 1,
+        bildirimler: [
+          {
+            ...bildirim("s", "Mağazanız güncellendi", false),
+            alt: "",
+            ikon: "bildirim",
+            adres: "/yonetim",
+            maddeler: ["Bir yenilik.", "İki yenilik."],
+          },
+        ],
+      },
+    });
+    ciz();
+    const panel = await ac();
+    const [satir] = within(panel).getAllByRole("link");
+    if (satir === undefined) throw new Error("satır yok");
+    const maddeler = within(satir).getAllByRole("listitem");
+    expect(maddeler.map((m) => m.textContent)).toEqual(["Bir yenilik.", "İki yenilik."]);
+    expect(maddeler[0]?.className).not.toContain("truncate");
+  });
+
   it("okunmamış satır önce okundu, sonra ekran; okunmuşta istek yok; Ctrl ile tarayıcıya bırakılır", async () => {
     ciz();
     let panel = await ac();
