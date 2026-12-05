@@ -2,7 +2,7 @@
 // planlar/duzenli-denetim.md). Hattı yeniden çalıştırmaz: GitHub'daki kontrol hatlarının kaydını (test-gecmisi-*)
 // indirir, kaydı olmayan eski hatta günlükten okur. Okunan her hat sunucu/olusan/test-gecmisi/onbellek/ altında
 // saklanır, bir daha indirilmez.
-// Çalıştırma: pnpm test-gecmisi [--json] [--en-cok <hat sayısı>]
+// Çalıştırma: pnpm test-gecmisi [--json] [--en-cok <hat sayısı>] (sınır verilmezse pencerenin bütün hatları)
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
@@ -21,10 +21,13 @@ import {
   type HatGecmisi,
   type Kart,
   kartlaEslestir,
+  kartYazisi,
   kayitTesteDokunuyorMu,
   sebepsizDusenler,
   sebepsizPenceresiGun,
   type TestAdimi,
+  taramaTestiMi,
+  testDuzeltildiMi,
   yavaslayanlar,
 } from "./test-gecmisi.mts";
 
@@ -131,6 +134,32 @@ const degisenDosyalar = (eski: string, yeni: string): string[] | undefined => {
   }
   return farklar.get(k);
 };
+const iletiler = new Map<string, string[] | undefined>();
+const aradakiIletiler = (eski: string, yeni: string): string[] | undefined => {
+  const k = `${eski}..${yeni}`;
+  if (!iletiler.has(k)) {
+    iletiler.set(
+      k,
+      kayitVarMi(eski) && kayitVarMi(yeni)
+        ? git(["log", "--format=%B%x00", `${eski}..${yeni}`])
+            .split("\0")
+            .filter((i) => i.trim())
+        : undefined,
+    );
+  }
+  return iletiler.get(k);
+};
+const taramaOnbellegi = new Map<string, boolean>();
+// Bugünkü kaynağı okunamayan test (silinmiş) tarama sayılır: bilinmeyen dokunmuş sayılır.
+const tarama = (dosya: string): boolean => {
+  let v = taramaOnbellegi.get(dosya);
+  if (v === undefined) {
+    const tam = join(depoKoku, dosya);
+    v = existsSync(tam) ? taramaTestiMi(readFileSync(tam, "utf8")) : true;
+    taramaOnbellegi.set(dosya, v);
+  }
+  return v;
+};
 const zincirOnbellegi = new Map<string, Set<string>>();
 const zincir = (dosya: string): Set<string> => {
   let z = zincirOnbellegi.get(dosya);
@@ -158,7 +187,9 @@ const testDosyalari = (): string[] =>
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const enCok = Number(args[args.indexOf("--en-cok") + 1] ?? 0) || 300;
+  const enCok = args.includes("--en-cok")
+    ? Number(args[args.indexOf("--en-cok") + 1]) || Number.POSITIVE_INFINITY
+    : Number.POSITIVE_INFINITY;
   const simdi = new Date();
   mkdirSync(onbellek, { recursive: true });
   const depo = gh(["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]).trim();
@@ -173,8 +204,26 @@ if (import.meta.main) {
   }
   const dokunuyorMu = (adim: TestAdimi) => (dosya: string, eski: string, yeni: string) => {
     const degisen = degisenDosyalar(eski, yeni);
-    return degisen === undefined || kayitTesteDokunuyorMu(adim, dosya, degisen, zincir(dosya));
+    return (
+      degisen === undefined ||
+      kayitTesteDokunuyorMu(adim, dosya, degisen, zincir(dosya), adim === "birim" && tarama(dosya))
+    );
   };
+  const duzeltildiMi = (
+    dosya: string,
+    hat: number,
+    onceki: string | undefined,
+    eski: string,
+    yeni: string,
+  ) =>
+    testDuzeltildiMi({
+      dosya,
+      tarama: tarama(dosya),
+      hat,
+      oncekiKayit: onceki,
+      degisenler: onceki === undefined ? undefined : degisenDosyalar(onceki, yeni),
+      iletiler: aradakiIletiler(eski, yeni),
+    });
   const sebepsiz = (
     Object.keys({
       birim: 0,
@@ -188,10 +237,11 @@ if (import.meta.main) {
       hatlar.map((h) => ({ ...h, testler: h.testler.filter((t) => t.adim === adim) })),
       dokunuyorMu(adim),
       simdi,
+      duzeltildiMi,
     ),
   );
   const yavas = yavaslayanlar(hatlar, simdi);
-  const kartlar = kartlariOku().filter((k) => k.durum === "yapılacak" || k.durum === "çalışılıyor");
+  const kartlar = kartlariOku();
   const adSayisi = new Map<string, number>();
   for (const d of testDosyalari()) {
     const a = d.split("/").at(-1) ?? d;
@@ -223,7 +273,7 @@ if (import.meta.main) {
     for (const t of sonuc.sebepsizDusenler) {
       console.log(`- ${t.adim} · ${t.dosya} > ${t.ad}`);
       console.log(
-        `  ${t.dususler.length} düşüş: ${t.dususler.map((d) => `${d.hat}/${d.deneme}`).join(", ")}; kart: ${t.kartlar.join(", ") || "yok"}`,
+        `  ${t.dususler.length} düşüş: ${t.dususler.map((d) => `${d.hat}/${d.deneme}${d.tur === "duzeltilmeden" ? " (düzeltilmeden geçti)" : ""}`).join(", ")}; kart: ${kartYazisi(t.kartlar)}`,
       );
     }
     console.log(`\nYavaşlayan testler: ${sonuc.yavaslayanlar.length}`);
@@ -231,7 +281,7 @@ if (import.meta.main) {
       const sn = (ms?: number) => (ms === undefined ? "?" : `${(ms / 1000).toFixed(1)} sn`);
       console.log(`- ${t.adim} · ${t.dosya} > ${t.ad}`);
       console.log(
-        `  ${t.neden === "artti" ? "arttı" : "sınıra yakın"}: ortanca ${sn(t.sonOrtanca)} (önceki ${sn(t.oncekiOrtanca)}, sınır ${sn(t.sinir)}); kart: ${t.kartlar.join(", ") || "yok"}`,
+        `  ${t.neden === "artti" ? "arttı" : "sınıra yakın"}: ortanca ${sn(t.sonOrtanca)} (önceki ${sn(t.oncekiOrtanca)}, sınır ${sn(t.sinir)}); kart: ${kartYazisi(t.kartlar)}`,
       );
     }
   }

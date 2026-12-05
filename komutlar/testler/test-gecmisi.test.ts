@@ -6,10 +6,13 @@ import {
   gunluktenTestler,
   type HatGecmisi,
   kartlaEslestir,
+  kartYazisi,
   kayitTesteDokunuyorMu,
   playwrightRaporunuCevir,
   sebepsizDusenler,
   type TestKaydi,
+  taramaTestiMi,
+  testDuzeltildiMi,
   vitestRaporunuCevir,
   yavaslayanlar,
 } from "../test-gecmisi.mts";
@@ -329,7 +332,14 @@ describe("sebepsiz düşen", () => {
     );
     expect(s).toHaveLength(1);
     expect(s[0]?.dususler).toEqual([
-      { hat: 1, deneme: 1, kayit: "k1", an: gun(3), gecen: { hat: 1, deneme: 1, kayit: "k1" } },
+      {
+        hat: 1,
+        deneme: 1,
+        kayit: "k1",
+        an: gun(3),
+        tur: "ayni-kod",
+        gecen: { hat: 1, deneme: 1, kayit: "k1" },
+      },
     ]);
   });
   test("aynı kaydın yeniden çalışmasında geçen test sebepsizdir, kod değişse bile (aynı kayıt)", () => {
@@ -401,6 +411,75 @@ describe("sebepsiz düşen", () => {
     expect(
       sebepsizDusenler(hatlar, hicDokunmaz, simdi)[0]?.dususler.map((d) => d.gecen.hat),
     ).toEqual([3]);
+  });
+  // Düzeltilmeden geçen (kart 0421): kod değişti ama düzeltme izi yok.
+  const izYok = () => false;
+  const izVar = () => true;
+  test("kod değişse de düzeltilmeden sonraki hatta geçen test sebepsizdir, türü yazılır", () => {
+    const hatlar = [
+      hat(1, gun(4), "k0", [t("gecti")]),
+      hat(2, gun(3), "k1", [t("dustu")]),
+      hat(3, gun(2), "k2", [t("gecti")]),
+    ];
+    const s = sebepsizDusenler(hatlar, hepDokunur, simdi, izYok);
+    expect(s[0]?.dususler.map((d) => [d.hat, d.tur, d.gecen.hat])).toEqual([
+      [2, "duzeltilmeden", 3],
+    ]);
+    expect(sebepsizDusenler(hatlar, hepDokunur, simdi, izVar)).toHaveLength(0);
+  });
+  test("düzeltme izine önceki geçişin, düşüşün ve geçişin kaydı verilir", () => {
+    const cagrilar: unknown[] = [];
+    sebepsizDusenler(
+      [
+        hat(0, gun(6), "k-eski", [t("gecti")]),
+        hat(1, gun(5), "k0", [t("gecti")]),
+        hat(2, gun(4), "k9", [t("gecti", { ad: "başka" })], {}),
+        hat(3, gun(3), "k1", [t("dustu")]),
+        hat(4, gun(2), "k2", [t("gecti")]),
+      ],
+      hepDokunur,
+      simdi,
+      (...a) => {
+        cagrilar.push(a);
+        return false;
+      },
+    );
+    expect(cagrilar).toEqual([["a.test.ts", 3, "k0", "k1", "k2"]]);
+  });
+  test("önceki geçişi bilinmeyen testte düzeltme izi undefined ile sorulur", () => {
+    const cagrilar: unknown[] = [];
+    sebepsizDusenler(
+      [hat(1, gun(3), "k1", [t("dustu")]), hat(2, gun(2), "k2", [t("gecti")])],
+      hepDokunur,
+      simdi,
+      (...a) => {
+        cagrilar.push(a);
+        return true;
+      },
+    );
+    expect(cagrilar).toEqual([["a.test.ts", 1, undefined, "k1", "k2"]]);
+  });
+  test("düzeltme izi: test dosyası değişti, ileti hattı ya da dosyayı anıyor, önceki geçiş ya da git okunamadı", () => {
+    const g = {
+      dosya: "u/katalog.test.ts",
+      tarama: false,
+      hat: 44217077628,
+      oncekiKayit: "k0",
+      degisenler: ["cekirdek/x.ts", "u/baska.test.ts"],
+      iletiler: ["Kart 0224: ara kayıt", "Kart 0300: menü"],
+    };
+    expect(testDuzeltildiMi(g)).toBe(false);
+    expect(testDuzeltildiMi({ ...g, degisenler: [...g.degisenler, "u/katalog.test.ts"] })).toBe(
+      true,
+    );
+    expect(
+      testDuzeltildiMi({ ...g, iletiler: ["testin yorumu (hat 44217077628'de kırmızı)"] }),
+    ).toBe(true);
+    expect(testDuzeltildiMi({ ...g, iletiler: ["katalog.test.ts beklemesi"] })).toBe(true);
+    expect(testDuzeltildiMi({ ...g, oncekiKayit: undefined })).toBe(true);
+    expect(testDuzeltildiMi({ ...g, degisenler: undefined })).toBe(true);
+    expect(testDuzeltildiMi({ ...g, iletiler: undefined })).toBe(true);
+    expect(testDuzeltildiMi({ ...g, tarama: true })).toBe(true);
   });
   test("8 haftadan eski düşüş sayılmaz", () => {
     expect(
@@ -513,6 +592,19 @@ describe("dokunma", () => {
     );
     expect(kayitTesteDokunuyorMu("tarayici", "u/a.test.ts", ["u/a.test.ts"], new Set())).toBe(true);
   });
+  test("depoyu tarayan birim testinde zincir sayılmaz: başka test dosyası ve zincir dışı kod dokunur", () => {
+    expect(kayitTesteDokunuyorMu("birim", "a.test.ts", ["u/b.test.ts"], zincir, true)).toBe(true);
+    expect(kayitTesteDokunuyorMu("birim", "a.test.ts", ["cekirdek/y.ts"], zincir, true)).toBe(true);
+    expect(kayitTesteDokunuyorMu("birim", "a.test.ts", ["isler/0001-x.md"], zincir, true)).toBe(
+      false,
+    );
+  });
+  test("tarama testi kaynağından tanınır", () => {
+    expect(taramaTestiMi('import { readdirSync } from "node:fs";')).toBe(true);
+    expect(taramaTestiMi('git(["ls-files", "*.ts"])')).toBe(true);
+    expect(taramaTestiMi('import { zincirler } from "./ice-aktarma-zinciri.ts";')).toBe(true);
+    expect(taramaTestiMi('import { readFileSync } from "node:fs";')).toBe(false);
+  });
 });
 
 describe("kart eşleşmesi", () => {
@@ -529,32 +621,100 @@ describe("kart eşleşmesi", () => {
     },
     { no: "0333", durum: "yapılacak", metin: "yorumlar.test.ts başka bir test" },
     { no: "0500", durum: "yapılacak", metin: "servis.test.ts düşüyor" },
+    {
+      no: "0192",
+      durum: "yapılacak",
+      metin: "u/katalog.test.ts içindeki 'kayan afiş: telefonda telefon görseli' bir kez düştü",
+    },
+    {
+      no: "0203",
+      durum: "bitti",
+      metin: "u/katalog.test.ts 'yavaş işlemcide yan pencere sayfa hazır olunca açılır' süre aşımı",
+    },
+    { no: "0126", durum: "bitti", metin: "u/katalog.test.ts menü satırı odak" },
+    {
+      no: "0154",
+      durum: "bitti",
+      metin: "m/tema.test.ts 'tema değişikliği ile bölüm ekleme' süre aşımı",
+    },
+    { no: "0231", durum: "yapılacak", metin: "m/tema.test.ts yarış testinde açık işlem" },
   ];
-  test("tam yol geçen kart", () => {
+  const nolar = (e: ReturnType<typeof kartlaEslestir>) => e.map((k) => [k.no, k.kesin]);
+  test("tam yol geçen kart, ad geçmiyorsa olası", () => {
     expect(
-      kartlaEslestir(
-        { dosya: "cekirdek/moduller/urun/testler/varyant.test.ts", ad: "y" },
-        kartlar,
-        1,
+      nolar(
+        kartlaEslestir(
+          { dosya: "cekirdek/moduller/urun/testler/varyant.test.ts", ad: "y" },
+          kartlar,
+          1,
+        ),
       ),
-    ).toEqual(["0118"]);
+    ).toEqual([["0118", false]]);
   });
   test("ortak dosya adı yanlış kartı göstermez", () => {
     expect(
       kartlaEslestir({ dosya: "cekirdek/moduller/x/testler/servis.test.ts", ad: "y" }, kartlar, 30),
     ).toEqual([]);
   });
-  test("tek adlı dosyada birden çok kart varsa testin adının başı seçer", () => {
+  test("tek adlı dosyada birden çok kart varsa testin adının başı seçer, kesindir", () => {
     expect(
-      kartlaEslestir(
-        { dosya: "u/yorumlar.test.ts", ad: "[chromium] > onaylananın görünmesi ve dahası" },
-        kartlar,
-        1,
+      nolar(
+        kartlaEslestir(
+          { dosya: "u/yorumlar.test.ts", ad: "[chromium] > onaylananın görünmesi ve dahası" },
+          kartlar,
+          1,
+        ),
       ),
-    ).toEqual(["0332"]);
-    expect(kartlaEslestir({ dosya: "u/yorumlar.test.ts", ad: "kısa" }, kartlar, 1)).toEqual([
-      "0332",
-      "0333",
+    ).toEqual([["0332", true]]);
+    expect(nolar(kartlaEslestir({ dosya: "u/yorumlar.test.ts", ad: "kısa" }, kartlar, 1))).toEqual([
+      ["0332", false],
+      ["0333", false],
     ]);
+  });
+  test("tek aday kart da adla sınanır: ad yalnız bitmiş kartta geçiyorsa o kart bitmiş hâliyle döner", () => {
+    const e = kartlaEslestir(
+      {
+        dosya: "u/katalog.test.ts",
+        ad: "[chromium] > yavaş işlemcide yan pencere sayfa hazır olunca açılır, konsolda uyarı yok",
+      },
+      kartlar,
+      1,
+    );
+    expect(nolar(e)).toEqual([
+      ["0203", true],
+      ["0192", false],
+    ]);
+    expect(kartYazisi(e)).toBe("0203 (bitti), 0192?");
+  });
+  test("ad yalnız bitmiş kartta geçiyorsa aynı dosyanın açık kartı da olası yazılır", () => {
+    const e = kartlaEslestir(
+      {
+        dosya: "m/tema.test.ts",
+        ad: "aynı anda > tema değişikliği ile bölüm ekleme birbirini ezmez",
+      },
+      kartlar,
+      1,
+    );
+    expect(kartYazisi(e)).toBe("0154 (bitti), 0231?");
+    // Ad açık kartta geçiyorsa olası eklenmez.
+    expect(
+      kartYazisi(
+        kartlaEslestir(
+          { dosya: "u/yorumlar.test.ts", ad: "[chromium] > onaylananın görünmesi ve dahası" },
+          kartlar,
+          1,
+        ),
+      ),
+    ).toBe("0332");
+  });
+  test("ad hiçbir kartta geçmiyorsa bitmiş kart dönmez, açık kart olası yazılır", () => {
+    const e = kartlaEslestir(
+      { dosya: "u/katalog.test.ts", ad: "[chromium] > hiçbir kartta geçmeyen uzun bir ad" },
+      kartlar,
+      1,
+    );
+    expect(nolar(e)).toEqual([["0192", false]]);
+    expect(kartYazisi(e)).toBe("0192?");
+    expect(kartYazisi([])).toBe("yok");
   });
 });

@@ -256,10 +256,24 @@ export const testinSonucu = (
 };
 
 // ——— Sebepsiz düşen testler ———
-// Ölçüt (planlar/duzenli-denetim.md): son 8 haftada bir kez düşmüş, ama aynı kayıtta (yeniden deneme ya da yeniden
-// çalışma) ya da testin dosyasına ve içe aktardığı koda dokunmayan bir sonraki kayıtta geçmiş test. Kod değiştiği
-// için düşüp düzelen test sayılmaz.
+// Ölçüt (planlar/duzenli-denetim.md) iki türlüdür:
+// - "ayni-kod": aynı kayıtta (yeniden deneme ya da yeniden çalışma) ya da testin dosyasına ve içe aktardığı koda
+//   dokunmayan bir sonraki kayıtta geçmiş test.
+// - "duzeltilmeden": bir sonraki bilinen sonucunda geçmiş, arada düzeltildiğine dair iz olmayan test
+//   (testDuzeltildiMi). Tarayıcı testinde her kod değişikliği teste dokunduğu için ara sıra düşenler çoğu kez
+//   yalnız böyle görünür (kart 0421).
+// Kod değiştiği için düşüp düzelen test sayılmaz.
 export type Dokunma = (dosya: string, eskiKayit: string, yeniKayit: string) => boolean;
+// Düşen testin düzeltildiğine dair iz var mı. oncekiKayit: düşüşten önce testin geçtiği son kayıt (bilinmiyorsa
+// undefined), eskiKayit: düştüğü, yeniKayit: yeniden geçtiği kayıt.
+export type Duzeltme = (
+  dosya: string,
+  hat: number,
+  oncekiKayit: string | undefined,
+  eskiKayit: string,
+  yeniKayit: string,
+) => boolean;
+export type SebepsizTuru = "ayni-kod" | "duzeltilmeden";
 export type SebepsizDusus = {
   adim: TestAdimi;
   dosya: string;
@@ -269,8 +283,35 @@ export type SebepsizDusus = {
     deneme: number;
     kayit: string;
     an: string;
+    tur: SebepsizTuru;
     gecen: { hat: number; deneme: number; kayit: string };
   }[];
+};
+
+// Düzeltme izi (yan etkisiz): testin kendi dosyası düşüşten önceki son geçişinden yeniden geçtiği kayda kadar
+// değişti (yeni yazılan ya da elden geçen test), ya da aradaki bir kaydın iletisi düşen hattın numarasını ya da test
+// dosyasının adını anıyor. Önceki geçişi bilinmeyen test (pencerede ilk kez görülen) düzeltilmiş sayılır: sebepsiz
+// düşüş az bulunsun, yanlış bulunmasın. Değişenler ya da iletiler okunamadıysa (undefined) düzeltilmiş sayılır.
+// Depoyu tarayan birim testi (taramaTestiMi) her zaman düzeltilmiş sayılır: sonucu her dosyanın içeriğine bağlıdır,
+// onu düzelten kayıt testi anmaz ("çekirdekte site adı geçmez", kart 0421'in ölçümü).
+export const testDuzeltildiMi = (g: {
+  dosya: string;
+  tarama: boolean;
+  hat: number;
+  oncekiKayit: string | undefined;
+  degisenler: string[] | undefined; // oncekiKayit..yeniKayit
+  iletiler: string[] | undefined; // eskiKayit..yeniKayit
+}): boolean => {
+  if (
+    g.tarama ||
+    g.oncekiKayit === undefined ||
+    g.degisenler === undefined ||
+    g.iletiler === undefined
+  )
+    return true;
+  if (g.degisenler.includes(g.dosya)) return true;
+  const dosyaAdi = g.dosya.split("/").at(-1) ?? g.dosya;
+  return g.iletiler.some((i) => i.includes(String(g.hat)) || i.includes(dosyaAdi));
 };
 export const sebepsizPenceresiGun = 56;
 
@@ -281,6 +322,7 @@ export const sebepsizDusenler = (
   hatlar: HatGecmisi[],
   dokunuyorMu: Dokunma,
   simdi: Date,
+  duzeltildiMi: Duzeltme = () => true,
 ): SebepsizDusus[] => {
   const sinir = simdi.getTime() - sebepsizPenceresiGun * 86_400_000;
   const sirali = [...hatlar].sort(sira);
@@ -295,16 +337,25 @@ export const sebepsizDusenler = (
       // Aynı hatta yeniden denemede geçtiyse: aynı kod, sebepsiz.
       const ayniHattaGecti = testinSonucu(h, t.adim, anahtar) === "gecti";
       let gecen: HatGecmisi | undefined = ayniHattaGecti ? h : undefined;
+      let tur: SebepsizTuru = "ayni-kod";
       if (gecen === undefined) {
         // Testin sonucu bilinen ilk sonraki hat. Düştüyse sebep aranmaz: o düşüş kendi hattında sayılır.
         for (const s of sirali.slice(i + 1)) {
           const sonucu = testinSonucu(s, t.adim, anahtar);
           if (sonucu === undefined || sonucu === "atlandi") continue;
-          if (
-            sonucu === "gecti" &&
-            (s.kayit === h.kayit || !dokunuyorMu(t.dosya, h.kayit, s.kayit))
-          )
-            gecen = s;
+          if (sonucu !== "gecti") break;
+          if (s.kayit === h.kayit || !dokunuyorMu(t.dosya, h.kayit, s.kayit)) gecen = s;
+          else {
+            // Düşüşten önce testin geçtiği son hat: düzeltme izi oradan aranır.
+            const onceki = sirali
+              .slice(0, i)
+              .reverse()
+              .find((o) => testinSonucu(o, t.adim, anahtar) === "gecti");
+            if (!duzeltildiMi(t.dosya, h.hat, onceki?.kayit, h.kayit, s.kayit)) {
+              gecen = s;
+              tur = "duzeltilmeden";
+            }
+          }
           break;
         }
       }
@@ -316,6 +367,7 @@ export const sebepsizDusenler = (
         deneme: h.deneme,
         kayit: h.kayit,
         an: h.an,
+        tur,
         gecen: { hat: gecen.hat, deneme: gecen.deneme, kayit: gecen.kayit },
       });
       sonuc.set(k, kayit);
@@ -408,19 +460,25 @@ export const yavaslayanlar = (hatlar: HatGecmisi[], simdi: Date): Yavaslama[] =>
 // Yalnız belge değiştiyse (kart, karar, tarihçe, plan, .md) dokunmaz. Birim testinde kod dosyası yalnız testin
 // içe aktarma zincirindeyse dokunur; kod olmayan her dosya (site klasörü, veritabanı değişikliği, paket, ayar)
 // dokunur. Tarayıcı, sahip paneli ve hız adımlarında test bütün uygulamayı çalıştırır: başka test dosyası dışındaki
-// her değişiklik dokunur. Bilinmeyen dokunmuş sayılır: sebepsiz düşüş az bulunsun, yanlış bulunmasın.
+// her değişiklik dokunur. Depoyu tarayan test (taramaTestiMi: kodu içe aktarmadan dosya olarak okur, örneğin
+// "çekirdekte site adı geçmez") zincire bakılmadan belge dışındaki her değişiklikten, başka test dosyası dahil,
+// etkilenir. Bilinmeyen dokunmuş sayılır: sebepsiz düşüş az bulunsun, yanlış bulunmasın.
 const belgeMi = (yol: string): boolean =>
   /\.md$/.test(yol) || /^(isler|kararlar|tarihce|planlar)\//.test(yol);
 const testDosyasiMi = (yol: string): boolean => /\.test\.tsx?$/.test(yol);
+// Testin kaynağı depoyu dosya olarak okuyorsa (klasör gezmek, git'in dosya listesi, içe aktarma zinciri taraması).
+export const taramaTestiMi = (kaynak: string): boolean =>
+  /\b(readdirSync|readdir|globSync|opendirSync)\b|ls-files|ice-aktarma-zinciri/.test(kaynak);
 export const kayitTesteDokunuyorMu = (
   adim: TestAdimi,
   testDosyasi: string,
   degisenler: string[],
   zincir: ReadonlySet<string>,
+  tarama = false,
 ): boolean =>
   degisenler.some((yol) => {
     if (belgeMi(yol)) return false;
-    if (yol === testDosyasi) return true;
+    if (yol === testDosyasi || tarama) return true;
     if (adim !== "birim") return !testDosyasiMi(yol);
     if (/\.(ts|tsx|mts)$/.test(yol) && !/(^|\/)(vitest|playwright)[^/]*\.config\.ts$/.test(yol))
       return zincir.has(yol);
@@ -429,20 +487,34 @@ export const kayitTesteDokunuyorMu = (
 
 // ——— Kartla eşleşme ———
 // Kartın metninde testin dosya yolu geçiyorsa aday. Geçmiyorsa dosyanın adı, yalnız depoda o adla tek test dosyası
-// varsa aday sayılır ("servis.test.ts" gibi ortak adlar yanlış kartı göstermesin). Birden çok aday varsa testin
-// adının başı (ilk 25 harf) geçenler seçilir; hiçbiri geçmiyorsa adayların hepsi döner.
+// varsa aday sayılır ("servis.test.ts" gibi ortak adlar yanlış kartı göstermesin). Bütün kartlar (bitenler de)
+// aranır. Testin adının başı (ilk 25 harf) adayın metninde de geçiyorsa eşleşme kesindir; bitmiş kart da döner
+// (testin kartı bitmiş, düşüş sonradan da sürüyor). Ad hiçbir adayda geçmiyorsa yalnız açık adaylar "olası" döner:
+// kart aynı dosyanın başka bir testini anlatıyor olabilir.
 export type Kart = { no: string; durum: string; metin: string };
+export type KartEslesmesi = { no: string; durum: string; kesin: boolean };
+const acikMi = (k: { durum: string }): boolean =>
+  k.durum === "yapılacak" || k.durum === "çalışılıyor";
 export const kartlaEslestir = (
   t: Pick<TestKaydi, "dosya" | "ad">,
   kartlar: Kart[],
   ayniAdliDosyaSayisi: number,
-): string[] => {
+): KartEslesmesi[] => {
   const dosyaAdi = t.dosya.split("/").at(-1) ?? t.dosya;
   let adaylar = kartlar.filter((k) => k.metin.includes(t.dosya));
   if (adaylar.length === 0 && ayniAdliDosyaSayisi === 1)
     adaylar = kartlar.filter((k) => k.metin.includes(dosyaAdi));
-  if (adaylar.length <= 1) return adaylar.map((k) => k.no);
   const adBasi = (t.ad.split(" > ").at(-1) ?? "").slice(0, 25);
   const adli = adBasi.length >= 10 ? adaylar.filter((k) => k.metin.includes(adBasi)) : [];
-  return (adli.length > 0 ? adli : adaylar).map((k) => k.no);
+  const olasilar = adaylar
+    .filter((k) => acikMi(k) && !adli.includes(k))
+    .map((k) => ({ no: k.no, durum: k.durum, kesin: false }));
+  if (adli.length === 0) return olasilar;
+  // Ad yalnız bitmiş kartlarda geçiyorsa açık adaylar da olası yazılır: düşüş sürüyor, açık kart onu taşıyor olabilir.
+  const kesinler = adli.map((k) => ({ no: k.no, durum: k.durum, kesin: true }));
+  return adli.some(acikMi) ? kesinler : [...kesinler, ...olasilar];
 };
+// Raporun yazısı: kesin açık kart numarasıyla, bitmiş kart durumuyla, olası kart soru işaretiyle.
+export const kartYazisi = (e: KartEslesmesi[]): string =>
+  e.map((k) => (!k.kesin ? `${k.no}?` : acikMi(k) ? k.no : `${k.no} (${k.durum})`)).join(", ") ||
+  "yok";

@@ -35,6 +35,25 @@ Bölüm: Düzenli denetim (yirminci bölüm).
 - Hattın süresine eklenen zaman ölçüldü.
 - Kontrol tablosu güncellendi.
 
+## Ölçümler
+
+2026-12-05:
+- **Kayıt.** Hat 47412721589 (ea271fe6) yeşil. Sonucundaki kayıtta beş adımın hepsi var: birim 5994, tarayıcı 417, geliştirme 6, sahip paneli 14, hız 18 test. Hepsi ilk denemede geçti.
+- **Gizli bilgi.** Kayıtta e-posta, telefon, IBAN, anahtar ya da rastgele şifreye benzeyen değer yok. Bulunan üç e-postalı ad testlerin kendi örnekleri (`ornek.test`). Bozuk örnek birim testindedir.
+- **Süre.**
+  - Kayıt ve saklama adımları birlikte 2 saniyenin altında.
+  - Raporcunun payı yerelde 543 testte açık ve kapalı üçer kez ölçüldü. Süreler iki durumda da 5,3–7,6 sn arasında karışık çıktı, fark ölçülemedi.
+  - Hattın kendisi 88 dakika sürdü (öncekiler 61–80 dk). Testsiz adımlar da yaklaşık %40 yavaştı (biçim 1,3 dk, Docker 2,0 dk). Kayıtsız 47374856916 da aynı ölçüdeydi, yani fark makineden geliyor.
+- **Okuyucunun ilk çalışması (300 hat)** beş sorun gösterdi:
+  - site-adi-yok yanlış "sebepsiz" çıktı;
+  - bilinen kartlardan (0067, 0149, 0157, 0332, 0395) hiçbiri bulunmadı;
+  - yan pencere testi yanlış karta (0192) eşlendi;
+  - ürün sayfasının hız ölçümü kartsız kaldı;
+  - 300 hat sınırı pencereyi kısalttı.
+- **Düzeltmeler** (karar 0250): düzeltilmeden geçen test, tarama testleri, adla sınanan kart eşleşmesi, sınırsız pencere. 0249'a testin adı yazıldı.
+- **İkinci çalışma.** Bütün geçmiş okundu (409 deneme, 4 Kasım–4 Aralık). 39 sebepsiz düşen test çıktı; beş bilinen kart, 0203 (bitti), 0249 ve 0231 eşleşti. 0118, 0202 ve 0407'nin düşüşü hat geçmişinde görünmüyor.
+- **Bilinen sınır.** Kodu düzelten ama ne hattı ne testi anan kayıt yanlış alarm verir. Örneği 45138354024: hız ölçümü kod sınırı yüzünden düştü, kart 0295 düzeltti.
+
 ## Durum
 
 yapılacak

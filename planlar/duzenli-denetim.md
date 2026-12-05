@@ -23,7 +23,7 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 | Bakış | Girdi | Ne bulur | Kart |
 |---|---|---|---|
 | Korumaların bozulması | Korumaların kaydı (makinenin okuyabildiği; dosya, bozma, beklenen test) | Bozulunca testi hâlâ kırmızıya düşüyor mu | 0422 |
-| Sebepsiz düşen testler | Hattın test başına sonuç geçmişi | Aynı kodda bir düşüp bir geçen test | 0421 |
+| Sebepsiz düşen testler | Hattın test başına sonuç geçmişi | Aynı kodda ya da düzeltilmeden bir düşüp bir geçen test | 0421 |
 | Yavaşlayan testler | Aynı geçmişteki süreler | Süresi artan ya da sınırına yaklaşan test | 0421 |
 | Kural, kod ve belge uyumu | Kural dosyaları, kontrol tablosu, karar kayıtları, kod | Mekanik denetimlerin ve okumanın bulduğu uyumsuzluk | 0423 |
 
@@ -31,7 +31,9 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 
 Öneri: bunlar ilk denetimden (kart 0426) sonra ölçüme göre ayarlanır.
 
-- **Sebepsiz düşen test.** Son 8 haftada bir kez düşmüş, ama aynı kayıtta ya da onun test dosyasına ve içe aktardığı koda dokunmayan bir sonraki kayıtta geçmiş test. Yalnız süre aşımıyla düşen de bu sayılır.
+- **Sebepsiz düşen test.** Son 8 haftada bir kez düşmüş, sonra iki yoldan biriyle geçmiş test. Yalnız süre aşımıyla düşen de bu sayılır.
+  - **Aynı kodda:** aynı kayıtta ya da onun test dosyasına ve içe aktardığı koda dokunmayan bir sonraki kayıtta geçmiş.
+  - **Düzeltilmeden:** bir sonraki bilinen sonucunda geçmiş, arada düzeltme izi yok (karar 0250). İz şunlardan biridir: testin kendi dosyası, düşüşten önce geçtiği son kayıttan yeniden geçtiği kayda kadar değişmiş; düşüşle geçiş arasındaki bir kaydın iletisi düşen hattın numarasını ya da test dosyasının adını anıyor; düşüşten önceki geçişi pencerede yok. Tarayıcı testinde her kod değişikliği teste dokunduğu için ara sıra düşenler çoğu kez yalnız böyle görünür. Kodu düzelten ama ne hattı ne testi anan kayıt yanlış alarm verebilir; rapor türü yazar.
   - Hattın numarası ve kaydı kanıt olarak yazılır. Hata iletisi geçmişe girmez (kart 0421): testlerin rastgele şifrelerini taşıyabilir. İletisi hattın kendi günlüğünde, düşen tarayıcı testinin izi 14 gün hattın sonucunda durur.
 - **Yavaşlayan test.** İki koşuldan biri:
   - Son 4 haftadaki süre ortancası, önceki 4 haftanınkinden en az %50 ve en az 1 saniye fazla.
@@ -44,10 +46,10 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 ### Testlerin geçmişi (kart 0421)
 
 - **Kayıt.** Hat her çalışmada test başına adım, dosya, ad, sonuç, süre, sınır ve deneme yazar (`komutlar/test-gecmisi-yaz.mts`), sonucunda 90 gün saklar (`test-gecmisi-<hat>-<deneme>`). Adında `.env`'deki bir gizli değer geçen test yazılmaz.
-- **Okuyucu.** `pnpm test-gecmisi` son 8 haftanın hatlarını okur, iki listeyi çıkarır, testi açık kartla eşleştirir. Hattı çalıştırmaz. Kaydı olmayan eski hatta günlükten okur: orada birim testlerinin yalnız düşenleri yazılıdır, düşen adımda öteki testler geçmiş sayılır. Okunan hat bir daha indirilmez.
-- **Dokunma.** Yalnız belge değiştiyse (`.md`, kart, karar, tarihçe, plan) kayıt teste dokunmaz. Birim testinde kod dosyası yalnız testin içe aktarma zincirindeyse dokunur, kod olmayan dosya (site klasörü, veritabanı değişikliği, paket) her zaman dokunur. Tarayıcı, sahip paneli ve hız testleri bütün uygulamayı çalıştırır: başka test dosyası dışındaki her değişiklik dokunur. Bilgisayarda bulunamayan kayıt dokunmuş sayılır.
+- **Okuyucu.** `pnpm test-gecmisi` son 8 haftanın bütün hatlarını okur (sayı sınırı yok; `--en-cok` ile verilebilir), iki listeyi çıkarır, testi açık kartla eşleştirir. Hattı çalıştırmaz. Kaydı olmayan eski hatta günlükten okur: orada birim testlerinin yalnız düşenleri yazılıdır, düşen adımda öteki testler geçmiş sayılır. Okunan hat bir daha indirilmez.
+- **Dokunma.** Yalnız belge değiştiyse (`.md`, kart, karar, tarihçe, plan) kayıt teste dokunmaz. Birim testinde kod dosyası yalnız testin içe aktarma zincirindeyse dokunur, kod olmayan dosya (site klasörü, veritabanı değişikliği, paket) her zaman dokunur. Depoyu dosya olarak okuyan birim testinde (klasör gezen, `git ls-files`, içe aktarma zinciri taraması; "çekirdekte site adı geçmez" gibi) zincir sayılmaz, belge dışındaki her değişiklik, başka test dosyası dahil, dokunur. Tarayıcı, sahip paneli ve hız testleri bütün uygulamayı çalıştırır: başka test dosyası dışındaki her değişiklik dokunur. Bilgisayarda bulunamayan kayıt dokunmuş sayılır.
 - **Yavaşlama.** Yalnız geçen denemelerin süresi sayılır, dönemde en az 3 ölçüm gerekir. Tarayıcı testinin sınırı testin kendi sınırıdır (`test.setTimeout` dahil). Birim testinde sınır ayarınkidir (15 sn), dosyanın kendi sınırı (`vi.setConfig`) kayda geçmez. Günlükten okunan eski hatta sınır yazılı değildir: o hat yalnız artışa sayılır. Ortancası sınırını aşan test kendi sınırını uzatmıştır, sınıra yakın sayılmaz.
-- **Kart eşleşmesi.** Kartın metninde testin yolu geçiyorsa kart adaydır. Dosyanın yalnız adı geçiyorsa, aday ancak depoda o adla tek test dosyası varsa olur. Birden çok aday varsa testin adı seçer.
+- **Kart eşleşmesi.** Bütün kartlar (bitenler de) aranır. Kartın metninde testin yolu geçiyorsa kart adaydır. Dosyanın yalnız adı geçiyorsa, aday ancak depoda o adla tek test dosyası varsa olur. Adayın metninde testin adının başı (ilk 25 harf) da geçiyorsa eşleşme kesindir; bitmiş kart durumuyla yazılır ("0203 (bitti)"). Ad hiçbir adayda geçmiyorsa yalnız açık adaylar "olası" yazılır ("0192?"). Ara sıra düşen testin kartı testin yolunu ve adını yazar.
 
 ## Önem sırası
 
