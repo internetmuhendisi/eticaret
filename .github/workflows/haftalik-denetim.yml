@@ -1,0 +1,90 @@
+# Haftalık bağımsız denetim (kart 0424, karar 0249). Pazar 00.00 UTC'de (03.00 İstanbul) ve elle çalışır; gönderimle
+# tetiklenmez, yalnız ana dalda çalışır. Kontrol hattından ayrıdır.
+#
+# Sınırlar (komutlar/testler/haftalik-denetim.test.ts bozuk örnekleriyle denetler):
+# - Depo yetkisi yalnız okumadır; hattın kayıtları okunur (testlerin geçmişi, kart 0421).
+# - Gizli bilgi yalnız iki tanedir: denetçinin anahtarı (yalnız denetim adımına) ve raporun anahtarı (yalnız gönderim
+#   adımına). Yedek, sunucu, site veritabanı, ödeme ya da e-posta anahtarı yoktur; .env her çalışmada rastgele üretilir.
+# - Depo herkese açıktır, günlük de: günlüğe yalnız sayılar yazılır, hiçbir dosya yüklenmez. İş kendi günlüğünü tarar.
+name: Haftalık denetim
+
+on:
+  schedule:
+    - cron: "0 0 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: haftalik-denetim
+  cancel-in-progress: false
+
+env:
+  PNPM_CONFIG_PM_ON_FAIL: ignore
+  NEXT_TELEMETRY_DISABLED: "1"
+  DISABLE_TELEMETRY: "1"
+  DISABLE_ERROR_REPORTING: "1"
+
+jobs:
+  denetim:
+    name: Denetim
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Karar 0249: haftalık sınır 90 dakika; işin kendisi 85 dakikada kalanı bırakır (komutlar/haftalik-denetim.mts).
+    timeout-minutes: 100
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Belge denetimi karar kayıtlarının ve kartların geçmişini okur (kart 0423).
+          fetch-depth: 0
+
+      - name: Node.js (sürümü package.json'dan)
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      - name: pnpm (sürümü package.json'dan)
+        run: npm install --global --silent "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+
+      - name: Paketleri kilit dosyasından kur
+        run: pnpm install --frozen-lockfile --silent
+
+      - name: Denetçiyi kur (Claude Code, sürümü sabit)
+        run: npm install --global --silent @anthropic-ai/claude-code@2.1.337
+
+      - name: Hat ortamını hazırla (rastgele şifrelerle .env)
+        run: pnpm hat-ortami-hazirla > /dev/null
+
+      - name: Veritabanını aç
+        run: |
+          pnpm veritabani-baslat > /dev/null 2>&1
+          pnpm site-veritabani-ac siteler/ornek-magaza > /dev/null
+          pnpm veritabani-guncelle siteler/ornek-magaza > /dev/null
+
+      - name: Tarayıcıyı kur
+        run: pnpm exec playwright install --with-deps chromium > /dev/null 2>&1
+
+      # Çıktı tee ile dosyaya da yazılır: günlük taraması tam olarak bu adımın günlüğünü okur.
+      - name: Denetim
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sunucu/olusan/denetim
+          node komutlar/haftalik-denetim.mts 2>&1 | tee sunucu/olusan/denetim/gunluk.txt
+
+      - name: Günlük taraması
+        if: ${{ !cancelled() }}
+        run: node komutlar/gunluk-taramasi.mts
+
+      - name: Raporu sahip paneline gönder
+        if: ${{ !cancelled() }}
+        env:
+          DENETIM_RAPOR_ADRESI: ${{ vars.DENETIM_RAPOR_ADRESI }}
+          DENETIM_RAPOR_ANAHTARI: ${{ secrets.DENETIM_RAPOR_ANAHTARI }}
+        run: node komutlar/denetim-raporu-gonder.mts

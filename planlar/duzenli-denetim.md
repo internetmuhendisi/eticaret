@@ -51,6 +51,40 @@ Bu bölüm üçünü haftalık denetimde birleştirir. "Gecelik" yerine "haftal�
 - **Yavaşlama.** Yalnız geçen denemelerin süresi sayılır, dönemde en az 3 ölçüm gerekir. Tarayıcı testinin sınırı testin kendi sınırıdır (`test.setTimeout` dahil). Birim testinde sınır ayarınkidir (15 sn), dosyanın kendi sınırı (`vi.setConfig`) kayda geçmez. Günlükten okunan eski hatta sınır yazılı değildir: o hat yalnız artışa sayılır. Ortancası sınırını aşan test kendi sınırını uzatmıştır, sınıra yakın sayılmaz.
 - **Kart eşleşmesi.** Bütün kartlar (bitenler de) aranır. Kartın metninde testin yolu geçiyorsa kart adaydır. Dosyanın yalnız adı geçiyorsa, aday ancak depoda o adla tek test dosyası varsa olur. Adayın metninde testin adının başı (ilk 25 harf) da geçiyorsa eşleşme kesindir; bitmiş kart durumuyla yazılır ("0203 (bitti)"). Ad hiçbir adayda geçmiyorsa yalnız açık adaylar "olası" yazılır ("0192?"). Ara sıra düşen testin kartı testin yolunu ve adını yazar.
 
+### Korumaların kaydı ve bozma örneklemesi (kart 0422)
+
+- **Kayıt.** `denetim/korumalar.json`: kod, kart, alan, kural, korunan dosya, bozma (değiştirilecek metin ve yerine yazılan), beklenen test (dosya ve isteğe bağlı ad) ve ağırlık (hafif, veritabanı, tarayıcı). Bozma metnin kendisiyle yazılır, satır numarasıyla değil: kod yer değiştirse de bulunur. Kuralları `komutlar/korumalar.mts`, birim testi gerçek kaydı da denetler.
+- **Bozma derlenmelidir.** Kullanılmayan içe aktarma bırakan bozma tarayıcı testinin derlemesini düşürür ve "ölçülemedi" olur. Bozma kodu derlenir bırakır.
+- **Bozma ortamın geçmişine bağlı olmamalıdır.** Yerel veritabanında bir kez uygulanıp kalıcı olan bir izni kaldıran bozma yerelde hiçbir şeyi değiştirmez (`REVOKE CONNECT ON DATABASE postgres`); böyle bozma kayda girmez.
+- **Örnekleme.** `pnpm bozma-orneklemesi` haftanın örneğini seçer: kritik alan üç kat ağırdır, uzun süredir denenmeyen ağırlaşır (en çok 90 gün), aynı hafta aynı örneği verir. Hafifler önce, tarayıcı bozmaları sona. Her bozmadan sonra dosya geri alınır ve kopyanın temiz kaldığı ölçülür; temiz kalmazsa örnekleme durur. Kırmızı sonuçta test bir kez de bozmasız çalışır: bozmasız da geçmeyen test "ölçülemedi"dir.
+- **Sonuç ve günlük.** Kırmızı, koruma kayıp, kayıt bayat, ölçülemedi, yapılmadı (süre doldu). Günlüğe yalnız sayılar yazılır, kodlar ve sonuçlar rapor dosyasındadır.
+
+### Kural, kod ve belge uyumu (kart 0423)
+
+- **Mekanik denetimler** `pnpm belge-denetimi` ile çalışır (`komutlar/belge-denetimi.mts`, 10 saniye kadar), bulguları `sunucu/olusan/belge-denetimi.json`'a yazar, günlüğe yalnız sayıları:
+  - `klasor-duzeni.md`'nin ağacındaki klasör ve dosyalar, modül listesindeki modüller;
+  - kural dosyalarının `paths` kalıpları en az bir dosyayı göstermeli;
+  - `CLAUDE.md`, kural dosyaları ve komut tarifleri ters tırnakla andıkları dosyayı göstermeli (göreli yol sonuyla eşleşir; yer tutucu ve ürün adı yol sayılmaz);
+  - kontrol tablosunda her yayında çalıştığı ve kurulduğu yazılan kontrolün hattan çağrılması: ilk cümlesindeki komutlardan biri hattan (doğrudan ya da betik üzerinden), anılan dosyalardan biri hattın komutlarında ya da anılan bir test dosyası; hattın yorumları sayılmaz;
+  - `CLAUDE.md` 200 satır;
+  - karar kaydı yazıldığı hâliyle kalır, yalnız "yerine geçti" notu eklenebilir. Yazıldığı hâl, onu yazan kartın bitti kaydına (`/is-bitti`) kadarki son hâldir; bitti kaydı yoksa başka kartın ilk kaydına kadar;
+  - belgede anılan `pnpm` komutu bir `package.json`'da olmalı;
+  - bitmiş kartın "bitti sayılır" maddelerindeki dosya;
+  - 12 sözcükten uzun aynı cümle iki ayrı kural dosyasında;
+  - test dosyası tür kontrolünden geçmeli (`test.md`), klasör başına bir bulgu.
+- **Okuyarak bulunanlar** `denetim/okuma-talimati.md`'ye göre: kural ve kodun ayrışması, kuralı tam görmeyen koruma, kodun gerisinde kalan belge, kopyalanıp ayrışmış kural.
+- **Açık kartla eşleşme.** Bulgu, açık kartın metni bulgunun bütün anahtarlarını (dosya yolu, komut) içeriyorsa o kartla eşleşir; yeni kart açılmaz.
+
+### Haftalık işin kendisi (kart 0424)
+
+- **Komut.** `pnpm haftalik-denetim` (`komutlar/haftalik-denetim.mts`) dört parçayı sırayla çalıştırır: mekanik belge denetimi (en çok 5 dk), testlerin geçmişi (10 dk), denetçinin okuması (25 dk), bozma örneklemesi (kalan süre). Toplam 85 dakika; parça kendi sınırında takılırsa "çalışamadı", denetimin kalan süresi kestiyse "yarıda kaldı" olur.
+- **Günlük.** Her parçanın çıktısı `sunucu/olusan/denetim/<parça>.log`'a gider. Ekrana iki satır düşer: parçaların sayıları ve raporun özeti. İş akışı bu çıktıyı dosyaya da yazar, `komutlar/gunluk-taramasi.mts` onu tarar: depodaki bir dosya yolu (iş akışının kendi komutları dışında), bir koruma kodu ya da raporun bir bulgu metni geçen satır ayrıntıdır.
+- **Denetçi.** Claude Code, sürümü iş akışında sabit, `--bare` ile (kanca, hafıza ve proje ayarları yüklenmez), yalnız okuma araçlarıyla (Read, Grep, Glob), haftalık bütçe sınırıyla (varsayılan 5 ABD doları, ilk ölçümle ayarlanır). Ortamında yalnız kendi anahtarı vardır. Yönergesi `denetim/okuma-talimati.md`'den ve haftanın kuralından üretilir: o hafta en çok değişen dosyayı gösteren kural dosyası, yoksa haftanın sırasıyla dönen kural. Cevabı şemadan geçmezse okuma "çalışamadı" olur.
+- **Önem.** Kritik alanın koruma kaybı kritik, öteki koruma kaybı yüksek, bayat bozma kaydı orta. Son 4 haftada en az iki kez düşen sebepsiz test yüksek, bir kez düşen orta. Sınırına yaklaşan test orta, yalnız süresi artan düşük. Belge denetiminin ve okumanın bulgusu kendi önemiyle (orta ya da düşük).
+- **Geçen hafta.** Bulgu haftadan haftaya anahtarıyla tanınır. Geçen hafta olan bulgu "süren"dir, kartı geçen haftanınkidir. Geçen haftanın bu hafta görülmeyen bulgusu, onu bulan parça bu hafta çalıştıysa "düzelen"dir; bozmada ayrıca o koruma bu haftanın örneğinde kırmızıya düşmüş olmalıdır. Ölçülmeyen bulgu sürer.
+- **Kartlar.** Yeni bulgu yeni kart alır, numara ana dalın en büyük numarasından sırayla. `pnpm denetim-dali --rapor <dosya>` raporu okuyup `denetim/<yıl>-<hafta>` dalını çalışma kopyasına ve ana dala dokunmadan yazar: güvenlik bulgusunun kartını yazmaz, bugün ana dalda olan numarayı yeniden verir, var olan karta bulguları tek bir "Notlar" satırı olarak ekler, aynı haftanın dalını ikinci kez yazmaz.
+- **Gönderim.** `komutlar/denetim-raporu-gonder.mts` raporu şemadan geçirip sahip panelinin `/kapi/denetim/rapor` ucuna gönderir (kart 0425), yalnız https. Uç ayarlı değilse iş kırmızı olmaz.
+
 ## Önem sırası
 
 | Basamak | Ne | E-postada |
