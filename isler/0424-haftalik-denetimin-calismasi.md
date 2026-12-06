@@ -54,6 +54,20 @@ Bölüm: Düzenli denetim (yirminci bölüm).
 - Bir çalışmanın süresi ve ücreti (hattın dakikası ve denetçinin kullanımı) ölçüldü, sınırın altında. Ücret kart 0420'den devralındı: `planlar/duzenli-denetim.md`'ye ve karar 0249'un ölçümüne yazılır.
 - Kontrol tablosunda denetimin satırı var.
 
+## Ölçümler
+
+- **İlk iki çalışma.** 47452724749 (elle, 2026-12-05) ve 47617656350 (zamanlanmış, 2026-12-06) ikisi de "çalışamadı" bitti, 19–20 dakikada. Sonuç ikisinde aynı:
+  - test geçmişinden 0 hat okundu;
+  - okumadan 0 bulgu geldi;
+  - bozmalardan 20'de 1 koruma kayıp çıktı.
+
+  Günlük taraması ikisinde de temizdi: denetçinin dökümü günlüğe düşmedi. Hangi parçanın neden düştüğü günlükte yoktu, rapor da hiçbir yere gitmiyor (kart 0425).
+- **Düzeltme (karar 0251).** İki şey eklendi:
+  - Günlüğe neden satırı: nedenlerin kodu, denetçinin harcaması, okunamayan hat sayısı, korumaların sıra numarası.
+  - Testlerin geçmişi GitHub'ın önbelleğinde; önbellek boşken okumaya 40 dakika.
+
+  Başlatılamayan komut artık "süre doldu" sayılmıyor (`baslatilamadi`). Yerelde iki parçayla kuru çalışma: önbellekle okuma 38 sn, günlük taraması temiz.
+
 ## Durum
 
 yapılacak

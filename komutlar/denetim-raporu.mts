@@ -438,7 +438,35 @@ export const calisanParcalar = (yapilmayanlar: readonly Parca[]): Set<Parca> =>
   new Set(parcalar.filter((p) => !yapilmayanlar.includes(p)));
 export const parcaninBakisi = (p: Parca): readonly Bakis[] => parcaninBakislari[p];
 
-// Günlüğe yazılan tek satır: yalnız sayılar.
+// Çalışamama nedeninin biçimi: "<parça>:<kod>". Kod kısa ve sabit bir sözcüktür (sure, baslatilamadi, cikis-<n>,
+// cikti-okunamadi, denetci-<Claude Code'un sonuç türü>, bicim, kural-yok); ayrıntı taşımaz, günlüğe yazılır.
+export const nedenKodlari = (r: Rapor): string[] =>
+  r.calisamamaNedenleri.map((n) => (/^[a-z-]+:[a-z0-9_-]{1,60}$/.test(n) ? n : "bilinmeyen"));
+
+// Kaybolan ve bayat korumaların korumalar.json'daki sıra numarası (1'den). Kodun kendisi günlüğe yazılmaz: hangi
+// korumanın zayıf olduğu herkese açık günlükte görünmez (karar 0249); numara yalnız depodaki kayıtla eşleşir.
+export const korumaSiralari = (
+  r: Rapor,
+  korumaKodlari: readonly string[],
+  sonuc: "koruma-kayip" | "kayit-bayat",
+): number[] =>
+  r.bozmalar
+    .filter((b) => b.sonuc === sonuc)
+    .map((b) => korumaKodlari.indexOf(b.kod) + 1)
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
+
+// Günlüğün ikinci satırı (kart 0424): nedenlerin kodu, denetçinin harcaması, okunamayan hat ve korumaların sırası.
+export const nedenSatiri = (r: Rapor, korumaKodlari: readonly string[]): string => {
+  const liste = (x: readonly (string | number)[]) => (x.length === 0 ? "yok" : x.join(", "));
+  const denetci =
+    r.maliyet.denetciUsd === undefined
+      ? "ölçülmedi"
+      : `${r.maliyet.denetciUsd.toFixed(2)} USD${r.maliyet.denetciSureSn === undefined ? "" : `, ${r.maliyet.denetciSureSn} sn`}`;
+  return `nedenler: ${liste(nedenKodlari(r))}; denetçi ${denetci}; okunamayan hat ${r.olcumler.hat.okunamayan}; kayıp koruma sırası ${liste(korumaSiralari(r, korumaKodlari, "koruma-kayip"))}; bayat koruma sırası ${liste(korumaSiralari(r, korumaKodlari, "kayit-bayat"))}`;
+};
+
+// Günlüğe yazılan özet satırı: yalnız sayılar.
 export const ozetSatiri = (r: Rapor): string => {
   const say = (o: Onem) => r.bulgular.filter((b) => b.onem === o && b.durum !== "duzelen").length;
   const durum = (d: RaporBulgusu["durum"]) => r.bulgular.filter((b) => b.durum === d).length;

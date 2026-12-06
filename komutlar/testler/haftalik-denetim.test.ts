@@ -15,6 +15,9 @@ import {
   gecmisBulgulari,
   kartDosyaAdi,
   kesinAcikKartlar,
+  korumaSiralari,
+  nedenKodlari,
+  nedenSatiri,
   okumaBulgulari,
   okumaCevabiSemasi,
   ozetSatiri,
@@ -29,8 +32,11 @@ import {
   denetciCiktisi,
   denetciKomutu,
   denetciOrtami,
+  ilkTestGecmisiSuresi,
   okunacakKural,
+  parcaSuresi,
   raporSonucu,
+  testGecmisiSuresi,
   yolKaliplari,
 } from "../haftalik-denetim.mts";
 import type { Koruma } from "../korumalar.mts";
@@ -112,6 +118,43 @@ describe("iş akışının sınırları", () => {
     expect(boz("          persist-credentials: false\n", "")).toContain(
       "checkout kimliği saklıyor",
     );
+  });
+  test("önbellek yalnız testlerin geçmişi için, sabit sürümün iki parçasıyla ve tek yolla (karar 0251)", () => {
+    const geri = "uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9";
+    const sakla = "uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9";
+    const yol = "path: sunucu/olusan/test-gecmisi/onbellek\n          key: test-gecmisi-${";
+    // İki adım da gerçek iş akışında var.
+    expect(isAkisi).toContain(geri);
+    expect(isAkisi).toContain(sakla);
+    expect(boz(geri, "uses: actions/cache@v4")).toContain(
+      "izinsiz önbellek: - name: Testlerin geçmişinin önbelleğini al",
+    );
+    expect(boz(sakla, "uses: actions/cache/save@v6")).toContain(
+      "izinsiz önbellek: - name: Testlerin geçmişinin önbelleğini sakla",
+    );
+    // Başka yol: denetimin raporu ya da bütün olusan klasörü.
+    expect(
+      isAkisiHatalari(isAkisi.replace(yol, yol.replace("test-gecmisi/onbellek", "denetim"))),
+    ).toEqual(["izinsiz önbellek: - name: Testlerin geçmişinin önbelleğini al"]);
+    expect(
+      isAkisiHatalari(
+        isAkisi.replace(
+          yol,
+          yol.replace(
+            "path: sunucu/olusan/test-gecmisi/onbellek",
+            "path: |\n            sunucu/olusan/test-gecmisi/onbellek\n            sunucu/olusan/denetim",
+          ),
+        ),
+      ),
+    ).toContain("izinsiz önbellek: - name: Testlerin geçmişinin önbelleğini al");
+    // Yolu yazılmamış önbellek adımı.
+    expect(
+      isAkisiHatalari(
+        isAkisi.replace(yol, yol.replace("path: sunucu/olusan/test-gecmisi/onbellek\n", "")),
+      ),
+    ).toEqual(["izinsiz önbellek: - name: Testlerin geçmişinin önbelleğini al"]);
+    // Önbellekle gelen istisna dosya yüklemeyi açmaz.
+    expect(boz(geri, "uses: actions/upload-artifact@v7")).toContain("dosya yükleme");
   });
 });
 
@@ -376,7 +419,7 @@ describe("geçen haftaya göre yeni, süren, düzelen", () => {
 
 describe("raporun sonucu ve denetçinin cevabı", () => {
   test("parçanın hatası çalışamadı, yapılmayan parça ya da bozma yarıda kaldı", () => {
-    expect(raporSonucu(["okuma: süre"], [], 0)).toBe("calisamadi");
+    expect(raporSonucu(["okuma:sure"], [], 0)).toBe("calisamadi");
     expect(raporSonucu([], ["bozma-orneklemesi"], 0)).toBe("yarida-kaldi");
     expect(raporSonucu([], [], 3)).toBe("yarida-kaldi");
     expect(raporSonucu([], [], 0)).toBe("tamam");
@@ -403,10 +446,13 @@ describe("raporun sonucu ve denetçinin cevabı", () => {
           duration_ms: 9000,
         }),
       ),
-    ).toEqual({ sonuc: "x", ucret: 1.25, sureMs: 9000, hata: false });
+    ).toEqual({ sonuc: "x", ucret: 1.25, sureMs: 9000, hata: false, tur: "success" });
     expect(
-      denetciCiktisi(JSON.stringify({ subtype: "error_max_budget_usd", is_error: true }))?.hata,
-    ).toBe(true);
+      denetciCiktisi(JSON.stringify({ subtype: "error_max_budget_usd", is_error: true })),
+    ).toMatchObject({ hata: true, tur: "error_max_budget_usd" });
+    // Sonuç türü günlüğe yazılır: sabit biçimde değilse "bilinmeyen".
+    expect(denetciCiktisi(JSON.stringify({ subtype: "x: a/b.ts" }))?.tur).toBe("bilinmeyen");
+    expect(denetciCiktisi(JSON.stringify({ is_error: true }))?.tur).toBe("bilinmeyen");
     expect(denetciCiktisi("düz yazı")).toBeUndefined();
   });
   test("denetçi yalnız okuma araçlarıyla, kancasız ve bütçeyle çalışır; ortamında yalnız kendi anahtarı", () => {
@@ -452,6 +498,61 @@ describe("raporun sonucu ve denetçinin cevabı", () => {
     ).toBe("b.md");
     const donen = ["2026-49", "2026-50", "2026-51"].map((h) => okunacakKural(kurallar, [], h));
     expect(new Set(donen)).toEqual(new Set(["a.md", "b.md", "c.md"]));
+  });
+});
+
+describe("günlüğün neden satırı", () => {
+  const kodlar = korumalar.map((k) => k.kod);
+  const rapor = raporKur([], {
+    sonuc: "calisamadi",
+    calisamamaNedenleri: ["test-gecmisi:sure", "okuma:denetci-error_max_budget_usd", "okuma: eski"],
+    bozmalar: [
+      { kod: "stok-kilidi", sonuc: "koruma-kayip", an: "2026-12-06T00:10:00.000Z" },
+      { kod: "yetki-uc-izni", sonuc: "koruma-kayip", an: "2026-12-06T00:10:00.000Z" },
+      { kod: "menu-sirasi", sonuc: "kayit-bayat", an: "2026-12-06T00:10:00.000Z" },
+      { kod: "kayitta-yok", sonuc: "koruma-kayip", an: "2026-12-06T00:10:00.000Z" },
+      { kod: "menu-sirasi", sonuc: "kirmizi", an: "2026-12-06T00:10:00.000Z" },
+    ],
+    olcumler: {
+      bozma: { toplam: 5, kirmizi: 1, kayip: 3, bayat: 1, olculemedi: 0, yapilmadi: 0 },
+      hat: { okunan: 120, okunamayan: 7 },
+      mekanikDenetim: 0,
+      okunanKurallar: [],
+    },
+    maliyet: { sureSn: 1200, denetciUsd: 1.234, denetciSureSn: 412 },
+  });
+  test("korumanın sırası kayıttaki yeridir; kayıtta olmayan ve kırmızı sayılmaz", () => {
+    expect(korumaSiralari(rapor, kodlar, "koruma-kayip")).toEqual([1, 3]);
+    expect(korumaSiralari(rapor, kodlar, "kayit-bayat")).toEqual([2]);
+  });
+  test("kodlu neden aynen, biçime uymayan neden bilinmeyen", () => {
+    expect(nedenKodlari(rapor)).toEqual([
+      "test-gecmisi:sure",
+      "okuma:denetci-error_max_budget_usd",
+      "bilinmeyen",
+    ]);
+  });
+  test("satır nedenleri, harcamayı, okunamayan hattı ve sıraları yazar; koruma kodu yazmaz", () => {
+    const satir = nedenSatiri(rapor, kodlar);
+    expect(satir).toBe(
+      "nedenler: test-gecmisi:sure, okuma:denetci-error_max_budget_usd, bilinmeyen; denetçi 1.23 USD, 412 sn; okunamayan hat 7; kayıp koruma sırası 1, 3; bayat koruma sırası 2",
+    );
+    expect(
+      gunluguTara(satir, {
+        dosyalar: korumalar.map((k) => k.dosya),
+        izinliDosyalar: new Set(),
+        korumaKodlari: kodlar,
+        bulguMetinleri: [],
+      }),
+    ).toEqual({ dosya: 0, koruma: 0, bulgu: 0 });
+    expect(nedenSatiri(raporKur([]), kodlar)).toBe(
+      "nedenler: yok; denetçi ölçülmedi; okunamayan hat 0; kayıp koruma sırası yok; bayat koruma sırası yok",
+    );
+  });
+  test("test geçmişinin önbelleği boşken okuma süresi uzun", () => {
+    expect(testGecmisiSuresi(0)).toBe(ilkTestGecmisiSuresi);
+    expect(testGecmisiSuresi(1)).toBe(parcaSuresi["test-gecmisi"]);
+    expect(ilkTestGecmisiSuresi).toBeGreaterThan(parcaSuresi["test-gecmisi"]);
   });
 });
 

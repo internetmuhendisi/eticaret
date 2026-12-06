@@ -6,6 +6,8 @@
 # - Gizli bilgi yalnız iki tanedir: denetçinin anahtarı (yalnız denetim adımına) ve raporun anahtarı (yalnız gönderim
 #   adımına). Yedek, sunucu, site veritabanı, ödeme ya da e-posta anahtarı yoktur; .env her çalışmada rastgele üretilir.
 # - Depo herkese açıktır, günlük de: günlüğe yalnız sayılar yazılır, hiçbir dosya yüklenmez. İş kendi günlüğünü tarar.
+# - Tek istisna testlerin geçmişinin önbelleğidir (karar 0251): yalnız o klasör, GitHub'ın önbelleğinde. İçindekiler
+#   kontrol hattının zaten herkese açık kayıtlarıdır; rapor ve bulgular önbelleğe girmez.
 name: Haftalık denetim
 
 on:
@@ -68,6 +70,14 @@ jobs:
       - name: Tarayıcıyı kur
         run: pnpm exec playwright install --with-deps chromium > /dev/null 2>&1
 
+      # Testlerin geçmişi her hattı bir kez indirir; önbellek olmadan her hafta bütün geçmişi baştan okurdu (karar 0251).
+      - name: Testlerin geçmişinin önbelleğini al
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: sunucu/olusan/test-gecmisi/onbellek
+          key: test-gecmisi-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: test-gecmisi-
+
       # Çıktı tee ile dosyaya da yazılır: günlük taraması tam olarak bu adımın günlüğünü okur.
       - name: Denetim
         shell: bash
@@ -77,6 +87,14 @@ jobs:
         run: |
           mkdir -p sunucu/olusan/denetim
           node komutlar/haftalik-denetim.mts 2>&1 | tee sunucu/olusan/denetim/gunluk.txt
+
+      # Denetim kırmızı bitse de saklanır: yarıda kalan okuma bir sonraki çalışmada kaldığı yerden sürer.
+      - name: Testlerin geçmişinin önbelleğini sakla
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: sunucu/olusan/test-gecmisi/onbellek
+          key: test-gecmisi-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Günlük taraması
         if: ${{ !cancelled() }}

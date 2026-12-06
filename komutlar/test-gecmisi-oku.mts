@@ -23,6 +23,7 @@ import {
   kartlaEslestir,
   kartYazisi,
   kayitTesteDokunuyorMu,
+  onbellekYolu,
   sebepsizDusenler,
   sebepsizPenceresiGun,
   type TestAdimi,
@@ -32,7 +33,7 @@ import {
 } from "./test-gecmisi.mts";
 
 const kok = join(import.meta.dirname, "..");
-const onbellek = join(kok, "sunucu", "olusan", "test-gecmisi", "onbellek");
+const onbellek = join(kok, onbellekYolu);
 const hatDosyasi = "kontrol-hatti.yml";
 
 const gh = (args: string[]): string =>

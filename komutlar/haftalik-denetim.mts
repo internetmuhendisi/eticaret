@@ -26,6 +26,7 @@ import {
   bulgulariBirlestir,
   calisanParcalar,
   gecmisBulgulari,
+  nedenSatiri,
   okumaBulgulari,
   okumaCevabiSemasi,
   ozetSatiri,
@@ -35,12 +36,18 @@ import {
   raporSemasi,
 } from "./denetim-raporu.mts";
 import { kayitSemasi } from "./korumalar.mts";
+import { onbellekYolu } from "./test-gecmisi.mts";
 
 const kok = join(import.meta.dirname, "..");
 export const denetimKlasoru = join(kok, "sunucu", "olusan", "denetim");
 
 // Parçaların en çok süresi (dakika). Bozma örneklemesi kalanı alır; kendi içinde de bozma başına sınırı vardır.
 export const parcaSuresi = { "belge-denetimi": 5, "test-gecmisi": 10, okuma: 25 } as const;
+// Test geçmişinin önbelleği boşken (ilk çalışma ya da önbellek silinmiş) her hat GitHub'dan indirilir: 409 deneme
+// için 3–4 istek ve deneme başına 1–2 sn (2026-12-06'da ölçüldü). Önbellek her çalışmada saklanır (karar 0251).
+export const ilkTestGecmisiSuresi = 40;
+export const testGecmisiSuresi = (onbellektekiHat: number): number =>
+  onbellektekiHat === 0 ? ilkTestGecmisiSuresi : parcaSuresi["test-gecmisi"];
 export const varsayilanSure = 85; // iş akışının 90 dakikalık sınırının içinde (karar 0249)
 export const varsayilanButce = 5; // denetçinin bir haftalık kullanım sınırı (ABD doları), ilk ölçümle ayarlanır
 
@@ -134,7 +141,7 @@ export const cevaptanJson = (metin: string): unknown => {
 // Claude Code'un --output-format json çıktısı.
 export const denetciCiktisi = (
   metin: string,
-): { sonuc: string; ucret?: number; sureMs?: number; hata: boolean } | undefined => {
+): { sonuc: string; ucret?: number; sureMs?: number; hata: boolean; tur: string } | undefined => {
   try {
     const j = JSON.parse(metin) as Record<string, unknown>;
     return {
@@ -142,6 +149,11 @@ export const denetciCiktisi = (
       ...(typeof j["total_cost_usd"] === "number" ? { ucret: j["total_cost_usd"] } : {}),
       ...(typeof j["duration_ms"] === "number" ? { sureMs: j["duration_ms"] } : {}),
       hata: j["is_error"] === true || j["subtype"] !== "success",
+      // Sonuç türü günlüğe neden olarak yazılır: yalnız sabit biçimdeki tür, öteki her şey "bilinmeyen".
+      tur:
+        typeof j["subtype"] === "string" && /^[a-z_]{1,40}$/.test(j["subtype"])
+          ? j["subtype"]
+          : "bilinmeyen",
     };
   } catch {
     return undefined;
@@ -227,11 +239,15 @@ if (import.meta.main) {
         stdio: ["ignore", fd, fd],
         timeout: sureMs,
       });
-      return r.error !== undefined || r.signal !== null
+      // Komut hiç başlatılamadıysa (bulunamadı) süre dolmuş sayılmaz.
+      const zamanAsimi = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+      return zamanAsimi || r.signal !== null
         ? "sure"
-        : r.status === 0
-          ? "tamam"
-          : `cikis ${r.status}`;
+        : r.error !== undefined
+          ? "baslatilamadi"
+          : r.status === 0
+            ? "tamam"
+            : `cikis-${r.status}`;
     } finally {
       closeSync(fd);
     }
@@ -248,7 +264,7 @@ if (import.meta.main) {
   // Parça kendi sınırında takıldıysa çalışamadı; denetimin kalan süresi kestiyse yarıda kaldı.
   const sonucuYaz = (parca: Parca, durum: string, dk: number, baslarkenKalan: number): void => {
     if (durum === "sure" && baslarkenKalan < dk * 60_000) yapilmayanlar.push(parca);
-    else calisamamaNedenleri.push(`${parca}: ${durum === "sure" ? "süre doldu" : durum}`);
+    else calisamamaNedenleri.push(`${parca}:${durum}`);
   };
 
   // 1. Mekanik belge denetimi (kart 0423).
@@ -273,18 +289,20 @@ if (import.meta.main) {
   // 2. Testlerin geçmişi (kart 0421): hattın sakladığı kayıtlar, yalnız okuma yetkisiyle.
   if (yapilabilirMi("test-gecmisi", 2 * 60_000)) {
     const kalan = kalanMs();
+    const onbellek = join(kok, onbellekYolu);
+    const dk = testGecmisiSuresi(existsSync(onbellek) ? readdirSync(onbellek).length : 0);
     const d = calistir(
       "test-gecmisi",
       "node",
       ["komutlar/test-gecmisi-oku.mts", "--rapor", dosya("test-gecmisi.json")],
-      sure(parcaSuresi["test-gecmisi"]),
+      sure(dk),
       cocukOrtami(process.env),
     );
     if (d === "tamam") {
       const g = JSON.parse(readFileSync(dosya("test-gecmisi.json"), "utf8"));
       olcumler.hat = { okunan: g.hat.okunan, okunamayan: g.hat.okunamayan };
       yeniler.push(...gecmisBulgulari(g, baslangic));
-    } else sonucuYaz("test-gecmisi", d, parcaSuresi["test-gecmisi"], kalan);
+    } else sonucuYaz("test-gecmisi", d, dk, kalan);
   }
 
   // 3. Denetçinin okuması (kart 0423): Claude Code, yalnız okuma araçlarıyla ve yalnız kendi anahtarıyla.
@@ -302,7 +320,7 @@ if (import.meta.main) {
       .stdout.split("\n")
       .filter(Boolean);
     const kural = okunacakKural(kurallar, degisenler, hafta);
-    if (kural === undefined) calisamamaNedenleri.push("okuma: kural dosyası yok");
+    if (kural === undefined) calisamamaNedenleri.push("okuma:kural-yok");
     else {
       olcumler.okunanKurallar = [kural];
       const kalan = kalanMs();
@@ -325,10 +343,12 @@ if (import.meta.main) {
         };
       const cevap =
         cikti === undefined ? undefined : okumaCevabiSemasi.safeParse(cevaptanJson(cikti.sonuc));
-      if (d !== "tamam") sonucuYaz("okuma", d, parcaSuresi.okuma, kalan);
-      else if (cikti === undefined || cikti.hata)
-        calisamamaNedenleri.push("okuma: denetçi hata verdi");
-      else if (cevap?.success !== true) calisamamaNedenleri.push("okuma: cevap biçime uymadı");
+      // Denetçinin kendi sonuç türü (bütçe, dönüş sınırı, hata) çıkış kodundan daha çok şey söyler.
+      if (d === "sure") sonucuYaz("okuma", d, parcaSuresi.okuma, kalan);
+      else if (cikti === undefined)
+        calisamamaNedenleri.push(`okuma:${d === "tamam" ? "cikti-okunamadi" : d}`);
+      else if (cikti.hata || d !== "tamam") calisamamaNedenleri.push(`okuma:denetci-${cikti.tur}`);
+      else if (cevap?.success !== true) calisamamaNedenleri.push("okuma:bicim");
       else yeniler.push(...okumaBulgulari(cevap.data));
     }
   }
@@ -421,5 +441,13 @@ if (import.meta.main) {
     `parçalar: mekanik denetim ${olcumler.mekanikDenetim} bulgu; ${olcumler.hat.okunan} hat okundu; okuma ${rapor.bulgular.filter((b) => b.okuyarakBulundu).length} bulgu; bozma ${olcumler.bozma.toplam} (kayıp ${olcumler.bozma.kayip}, bayat ${olcumler.bozma.bayat}, ölçülemedi ${olcumler.bozma.olculemedi}, yapılmadı ${olcumler.bozma.yapilmadi})`,
   );
   console.log(ozetSatiri(rapor));
+  console.log(
+    nedenSatiri(
+      rapor,
+      kayitSemasi
+        .parse(JSON.parse(readFileSync(join(kok, "denetim", "korumalar.json"), "utf8")))
+        .korumalar.map((k) => k.kod),
+    ),
+  );
   if (rapor.sonuc === "calisamadi") process.exitCode = 1;
 }

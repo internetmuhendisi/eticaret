@@ -6,6 +6,10 @@
 // Kayıtta yalnız adım, dosya, ad, sonuç, süre, sınır ve deneme durur. Hata iletisi hiç yazılmaz: testlerin ürettiği
 // rastgele şifreleri ve hattın ortamını taşıyabilir. Kanıt hattın kendi kaydıdır (numarası kayıtta).
 
+// Okuyucunun hat başına önbelleği, depodan göreli. Haftalık denetim bu klasörü GitHub'ın önbelleğinde saklar
+// (karar 0251); iş akışının yolu bununla aynı olmalı (komutlar/denetim-is-akisi.mts).
+export const onbellekYolu = "sunucu/olusan/test-gecmisi/onbellek";
+
 // Hattın test çalıştıran adımları. Adların sırası hattaki sırasıdır; günlükteki adım adları hattın dosyasındakidir.
 export const testAdimlari = {
   birim: "Birim ve entegrasyon testleri (veri ayrımı dahil)",

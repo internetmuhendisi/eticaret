@@ -1,6 +1,7 @@
 // Haftalık denetimin iş akışının sınırları (kart 0424, karar 0249). Testi bozuk örneklerle:
 // komutlar/testler/haftalik-denetim.test.ts. Okuyucu yalnız bu dosyanın yazıldığı düz YAML biçimini tanır; tanımadığı
 // yapı (çapa, akış biçimi, çok satırlı anahtar) hata sayılır.
+import { onbellekYolu } from "./test-gecmisi.mts";
 
 export const izinliGizliler = {
   // Denetçinin (Claude) anahtarı yalnız denetimi çalıştıran adıma.
@@ -10,6 +11,10 @@ export const izinliGizliler = {
 } as const;
 export const izinliTetikler = ["schedule", "workflow_dispatch"] as const;
 export const izinliYetkiler = ["contents", "actions"] as const;
+// Tek izinli önbellek: testlerin geçmişi (karar 0251). Yalnız bu sabit sürümün geri yükleme ve saklama parçası, yalnız
+// bu klasörle; düz `actions/cache` (ikisini birden yapar) ve başka yol yasaktır.
+export const onbellekEylemi =
+  "actions/cache/(restore|save)@55cc8345863c7cc4c66a329aec7e433d2d1c52a9";
 
 type Adim = { baslik: string; metin: string };
 const girinti = (s: string) => s.length - s.trimStart().length;
@@ -100,7 +105,19 @@ export const isAkisiHatalari = (yml: string): string[] => {
   }
 
   // Hiçbir dosya yüklenmez; depoya yazılmaz, başka iş tetiklenmez.
-  if (/actions\/upload-artifact|actions\/cache/.test(metin)) hatalar.push("dosya yükleme");
+  if (/actions\/upload-artifact/.test(metin)) hatalar.push("dosya yükleme");
+  const izinliOnbellek = new RegExp(`^\\s+(- )?uses: ${onbellekEylemi}(\\s+#.*)?$`);
+  for (const a of adimListesi.filter((x) => x.metin.includes("actions/cache"))) {
+    const uses = a.metin.split("\n").filter((s) => /uses:/.test(s));
+    const yollar = a.metin.split("\n").filter((s) => /^\s+path:/.test(s));
+    if (
+      uses.length !== 1 ||
+      !izinliOnbellek.test(uses[0] as string) ||
+      yollar.length !== 1 ||
+      (yollar[0] as string).trim() !== `path: ${onbellekYolu}`
+    )
+      hatalar.push(`izinsiz önbellek: ${a.baslik}`);
+  }
   if (/git push|gh workflow run|\/dispatches|repository_dispatch/.test(metin))
     hatalar.push("depoya yazma ya da tetikleme");
   for (const s of satirlar.filter((x) => /uses: actions\/checkout/.test(x))) {
