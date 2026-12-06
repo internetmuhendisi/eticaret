@@ -65,6 +65,7 @@ describe("sahip panelinin veritabanı", () => {
     expect(await tablolar(vt)).toEqual([
       "bekci_raporlari",
       "bekci_uyarilari",
+      "denetim_raporlari",
       "site_durumlari",
       "uygulanan_degisiklikler",
       "veritabani_kimligi",

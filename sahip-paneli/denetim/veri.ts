@@ -1,18 +1,19 @@
 // Denetim ekranlarının verisi (kart 0425): raporların listesi (gelmeyen haftalar araya yazılır) ve bir raporun
 // sayfası. Kurallar serviste ve kural.ts'te; ekran yeniden yazmaz, tarihler sahip panelinin biçimiyle burada yazılır.
-import { kisaTarihSaat, takvimGunuYazisi } from "../../cekirdek/metinler/bicimleyici";
+import { kisaTarihSaat, takvimGunu, takvimGunuYazisi } from "../../cekirdek/metinler/bicimleyici";
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
 import type { ListeDurumu, ListeVerisi } from "../../cekirdek/yonetim-paneli/liste/tanim";
 import { sahipDili, sahipSaatDilimi } from "../metin";
 import { beklenenCalisma, gelmeyenCalismalar, raporGeldiMi } from "./kural";
 import { denetimListesiAyari } from "./liste-tanimi";
-import type { Rapor } from "./rapor-bicimi";
+import { isoHafta, type Rapor } from "./rapor-bicimi";
 import { type KayitliRapor, type RaporSayilari, raporSatirlari, raporuOku } from "./servis";
 
 const bicim = { dil: sahipDili, saatDilimi: sahipSaatDilimi };
 export const anYazisi = (an: Date | string): string => kisaTarihSaat(new Date(an), bicim);
+// Gün sahip panelinin saat dilimiyle (pazar 00.00 UTC, İstanbul'da pazar 03.00).
 const gunYazisi = (an: Date): string =>
-  takvimGunuYazisi(sahipDili, an.toISOString().slice(0, 10), "kisa");
+  takvimGunuYazisi(sahipDili, takvimGunu(an, sahipSaatDilimi), "kisa");
 
 export type DenetimSatiri =
   | {
@@ -24,7 +25,7 @@ export type DenetimSatiri =
       sayilar: RaporSayilari;
       epostaGidemedi: boolean;
     }
-  | { tur: "gelmedi"; kimlik: string; tarih: string };
+  | { tur: "gelmedi"; kimlik: string; hafta: string; tarih: string };
 
 export type DenetimEkraniVerisi = {
   liste: ListeVerisi<DenetimSatiri>;
@@ -49,7 +50,7 @@ export const denetimEkraniVerisi = async (
       tur: "rapor" as const,
       kimlik: r.kimlik,
       hafta: haftaNo(r.hafta),
-      tarih: anYazisi(r.raporAni),
+      tarih: gunYazisi(r.raporAni),
       sonuc: r.sonuc,
       sayilar: r.sayilar,
       epostaGidemedi: r.eposta === "gidemedi",
@@ -58,6 +59,7 @@ export const denetimEkraniVerisi = async (
     ...gelmeyenler.map((g) => ({
       tur: "gelmedi" as const,
       kimlik: `gelmedi-${g.toISOString().slice(0, 10)}`,
+      hafta: haftaNo(isoHafta(g)),
       tarih: gunYazisi(g),
       an: g.getTime(),
     })),
@@ -83,6 +85,8 @@ export const denetimEkraniVerisi = async (
 
 export type RaporEkraniVerisi = KayitliRapor & {
   haftaNo: string;
+  // Başlığın günü (uzun, "6 Aralık 2026"): bitişin sahip panelinin saat dilimindeki günü.
+  gun: string;
   baslangic: string;
   bitis: string;
   sureDk: number;
@@ -97,6 +101,11 @@ export const raporEkraniVerisi = async (
   return {
     ...kayit,
     haftaNo: haftaNo(kayit.rapor.hafta),
+    gun: takvimGunuYazisi(
+      sahipDili,
+      takvimGunu(new Date(kayit.rapor.bitis), sahipSaatDilimi),
+      "uzun",
+    ),
     baslangic: anYazisi(kayit.rapor.baslangic),
     bitis: anYazisi(kayit.rapor.bitis),
     sureDk: Math.round(kayit.rapor.maliyet.sureSn / 60),

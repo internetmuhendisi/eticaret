@@ -7260,7 +7260,6 @@
       "liste": {
         "listeAdi": "Denetim raporları",
         "ad": "Hafta {hafta} · {tarih}",
-        "gelmediAdi": "{tarih} denetimi",
         "gelmedi": "Rapor gelmedi",
         "calisamadi": "Çalışamadı: hiçbir bakış yapılmadı",
         "yarida": "Yarıda kaldı: {sayi} parça yapılmadı · {sure} dk",
@@ -7280,7 +7279,7 @@
           "aciklama": "İlk denetim pazar 03.00'te çalışacak. Rapor geldiğinde burada görünür, özeti e-postayla gelir."
         },
         "gelmediBaslik": "Bu haftanın denetimi gelmedi",
-        "gelmediAciklama": "{tarih} tarihli denetimin raporu beklenen süre içinde gelmedi. Bekçiler uyarı açtı. GitHub'da haftalık denetimin çalışmasına bakın."
+        "gelmediAciklama": "{tarih} denetiminin raporu beklenen süre içinde gelmedi. Bekçiler uyarı açtı. GitHub'da haftalık denetimin çalışmasına bakın."
       },
       "rapor": {
         "baslik": "Hafta {hafta} · {tarih}",

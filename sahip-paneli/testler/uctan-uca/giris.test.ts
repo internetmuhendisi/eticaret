@@ -3,7 +3,7 @@
 // girer, çıkar; yalnız şifreyle panele geçemez, kodla girer. Kart 0408: Hesabım'da şifre klavyeyle değiştirilir (boş
 // formun özeti, yanlış şifrenin alanı, kayıt), yeni şifreyle girilir, eskisiyle girilmez; ekran iki renkte ve üç
 // genişlikte taranır. Kart 0400: Uyarılar menüden klavyeyle açılır; raporu olmayan ekran bekçilerin çalışmadığını,
-// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Kart 0402: Sürümler menüden klavyeyle açılır; güvenlik güncellemesi bekleyen site, güvenlik süzgeci, notun sayfası ve aradaki notlar klavyeyle gezilir, üç sayfa iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
+// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Kart 0402: Sürümler menüden klavyeyle açılır; güvenlik güncellemesi bekleyen site, güvenlik süzgeci, notun sayfası ve aradaki notlar klavyeyle gezilir, üç sayfa iki renkte ve üç genişlikte taranır. Kart 0425: Denetim menüden klavyeyle açılır; boş hâl, gelmeyen haftanın uyarısı ve satırı, raporun sayfası (güvenlik bulgusu yalnız panelde, düzelenler ayrı, indirme bağlantısı) iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
 // hesabı ve kurulumun gizlisini kullanır.
 import { rmSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
@@ -13,9 +13,15 @@ import { konsoluDinle } from "../../../cekirdek/testler/uctan-uca/konsol";
 import { sayfaHazir } from "../../../cekirdek/testler/uctan-uca/sayfa-hazir";
 import { tara } from "../../../cekirdek/testler/uctan-uca/tarama";
 import { baglan } from "../../../cekirdek/veritabani/baglanti";
+import { raporuKaydet } from "../../denetim/servis";
 import { sahipSifresiniYenile } from "../../hesap";
 import { metin } from "../../metin";
-import { bekciRaporlari, bekciUyarilari, yoneticiIkiAsama } from "../../veritabani/tablolar";
+import {
+  bekciRaporlari,
+  bekciUyarilari,
+  denetimRaporlari,
+  yoneticiIkiAsama,
+} from "../../veritabani/tablolar";
 import { siteDurumlari } from "../../yoklama/model";
 import {
   sahteAcilisSonucu,
@@ -613,6 +619,143 @@ test.describe("Sürümler", () => {
       expect(hatalar).toEqual([]);
     } finally {
       rmSync(kok, { recursive: true, force: true });
+    }
+  });
+});
+
+// Denetim ekranı (kart 0425): raporlar doğrudan veritabanına servisle yazılır; kendi istemci adresinden gelir.
+test.describe("Denetim", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.40.8.5" } });
+
+  test("Denetim: boş hâl, gelmeyen hafta, raporun sayfası; iki renk ve üç genişlik", async ({
+    page,
+  }) => {
+    const hatalar = konsoluDinle(page);
+    const vt = baglan(process.env["SAHIP_VERITABANI_ADRESI"] ?? "");
+    try {
+      await vt.delete(denetimRaporlari);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await kodlaGir(page, sifre);
+      await sayfaHazir(page);
+      const menu = page.getByRole("link", { name: metin("sahip.denetim.baslik") });
+      await menu.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/denetim$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        metin("sahip.denetim.baslik"),
+      );
+      await expect(
+        page.getByRole("heading", { name: metin("sahip.denetim.liste.bos.baslik") }),
+      ).toBeVisible();
+      await tara(page, "denetim boş");
+
+      // İki hafta önce biten tek rapor: bu hafta ve geçen hafta gelmedi.
+      const bitis = new Date(Date.now() - 15 * 86_400_000);
+      const bulgu = {
+        onem: "kritik" as const,
+        bakis: "bozma" as const,
+        parca: "bozma-orneklemesi" as const,
+        kanit: ["bozma uygulanınca test yeşil kaldı"],
+        okuyarakBulundu: false,
+        durum: "yeni" as const,
+      };
+      const { kimlik } = await raporuKaydet(vt, {
+        surum: 1,
+        hafta: "2026-47",
+        baslangic: new Date(bitis.getTime() - 2_460_000).toISOString(),
+        bitis: bitis.toISOString(),
+        kayit: "b".repeat(40),
+        sonuc: "tamam",
+        yapilmayanlar: [],
+        calisamamaNedenleri: [],
+        gunlukTemiz: true,
+        bulgular: [
+          {
+            ...bulgu,
+            anahtar: "a",
+            baslik: "Görevli <b>fiyatı</b> değiştirebiliyor",
+            guvenlik: true,
+          },
+          {
+            ...bulgu,
+            anahtar: "b",
+            onem: "yuksek",
+            bakis: "sebepsiz-dusen",
+            parca: "test-gecmisi",
+            baslik: "Sebepsiz düşen test",
+            guvenlik: false,
+            durum: "suren",
+            kart: { tur: "var", no: "0067" },
+          },
+          {
+            ...bulgu,
+            anahtar: "c",
+            onem: "orta",
+            bakis: "kural-uyumu",
+            parca: "okuma",
+            baslik: "Kopyalanmış bekleme",
+            guvenlik: false,
+            okuyarakBulundu: true,
+            durum: "duzelen",
+          },
+        ],
+        bozmalar: [],
+        olcumler: {
+          bozma: { toplam: 20, kirmizi: 19, kayip: 1, bayat: 0, olculemedi: 0, yapilmadi: 0 },
+          hat: { okunan: 412, okunamayan: 6 },
+          mekanikDenetim: 59,
+          okunanKurallar: [],
+        },
+        maliyet: { sureSn: 603, denetciUsd: 1.46 },
+      });
+      await page.reload();
+      await sayfaHazir(page);
+      await expect(
+        page.getByRole("alert").filter({ hasText: metin("sahip.denetim.liste.gelmediBaslik") }),
+      ).toBeVisible();
+      const raporBaglantisi = page.getByRole("link", { name: /^Hafta 47 · / });
+      await expect(raporBaglantisi).toBeVisible();
+      await expect(page.getByText(metin("sahip.denetim.liste.gelmedi")).first()).toBeVisible();
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `denetim listesi ${ad} ${renk}`);
+          await yanaKaymaz(page, `denetim listesi ${ad} ${renk}`);
+        }
+      }
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await raporBaglantisi.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`/denetim/${kimlik}$`));
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hafta 47");
+      const bulgular = page.getByRole("region", { name: /Bulgular, önem sırasıyla · 2/ });
+      // Başlık yazı olarak çizilir; güvenlik bulgusu yalnız panelde olduğunu söyler.
+      await expect(bulgular).toContainText("Görevli <b>fiyatı</b> değiştirebiliyor");
+      await expect(bulgular).toContainText(metin("sahip.denetim.rapor.guvenlik"));
+      await expect(bulgular).toContainText(metin("sahip.denetim.rapor.kartDuzeltmeyle"));
+      await expect(bulgular).toContainText("Kart 0067");
+      await expect(
+        page.getByRole("region", { name: /Geçen haftadan düzelenler · 1/ }),
+      ).toContainText("Kopyalanmış bekleme");
+      await expect(
+        page.getByRole("link", { name: metin("sahip.denetim.rapor.indir") }),
+      ).toHaveAttribute("href", new RegExp(`denetim-raporu-indir\\?kimlik=${kimlik}$`));
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `denetim raporu ${ad} ${renk}`);
+          await yanaKaymaz(page, `denetim raporu ${ad} ${renk}`);
+        }
+      }
+      expect(hatalar).toEqual([]);
+    } finally {
+      await vt.delete(denetimRaporlari);
+      await vt.$client.end();
     }
   });
 });

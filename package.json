@@ -92,6 +92,7 @@
     "yedek-kur": "node komutlar/yedek-kur.mts",
     "bekci-kur": "node komutlar/bekci-kur.mts",
     "sunucu-sahip-eposta-anahtari": "node --env-file=.env komutlar/sunucu-sahip-eposta-anahtari.mts",
+    "sunucu-sahip-denetim-anahtari": "node --env-file=.env komutlar/sunucu-sahip-denetim-anahtari.mts",
     "yedek-al": "node komutlar/yedek-al.mts",
     "yedek-kaydi": "node komutlar/yedek-kaydi.mts",
     "yedek-prova": "node komutlar/yedek-prova.mts",

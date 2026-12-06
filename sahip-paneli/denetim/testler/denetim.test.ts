@@ -2,6 +2,8 @@
 // kaydeder, aynı rapor bir kez yazılır; e-posta her rapor için bir kez gider, gidemeyen yeniden denenir; "rapor
 // gelmedi" kuralı, liste ve temizlik. Yerel veritabanı kutusu açık olmalı (pnpm veritabani-baslat).
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { EpostaIletisi } from "../../../cekirdek/moduller/eposta/gonderici";
@@ -11,6 +13,7 @@ import {
   denemeVeritabaniAc,
   denemeVeritabaniniKaldir,
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
+import { raporuGonder } from "../../../komutlar/denetim-raporu-gonder.mts";
 import { denetimKarari } from "../../bekci/kurallar";
 import { sahipHesabiAc } from "../../hesap";
 import {
@@ -173,12 +176,52 @@ describe("rapor ucu", () => {
     expect(satirlar[0]?.eposta).toBe("bekliyor");
   });
 
+  it("sınırı aşan gövde okunmaz, yazılmaz", async () => {
+    const r = rapor({
+      bulgular: Array.from({ length: 200 }, () =>
+        bulgu({ kart: { tur: "yeni", no: "0500", ad: "x", metin: "a".repeat(19_000) } }),
+      ),
+    });
+    const y = await istek(denetimRaporuUcu, r, `Bearer ${anahtar}`);
+    expect(y.status).toBe(413);
+    expect(await vt.select().from(denetimRaporlari)).toHaveLength(0);
+  });
+
   it("indirme ucu oturumsuz isteği reddeder", async () => {
     const { kimlik } = await raporuKaydet(vt, rapor());
     const y = await denetimRaporuIndirUcu(
       new Request(`https://sahip.test/kapi/herkese-acik/denetim-raporu-indir?kimlik=${kimlik}`),
     );
     expect((await zarf(y)).hata?.kod).toBe("oturum-yok");
+  });
+});
+
+describe("gönderen ve uç birlikte", () => {
+  it("denetimin gönderme betiği raporu gerçek HTTP ile kaydettirir; tekrarı ve yanlış anahtarı ayrı sonuç alır", async () => {
+    const sunucu = createServer(async (gelen, giden) => {
+      const parcalar: Buffer[] = [];
+      for await (const p of gelen) parcalar.push(p as Buffer);
+      const yanit = await denetimRaporuUcu(
+        new Request(`http://127.0.0.1${gelen.url}`, {
+          method: gelen.method ?? "POST",
+          headers: gelen.headers as Record<string, string>,
+          body: Buffer.concat(parcalar),
+        }),
+      );
+      giden.writeHead(yanit.status, { "content-type": "application/json" });
+      giden.end(Buffer.from(await yanit.arrayBuffer()));
+    });
+    await new Promise<void>((t) => sunucu.listen(0, "127.0.0.1", t));
+    const kok = `http://127.0.0.1:${(sunucu.address() as AddressInfo).port}`;
+    try {
+      const govde = JSON.stringify(rapor({ bulgular: [bulgu()] }));
+      expect(await raporuGonder(govde, kok, anahtar)).toBe("gonderildi");
+      expect(await raporuGonder(govde, kok, anahtar)).toBe("gonderildi");
+      expect(await raporuGonder(govde, kok, `${anahtar}x`)).toMatch(/^reddedildi 4\d\d$/);
+      expect(await raporSatirlari(vt)).toHaveLength(1);
+    } finally {
+      sunucu.close();
+    }
   });
 });
 
@@ -249,6 +292,26 @@ describe("e-posta", () => {
     expect(e.metin).toContain("Orta ve düşük: 1 bulgu; geçen haftadan düzelen: 1.");
     expect(e.metin).toContain("https://sahip.ornek.test/denetim/abc");
     expect(e.html).not.toContain("<b>");
+  });
+
+  it("bozuk örnek: kanıtta ve kartın metninde gizli değer ve kişisel veri taşıyan rapor e-postaya bunları taşımaz", () => {
+    const gizli = "sk-ant-api03-GIZLIDEGER0425";
+    const kisi = "musteri.adi@ornek.test";
+    const r = rapor({
+      bulgular: [
+        bulgu({
+          onem: "kritik",
+          kanit: [`günlükte ${gizli}`, `siparişte ${kisi}`],
+          kart: { tur: "yeni", no: "0500", ad: "a", metin: `${gizli} ${kisi}` },
+        }),
+        bulgu({ onem: "dusuk", kanit: [kisi] }),
+      ],
+    });
+    const e = denetimEpostasi(r, "k", "https://sahip.ornek.test");
+    for (const parca of [e.konu, e.metin, e.html]) {
+      expect(parca).not.toContain(gizli);
+      expect(parca).not.toContain(kisi);
+    }
   });
 
   it("çalışamayan denetim başlıkta söylenir", () => {

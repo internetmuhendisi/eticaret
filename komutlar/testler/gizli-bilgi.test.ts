@@ -35,7 +35,7 @@ import {
   yerlesimHatalari,
 } from "../gizli-bilgi.mts";
 import { sahipEpostaAnahtari } from "../sahip-paneli-adlari.mts";
-import { sahipEpostaAnahtariYolu } from "../sahip-paneli-yayini.mts";
+import { sahipDenetimAnahtariYolu, sahipEpostaAnahtariYolu } from "../sahip-paneli-yayini.mts";
 
 describe("kutu kullanıcıları", () => {
   it("her site her ortamda ayrı numarayla çalışır", () => {
@@ -367,6 +367,8 @@ describe("sunucudaki yerleşimin denetimi", () => {
     "f 400 10090 /srv/altyapi/gizli/deneme/altyapi--sahip/sahip_ana_anahtari",
     // Kart 0400: kurulumun yazdığı yer (sunucu-sahip-eposta-anahtari); denetim tanımıyordu, yayınlar durdu.
     `f 400 10090 ${sahipEpostaAnahtariYolu()}`,
+    // Kart 0425: denetimin rapor anahtarı (sunucu-sahip-denetim-anahtari).
+    `f 400 10090 ${sahipDenetimAnahtariYolu()}`,
   ];
 
   it("doğru yerleşim geçer", () => {
@@ -457,6 +459,11 @@ describe("sunucudaki yerleşimin denetimi", () => {
     [
       "sahip panelinin e-posta anahtarı başka sahiple",
       `f 400 30001 /srv/altyapi/gizli/deneme/altyapi--sahip/${sahipEpostaAnahtari.dosya}`,
+      "beklenen 400 10090",
+    ],
+    [
+      "denetimin rapor anahtarı başka sahiple",
+      `f 400 30001 ${sahipDenetimAnahtariYolu()}`,
       "beklenen 400 10090",
     ],
     [

@@ -15,19 +15,15 @@ import type { DenetimSatiri } from "./veri";
 type Metin = ReturnType<typeof usePanelMetni>;
 
 function Ad({ satir, metin }: { satir: DenetimSatiri; metin: Metin }) {
-  if (satir.tur === "gelmedi")
-    return (
-      <span className="font-kalin">
-        {doldur(metin("sahip.denetim.liste.gelmediAdi"), { tarih: satir.tarih })}
-      </span>
-    );
+  const ad = doldur(metin("sahip.denetim.liste.ad"), { hafta: satir.hafta, tarih: satir.tarih });
+  if (satir.tur === "gelmedi") return <span className="font-kalin">{ad}</span>;
   return (
     <Link
       href={denetimRaporuAdresi(satir.kimlik)}
       prefetch={false}
       className="font-kalin text-yazi"
     >
-      {doldur(metin("sahip.denetim.liste.ad"), { hafta: satir.hafta, tarih: satir.tarih })}
+      {ad}
     </Link>
   );
 }
@@ -122,11 +118,7 @@ export function DenetimListesi({
         </span>
       )}
       anahtar={(s) => s.kimlik}
-      satirAdi={(s) =>
-        s.tur === "gelmedi"
-          ? doldur(metin("sahip.denetim.liste.gelmediAdi"), { tarih: s.tarih })
-          : doldur(metin("sahip.denetim.liste.ad"), { hafta: s.hafta, tarih: s.tarih })
-      }
+      satirAdi={(s) => doldur(metin("sahip.denetim.liste.ad"), { hafta: s.hafta, tarih: s.tarih })}
       vurgulu={(s) => s.tur === "gelmedi" || s.sonuc === "calisamadi" || s.sayilar.kritik > 0}
       suzgecAdlari={{}}
       siralamaAdi={() => metin("sahip.denetim.liste.siralama")}

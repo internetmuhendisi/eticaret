@@ -16,6 +16,13 @@ const onemRozeti = {
   orta: "ikincil",
   dusuk: "cerceveli",
 } as const;
+// Önemin rengi solda çizgiyle de verilir (taslak); anlamı rozetin yazısındadır.
+const onemCizgisi = {
+  kritik: "border-l-2 border-l-tehlike",
+  yuksek: "border-l-2 border-l-uyari",
+  orta: "",
+  dusuk: "",
+} as const;
 const durumRozeti = { yeni: "koyu", suren: "ikincil", duzelen: "basari" } as const;
 
 const sirali = (liste: RaporBulgusu[]) =>
@@ -23,7 +30,9 @@ const sirali = (liste: RaporBulgusu[]) =>
 
 function Bulgu({ bulgu }: { bulgu: RaporBulgusu }) {
   return (
-    <li className="flex flex-col gap-2 rounded-orta border border-kenar bg-zemin p-4">
+    <li
+      className={`flex flex-col gap-2 rounded-orta border border-kenar bg-zemin p-4 ${onemCizgisi[bulgu.onem]}`}
+    >
       <span className="flex flex-wrap items-center gap-2">
         <Rozet tur={onemRozeti[bulgu.onem]}>{metin(`sahip.denetim.onem.${bulgu.onem}`)}</Rozet>
         <span className="text-kucuk text-soluk-yazi">

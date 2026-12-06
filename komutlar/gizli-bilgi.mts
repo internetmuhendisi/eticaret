@@ -28,6 +28,7 @@ import type { SiteOrtami } from "../cekirdek/kayitlar/site.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import {
   sahipAdi,
+  sahipDenetimAnahtari,
   sahipEpostaAnahtari,
   sahipKullanicisi,
   sahipOrtami,
@@ -82,14 +83,16 @@ export const yedekDeposuGizliBilgisi = {
 export { sahipAnaAnahtari };
 
 // Sahip panelinin gizli bilgileri (kart 0398, karar 0237): veritabanı adresi, iki aşamalı giriş anahtarı, ana anahtar
-// (kart 0399) ve e-posta hizmeti anahtarı (kart 0400), kutunun kullanıcısına aittir. Kurulum yeri:
+// (kart 0399), e-posta hizmeti anahtarı (kart 0400) ve denetimin rapor anahtarı (kart 0425), kutunun kullanıcısına aittir. Kurulum yeri:
 // sahip-paneli-yayini.mts, e-posta anahtarınınki sunucu-sahip-eposta-anahtari.mts.
 const sahipGizliKlasoru = {
   [sahipAdi]: Object.fromEntries(
-    [...Object.values(gizliBilgiler), sahipAnaAnahtari, sahipEpostaAnahtari].map(({ dosya }) => [
-      dosya,
-      sahipKullanicisi,
-    ]),
+    [
+      ...Object.values(gizliBilgiler),
+      sahipAnaAnahtari,
+      sahipEpostaAnahtari,
+      sahipDenetimAnahtari,
+    ].map(({ dosya }) => [dosya, sahipKullanicisi]),
   ),
 };
 

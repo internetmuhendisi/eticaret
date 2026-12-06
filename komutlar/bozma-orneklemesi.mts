@@ -8,6 +8,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isoHafta } from "../sahip-paneli/denetim/rapor-bicimi.ts";
 import {
   type BozmaSonucu,
   bozmayiUygula,
@@ -43,15 +44,8 @@ export type OrneklemeRaporu = {
   bozmalar: BozmaRaporu[];
 };
 
-// ISO hafta: "2026-49".
-export const isoHafta = (an: Date): string => {
-  const g = new Date(Date.UTC(an.getUTCFullYear(), an.getUTCMonth(), an.getUTCDate()));
-  const gun = g.getUTCDay() || 7;
-  g.setUTCDate(g.getUTCDate() + 4 - gun);
-  const yilBasi = Date.UTC(g.getUTCFullYear(), 0, 1);
-  const no = Math.ceil(((g.getTime() - yilBasi) / 86_400_000 + 1) / 7);
-  return `${g.getUTCFullYear()}-${String(no).padStart(2, "0")}`;
-};
+// ISO hafta: "2026-49" (raporun biçimiyle tek tanım).
+export { isoHafta };
 
 const playwrightAyari = (testDosyasi: string): string =>
   testDosyasi.startsWith("sahip-paneli/")

@@ -22,3 +22,6 @@ export const sahipOlcumOneki = "sahip paneli";
 // klasöründe. Kurulumu (sunucu-sahip-eposta-anahtari) ve sunucu denetiminin yerleşim kuralı (gizli-bilgi.mts) bu
 // tanımı okur: denetim listesinde olmayınca kurulan anahtar yayınları durduruyordu.
 export const sahipEpostaAnahtari = disaridanGizliBilgiler.EPOSTA_ANAHTARI;
+// Haftalık denetimin raporunu alan ucun anahtarı (kart 0425, karar 0249): aynı yolla, aynı klasörde. Kurulumu
+// sunucu-sahip-denetim-anahtari.mts.
+export const sahipDenetimAnahtari = disaridanGizliBilgiler.DENETIM_RAPOR_ANAHTARI;

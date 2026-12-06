@@ -14,6 +14,16 @@ export type Parca = (typeof parcalar)[number];
 // Güvenlik ve yetki bulgusu düzelene kadar yalnız panelde ve e-postada durur (karar 0249).
 export const guvenlikAlanlari = ["yetki", "veri-ayrimi", "gizli-bilgi"] as const;
 
+// Raporun haftası: ISO hafta, "2026-49" (denetim başlangıcından, ekran gelmeyen haftadan hesaplar).
+export const isoHafta = (an: Date): string => {
+  const g = new Date(Date.UTC(an.getUTCFullYear(), an.getUTCMonth(), an.getUTCDate()));
+  const gun = g.getUTCDay() || 7;
+  g.setUTCDate(g.getUTCDate() + 4 - gun);
+  const yilBasi = Date.UTC(g.getUTCFullYear(), 0, 1);
+  const no = Math.ceil(((g.getTime() - yilBasi) / 86_400_000 + 1) / 7);
+  return `${g.getUTCFullYear()}-${String(no).padStart(2, "0")}`;
+};
+
 export const kisaMetin = z.string().min(1).max(500);
 export const kartNo = z.string().regex(/^\d{4}$/);
 export const bulguSemasi = z

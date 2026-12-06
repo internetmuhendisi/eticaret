@@ -20,8 +20,7 @@ const baslik = (haftaNo: string, tarih: string) =>
 export async function generateMetadata({ params }: Parametreler): Promise<Metadata> {
   const veri = await raporEkraniVerisi(sahipVeritabani(), (await params).kimlik);
   return {
-    title:
-      veri === null ? metin("sahip.denetim.rapor.bulunamadi") : baslik(veri.haftaNo, veri.bitis),
+    title: veri === null ? metin("sahip.denetim.rapor.bulunamadi") : baslik(veri.haftaNo, veri.gun),
   };
 }
 
@@ -33,11 +32,11 @@ export default async function DenetimRaporuSayfasi({ params }: Parametreler) {
     <PanelSayfaIskeleti
       yol={[
         { ad: metin("sahip.denetim.baslik"), adres: denetimAdresi },
-        { ad: baslik(veri.haftaNo, veri.bitis) },
+        { ad: baslik(veri.haftaNo, veri.gun) },
       ]}
       sayfaYoluEtiketi={metin("ortak.parca.sayfaYolu")}
       sayfaYoluAyraci={metin("ortak.parca.sayfaYoluAyraci")}
-      baslik={baslik(veri.haftaNo, veri.bitis)}
+      baslik={baslik(veri.haftaNo, veri.gun)}
       aciklama={doldur(metin(`sahip.denetim.rapor.aciklama.${r.sonuc}`), {
         baslangic: veri.baslangic,
         bitis: veri.bitis,

@@ -225,6 +225,10 @@ describe("Tailwind yalnız tasarım değerlerini tanır", () => {
       ...readdirSync(join(kok, "cekirdek/yonetim-paneli"), { recursive: true, encoding: "utf8" })
         .filter((ad) => ad.endsWith(".tsx") && !ad.includes("testler"))
         .map((ad) => join(kok, "cekirdek/yonetim-paneli", ad)),
+      // Sahip panelinin Denetim ekranı (kart 0425); sahip panelinin öteki ekranları kart 0429'da.
+      ...readdirSync(join(kok, "sahip-paneli/denetim"))
+        .filter((ad) => ad.endsWith(".tsx"))
+        .map((ad) => join(kok, "sahip-paneli/denetim", ad)),
       // Eklentilerin panel ekranları (kart 0258).
       ...readdirSync(join(kok, "cekirdek/eklentiler"), { recursive: true, encoding: "utf8" })
         .filter((ad) => /^[^/]+\/panel\/.*\.tsx$/.test(ad))

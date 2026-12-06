@@ -11,6 +11,8 @@ import {
   denemeVeritabaniAc,
   denemeVeritabaniniKaldir,
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
+import { denetimRaporlari } from "../../denetim/model";
+import { raporuKaydet } from "../../denetim/servis";
 import { sahipHesabiAc } from "../../hesap";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
 import type { SunucudakiSite } from "../../yoklama/kaynaklar";
@@ -124,6 +126,7 @@ beforeAll(async () => {
   await sahipHesabiAc(vt, { eposta: hesap, sifre: randomBytes(12).toString("hex") });
 });
 beforeEach(async () => {
+  await vt.delete(denetimRaporlari);
   await vt.delete(bekciRaporlari);
   await vt.delete(bekciUyarilari);
   giden.length = 0;
@@ -181,6 +184,53 @@ describe("uyarının ömrü", () => {
     await calistir(dakika(25), { disk: "disk 90" });
     await calistir(dakika(30), { disk: "disk 90" });
     expect(await diskUyarilari()).toHaveLength(2);
+  });
+
+  it("haftalık denetimin raporu gelmeyince uyarı açılır, gelince kapanır (kart 0425)", async () => {
+    const denetimUyarilari = async () =>
+      (await vt.select().from(bekciUyarilari)).filter((u) => u.kontrol === "denetim");
+    const raporla = (bitis: string) =>
+      raporuKaydet(vt, {
+        surum: 1,
+        hafta: "2026-48",
+        baslangic: bitis,
+        bitis,
+        kayit: "c".repeat(40),
+        sonuc: "tamam",
+        yapilmayanlar: [],
+        calisamamaNedenleri: [],
+        gunlukTemiz: true,
+        bulgular: [],
+        bozmalar: [],
+        olcumler: {
+          bozma: { toplam: 0, kirmizi: 0, kayip: 0, bayat: 0, olculemedi: 0, yapilmadi: 0 },
+          hat: { okunan: 0, okunamayan: 0 },
+          mekanikDenetim: 0,
+          okunanKurallar: [],
+        },
+        maliyet: { sureSn: 1 },
+      });
+    // Hiç rapor yokken ölçülemedi: uyarı açılmaz.
+    await calistir(dakika(0));
+    await calistir(dakika(5));
+    expect(await denetimUyarilari()).toEqual([]);
+    // Son rapor 22 Kasım'da; çalışma 3 Aralık, beklenen 29 Kasım'ın raporu yok.
+    await raporla("2026-11-22T00:40:00.000Z");
+    await calistir(dakika(10));
+    await calistir(dakika(15));
+    const [acik] = await denetimUyarilari();
+    expect(acik).toMatchObject({
+      yer: sunucuYeri,
+      son_neden: "2026-11-29 tarihli denetimin raporu gelmedi",
+      kapanma: null,
+    });
+    expect(giden.some((e) => e.konu === "Bekçi: Sunucu · Haftalık denetim kırmızı")).toBe(true);
+    await raporla("2026-11-29T06:30:00.000Z");
+    await calistir(dakika(20));
+    expect((await denetimUyarilari())[0]).toMatchObject({
+      kapanma: dakika(20),
+      kapanma_nedeni: "duzeldi",
+    });
   });
 
   it("araya giren tamam ya da ölçülemedi zinciri keser", async () => {
