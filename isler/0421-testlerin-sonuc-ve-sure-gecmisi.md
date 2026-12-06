@@ -56,4 +56,4 @@ Bölüm: Düzenli denetim (yirminci bölüm).
 
 ## Durum
 
-yapılacak
+bitti
