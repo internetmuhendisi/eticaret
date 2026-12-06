@@ -799,5 +799,11 @@
     "magazaSahibineGorunur": false,
     "degisiklikler": ["0088_bilinen-kayitsiz-dosyalar"],
     "istekler": []
+  },
+  "0.95.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
   }
 }
