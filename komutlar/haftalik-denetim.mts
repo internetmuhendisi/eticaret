@@ -138,26 +138,37 @@ export const cevaptanJson = (metin: string): unknown => {
   }
 };
 
-// Claude Code'un --output-format json çıktısı.
+// Claude Code'un --output-format json çıktısı: tek bir JSON nesnesi. Önünde başka satır varsa son satır okunur.
+const sonucNesnesi = (metin: string): Record<string, unknown> | undefined => {
+  const satirlar = metin.trim().split("\n");
+  for (const aday of [metin.trim(), satirlar.at(-1) ?? ""]) {
+    try {
+      const j: unknown = JSON.parse(aday);
+      if (typeof j === "object" && j !== null && !Array.isArray(j))
+        return j as Record<string, unknown>;
+    } catch {}
+  }
+  return undefined;
+};
+// Okunamayan çıktının neden kodu: boş mu, JSON değil mi (günlüğe yalnız bu kod yazılır).
+export const okunamayanCikti = (metin: string): "cikti-bos" | "cikti-json-degil" =>
+  metin.trim() === "" ? "cikti-bos" : "cikti-json-degil";
 export const denetciCiktisi = (
   metin: string,
 ): { sonuc: string; ucret?: number; sureMs?: number; hata: boolean; tur: string } | undefined => {
-  try {
-    const j = JSON.parse(metin) as Record<string, unknown>;
-    return {
-      sonuc: typeof j["result"] === "string" ? j["result"] : "",
-      ...(typeof j["total_cost_usd"] === "number" ? { ucret: j["total_cost_usd"] } : {}),
-      ...(typeof j["duration_ms"] === "number" ? { sureMs: j["duration_ms"] } : {}),
-      hata: j["is_error"] === true || j["subtype"] !== "success",
-      // Sonuç türü günlüğe neden olarak yazılır: yalnız sabit biçimdeki tür, öteki her şey "bilinmeyen".
-      tur:
-        typeof j["subtype"] === "string" && /^[a-z_]{1,40}$/.test(j["subtype"])
-          ? j["subtype"]
-          : "bilinmeyen",
-    };
-  } catch {
-    return undefined;
-  }
+  const j = sonucNesnesi(metin);
+  if (j === undefined) return undefined;
+  return {
+    sonuc: typeof j["result"] === "string" ? j["result"] : "",
+    ...(typeof j["total_cost_usd"] === "number" ? { ucret: j["total_cost_usd"] } : {}),
+    ...(typeof j["duration_ms"] === "number" ? { sureMs: j["duration_ms"] } : {}),
+    hata: j["is_error"] === true || j["subtype"] !== "success",
+    // Sonuç türü günlüğe neden olarak yazılır: yalnız sabit biçimdeki tür, öteki her şey "bilinmeyen".
+    tur:
+      typeof j["subtype"] === "string" && /^[a-z_]{1,40}$/.test(j["subtype"])
+        ? j["subtype"]
+        : "bilinmeyen",
+  };
 };
 
 export const denetciKomutu = (yonerge: string, model: string, butce: number): string[] => [
@@ -230,13 +241,16 @@ if (import.meta.main) {
     argumanlar: string[],
     sureMs: number,
     ortam: Ortam,
+    // Hata akışı ayrı dosyaya: denetçinin JSON çıktısına uyarı karışmasın.
+    ayriHata = false,
   ) => {
     const fd = openSync(dosya(`${parca}.log`), "w");
+    const hataFd = ayriHata ? openSync(dosya(`${parca}-hata.log`), "w") : fd;
     try {
       const r = spawnSync(komut, argumanlar, {
         cwd: kok,
         env: ortam as NodeJS.ProcessEnv,
-        stdio: ["ignore", fd, fd],
+        stdio: ["ignore", fd, hataFd],
         timeout: sureMs,
       });
       // Komut hiç başlatılamadıysa (bulunamadı) süre dolmuş sayılmaz.
@@ -250,6 +264,7 @@ if (import.meta.main) {
             : `cikis-${r.status}`;
     } finally {
       closeSync(fd);
+      if (hataFd !== fd) closeSync(hataFd);
     }
   };
   const yapilabilirMi = (parca: Parca, enAzMs: number): boolean => {
@@ -334,8 +349,10 @@ if (import.meta.main) {
         denetciKomutu(yonerge, model, butce),
         sure(parcaSuresi.okuma),
         denetciOrtami(process.env),
+        true,
       );
-      const cikti = denetciCiktisi(readFileSync(dosya("okuma.log"), "utf8"));
+      const ham = readFileSync(dosya("okuma.log"), "utf8");
+      const cikti = denetciCiktisi(ham);
       if (cikti !== undefined)
         denetci = {
           ...(cikti.ucret === undefined ? {} : { ucret: cikti.ucret }),
@@ -346,7 +363,7 @@ if (import.meta.main) {
       // Denetçinin kendi sonuç türü (bütçe, dönüş sınırı, hata) çıkış kodundan daha çok şey söyler.
       if (d === "sure") sonucuYaz("okuma", d, parcaSuresi.okuma, kalan);
       else if (cikti === undefined)
-        calisamamaNedenleri.push(`okuma:${d === "tamam" ? "cikti-okunamadi" : d}`);
+        calisamamaNedenleri.push(`okuma:${d === "tamam" ? okunamayanCikti(ham) : d}`);
       else if (cikti.hata || d !== "tamam") calisamamaNedenleri.push(`okuma:denetci-${cikti.tur}`);
       else if (cevap?.success !== true) calisamamaNedenleri.push("okuma:bicim");
       else yeniler.push(...okumaBulgulari(cevap.data));

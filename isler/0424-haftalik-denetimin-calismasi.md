@@ -67,6 +67,15 @@ Bölüm: Düzenli denetim (yirminci bölüm).
   - Testlerin geçmişi GitHub'ın önbelleğinde; önbellek boşken okumaya 40 dakika.
 
   Başlatılamayan komut artık "süre doldu" sayılmıyor (`baslatilamadi`). Yerelde iki parçayla kuru çalışma: önbellekle okuma 38 sn, günlük taraması temiz.
+- **İkinci çalışma.** 47667870316 (e361e554, 2026-12-06) 25,5 dakikada "çalışamadı" bitti.
+  - Önbellek boşken 411 hat okundu, 6'sı okunamadı. Önbellek kaydedildi.
+  - Neden `okuma:cikti-okunamadi`: denetçi hatasız bitti, çıktısı JSON olarak okunamadı. Harcaması bu yüzden ölçülemedi.
+  - Kayıp koruma sırası 12 (`gizli-dosya-izni`, kart 0427).
+  - Günlük taraması temiz.
+- **Düzeltme.**
+  - Denetçinin hata akışı ayrı dosyaya gidiyor.
+  - Çıktının önünde başka satır varsa son satır okunuyor.
+  - Okunamayan çıktı için iki kod var: `cikti-bos` ve `cikti-json-degil`.
 
 ## Durum
 

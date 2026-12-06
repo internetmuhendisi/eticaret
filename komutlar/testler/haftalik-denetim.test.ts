@@ -34,6 +34,7 @@ import {
   denetciOrtami,
   ilkTestGecmisiSuresi,
   okunacakKural,
+  okunamayanCikti,
   parcaSuresi,
   raporSonucu,
   testGecmisiSuresi,
@@ -454,6 +455,13 @@ describe("raporun sonucu ve denetçinin cevabı", () => {
     expect(denetciCiktisi(JSON.stringify({ subtype: "x: a/b.ts" }))?.tur).toBe("bilinmeyen");
     expect(denetciCiktisi(JSON.stringify({ is_error: true }))?.tur).toBe("bilinmeyen");
     expect(denetciCiktisi("düz yazı")).toBeUndefined();
+    // Önündeki satırlar (uyarı) okumayı bozmaz; son satır sonuçtur.
+    expect(
+      denetciCiktisi(`uyarı: bir şey\n${JSON.stringify({ subtype: "success", result: "y" })}\n`),
+    ).toMatchObject({ sonuc: "y", hata: false });
+    expect(denetciCiktisi("[1,2]")).toBeUndefined();
+    expect(okunamayanCikti(" \n")).toBe("cikti-bos");
+    expect(okunamayanCikti("uyarı")).toBe("cikti-json-degil");
   });
   test("denetçi yalnız okuma araçlarıyla, kancasız ve bütçeyle çalışır; ortamında yalnız kendi anahtarı", () => {
     const k = denetciKomutu("yönerge", "claude-opus-5-5", 5);
