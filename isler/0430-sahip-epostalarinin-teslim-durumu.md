@@ -30,6 +30,11 @@ Kart 0425'in kapanışından ayrıldı (kullanıcı kararı, 2026-12-06).
 - Denetim ve Uyarılar ekranı tarayıcıda iki renkte ve üç genişlikte taramadan geçiyor.
 - Bozmalar kırmızıya düştü; kontrol tablosu ve uç belgesi güncellendi.
 
+## Ölçümler
+
+- **2026-12-06, adres düzeltildikten sonra (altyapı sahibinin gözüyle, Resend'in Emails sayfasında):** altyapı sahibi alıcı adresini düzeltip Resend'in engel listesinden çıkardı. Hafta 49 raporunun e-postası panelin veritabanında "bekliyor"a çekildi (deneme sayısı sıfır), bekçinin sonraki turu 22.29 UTC'de ilk denemede gönderdi. Resend'de yeni özet "Delivered", ilki "Bounced". Bu kartın kodu yokken yapıldı; Claude teslim durumunu kendisi okuyamadı: sahip panelinin Resend anahtarı yalnız gönderim yetkili ("restricted_api_key", 401), gönderici Resend'in ileti kimliğini saklamıyor, altyapı sahibi geçici tam yetkili anahtar açmamayı seçti. Olayların yolu seçilirken bu ölçülmüş olarak alınır: okuma tam yetkili anahtar ister, imzalı bildirim istemez.
+- "Gerçek bir e-postanın teslim edildiği" maddesi bu kartın kodu yazıldıktan sonra kodun kendi ölçümüyle yeniden yapılır; gelen kutusunda görülmesi altyapı sahibinin gözüyle.
+
 ## Durum
 
 yapılacak
