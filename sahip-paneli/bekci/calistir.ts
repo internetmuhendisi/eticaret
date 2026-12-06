@@ -6,6 +6,8 @@
 //    yerin açık uyarısı "site-yok" ile kapanır.
 // 4. Bildirimler: bekleyen ve gidemeyen bildirimler gönderilir; sonucu satıra yazılır.
 // 5. Temizlik: eski raporlar ve kapanmış uyarılar silinir.
+// Haftalık denetimin raporları da (kart 0425): "rapor gelmedi" kontrolü son raporun anını okur, bekleyen rapor
+// e-postaları uyarılarınkinden sonra gönderilir, 52 haftadan eski raporlar silinir.
 // Aynı anda tek çalışma olur (danışma kilidi). Ölçüm ve değerlendirme bir işlemde, e-posta işlemden sonra gider.
 import { createHmac } from "node:crypto";
 import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
@@ -17,6 +19,8 @@ import type { EpostaGondericisi } from "../../cekirdek/moduller/eposta/gonderici
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
 import { sahipSunucuAdi } from "../ad";
 import { uyarilarAdresi } from "../adresler";
+import { denetimEpostasi } from "../denetim/eposta";
+import { raporEpostalariniGonder, raporlariTemizle, sonRaporAni } from "../denetim/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import type { YedekKaydi } from "../sunucu-kayitlari";
 import { yoklamaAyari } from "../yoklama/kayit";
@@ -437,6 +441,7 @@ export const bekciCalistir = async (
       siteGirdisi(site, soru, saglik[sira] ?? null, epostaAyarlari(site)),
     );
     const olcumler: Olcumler | null = olcumMetni === null ? null : olcumleriCoz(olcumMetni);
+    const sonDenetim = await sonRaporAni(islem);
     const an = simdi();
     const sonAnlar = new Map(
       (
@@ -455,6 +460,7 @@ export const bekciCalistir = async (
             ? []
             : [{ ortam: site.ortam, kodAdi: site.kodAdi, etkin: site.etkin }],
         ),
+        sonDenetim,
       },
       simdi: an,
       sonAnlar,
@@ -475,14 +481,22 @@ export const bekciCalistir = async (
     yerAdi: yerinAdi,
     panelAdresi,
   });
+  const denetim = await raporEpostalariniGonder(vt, {
+    gonder,
+    gonderen,
+    gonderenAdi: metin("sahip.denetim.eposta.gonderenAdi"),
+    yaz: (rapor, kimlik) => denetimEpostasi(rapor, kimlik, panelAdresi),
+  });
   await temizle(vt, sonuc.an);
+  await raporlariTemizle(vt, sonuc.an);
   return {
     durum: "bitti",
     kontrol: sonuc.degerlendirmeler.length,
     sorun: sonuc.degerlendirmeler.filter((d) => d.karar.sonuc === "sorun").length,
     acilan: sonuc.acilan,
     kapanan: sonuc.kapanan,
-    ...bildirim,
+    gonderilen: bildirim.gonderilen + denetim.gonderilen,
+    gidemeyen: bildirim.gidemeyen + denetim.gidemeyen,
     sureMs: Math.round(performance.now() - bas),
   };
 };

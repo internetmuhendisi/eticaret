@@ -18,6 +18,13 @@ export const surumNotuAdresi = (surum: string): string =>
   `${surumlerAdresi}/${encodeURIComponent(surum)}`;
 export const aradakiSurumlerAdresi = (eski: string, yeni: string): string =>
   `${surumlerAdresi}/aralik?${new URLSearchParams({ eski, yeni })}`;
+// Haftalık denetimin raporları (kart 0425): liste ve bir raporun sayfası (/denetim/<kimlik>); e-posta da buraya gider.
+export const denetimAdresi = "/denetim";
+export const denetimRaporuAdresi = (kimlik: string): string =>
+  `${denetimAdresi}/${encodeURIComponent(kimlik)}`;
+// Raporun JSON'u: kartları dala yazan komut okur (komutlar/denetim-dali.mts --rapor).
+export const denetimRaporuIndirmeUcu = (kimlik: string): string =>
+  `/kapi/herkese-acik/denetim-raporu-indir?kimlik=${encodeURIComponent(kimlik)}`;
 export const donusParametresi = "donus";
 
 export const sahipGirisYollari: GirisYollari = {

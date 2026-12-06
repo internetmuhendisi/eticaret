@@ -6970,7 +6970,8 @@
         "bellek": "Bellek",
         "islemci": "İşlemci",
         "zamanlayicilar": "Gece yedeğinin zamanlayıcısı",
-        "bekciler": "Bekçilerin kendisi"
+        "bekciler": "Bekçilerin kendisi",
+        "denetim": "Haftalık denetim"
       },
       "eposta": {
         "gonderenAdi": "eticaret bekçileri",
@@ -7223,6 +7224,116 @@
       "siteBaglantisi": "Aradaki notlar",
       "istek": "{tur}:",
       "istekSurumlu": "{surum} · {tur}:"
+    },
+    "denetim": {
+      "baslik": "Denetim",
+      "aciklama": "Haftalık bağımsız denetimin raporları. Panel yalnız gösterir: buradan denetim başlatılmaz, bulgu kapatılmaz. Raporlar 52 hafta saklanır.",
+      "onem": {
+        "kritik": "Kritik",
+        "yuksek": "Yüksek",
+        "orta": "Orta",
+        "dusuk": "Düşük"
+      },
+      "durum": {
+        "yeni": "Yeni",
+        "suren": "Süren",
+        "duzelen": "Düzeldi"
+      },
+      "bakis": {
+        "bozma": "Koruma",
+        "sebepsiz-dusen": "Sebepsiz düşen test",
+        "yavaslayan": "Sınırına yaklaşan test",
+        "kural-uyumu": "Kural ve kod"
+      },
+      "parca": {
+        "belge-denetimi": "Kural ve kod uyumu (mekanik)",
+        "test-gecmisi": "Test geçmişi",
+        "bozma-orneklemesi": "Korumaların bozulması",
+        "okuma": "Kural ve kod uyumu (okuyarak)"
+      },
+      "sonuc": {
+        "temiz": "Temiz",
+        "yarida-kaldi": "Yarıda kaldı",
+        "calisamadi": "Çalışamadı",
+        "gelmedi": "Gelmedi"
+      },
+      "liste": {
+        "listeAdi": "Denetim raporları",
+        "ad": "Hafta {hafta} · {tarih}",
+        "gelmediAdi": "{tarih} denetimi",
+        "gelmedi": "Rapor gelmedi",
+        "calisamadi": "Çalışamadı: hiçbir bakış yapılmadı",
+        "yarida": "Yarıda kaldı: {sayi} parça yapılmadı · {sure} dk",
+        "ozet": "{bozma} koruma bozuldu, {hat} hat incelendi · {sure} dk",
+        "kritik": "{sayi} kritik",
+        "yuksek": "{sayi} yüksek",
+        "diger": "{sayi} diğer",
+        "epostaGidemedi": "E-posta gidemedi",
+        "siralama": "En yeni önce",
+        "sutun": {
+          "rapor": "Rapor",
+          "ozet": "Özet",
+          "bulgular": "Bulgular"
+        },
+        "bos": {
+          "baslik": "Henüz rapor yok",
+          "aciklama": "İlk denetim pazar 03.00'te çalışacak. Rapor geldiğinde burada görünür, özeti e-postayla gelir."
+        },
+        "gelmediBaslik": "Bu haftanın denetimi gelmedi",
+        "gelmediAciklama": "{tarih} tarihli denetimin raporu beklenen süre içinde gelmedi. Bekçiler uyarı açtı. GitHub'da haftalık denetimin çalışmasına bakın."
+      },
+      "rapor": {
+        "baslik": "Hafta {hafta} · {tarih}",
+        "bulunamadi": "Rapor bulunamadı",
+        "aciklama": {
+          "tamam": "{baslangic} – {bitis} · kayıt {kayit} · {sure} dk",
+          "yarida-kaldi": "{baslangic} – {bitis} · kayıt {kayit} · süre sınırı doldu",
+          "calisamadi": "{baslangic} – {bitis} · kayıt {kayit} · çalışamadı"
+        },
+        "onceki": "Önceki rapor",
+        "indir": "Raporu indir (JSON)",
+        "calisamadiBaslik": "Denetim çalışamadı",
+        "calisamadi": "Nedenler: {nedenler}. Bu bulgusuz rapor değildir; aşağıdaki sayılar eksiktir.",
+        "yaridaBaslik": "Yarıda kaldı",
+        "yarida": "Süre sınırı doldu: {yapilan} bozma yapıldı, {yapilmayan} bozma yapılmadı. Yapılmayanlar gelecek haftanın örneğine önce girer.",
+        "temizBaslik": "Temiz",
+        "temiz": "{bozma} koruma bozuldu, hepsi testince yakalandı. Sebepsiz düşen, sınırına yaklaşan test ve kural uyumsuzluğu bulunmadı.",
+        "gunlukBaslik": "Günlükte ayrıntı bulundu",
+        "gunluk": "Denetimin herkese açık günlüğünde yalnız sayı olmayan satırlar bulundu. O çalışmanın günlüğünü GitHub'da silin.",
+        "yapilmayanlar": "Yapılmayanlar",
+        "kutu": {
+          "bozma": "Koruma bozuldu",
+          "kayip": "Kaybolan",
+          "hat": "Hat incelendi",
+          "mekanik": "Mekanik denetim"
+        },
+        "okunamayan": "{sayi} hat okunamadı",
+        "bulgular": "Bulgular, önem sırasıyla · {sayi}",
+        "duzelenler": "Geçen haftadan düzelenler · {sayi}",
+        "guvenlik": "Güvenlik bulgusu: yalnız burada",
+        "kart": "Kart {no}",
+        "yeniKart": "Yeni kart {no}",
+        "kartYok": "Kartı yok",
+        "kartDuzeltmeyle": "Kart düzeltmeyle girer",
+        "okuyarak": "Okuyarak bulundu"
+      },
+      "eposta": {
+        "gonderenAdi": "eticaret denetimi",
+        "konuTemiz": "Denetim: hafta {hafta} temiz",
+        "konuKritik": "Denetim: hafta {hafta} · {sayi} kritik bulgu",
+        "konuBulgu": "Denetim: hafta {hafta} · {sayi} bulgu",
+        "konuCalisamadi": "Denetim: hafta {hafta} çalışamadı",
+        "calisamadi": "Bu haftanın denetimi çalışamadı ({nedenler}). Bu bulgusuz rapor değildir.",
+        "yaridaKaldi": "Denetim yarıda kaldı: {sayi} parça ya da bozma yapılmadı.",
+        "temiz": "Bu haftanın denetimi temiz: {bozma} koruma bozuldu, hepsi yakalandı. Sebepsiz düşen ya da sınırına yaklaşan test, kural uyumsuzluğu yok.",
+        "ozet": "Hafta {hafta} denetimi {kritik} kritik, {yuksek} yüksek ve {diger} diğer bulgu buldu.",
+        "bulgu": "{onem} · {baslik}{kart} · {durum}",
+        "kart": " (kart {no})",
+        "guvenlikBulgusu": "Bir güvenlik ya da yetki bulgusu (ayrıntı panelde)",
+        "digerleri": "Orta ve düşük: {diger} bulgu; geçen haftadan düzelen: {duzelen}.",
+        "panel": "Raporu sahip panelinde aç: {adres}",
+        "alt": "Bu e-posta gizli bilgi ve kişisel veri içermez."
+      }
     }
   }
 }

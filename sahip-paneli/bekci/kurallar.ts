@@ -2,6 +2,7 @@
 // da olculemedi (ölçülemeyen kontrol uyarı açmaz, kapatmaz). Kurallar sunucuya ve siteye gitmez; ölçüm calistir.ts'te,
 // ortak kurallar sunucu denetimiyle aynı dosyalardadır (sunucu-kurallari.ts, ../sunucu-kayitlari.ts).
 import type { SiteDurumu } from "../../cekirdek/moduller/site-durumu/sema";
+import { beklenenCalisma, raporGeldiMi } from "../denetim/kural";
 import { type YedekKaydi, yedekKayitHatalari } from "../sunucu-kayitlari";
 import type { YoklamaSonucu } from "../yoklama/kayit";
 import { bekciAyari, type KontrolKodu } from "./kontroller";
@@ -162,6 +163,8 @@ export type SunucuGirdisi = {
   // Ölçümler; dosya yoksa ya da okunamazsa null.
   olcumler: Olcumler | null;
   siteler: EtkinSite[];
+  // Haftalık denetimin son raporunun anı (kart 0425): hiç rapor yoksa null, okunamadıysa undefined.
+  sonDenetim?: Date | null;
 };
 
 // Ölçümler tazeyse null, değilse nedeni.
@@ -252,6 +255,18 @@ export const siteKurallari = {
   eposta: (g: SiteGirdisi) => epostaKarari(g),
 } satisfies Partial<Record<KontrolKodu, (g: SiteGirdisi, simdi: Date) => Karar>>;
 
+// Haftalık denetimin raporu (kart 0425): kural denetim servisinde (raporGeldiMi), burada yalnız karara çevrilir.
+export const denetimKarari = (g: SunucuGirdisi, simdi: Date): Karar => {
+  if (g.sonDenetim === undefined) return olculemedi("denetimin raporları okunamadı");
+  const geldi = raporGeldiMi(g.sonDenetim, simdi);
+  if (geldi === null) return olculemedi("henüz rapor gelmedi");
+  return geldi
+    ? tamam
+    : sorunlar([
+        `${beklenenCalisma(simdi).toISOString().slice(0, 10)} tarihli denetimin raporu gelmedi`,
+      ]);
+};
+
 export const sunucuKurallari = {
   kutular: kutularKarari,
   tarif: tarifKarari,
@@ -260,4 +275,5 @@ export const sunucuKurallari = {
   islemci: islemciKarari,
   zamanlayicilar: zamanlayicilarKarari,
   bekciler: bekcilerKarari,
+  denetim: denetimKarari,
 } satisfies Partial<Record<KontrolKodu, (g: SunucuGirdisi, simdi: Date) => Karar>>;

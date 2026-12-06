@@ -35,3 +35,11 @@ Yayındaki sitelerin verisi (kart 0399, karar 0239): kimlik özeti, yayın (etki
 ### POST /kapi/herkese-acik/yoklama
 
 Siteleri hemen yeniden sorar (kart 0399). Oturum ister. Girdi `{}`, sınır `siki`. Bitince veri `{ durum: "bitti", siteler, sureMs, sonuclar }` (sonuç başına site sayısı); süren yoklama varsa `cakisma`.
+
+### POST /kapi/herkese-acik/denetim-raporu
+
+Haftalık denetimin raporu (kart 0425, karar 0249). GitHub'ın zamanlanmış işinden gelir (`komutlar/haftalik-denetim.mts`): dış kuruluş ucudur (`disKurulus`, sınır `bildirim`), çerez okumaz, sahte istek denetimi uygulanmaz. Doğruluk `Authorization: Bearer <anahtar>`'dandır: anahtar sunucudaki `DENETIM_RAPOR_ANAHTARI` ile (dışarıdan gelen gizli bilgi, dosyası `denetim_rapor_anahtari`) özetleri sabit sürede karşılaştırılarak denetlenir; anahtar yoksa, sunucuda kurulmamışsa ya da tutmazsa `oturum-yok`. Anahtar şemadan önce sorulur: anahtarsız istek raporun yapısını öğrenemez. Gövde raporun şemasıdır (`sahip-paneli/denetim/rapor-bicimi.ts`), en çok 2 MB; uymazsa `dogrulama`. Aynı rapor (şemanın sırasıyla yazılmış JSON'unun SHA-256 özeti) ikinci kez yeni satır yazmaz. Veri `{ durum: "kaydedildi" | "vardi", kimlik }`. Sitelerin hiçbir verisine dokunmaz.
+
+### GET /kapi/herkese-acik/denetim-raporu-indir
+
+Bir denetim raporunun JSON'u (kart 0425): kartları dala yazan komut okur (`komutlar/denetim-dali.mts --rapor`). Oturum ister (`oturumuIste`). Girdi `{ kimlik }`, sınır `genel`. Dosya indirilir (`denetim-<hafta>.json`, `private, no-store`); olmayan rapor `bulunamadi`.

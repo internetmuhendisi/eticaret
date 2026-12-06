@@ -15,7 +15,7 @@ export {
 export { veritabaniKimligi } from "../../cekirdek/veritabani/tablolar/veritabani-kimligi.ts";
 // Bekçilerin raporları ve uyarıları (kart 0400).
 export { bekciRaporlari, bekciUyarilari } from "../bekci/model.ts";
-// Yoklamanın son cevapları (kart 0399).
-export { siteDurumlari } from "../yoklama/model.ts";
 // Haftalık denetimin raporları (kart 0425).
 export { denetimRaporlari } from "../denetim/model.ts";
+// Yoklamanın son cevapları (kart 0399).
+export { siteDurumlari } from "../yoklama/model.ts";

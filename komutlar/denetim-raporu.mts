@@ -1,120 +1,47 @@
 // Haftalık denetimin raporu (kart 0424, karar 0249): tek biçim. Sahip panelinin ucu, ekranı ve e-postası (kart 0425)
 // ile kartları dala yazan komut bu şemayı okur. Raporda gizli bilgi, kişisel veri ve sitelerin verisi yoktur.
 import { z } from "zod";
+import {
+  type Bakis,
+  bakislar,
+  guvenlikAlanlari,
+  kartNo,
+  kisaMetin,
+  type Onem,
+  onemler,
+  type Parca,
+  parcalar,
+  type Rapor,
+  type RaporBulgusu,
+} from "../sahip-paneli/denetim/rapor-bicimi.ts";
 import type { Bulgu as BelgeBulgusu } from "./belge-denetimi.mts";
 import type { OrneklemeRaporu } from "./bozma-orneklemesi.mts";
 import { type Koruma, kritikMi } from "./korumalar.mts";
 import type { KartEslesmesi, SebepsizDusus, Yavaslama } from "./test-gecmisi.mts";
 
-export const onemler = ["kritik", "yuksek", "orta", "dusuk"] as const;
-export type Onem = (typeof onemler)[number];
-export const bakislar = ["bozma", "sebepsiz-dusen", "yavaslayan", "kural-uyumu"] as const;
-export type Bakis = (typeof bakislar)[number];
-// Denetimin parçaları; yarıda kalınca yapılmayanlar bu adlarla yazılır.
-export const parcalar = ["belge-denetimi", "test-gecmisi", "bozma-orneklemesi", "okuma"] as const;
-export type Parca = (typeof parcalar)[number];
+// Şema sahip panelindedir (sahip-paneli/denetim/rapor-bicimi.ts); komutlar buradan da okur.
+export {
+  type Bakis,
+  bakislar,
+  bulguSemasi,
+  guvenlikAlanlari,
+  type Onem,
+  onemler,
+  type Parca,
+  parcalar,
+  type Rapor,
+  type RaporBulgusu,
+  raporGovdeSiniri,
+  raporSemasi,
+  raporUcu,
+} from "../sahip-paneli/denetim/rapor-bicimi.ts";
+
 const parcaninBakislari: Record<Parca, Bakis[]> = {
   "belge-denetimi": ["kural-uyumu"],
   "test-gecmisi": ["sebepsiz-dusen", "yavaslayan"],
   "bozma-orneklemesi": ["bozma"],
   okuma: ["kural-uyumu"],
 };
-
-// Güvenlik ve yetki bulgusu düzelene kadar yalnız panelde ve e-postada durur (karar 0249).
-export const guvenlikAlanlari = ["yetki", "veri-ayrimi", "gizli-bilgi"] as const;
-
-const kisaMetin = z.string().min(1).max(500);
-const kartNo = z.string().regex(/^\d{4}$/);
-export const bulguSemasi = z
-  .object({
-    // Haftadan haftaya aynı bulguyu tanıyan anahtar (bakış ve konu); süren ve düzelen bununla bulunur.
-    anahtar: z.string().min(1).max(300),
-    onem: z.enum(onemler),
-    bakis: z.enum(bakislar),
-    // Hangi parça buldu: süren ya da düzelen, yalnız o parça bu hafta çalıştıysa söylenir.
-    parca: z.enum(parcalar),
-    baslik: kisaMetin,
-    kanit: z.array(kisaMetin).max(20),
-    guvenlik: z.boolean(),
-    okuyarakBulundu: z.boolean(),
-    durum: z.enum(["yeni", "suren", "duzelen"]),
-    // Var olan açık kart ya da denetimin açtığı yeni kart (metniyle). Düzelen bulgunun kartı olmayabilir.
-    kart: z
-      .discriminatedUnion("tur", [
-        z.object({ tur: z.literal("var"), no: kartNo }).strict(),
-        z
-          .object({
-            tur: z.literal("yeni"),
-            no: kartNo,
-            ad: z.string().min(1),
-            metin: z.string().min(1).max(20_000),
-          })
-          .strict(),
-      ])
-      .optional(),
-  })
-  .strict();
-export type RaporBulgusu = z.infer<typeof bulguSemasi>;
-
-const sayi = z.number().int().min(0);
-export const raporSemasi = z
-  .object({
-    surum: z.literal(1),
-    hafta: z.string().regex(/^\d{4}-\d{2}$/),
-    baslangic: z.iso.datetime(),
-    bitis: z.iso.datetime(),
-    kayit: z.string().regex(/^[0-9a-f]{40}$/),
-    hat: z.object({ numara: sayi, deneme: sayi }).strict().optional(),
-    sonuc: z.enum(["tamam", "yarida-kaldi", "calisamadi"]),
-    yapilmayanlar: z.array(z.enum(parcalar)),
-    // Denetimin kendi hatası: yalnız kısa neden, ayrıntı yok.
-    calisamamaNedenleri: z.array(kisaMetin).max(20),
-    // Günlük taraması ayrıntı bulduysa false (karar 0249): o çalışmanın günlüğü elle silinir.
-    gunlukTemiz: z.boolean(),
-    bulgular: z.array(bulguSemasi).max(500),
-    // Bu haftanın bozmaları: gelecek haftanın örneği son denenme anını buradan okur (bozma örneklemesinin --onceki'si).
-    bozmalar: z
-      .array(
-        z
-          .object({
-            kod: z.string().min(1).max(100),
-            sonuc: z.enum(["kirmizi", "koruma-kayip", "kayit-bayat", "olculemedi", "yapilmadi"]),
-            an: z.iso.datetime(),
-          })
-          .strict(),
-      )
-      .max(200),
-    olcumler: z
-      .object({
-        bozma: z
-          .object({
-            toplam: sayi,
-            kirmizi: sayi,
-            kayip: sayi,
-            bayat: sayi,
-            olculemedi: sayi,
-            yapilmadi: sayi,
-          })
-          .strict(),
-        hat: z.object({ okunan: sayi, okunamayan: sayi }).strict(),
-        mekanikDenetim: sayi,
-        okunanKurallar: z.array(z.string().max(200)).max(10),
-      })
-      .strict(),
-    maliyet: z
-      .object({
-        sureSn: sayi,
-        denetciUsd: z.number().min(0).optional(),
-        denetciSureSn: sayi.optional(),
-      })
-      .strict(),
-  })
-  .strict();
-export type Rapor = z.infer<typeof raporSemasi>;
-
-// Sahip panelinin raporu alan ucu (kart 0425). Gövde bu sınırı aşmaz.
-export const raporUcu = "/kapi/denetim/rapor";
-export const raporGovdeSiniri = 2 * 1024 * 1024;
 
 // ——— Parçaların sonuçlarından bulgular ———
 

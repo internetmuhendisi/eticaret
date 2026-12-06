@@ -7,6 +7,7 @@ CREATE TABLE "denetim_raporlari" (
 	"rapor_ani" timestamp with time zone NOT NULL,
 	"gelis" timestamp with time zone DEFAULT now() NOT NULL,
 	"rapor" jsonb NOT NULL,
+	"sayilar" jsonb NOT NULL,
 	"eposta" text DEFAULT 'bekliyor' NOT NULL,
 	"eposta_hatasi" text,
 	"eposta_denemesi" integer DEFAULT 0 NOT NULL,

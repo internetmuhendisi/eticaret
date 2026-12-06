@@ -31,6 +31,13 @@ export const disaridanGizliBilgiler = {
   },
   // E-posta hizmetinin sitenin kendi anahtarı (kart 0060, karar 0225). Her sitenin ayrı anahtarı vardır.
   EPOSTA_ANAHTARI: { dosyaDegiskeni: "EPOSTA_ANAHTARI_DOSYASI", dosya: "eposta_anahtari" },
+  // Haftalık denetimin raporunu sahip paneline gönderen anahtar (kart 0425, karar 0249). Yalnız sahip panelindedir;
+  // değer .env'deki DENETIM_RAPOR_ANAHTARI ile GitHub'daki aynı adlı gizli bilgidir. Rapor ucundan başka hiçbir
+  // yere erişmez.
+  DENETIM_RAPOR_ANAHTARI: {
+    dosyaDegiskeni: "DENETIM_RAPOR_ANAHTARI_DOSYASI",
+    dosya: "denetim_rapor_anahtari",
+  },
 } as const satisfies Record<string, { dosyaDegiskeni: string; dosya: string }>;
 export type DisaridanGizliBilgi = keyof typeof disaridanGizliBilgiler;
 

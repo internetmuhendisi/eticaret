@@ -101,6 +101,13 @@ export const kontroller = [
     olctugu: "Gece yedeğinin zamanlayıcısı açık ve çalışıyor.",
   },
   {
+    kod: "denetim",
+    kapsam: "sunucu",
+    aralikSaniye: 60 * 60,
+    olctugu:
+      "Haftalık denetimin raporu geldi: pazar 00.00 UTC'den 12 saat sonra o haftanın raporu yoksa kırmızı (kart 0425). Hiç rapor gelmemişse ölçülemedi.",
+  },
+  {
     kod: "bekciler",
     kapsam: "sunucu",
     aralikSaniye: besDakika,
