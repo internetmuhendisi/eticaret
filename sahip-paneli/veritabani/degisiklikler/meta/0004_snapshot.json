@@ -569,9 +569,7 @@
         "veritabani_kimligi_site_kod_adi_unique": {
           "name": "veritabani_kimligi_site_kod_adi_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "site_kod_adi"
-          ]
+          "columns": ["site_kod_adi"]
         }
       },
       "policies": {},
@@ -658,12 +656,8 @@
           "name": "yonetici_giris_adimlari_yonetici_kimligi_yoneticiler_kimlik_fk",
           "tableFrom": "yonetici_giris_adimlari",
           "tableTo": "yoneticiler",
-          "columnsFrom": [
-            "yonetici_kimligi"
-          ],
-          "columnsTo": [
-            "kimlik"
-          ],
+          "columnsFrom": ["yonetici_kimligi"],
+          "columnsTo": ["kimlik"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -716,12 +710,8 @@
           "name": "yonetici_iki_asama_yonetici_kimligi_yoneticiler_kimlik_fk",
           "tableFrom": "yonetici_iki_asama",
           "tableTo": "yoneticiler",
-          "columnsFrom": [
-            "yonetici_kimligi"
-          ],
-          "columnsTo": [
-            "kimlik"
-          ],
+          "columnsFrom": ["yonetici_kimligi"],
+          "columnsTo": ["kimlik"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -872,12 +862,8 @@
           "name": "yonetici_oturumlari_hesap_kimligi_yoneticiler_kimlik_fk",
           "tableFrom": "yonetici_oturumlari",
           "tableTo": "yoneticiler",
-          "columnsFrom": [
-            "hesap_kimligi"
-          ],
-          "columnsTo": [
-            "kimlik"
-          ],
+          "columnsFrom": ["hesap_kimligi"],
+          "columnsTo": ["kimlik"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -953,12 +939,8 @@
           "name": "yonetici_yedek_kodlari_yonetici_kimligi_yoneticiler_kimlik_fk",
           "tableFrom": "yonetici_yedek_kodlari",
           "tableTo": "yoneticiler",
-          "columnsFrom": [
-            "yonetici_kimligi"
-          ],
-          "columnsTo": [
-            "kimlik"
-          ],
+          "columnsFrom": ["yonetici_kimligi"],
+          "columnsTo": ["kimlik"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
