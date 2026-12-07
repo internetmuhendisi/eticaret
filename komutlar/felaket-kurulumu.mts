@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { etkinYigini, type YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
 import { altyapiAlanAdi } from "./on-kapi.mts";
+import { sahipAdi } from "./sahip-paneli-adlari.mts";
 import {
   felaketKayitDosyasi,
   felaketSunucuAdlari,
@@ -189,3 +190,84 @@ export const etkinYayin = (kayitlar: YayinKaydi[]): YayinKaydi | undefined => {
   if (no === undefined) return undefined;
   return kayitlar.find((k) => k.no === no && k.tur === "yayin" && k.sonuc === "basarili");
 };
+
+// --- Sitelerin planı ---
+
+export type DepoDosyasi = { ad: string; boyut: number };
+
+// En yeni sağlam yedek: adı gece işinin biçiminde, boyutu sıfırdan büyük; yedeğin anının özeti olan (karar 0240)
+// özetsizden önce gelir. Sağlamlığı geri yükleme özetle karşılaştırarak ölçer; burada yalnız seçilir.
+const yedekAdi = /^\d{8}T\d{6}Z-[a-z-]+\.dump\.age$/;
+export const yedegiSec = (
+  dosyalar: DepoDosyasi[],
+  ozetler: string[],
+): { ad: string; ozetli: boolean } | undefined => {
+  const yedekler = dosyalar
+    .filter((d) => yedekAdi.test(d.ad) && d.boyut > 0)
+    .map((d) => d.ad)
+    .sort();
+  const ozetli = yedekler.findLast((ad) => ozetler.includes(ad));
+  if (ozetli) return { ad: ozetli, ozetli: true };
+  const son = yedekler.at(-1);
+  return son ? { ad: son, ozetli: false } : undefined;
+};
+
+export type SitePlani = {
+  ortam: string;
+  kodAdi: string;
+  yedek: { ad: string; ozetli: boolean } | undefined;
+  // Sahip panelinin çekirdeği yayını kendi kaydındandır; site hiç yayınlanmadıysa undefined.
+  cekirdek: { no: number; kayit: string; surum: string } | undefined;
+};
+
+export const sitePlani = (g: {
+  ortam: string;
+  kodAdi: string;
+  dosyalar: DepoDosyasi[];
+  ozetler: string[];
+  kayitlar: YayinKaydi[];
+}): SitePlani => {
+  const yayin = etkinYayin(g.kayitlar);
+  return {
+    ortam: g.ortam,
+    kodAdi: g.kodAdi,
+    yedek: yedegiSec(g.dosyalar, g.ozetler),
+    cekirdek: yayin ? { no: yayin.no, kayit: yayin.kayit, surum: yayin.surum } : undefined,
+  };
+};
+
+// Sitenin planındaki eksik: yedeği yoksa kurulamaz; yedeği var ama yayın kaydı yoksa veritabanı açılır, çekirdeği
+// yayınlanamaz (hiç yayınlanmamış site, kurulumdan sonra elle yayınlanır).
+export const planHatalari = (planlar: SitePlani[]): string[] =>
+  planlar.flatMap((p) => {
+    const ad = `${p.ortam}/${p.kodAdi}`;
+    if (!p.yedek) return [`${ad}: ikinci kopyada yedeği yok`];
+    return p.cekirdek ? [] : [`${ad}: gizli kopyada yayın kaydı yok, çekirdeği yayınlanamaz`];
+  });
+
+export const planSatirlari = (
+  kip: FelaketKipi,
+  tanim: FelaketSunucusuTanimi,
+  gizliKopya: string,
+  planlar: SitePlani[],
+): string[] => [
+  `Kip         ${kip === "prova" ? "prova (dış etkiler kapalı)" : "gerçek felaket"}`,
+  `Sunucu      ${tanim.ad}, ${tanim.tip}, ${tanim.konum}, silme koruması ${tanim.silmeKorumasi ? "açık" : "kapalı"}`,
+  `Gizli kopya ${gizliKopya}`,
+  "Adımlar",
+  ...kipinAdimlari(kip).map(
+    (a, i) => `  ${i + 1}. ${a.ad}${a.onayli && kip === "gercek" ? " (onaylı)" : ""}`,
+  ),
+  "Siteler",
+  ...planlar.map((p) => {
+    const adres =
+      kip === "prova"
+        ? ` → https://${p.kodAdi === sahipAdi ? felaketSahipAdresi : felaketSiteAdresi(p.kodAdi)}`
+        : "";
+    const yedek = p.yedek ? `${p.yedek.ad}${p.yedek.ozetli ? "" : " (özetsiz)"}` : "YEDEK YOK";
+    const cekirdek = p.cekirdek
+      ? `${p.cekirdek.surum} (${p.cekirdek.kayit.slice(0, 8)}, yayın ${p.cekirdek.no})`
+      : "yayın kaydı yok";
+    return `  ${p.ortam}/${p.kodAdi}: yedek ${yedek}, çekirdek ${cekirdek}${adres}`;
+  }),
+];

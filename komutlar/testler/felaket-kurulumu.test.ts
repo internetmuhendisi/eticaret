@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { YayinKaydi } from "../../sahip-paneli/sunucu-kayitlari.ts";
+import { girdiyiOku } from "../felaket-kur.mts";
 import {
   adimiBitir,
   durumuOku,
@@ -15,8 +16,11 @@ import {
   gercekKonum,
   gizliKopyadanKurulurMu,
   kipinAdimlari,
+  planHatalari,
+  planSatirlari,
   siradakiAdim,
   siteyiBitir,
+  yedegiSec,
   yeniDurum,
 } from "../felaket-kurulumu.mts";
 import {
@@ -175,5 +179,96 @@ describe("sitenin çekirdek kaydı", () => {
       { ...kayit(3, {}), tur: "geri-donus" as const, etkin: 1, kayit: "k1", surum: "0.1.0" },
     ];
     expect(etkinYayin(donulmus)?.kayit).toBe("k1");
+  });
+});
+
+describe("sitelerin planı", () => {
+  const d = (ad: string, boyut = 10) => ({ ad, boyut });
+
+  it("en yeni özetli yedek seçilir; özetli yoksa en yenisi özetsiz", () => {
+    const dosyalar = [
+      d("20261205T000001Z-gece.dump.age"),
+      d("20261206T000001Z-gece.dump.age"),
+      d("20261207T000001Z-gece.dump.age"),
+      d("20261207T120000Z-onceki.dump.age"),
+    ];
+    expect(yedegiSec(dosyalar, ["20261206T000001Z-gece.dump.age"])).toEqual({
+      ad: "20261206T000001Z-gece.dump.age",
+      ozetli: true,
+    });
+    expect(yedegiSec(dosyalar, [])).toEqual({
+      ad: "20261207T120000Z-onceki.dump.age",
+      ozetli: false,
+    });
+  });
+
+  it.each([
+    ["boş dosya", [d("20261207T000001Z-gece.dump.age", 0)]],
+    ["başka biçimde ad", [d("gece.dump.age"), d("20261207T000001Z.tar.age"), d("not.txt")]],
+    ["hiç dosya", []],
+  ])("%s yedek sayılmaz", (_ad, dosyalar) => {
+    expect(
+      yedegiSec(
+        dosyalar,
+        dosyalar.map((x) => x.ad),
+      ),
+    ).toBeUndefined();
+  });
+
+  it("planın eksikleri: yedeksiz site ve yayın kaydı olmayan site", () => {
+    const yedekli = { ad: "20261207T000001Z-gece.dump.age", ozetli: true };
+    const cekirdek = { no: 3, kayit: "abc", surum: "0.1.0" };
+    expect(
+      planHatalari([
+        { ortam: "deneme", kodAdi: "a", yedek: yedekli, cekirdek },
+        { ortam: "deneme", kodAdi: "b", yedek: undefined, cekirdek },
+        { ortam: "deneme", kodAdi: "c", yedek: yedekli, cekirdek: undefined },
+      ]),
+    ).toEqual([
+      "deneme/b: ikinci kopyada yedeği yok",
+      "deneme/c: gizli kopyada yayın kaydı yok, çekirdeği yayınlanamaz",
+    ]);
+  });
+
+  it("provanın planı geçici adresleri, gerçeğinki onaylı adımları yazar", () => {
+    const plan = {
+      ortam: "deneme",
+      kodAdi: "ornek-magaza",
+      yedek: { ad: "20261207T000001Z-gece.dump.age", ozetli: false },
+      cekirdek: { no: 25, kayit: "c3e38c71aaaa", surum: "0.96.0" },
+    };
+    const sahip = { ...plan, kodAdi: "altyapi--sahip" };
+    const prova = planSatirlari("prova", felaketSunucusuTanimi("prova"), "deneme/x", [
+      plan,
+      sahip,
+    ]).join("\n");
+    expect(prova).toContain("https://ornek-magaza.felaket.eticaretmagazasi.com");
+    expect(prova).toContain("https://sahip.felaket.eticaretmagazasi.com");
+    expect(prova).toContain("(özetsiz)");
+    expect(prova).toContain("0.96.0 (c3e38c71, yayın 25)");
+    expect(prova).not.toContain("onaylı");
+    const gercek = planSatirlari("gercek", felaketSunucusuTanimi("gercek"), "deneme/x", [
+      plan,
+    ]).join("\n");
+    expect(gercek).not.toContain("felaket.eticaretmagazasi.com");
+    expect(gercek).toContain("(onaylı)");
+  });
+});
+
+describe("komutun seçenekleri", () => {
+  it.each([
+    [["--prova"], { kip: "prova", anaDustu: false, onayli: false }],
+    [["--gercek", "--ana-dustu", "--onayli"], { kip: "gercek", anaDustu: true, onayli: true }],
+  ])("%j", (argumanlar, beklenen) => {
+    expect(girdiyiOku(argumanlar)).toEqual(beklenen);
+  });
+
+  it.each([
+    [[], "Kip seçin"],
+    [["--prova", "--gercek"], "Kip seçin"],
+    [["--prova", "--ana-dustu"], "yalnız --gercek"],
+    [["--prova", "--kuru"], "Bilinmeyen seçenek"],
+  ])("%j reddedilir", (argumanlar, hata) => {
+    expect(() => girdiyiOku(argumanlar)).toThrow(hata);
   });
 });
