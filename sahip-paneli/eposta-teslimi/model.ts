@@ -33,7 +33,7 @@ export const sahipEpostalari = pgTable(
   (tablo) => [
     check(
       "sahip_epostalari_tur",
-      sql`${tablo.tur} in ('uyari-acilis', 'uyari-kapanis', 'denetim')`,
+      sql`${tablo.tur} in ('uyari-acilis', 'uyari-kapanis', 'denetim', 'olay-haberi')`,
     ),
     check(
       "sahip_epostalari_durum",

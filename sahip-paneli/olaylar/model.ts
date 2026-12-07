@@ -4,7 +4,9 @@
 //   Aranır: açık olaylar (kapanma boş), kapanma anı (liste).
 // - olay_uyarilari: olaya bağlanan bekçi uyarıları. Uyarı 90 gün sonra silinir (bekçinin temizliği); bağın kendisi
 //   uyarının kontrolünü, yerini, ilk nedenini ve açılma anını kopya olarak taşır, uyarının kimliği silinince boşalır.
-// - olay_haberleri: mağaza sahibine verilen haberlerin kaydı (haberin kendisi kart 0442).
+// - olay_haberleri: mağaza sahibine verilen haberler (kart 0442): site, konu, metin, panel satırının durumu ve
+//   e-postayı gönderen. Aranır: olay ve an; panele yazılmayı bekleyenler (yer).
+// - haber_alicilari: sitelerin haber alıcıları (karar 0258).
 // Tür, önem, haber türü ve kanal denetimleri kayit.ts'in listeleriyle aynıdır (testi servis.test.ts).
 // Satırlar gizli değer taşımaz; not alanları kişisel veri taşımaz (servis reddeder, kayit.ts kisiselVeriVarMi).
 import { sql } from "drizzle-orm";
@@ -96,10 +98,28 @@ export const olayHaberleri = pgTable(
     tur: text().notNull(),
     kanal: text().notNull(),
     an: zaman().notNull().defaultNow(),
+    // Kart 0442: haberin gittiği site ("<ortam>/<kod adı>"), mağaza sahibine yazılan konu ve metin, panel satırının
+    // durumu (site kapalıyken "bekliyor": site açılınca yazılır) ve e-postayı gönderen (site ya da sahip paneli).
+    yer: text().notNull(),
+    konu: text().notNull(),
+    metin: text().notNull(),
+    panel: text().notNull(),
+    eposta: text().notNull(),
   },
   (tablo) => [
     check("olay_haberleri_tur", sql`${tablo.tur} in ('acilis', 'guncelleme', 'kapanis')`),
     check("olay_haberleri_kanal", sql`${tablo.kanal} in ('panel-ve-eposta', 'eposta')`),
+    check("olay_haberleri_panel", sql`${tablo.panel} in ('yazildi', 'bekliyor', 'yok')`),
+    check("olay_haberleri_eposta", sql`${tablo.eposta} in ('site', 'sahip-paneli')`),
     index("olay_haberleri_olay").on(tablo.olay, tablo.an),
+    index("olay_haberleri_bekleyen").on(tablo.yer).where(sql`${tablo.panel} = 'bekliyor'`),
   ],
 );
+
+// Sitelerin olay haberi alıcıları (kart 0442, karar 0258): tam yetkili yöneticilerin e-postaları, site açıkken
+// sitenin ucundan okunur; site kapalıyken haber bunlara gider. Site sunucudan kalkınca satırı silinir. Aranır: yer.
+export const haberAlicilari = pgTable("haber_alicilari", {
+  yer: text().primaryKey(),
+  alicilar: jsonb().$type<string[]>().notNull(),
+  an: zaman().notNull(),
+});

@@ -1,7 +1,7 @@
 // Olay notları gerçek veritabanıyla (kart 0441, karar 0257): uyarıdan olayın açılması ve bağlanması, aynı anda iki
 // uyarıda tek olay (sıra kurularak), elle olay, sürüm, adımlar, kapanış notunun kuralları, kapanmış olayın ve
 // kayıtların veritabanında korunması, haberin kaydı. Yerel veritabanı kutusu açık olmalı.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BilinenHata } from "../../../cekirdek/kapi/zarf";
@@ -330,10 +330,30 @@ describe("haber ve liste", () => {
   it("haberin kaydı haber adımını ilk haberle işaretler; haber silinmez", async () => {
     const { olay } = await bagla(await uyariAc("site-acik", yeniYer()), true);
     await vt.transaction((islem) =>
-      haberiKaydet(islem, olay, { tur: "acilis", kanal: "panel-ve-eposta", an: dakika(5) }),
+      haberiKaydet(islem, olay, {
+        kimlik: randomUUID(),
+        tur: "acilis",
+        kanal: "panel-ve-eposta",
+        an: dakika(5),
+        yer: "deneme/ornek",
+        konu: "Konu",
+        metin: "Metin",
+        panel: "yazildi" as const,
+        eposta: "site" as const,
+      }),
     );
     await vt.transaction((islem) =>
-      haberiKaydet(islem, olay, { tur: "guncelleme", kanal: "eposta", an: dakika(9) }),
+      haberiKaydet(islem, olay, {
+        kimlik: randomUUID(),
+        tur: "guncelleme",
+        kanal: "eposta",
+        an: dakika(9),
+        yer: "deneme/ornek",
+        konu: "Konu",
+        metin: "Metin",
+        panel: "yazildi" as const,
+        eposta: "site" as const,
+      }),
     );
     const kayit = await olayiOku(olay);
     expect(kayit.adimlar.haber).toBe(dakika(5).toISOString());
