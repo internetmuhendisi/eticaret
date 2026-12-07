@@ -75,4 +75,4 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bölümün ilk i
 
 ## Durum
 
-çalışılıyor
+bitti
