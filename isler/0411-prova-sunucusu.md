@@ -50,4 +50,4 @@ Bölüm: Tek yerden yönetim.
 
 ## Durum
 
-yapılacak
+bitti
