@@ -58,6 +58,9 @@
   2. Hat yeşil olunca `pnpm site-guncelle siteler/ornek-magaza` çalıştır. Geri dönülmüş ya da yayını düşmüş güncellemede hedef korunur, komut 0.94.0'dan 0.96.0'a yeniden başlar; kimlik zaten 0.96.0.
   3. Toprak Atölye 0.96.0'a ancak Örnek Mağaza'da 24 saatten sonra geçer. 9 Aralık 02.00–05.00 (İstanbul) penceresi için Örnek Mağaza'nın 8 Aralık 23.00 UTC'den önce 0.96.0'da yayında olması gerekir.
 
+- **2026-12-07, düzeltmeden sonra:** c3e38c71 gönderildi, hat 47760264598 yeşil. `pnpm site-guncelle siteler/ornek-magaza --onay=kimlik` ile Örnek Mağaza 0.94.0 → 0.96.0: yayın 25, 30 dakika gözlem temiz, sonuç `tamam`. Yayın kilidi bu kez durdurmadı (iz v1:113f384d).
+- Hâlâ ölçülmedi: yayın komutunun eski sürüm yolu (`--surum`). Bu güncelleme hedefi çekirdeğin kendi sürümüydü (0.96.0); eski sürüm yolu ancak çekirdek hedeften ilerideyken çalışır.
+
 ## Durum
 
 çalışılıyor
