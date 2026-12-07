@@ -25,6 +25,14 @@ const sahteIsler = (gunluk: string[], dusur?: { is: string; site?: string }): Fe
       throw new Error(`${is} düştü`);
     gunluk.push(site ? `${is} ${site}` : is);
   };
+  let kilit = false;
+  const kilitle = async (is: string) => {
+    if (kilit) throw new Error(`${is}: yayın kilidi dolu`);
+    kilit = true;
+    await new Promise((r) => setTimeout(r, 5));
+    kilit = false;
+    kaydet(is);
+  };
   return {
     sunucuyuAc: async () => {
       kaydet("sunucu");
@@ -33,8 +41,9 @@ const sahteIsler = (gunluk: string[], dusur?: { is: string; site?: string }): Fe
     sunucuAdresi: () => "192.0.2.10",
     gizliKopyayiKur: (_ip, ortam) => kaydet("gizli-kopya", ortam),
     veritabaniniKur: (_ip, ortam, kodlar) => kaydet("veritabani", `${ortam}:${kodlar.join(",")}`),
-    adresleriKur: () => kaydet("adresler"),
-    hataIzlemeyiKur: () => kaydet("hata-izleme"),
+    // Gerçekteki yayın kilidi gibi: bitmemiş kilitli iş varken ikincisi başlarsa düşer (akış beklemezse).
+    adresleriKur: () => kilitle("adresler"),
+    hataIzlemeyiKur: () => kilitle("hata-izleme"),
     siteyiGeriYukle: (_ip, p) => kaydet("geri-yukle", p.kodAdi),
     cekirdegiYayinla: async (_ip, p) => kaydet("yayin", p.kodAdi),
     dogrula: () => kaydet("dogrula"),

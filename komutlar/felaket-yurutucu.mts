@@ -19,8 +19,9 @@ export type FelaketIsleri = {
   sunucuAdresi: () => string;
   gizliKopyayiKur: (ipv4: string, ortam: string) => void;
   veritabaniniKur: (ipv4: string, ortam: string, kodlar: string[]) => void;
-  adresleriKur: (ipv4: string) => void;
-  hataIzlemeyiKur: (ipv4: string) => void;
+  // Yayın kilidiyle çalışır: söz döner, akış onu bekler.
+  adresleriKur: (ipv4: string) => Promise<void>;
+  hataIzlemeyiKur: (ipv4: string) => Promise<void>;
   // Veritabanını ve dosyaları yedekten açar, yedeğin anının özetiyle karşılaştırır.
   siteyiGeriYukle: (ipv4: string, plan: SitePlani) => void;
   // Sitenin (ya da sahip panelinin) felaketten önceki çekirdeğini yayınlar.
@@ -105,10 +106,10 @@ export const felaketiYurut = async (g: YurutmeGirdisi): Promise<YurutmeSonucu> =
             );
           break;
         case "adresler":
-          g.isler.adresleriKur(ipv4);
+          await g.isler.adresleriKur(ipv4);
           break;
         case "hata-izleme":
-          g.isler.hataIzlemeyiKur(ipv4);
+          await g.isler.hataIzlemeyiKur(ipv4);
           break;
         case "sahip-paneli":
           await siteSite("sahip-paneli", sahip.filter(yedekli), async (p) => {
