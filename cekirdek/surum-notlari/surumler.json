@@ -844,5 +844,11 @@
     ],
     "degisiklikler": ["0089_olay-haberi"],
     "istekler": []
+  },
+  "0.101.1": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
   }
 }

@@ -15,7 +15,15 @@ import { kilitBekleyeniGor } from "../../../cekirdek/veritabani/testler/kilit-be
 import type { KontrolKodu } from "../../bekci/kontroller";
 import { bekciUyarilari } from "../../bekci/model";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
-import { acikOlaylar, aractanOlayKapat, kapanisNotunuOku } from "../arac";
+import {
+  acikOlaylar,
+  aractanHaberGonder,
+  aractanOlayKapat,
+  haberGirdisiniOku,
+  kapanisNotunuOku,
+  olayGirdisiniOku,
+} from "../arac";
+import type { HaberBaglami } from "../haber";
 import { haberKanallari, haberTurleri, olayKapatanlari, olayOnemleri, olayTurleri } from "../kayit";
 import { olayHaberleri, olaylar, olayUyarilari } from "../model";
 import {
@@ -453,5 +461,118 @@ describe("haber ve liste", () => {
     expect(degerler(await tanim("olay_haberleri_tur"))).toEqual([...haberTurleri]);
     expect(degerler(await tanim("olay_haberleri_kanal"))).toEqual([...haberKanallari]);
     expect(degerler(await tanim("olaylar_kapatan"))).toEqual([...olayKapatanlari]);
+  });
+});
+
+// Kullanıcı kararı (2026-12-08): bekçinin görmediği olay ve haberi panele girmeden sunucu aracıyla.
+describe("sunucu aracıyla olay açma ve haber", () => {
+  const olayGirdisi = {
+    baslik: "Test sürecinden ön kapı kesintisi",
+    tur: "site-erisilemez",
+    onem: "yuksek",
+    siteler: ["deneme/ornek-magaza", "deneme/toprak-atolye"],
+    baslangic: "2026-12-07T22:51:15Z",
+  };
+
+  it("girdi panelin alanlarıdır; bozuk girdi alanın koduyla reddedilir", async () => {
+    expect(olayGirdisiniOku(JSON.stringify(olayGirdisi))).toEqual({
+      ...olayGirdisi,
+      baslangic: new Date("2026-12-07T22:51:15Z"),
+    });
+    expect(
+      olayGirdisiniOku(JSON.stringify({ ...olayGirdisi, siteler: [], baslangic: null })),
+    ).toMatchObject({
+      siteler: [],
+      baslangic: null,
+    });
+    for (const [bozuk, alan] of [
+      [{ ...olayGirdisi, tur: "bilinmeyen" }, "tur"],
+      [{ ...olayGirdisi, onem: "orta" }, "onem"],
+      [{ ...olayGirdisi, siteler: ["ornek-magaza"] }, "siteler"],
+      [{ ...olayGirdisi, baslangic: "dün" }, "baslangic"],
+      [{ ...olayGirdisi, fazla: 1 }, ""],
+    ] as const) {
+      expect(
+        await hataKodu(Promise.resolve().then(() => olayGirdisiniOku(JSON.stringify(bozuk)))),
+        JSON.stringify(bozuk),
+      ).toMatchObject({ kod: "dogrulama", ayrinti: [expect.objectContaining({ alan })] });
+    }
+    expect(await hataKodu(Promise.resolve().then(() => olayGirdisiniOku("{")))).toMatchObject({
+      kod: "dogrulama",
+      ayrinti: [{ alan: "", kod: "json-degil" }],
+    });
+  });
+
+  it("araçla açılan olay panelin servisiyle açılır, başlangıcı ve siteleriyle", async () => {
+    const girdi = olayGirdisiniOku(JSON.stringify(olayGirdisi));
+    // Başlangıç gelecekteyse servis reddeder (kural servistedir).
+    expect(await hataKodu(olayAc(vt, girdi, new Date("2026-12-07T22:50:00Z")))).toMatchObject({
+      kod: "dogrulama",
+      ayrinti: [{ alan: "baslangic", kod: "gelecekte" }],
+    });
+    const kimlik = await olayAc(vt, girdi, new Date("2026-12-07T23:10:00Z"));
+    expect(await olayiOku(kimlik)).toMatchObject({
+      acan: "elle",
+      tur: "site-erisilemez",
+      onem: "yuksek",
+      siteler: olayGirdisi.siteler,
+      kapanma: null,
+    });
+    expect((await olayiOku(kimlik)).baslangic?.toISOString()).toBe("2026-12-07T22:51:15.000Z");
+  });
+
+  it("haber olayın o anki sürümüyle, büyük harfli kimlikle gider; kuralları servistedir", async () => {
+    const kimlik = await olayAc(
+      vt,
+      {
+        baslik: "haber",
+        tur: "site-erisilemez",
+        onem: "dusuk",
+        siteler: ["deneme/a"],
+        baslangic: null,
+      },
+      dakika(41),
+    );
+    // Sürüm değişse de araç o anki sürümü gönderir: hata sürüm çakışması değil, yerin hatasıdır.
+    await vt
+      .update(olaylar)
+      .set({ surum: sql`${olaylar.surum} + 1` })
+      .where(eq(olaylar.kimlik, kimlik));
+    const haber = haberGirdisiniOku(
+      JSON.stringify({ yer: "deneme/b", tur: "kapanis", konu: "Konu", metin: "Metin" }),
+    );
+    const baglam = {} as HaberBaglami;
+    expect(
+      await hataKodu(aractanHaberGonder(vt, baglam, kimlik.toUpperCase(), haber, dakika(42))),
+    ).toMatchObject({ kod: "dogrulama", ayrinti: [{ alan: "yer", kod: "olayin-sitesi-degil" }] });
+    expect(
+      await hataKodu(
+        aractanHaberGonder(
+          vt,
+          baglam,
+          kimlik,
+          { ...haber, yer: "deneme/a", metin: "Arayın: 0532 123 45 67" },
+          dakika(42),
+        ),
+      ),
+    ).toMatchObject({ kod: "dogrulama", ayrinti: [{ alan: "metin", kod: "kisisel-veri" }] });
+    expect(
+      await hataKodu(aractanHaberGonder(vt, baglam, "kimlik-degil", haber, dakika(42))),
+    ).toMatchObject({
+      kod: "bulunamadi",
+    });
+    expect(
+      await hataKodu(aractanHaberGonder(vt, baglam, randomUUID(), haber, dakika(42))),
+    ).toMatchObject({
+      kod: "bulunamadi",
+    });
+    expect(
+      await hataKodu(
+        Promise.resolve().then(() => haberGirdisiniOku(JSON.stringify({ ...haber, tur: "acil" }))),
+      ),
+    ).toMatchObject({
+      kod: "dogrulama",
+      ayrinti: [{ alan: "tur" }],
+    });
   });
 });

@@ -9,6 +9,8 @@
 //   node sahip/sunucuda.mjs olay-haberi-denemesi              (kart 0442; çalışan sahip kutusunda, docker exec ile)
 //   node sahip/sunucuda.mjs acik-olaylar                      (kart 0443)
 //   node sahip/sunucuda.mjs olay-kapat <kimlik>   < not.json  (kart 0443; not standart girdiden, beş alanlı JSON)
+//   node sahip/sunucuda.mjs olay-ac               < olay.json (kart 0443; panelin "Olay aç" alanları)
+//   node sahip/sunucuda.mjs olay-haberi <kimlik>  < haber.json (kart 0443; panelin haber penceresinin alanları)
 // Olay kapatma panelin ekranının servisiyle (olayiKapat) kapatır, kapatan "sunucu-araci" yazılır; veritabanına elle
 // yazılmaz. Pnpm komutları: sunucu-sahip-acik-olaylar, sunucu-sahip-olay-kapat (komutlar/sunucu-sahip-olay.mts).
 // Olay haberi denemesi yalnız geçici deneme sitesine (olayHaberiDenemeYeri) haber gönderir: olayı açar, haberi panelin
@@ -24,7 +26,14 @@ import { baglan, baglantiyiKapat } from "../cekirdek/veritabani/baglanti.ts";
 import { siteVeritabaniniGuncelle } from "../cekirdek/veritabani/guncelle.ts";
 import { olayHaberiDenemeYeri, sahipPaneliAdi, sahipVeritabaniAdi } from "./ad.ts";
 import { sahipHesabiAc, sahipSifresiniYenile } from "./hesap.ts";
-import { acikOlaylar, aractanOlayKapat, kapanisNotunuOku } from "./olaylar/arac.ts";
+import {
+  acikOlaylar,
+  aractanHaberGonder,
+  aractanOlayKapat,
+  haberGirdisiniOku,
+  kapanisNotunuOku,
+  olayGirdisiniOku,
+} from "./olaylar/arac.ts";
 import { haberGonder } from "./olaylar/haber.ts";
 import { haberBaglami } from "./olaylar/haber-baglami.ts";
 import { olayAc, olayAyrintisi, olayiKapat } from "./olaylar/servis.ts";
@@ -56,6 +65,12 @@ const degisiklikKlasoru =
   process.env["SAHIP_DEGISIKLIK_KLASORU"] ?? join(import.meta.dirname, "degisiklikler");
 
 const [islem, eposta, ...ekler] = process.argv.slice(2);
+
+const girdiyiOku = async (): Promise<string> => {
+  const parcalar: Buffer[] = [];
+  for await (const parca of process.stdin) parcalar.push(parca as Buffer);
+  return Buffer.concat(parcalar).toString("utf8");
+};
 const adres = new URL(gizliBilgi("VERITABANI_ADRESI"));
 if (
   decodeURIComponent(adres.username) !== sahipVeritabaniAdi ||
@@ -151,15 +166,24 @@ try {
     for (const o of await acikOlaylar(veritabani)) {
       yaz(`acik        ${o.kimlik} ${o.fark.toISOString()} ${o.baslik}`);
     }
-  } else if (islem === "olay-kapat" && eposta !== undefined && ekler.length === 0) {
-    const chunks: Buffer[] = [];
-    for await (const parca of process.stdin) chunks.push(parca as Buffer);
-    await aractanOlayKapat(
+  } else if (islem === "olay-ac" && eposta === undefined) {
+    const kimlik = await olayAc(veritabani, olayGirdisiniOku(await girdiyiOku()), new Date());
+    yaz(`acildi      ${kimlik}`);
+  } else if (islem === "olay-haberi" && eposta !== undefined && ekler.length === 0) {
+    const sonuc = await aractanHaberGonder(
       veritabani,
+      haberBaglami(),
       eposta,
-      kapanisNotunuOku(Buffer.concat(chunks).toString("utf8")),
+      haberGirdisiniOku(await girdiyiOku()),
       new Date(),
     );
+    yaz(
+      `haber       kimlik=${sonuc.kimlik} panel=${sonuc.panel} eposta=${sonuc.eposta} alici=${sonuc.alici}`,
+    );
+    // Haber çekirdeğin ortak bağlantısını da açar (deneme komutuyla aynı).
+    await baglantiyiKapat();
+  } else if (islem === "olay-kapat" && eposta !== undefined && ekler.length === 0) {
+    await aractanOlayKapat(veritabani, eposta, kapanisNotunuOku(await girdiyiOku()), new Date());
     yaz(`kapandi     ${eposta.toLowerCase()} (kapatan: sunucu aracı)`);
   } else if (islem === "hesap-sayisi") {
     const satirlar = await veritabani
@@ -169,12 +193,16 @@ try {
     yaz(`hesap-sayisi ${satirlar.length}`);
   } else {
     hata(
-      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla] | olay-haberi-denemesi | acik-olaylar | olay-kapat <kimlik>",
+      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla] | olay-haberi-denemesi | acik-olaylar | olay-ac | olay-haberi <kimlik> | olay-kapat <kimlik>",
     );
   }
 } catch (sorun) {
-  if (islem === "olay-kapat" && sorun instanceof BilinenHata) {
-    // Not ve olayın hatası: alanın adı ve kodu (too_small, too_big, kisisel-veri, olay-kapandi). Not yazılmaz.
+  if (
+    (islem === "olay-kapat" || islem === "olay-ac" || islem === "olay-haberi") &&
+    sorun instanceof BilinenHata
+  ) {
+    // Girdinin ve olayın hatası: alanın adı ve kodu (too_small, too_big, kisisel-veri, yer-tutucu, satista-degil,
+    // olay-kapandi). Hiçbir şey yazılmaz.
     const ayrinti = Array.isArray(sorun.ayrinti)
       ? (sorun.ayrinti as { alan: string; kod: string }[])
           .map((a) => `${a.alan || "-"}:${a.kod}`)

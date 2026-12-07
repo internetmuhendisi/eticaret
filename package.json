@@ -83,6 +83,8 @@
     "guncelleme-denemesi": "node komutlar/guncelleme-denemesi.mts",
     "olay-haberi-denemesi": "node komutlar/olay-haberi-denemesi.mts",
     "sunucu-sahip-acik-olaylar": "node komutlar/sunucu-sahip-olay.mts liste",
+    "sunucu-sahip-olay-ac": "node komutlar/sunucu-sahip-olay.mts ac",
+    "sunucu-sahip-olay-haberi": "node komutlar/sunucu-sahip-olay.mts haber",
     "sunucu-sahip-olay-kapat": "node komutlar/sunucu-sahip-olay.mts kapat",
     "alan-adi": "node komutlar/alan-adi.mts",
     "alan-adi-denemesi": "node komutlar/alan-adi-denemesi.mts",
