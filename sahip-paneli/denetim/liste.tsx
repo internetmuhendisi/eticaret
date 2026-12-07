@@ -10,9 +10,22 @@ import { Liste } from "../../cekirdek/yonetim-paneli/liste/liste";
 import type { ListeDurumu, ListeVerisi } from "../../cekirdek/yonetim-paneli/liste/tanim";
 import { denetimRaporuAdresi } from "../adresler";
 import { denetimListesiTanimi } from "./liste-tanimi";
-import type { DenetimSatiri } from "./veri";
+import type { DenetimSatiri, RaporEpostasi } from "./veri";
 
 type Metin = ReturnType<typeof usePanelMetni>;
+
+// Özet e-postasının rozeti (kart 0430): durum yazıyla da söylenir.
+const epostaRozeti: Record<RaporEpostasi, "basari" | "tehlike" | "uyari" | "ikincil"> = {
+  bekliyor: "ikincil",
+  gonderildi: "ikincil",
+  gecikti: "uyari",
+  "teslim-edildi": "basari",
+  gidemedi: "tehlike",
+  basarisiz: "tehlike",
+  engellendi: "tehlike",
+  "geri-dondu": "tehlike",
+  sikayet: "tehlike",
+};
 
 function Ad({ satir, metin }: { satir: DenetimSatiri; metin: Metin }) {
   const ad = doldur(metin("sahip.denetim.liste.ad"), { hafta: satir.hafta, tarih: satir.tarih });
@@ -72,9 +85,9 @@ function Rozetler({ satir, metin }: { satir: DenetimSatiri; metin: Metin }) {
           {doldur(metin("sahip.denetim.liste.diger"), { sayi: String(diger) })}
         </Rozet>
       ) : null}
-      {satir.epostaGidemedi ? (
-        <Rozet tur="ikincil">{metin("sahip.denetim.liste.epostaGidemedi")}</Rozet>
-      ) : null}
+      <Rozet tur={epostaRozeti[satir.eposta]}>
+        {metin(`sahip.denetim.liste.eposta.${satir.eposta}`)}
+      </Rozet>
     </span>
   );
 }

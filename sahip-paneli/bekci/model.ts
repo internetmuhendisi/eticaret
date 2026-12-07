@@ -41,7 +41,8 @@ export const bekciUyarilari = pgTable(
     kapanma: zaman(),
     // Neden kapandı: kontrol yeşile döndü (duzeldi) ya da yer artık sunucuda yok (site-yok: site kaldırıldı).
     kapanma_nedeni: text(),
-    // Bildirimlerin durumu: bekliyor, gonderildi, gidemedi. Kapanış bildirimi uyarı kapanınca başlar.
+    // Bildirimlerin durumu: bekliyor, gonderildi, gidemedi; e-postayla bildirilmeyen kontrolde gonderilmez (kart 0430).
+    // Kapanış bildirimi uyarı kapanınca başlar.
     acilis_bildirimi: text().notNull().default("bekliyor"),
     kapanis_bildirimi: text(),
     bildirim_hatasi: text(),
@@ -50,7 +51,7 @@ export const bekciUyarilari = pgTable(
   (tablo) => [
     check(
       "bekci_uyarilari_bildirim",
-      sql`${tablo.acilis_bildirimi} in ('bekliyor', 'gonderildi', 'gidemedi') and (${tablo.kapanis_bildirimi} is null or ${tablo.kapanis_bildirimi} in ('bekliyor', 'gonderildi', 'gidemedi'))`,
+      sql`${tablo.acilis_bildirimi} in ('bekliyor', 'gonderildi', 'gidemedi', 'gonderilmez') and (${tablo.kapanis_bildirimi} is null or ${tablo.kapanis_bildirimi} in ('bekliyor', 'gonderildi', 'gidemedi', 'gonderilmez'))`,
     ),
     check(
       "bekci_uyarilari_kapanis",

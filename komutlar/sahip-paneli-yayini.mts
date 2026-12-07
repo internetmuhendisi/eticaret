@@ -48,6 +48,7 @@ import {
   sahipAgi,
   sahipDenetimAnahtari,
   sahipEpostaAnahtari,
+  sahipEpostaOlayAnahtari,
   sahipKlasoru,
   sahipKullanicisi,
   sahipKutusu,
@@ -89,6 +90,13 @@ export { sahipDenetimAnahtari };
 export const sahipDenetimAnahtariEnvAdi = "DENETIM_RAPOR_ANAHTARI";
 export const sahipDenetimAnahtariYolu = (): string =>
   `${gizliKlasoru()}/${sahipDenetimAnahtari.dosya}`;
+// E-posta hizmetinin olay bildiriminin imza anahtarı (kart 0430, karar 0254): Resend'de bildirim açılınca verilen
+// "whsec_..." değeri, bilgisayarda .env'deki EPOSTA_OLAY_ANAHTARI; sunucuya pnpm sunucu-sahip-eposta-olay-anahtari
+// kurar. Dosya yoksa kutu onu bağlamaz, olay ucu her isteğe "oturum-yok" verir, teslim durumu bilinmez.
+export { sahipEpostaOlayAnahtari };
+export const sahipEpostaOlayAnahtariEnvAdi = "EPOSTA_OLAY_ANAHTARI";
+export const sahipEpostaOlayAnahtariYolu = (): string =>
+  `${gizliKlasoru()}/${sahipEpostaOlayAnahtari.dosya}`;
 export const sahipGoruntusu = (no: number): string =>
   `altyapi-sahip:${sahipKutusu(no).replace(`${sahipAdi}-`, "")}`;
 const yayinKlasoru = (no: number) => `${sahipKlasoru}/${no}`;
@@ -109,7 +117,8 @@ export const sahipKutuTanimi = (
   {
     epostaAnahtari = false,
     denetimAnahtari = false,
-  }: { epostaAnahtari?: boolean; denetimAnahtari?: boolean } = {},
+    olayAnahtari = false,
+  }: { epostaAnahtari?: boolean; denetimAnahtari?: boolean; olayAnahtari?: boolean } = {},
 ) => {
   // Ana anahtar (kart 0399): sitelerin durum ucunun anahtarları bundan türetilir.
   const dosyalar = [
@@ -119,6 +128,7 @@ export const sahipKutuTanimi = (
     ...(denetimAnahtari
       ? [{ ad: "DENETIM_RAPOR_ANAHTARI", dosya: sahipDenetimAnahtari.dosya }]
       : []),
+    ...(olayAnahtari ? [{ ad: "EPOSTA_OLAY_ANAHTARI", dosya: sahipEpostaOlayAnahtari.dosya }] : []),
   ];
   const gizliAdi = (dosya: string) => `${sahipOrtami}-${sahipAdi}-${dosya}`;
   const uygulama = {
@@ -420,12 +430,19 @@ const yayinlaKilitli = async ({
         ? "bağlı       denetimin rapor anahtarı"
         : "bilgi       denetimin rapor anahtarı sunucuda yok, rapor gelmez (pnpm sunucu-sahip-denetim-anahtari)",
     );
+    const olayAnahtari =
+      sshKomutu(ipv4, `sudo test -s ${sahipEpostaOlayAnahtariYolu()}`).status === 0;
+    yaz(
+      olayAnahtari
+        ? "bağlı       e-posta olaylarının imza anahtarı"
+        : "bilgi       e-posta olaylarının imza anahtarı sunucuda yok, teslim durumu bilinmez (pnpm sunucu-sahip-eposta-olay-anahtari)",
+    );
     kutuAcildi = true;
     const cikti = sunucudaCalistir(
       ipv4,
       sahipKutusunuAcmaBetigi(
         no,
-        sahipKutuTanimi(no, hataIzlemeAdresi, { epostaAnahtari, denetimAnahtari }),
+        sahipKutuTanimi(no, hataIzlemeAdresi, { epostaAnahtari, denetimAnahtari, olayAnahtari }),
         goruntu,
       ),
     );

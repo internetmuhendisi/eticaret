@@ -1,7 +1,7 @@
 // Haftalık denetimin raporları gerçek veritabanıyla (kart 0425): uç yalnız anahtarla ve şemadan önce anahtarı sorarak
 // kaydeder, aynı rapor bir kez yazılır; e-posta her rapor için bir kez gider, gidemeyen yeniden denenir; "rapor
 // gelmedi" kuralı, liste ve temizlik. Yerel veritabanı kutusu açık olmalı (pnpm veritabani-baslat).
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
@@ -15,6 +15,8 @@ import {
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
 import { raporuGonder } from "../../../komutlar/denetim-raporu-gonder.mts";
 import { denetimKarari } from "../../bekci/kurallar";
+import { sahipEpostalari } from "../../eposta-teslimi/model";
+import { olayiIsle } from "../../eposta-teslimi/servis";
 import { sahipHesabiAc } from "../../hesap";
 import {
   denetimAnahtariTutuyorMu,
@@ -34,7 +36,7 @@ import {
   raporuKaydet,
   sonRaporAni,
 } from "../servis";
-import { denetimEkraniVerisi } from "../veri";
+import { denetimEkraniVerisi, raporEpostasi } from "../veri";
 
 const ad = `sahip_denetim_${randomBytes(4).toString("hex")}`;
 const vtSifresi = randomBytes(24).toString("base64url");
@@ -125,6 +127,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await vt.delete(denetimRaporlari);
+  await vt.delete(sahipEpostalari);
 });
 
 describe("rapor ucu", () => {
@@ -252,6 +255,42 @@ describe("e-posta", () => {
     expect(await gonder()).toEqual({ gonderilen: 0, gidemeyen: 0 });
     expect(gonderilenler).toHaveLength(1);
     expect(gonderilenler[0]?.kime).toBe(hesap);
+  });
+
+  it("gönderilen e-posta hizmetin kimliğiyle kaydedilir; ekran teslim durumunu gösterir (kart 0430)", async () => {
+    const { kimlik } = await raporuKaydet(vt, rapor());
+    const hizmetKimligi = randomUUID();
+    await raporEpostalariniGonder(vt, {
+      gonder: async () => ({ hizmetKimligi }),
+      gonderen: "bekci@posta.ornek.test",
+      gonderenAdi: "denetim",
+      yaz: (r, k) => denetimEpostasi(r, k, "https://sahip.ornek.test"),
+    });
+    const [kayit] = await vt.select().from(sahipEpostalari);
+    expect(kayit).toMatchObject({ tur: "denetim", kaynak: kimlik, hizmet_kimligi: hizmetKimligi });
+    const ekran = async () =>
+      (await denetimEkraniVerisi(vt, { sayfa: 1 } as never, new Date())).liste.satirlar.find(
+        (s) => s.kimlik === kimlik,
+      );
+    expect(await ekran()).toMatchObject({ eposta: "gonderildi" });
+    await olayiIsle(
+      vt,
+      "d1",
+      JSON.stringify({
+        type: "email.bounced",
+        created_at: new Date().toISOString(),
+        data: { email_id: hizmetKimligi },
+      }),
+    );
+    expect(await ekran()).toMatchObject({ eposta: "geri-dondu" });
+  });
+
+  it("e-posta satırının durumu: gidemeyen ve bekleyen gönderim, teslimi bilinmeyen ve bilinen", () => {
+    expect(raporEpostasi("bekliyor", undefined)).toBe("bekliyor");
+    expect(raporEpostasi("gidemedi", "teslim-edildi")).toBe("gidemedi");
+    expect(raporEpostasi("gonderildi", undefined)).toBe("gonderildi");
+    expect(raporEpostasi("gonderildi", null)).toBe("gonderildi");
+    expect(raporEpostasi("gonderildi", "teslim-edildi")).toBe("teslim-edildi");
   });
 
   it("deneme sınırına ulaşan rapor yeniden denenmez", async () => {

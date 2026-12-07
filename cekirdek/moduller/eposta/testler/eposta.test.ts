@@ -19,7 +19,7 @@ import { cekirdekSurumu } from "../../../surum.ts";
 import type { Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
 import { siteninServisi } from "../../magaza-ayarlari/servis.ts";
-import { epostaGondericisi, gonderimHedefi, tasiyiciAyari } from "../gonderici.ts";
+import { epostaGondericisi, gonderimHedefi, hizmetKimligi, tasiyiciAyari } from "../gonderici.ts";
 import { epostaKaydiniGonder, gonderilmemeNedeni } from "../gonderim.ts";
 import { epostaGonderIsi, epostaKayitTemizligiIsi } from "../isler.ts";
 import { epostaKayitlari } from "../model.ts";
@@ -167,6 +167,18 @@ describe("gönderici", () => {
         disableUrlAccess: true,
       });
       expect(ayar).not.toHaveProperty("ignoreTLS");
+    });
+    it("hizmetin kabul cevabındaki ileti kimliği okunur; başka cevapta ve yerel kutuda null (kart 0430)", () => {
+      const hizmet = { tur: "hizmet", hizmet: "resend", anahtar: "re_x" } as const;
+      // Resend'in gerçek cevabı (2026-12-07 ölçüldü): "250 <uuid>".
+      expect(hizmetKimligi(hizmet, "250 01A2502E-c904-7106-bb68-88a4590babd3")).toBe(
+        "01a2502e-c904-7106-bb68-88a4590babd3",
+      );
+      expect(hizmetKimligi(hizmet, "250 OK")).toBeNull();
+      expect(hizmetKimligi(hizmet, "251 01a2502e-c904-7106-bb68-88a4590babd3")).toBeNull();
+      expect(hizmetKimligi(hizmet, undefined)).toBeNull();
+      const yerel = { tur: "yerel", sunucu: "localhost", port: 1025 } as const;
+      expect(hizmetKimligi(yerel, "250 01a2502e-c904-7106-bb68-88a4590babd3")).toBeNull();
     });
     it("şifreli bağlantı sunmayan sunucuya e-postayı açık göndermez", async () => {
       const { createTransport } = await import("nodemailer");

@@ -119,6 +119,25 @@ describe("kapının gövde sınırı", () => {
     expect((await uc(form("abc"))).status).toBe(200);
     expect((await uc(form("a".repeat(sinir)))).status).toBe(413);
   });
+
+  it("metin gövdesi baytları değiştirilmeden verilir ve aynı sınırla okunur (kart 0430)", async () => {
+    const isle = vi.fn(async ({ metin }: { metin: string }) => metin.length);
+    const uc = ucTanimla({
+      giris: "herkese-acik",
+      temaDemosunda: "acik",
+      disKurulus: true,
+      govde: "metin",
+      sema: z.strictObject({ metin: z.string() }),
+      izin: herkeseAcik,
+      sinir: "bildirim",
+      isle,
+    });
+    // JSON.parse ve stringify boşluğu, anahtar sırasını ve kaçışı değiştirirdi: imza bu baytlarla kurulur.
+    const ham = '{ "b":1,"a" : "\\u00e7ğ" }\n';
+    expect((await uc(istek(ham))).status).toBe(200);
+    expect(isle.mock.calls[0]?.[0]).toEqual({ metin: ham });
+    expect((await uc(istek("x".repeat(sinir + 1)))).status).toBe(413);
+  });
 });
 
 // En büyük gerçek gövde: uç şemalarının ve servislerin kabul ettiği en büyük değerlerle kurulur. Her harf JSON'da en

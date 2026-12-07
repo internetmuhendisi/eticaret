@@ -48,7 +48,10 @@ export type UcTanimi<Giris extends Kapi, Sema extends z.ZodType, Veri> = DemoBey
     // Dosya yükleyen uç (kart 0094, karar 0165): gövde JSON değil dosyanın kendisidir (ham bayt). Girdi
     // `{ dosya: Uint8Array }` olur. Dosya sınırını (dosyaSinirlari.enCokBayt) aşan gövde okunmadan ya da okunurken
     // kesilerek reddedilir.
-    govde?: "dosya";
+    // Dış kuruluşun imzası gövdenin baytları üzerinden kurulursa (kart 0430: Resend'in Svix imzası) gövde çözülmeden
+    // metin olarak verilir: girdi `{ metin: string }` olur, ortak gövde sınırıyla okunur. JSON'a çevirip yeniden yazmak
+    // imzanın baytlarını değiştirir.
+    govde?: "dosya" | "metin";
     giris: Giris;
     sema: Sema;
     izin: UcIzni<Giris>;
@@ -171,6 +174,10 @@ export const ucTanimla = <Giris extends Kapi, Sema extends z.ZodType, Veri>(
           return hataliYanit("dogrulama", [{ alan: "dosya", kod: "cok-buyuk" }]);
         }
         girdi = { dosya };
+      } else if (tanim.govde === "metin") {
+        const govde = await govdeyiOku(istek, govdeSinirlari.enCokBayt);
+        if (govde === "cok-buyuk") return hataliYanit("govde-cok-buyuk");
+        girdi = { metin: new TextDecoder().decode(govde) };
       } else {
         girdi = await girdiyiOku(istek, tanim.disKurulus === true);
         if (girdi === govdeCokBuyuk) return hataliYanit("govde-cok-buyuk");

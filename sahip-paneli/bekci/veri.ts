@@ -3,6 +3,7 @@
 // burada yalnız satırlar okunur.
 import { desc, gt, isNull, sql } from "drizzle-orm";
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
+import { type KaynakTeslimi, kaynaklarinTeslimi } from "../eposta-teslimi/servis";
 import type { KontrolKodu } from "./kontroller";
 import type { KontrolSonucu } from "./kurallar";
 import { bekciRaporlari, bekciUyarilari } from "./model";
@@ -23,6 +24,8 @@ export type UyarilarVerisi = {
   aciklar: Uyari[];
   kapananlar: Uyari[];
   sonRaporlar: SonRapor[];
+  // Uyarının açılış ve "düzeldi" e-postasının teslim durumu (kart 0430), uyarının kimliğiyle.
+  teslimler: Map<string, KaynakTeslimi>;
 };
 
 const sonucSirasi: Record<KontrolSonucu, number> = { sorun: 0, olculemedi: 1, tamam: 2 };
@@ -76,10 +79,15 @@ export const uyarilarVerisi = async (vt: Veritabani, simdi: Date): Promise<Uyari
     .where(gt(bekciUyarilari.kapanma, new Date(simdi.getTime() - kapananlarGunu * 86_400_000)))
     .orderBy(desc(bekciUyarilari.kapanma));
   const sonRaporlar = await sonRaporlariOku(vt);
+  const teslimler = await kaynaklarinTeslimi(
+    vt,
+    [...aciklar, ...kapananlar].map((u) => u.kimlik),
+  );
   return {
     sonCalisma,
     aciklar,
     kapananlar,
     sonRaporlar,
+    teslimler,
   };
 };

@@ -35,7 +35,11 @@ import {
   yerlesimHatalari,
 } from "../gizli-bilgi.mts";
 import { sahipEpostaAnahtari } from "../sahip-paneli-adlari.mts";
-import { sahipDenetimAnahtariYolu, sahipEpostaAnahtariYolu } from "../sahip-paneli-yayini.mts";
+import {
+  sahipDenetimAnahtariYolu,
+  sahipEpostaAnahtariYolu,
+  sahipEpostaOlayAnahtariYolu,
+} from "../sahip-paneli-yayini.mts";
 
 describe("kutu kullanıcıları", () => {
   it("her site her ortamda ayrı numarayla çalışır", () => {
@@ -369,6 +373,8 @@ describe("sunucudaki yerleşimin denetimi", () => {
     `f 400 10090 ${sahipEpostaAnahtariYolu()}`,
     // Kart 0425: denetimin rapor anahtarı (sunucu-sahip-denetim-anahtari).
     `f 400 10090 ${sahipDenetimAnahtariYolu()}`,
+    // Kart 0430: e-posta olaylarının imza anahtarı (sunucu-sahip-eposta-olay-anahtari).
+    `f 400 10090 ${sahipEpostaOlayAnahtariYolu()}`,
   ];
 
   it("doğru yerleşim geçer", () => {
@@ -464,6 +470,11 @@ describe("sunucudaki yerleşimin denetimi", () => {
     [
       "denetimin rapor anahtarı başka sahiple",
       `f 400 30001 ${sahipDenetimAnahtariYolu()}`,
+      "beklenen 400 10090",
+    ],
+    [
+      "e-posta olaylarının imza anahtarı başka sahiple",
+      `f 400 30001 ${sahipEpostaOlayAnahtariYolu()}`,
       "beklenen 400 10090",
     ],
     [

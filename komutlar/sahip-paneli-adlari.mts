@@ -25,3 +25,6 @@ export const sahipEpostaAnahtari = disaridanGizliBilgiler.EPOSTA_ANAHTARI;
 // Haftalık denetimin raporunu alan ucun anahtarı (kart 0425, karar 0249): aynı yolla, aynı klasörde. Kurulumu
 // sunucu-sahip-denetim-anahtari.mts.
 export const sahipDenetimAnahtari = disaridanGizliBilgiler.DENETIM_RAPOR_ANAHTARI;
+// E-posta hizmetinin olay bildiriminin imza anahtarı (kart 0430, karar 0254): aynı yolla, aynı klasörde. Kurulumu
+// sunucu-sahip-eposta-olay-anahtari.mts.
+export const sahipEpostaOlayAnahtari = disaridanGizliBilgiler.EPOSTA_OLAY_ANAHTARI;

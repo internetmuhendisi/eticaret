@@ -97,6 +97,17 @@ describe("sahip panelinin kutusu", () => {
     expect(ortam(true)["SAHIP_ADRESI"]).toBe("https://sahip.eticaretmagazasi.com");
   });
 
+  it("e-posta olaylarının imza anahtarı yalnız sunucuda varsa bağlanır (kart 0430)", () => {
+    const tanim = (anahtar: boolean) => sahipKutuTanimi(1, undefined, { olayAnahtari: anahtar });
+    const ortam = (anahtar: boolean) =>
+      tanim(anahtar).services.uygulama.environment as Record<string, string>;
+    expect(ortam(false)["EPOSTA_OLAY_ANAHTARI_DOSYASI"]).toBeUndefined();
+    expect(ortam(true)["EPOSTA_OLAY_ANAHTARI_DOSYASI"]).toBe("/run/secrets/eposta_olay_anahtari");
+    const dosya = `/srv/altyapi/gizli/deneme/${sahipAdi}/eposta_olay_anahtari`;
+    expect(Object.values(tanim(true).secrets).map((g) => g.file)).toContain(dosya);
+    expect(Object.values(tanim(false).secrets).map((g) => g.file)).not.toContain(dosya);
+  });
+
   it("denetimin rapor anahtarı yalnız sunucuda varsa bağlanır (kart 0425)", () => {
     const tanim = (anahtar: boolean) => sahipKutuTanimi(1, undefined, { denetimAnahtari: anahtar });
     const ortam = (anahtar: boolean) =>

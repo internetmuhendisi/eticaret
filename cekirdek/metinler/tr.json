@@ -6971,7 +6971,11 @@
         "islemci": "İşlemci",
         "zamanlayicilar": "Gece yedeğinin zamanlayıcısı",
         "bekciler": "Bekçilerin kendisi",
-        "denetim": "Haftalık denetim"
+        "denetim": "Haftalık denetim",
+        "eposta-teslimi": "E-posta teslimi"
+      },
+      "epostaTeslimi": {
+        "neden": "{tur} ({an}) {durum}. Alıcı: {alici}. Adresi düzeltin; düzelince sonraki e-posta teslim edilince uyarı kapanır."
       },
       "eposta": {
         "gonderenAdi": "eticaret bekçileri",
@@ -7003,7 +7007,9 @@
         "sonNeden": "Düzeldi. Son görülen neden: {neden}",
         "siteYok": "Site artık sunucuda yayında değil.",
         "bildirildi": "Bildirildi",
+        "bildirildiTeslim": "Bildirildi: {durum}",
         "bildirimBekliyor": "Bildirim bekliyor",
+        "bildirimsiz": "Yalnız panelde: e-postayla bildirilmez",
         "gidemedi": "Bildirilemedi: {hata}",
         "raporBaslik": "Bekçilerin son raporu",
         "sutun": {
@@ -7225,6 +7231,21 @@
       "istek": "{tur}:",
       "istekSurumlu": "{surum} · {tur}:"
     },
+    "epostaTeslimi": {
+      "tur": {
+        "uyari-acilis": "Bekçi uyarısı e-postası",
+        "uyari-kapanis": "Bekçi \"düzeldi\" e-postası",
+        "denetim": "Denetim raporu e-postası"
+      },
+      "durum": {
+        "gecikti": "gecikti",
+        "teslim-edildi": "teslim edildi",
+        "basarisiz": "gönderilemedi",
+        "engellendi": "engellendi: adres hizmetin engel listesinde",
+        "geri-dondu": "geri döndü",
+        "sikayet": "istenmeyen olarak bildirildi"
+      }
+    },
     "denetim": {
       "baslik": "Denetim",
       "aciklama": "Haftalık bağımsız denetimin raporları. Panel yalnız gösterir: buradan denetim başlatılmaz, bulgu kapatılmaz. Raporlar 52 hafta saklanır.",
@@ -7267,7 +7288,17 @@
         "kritik": "{sayi} kritik",
         "yuksek": "{sayi} yüksek",
         "diger": "{sayi} diğer",
-        "epostaGidemedi": "E-posta gidemedi",
+        "eposta": {
+          "bekliyor": "E-posta bekliyor",
+          "gidemedi": "E-posta gidemedi",
+          "gonderildi": "E-posta gönderildi",
+          "gecikti": "E-posta gecikti",
+          "teslim-edildi": "E-posta teslim edildi",
+          "basarisiz": "E-posta gönderilemedi",
+          "engellendi": "E-posta engellendi",
+          "geri-dondu": "E-posta geri döndü",
+          "sikayet": "E-posta şikâyet edildi"
+        },
         "siralama": "En yeni önce",
         "sutun": {
           "rapor": "Rapor",

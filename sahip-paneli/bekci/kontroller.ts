@@ -13,6 +13,9 @@ export type Kontrol = {
   aralikSaniye: number;
   // Ne ölçtüğü (belge; ekranda adın altında).
   olctugu: string;
+  // Uyarısı e-postayla gönderilmez (kart 0430): kontrol e-postanın kendisi ulaşmıyor diyorsa e-posta işe yaramaz.
+  // Uyarı yalnız panelde görünür.
+  bildirimsiz?: true;
 };
 
 const besDakika = 5 * 60;
@@ -107,6 +110,14 @@ export const kontroller = [
     aralikSaniye: besDakika,
     olctugu:
       "Haftalık denetimin raporu geldi: pazar 00.00 UTC'den 12 saat sonra o haftanın raporu yoksa kırmızı (kart 0425). Hiç rapor gelmemişse ölçülemedi.",
+  },
+  {
+    kod: "eposta-teslimi",
+    kapsam: "sunucu",
+    aralikSaniye: besDakika,
+    olctugu:
+      "Sahip panelinin e-postaları altyapı sahibine ulaşıyor: durumu bilinen son e-posta geri dönmedi, şikâyet edilmedi, engellenmedi (kart 0430). Uyarısı yalnız panelde görünür, e-postayla gönderilmez.",
+    bildirimsiz: true,
   },
   {
     kod: "bekciler",

@@ -36,7 +36,10 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bekçi uyarısı
 
 - **2026-12-06, adres düzeltildikten sonra (altyapı sahibinin gözüyle, Resend'in Emails sayfasında):** altyapı sahibi alıcı adresini düzeltip Resend'in engel listesinden çıkardı. Hafta 49 raporunun e-postası panelin veritabanında "bekliyor"a çekildi (deneme sayısı sıfır), bekçinin sonraki turu 22.29 UTC'de ilk denemede gönderdi. Resend'de yeni özet "Delivered", ilki "Bounced". Bu kartın kodu yokken yapıldı; Claude teslim durumunu kendisi okuyamadı: sahip panelinin Resend anahtarı yalnız gönderim yetkili ("restricted_api_key", 401), gönderici Resend'in ileti kimliğini saklamıyor, altyapı sahibi geçici tam yetkili anahtar açmamayı seçti. Olayların yolu seçilirken bu ölçülmüş olarak alınır: okuma tam yetkili anahtar ister, imzalı bildirim istemez.
 - "Gerçek bir e-postanın teslim edildiği" maddesi bu kartın kodu yazıldıktan sonra kodun kendi ölçümüyle yeniden yapılır; gelen kutusunda görülmesi altyapı sahibinin gözüyle.
+- **2026-12-07, olayın yolu (karar 0254):** sahip panelinin anahtarıyla Resend'in SMTP'si üzerinden `delivered@resend.dev`'e gerçek bir e-posta gönderildi; kabul cevabı `250 01a2502e-c904-7106-bb68-88a4590babd3` (ileti kimliği cevaptadır, gönderici artık onu döndürür). Bu yüzden imzalı bildirim seçildi, tam yetkili anahtar gerekmez.
+- **2026-12-07, kodun ölçümleri:** gerçek veritabanıyla teslim, bekçi ve denetim testleri; 19 bozma kırmızıya düştü (liste kontrol tablosunda); sahip panelinin tarayıcı takımı 15/15, Uyarılar ve Denetim ekranı iki renkte ve üç genişlikte tarandı.
+- **Kalan (altyapı sahibinin adımıyla):** Resend'de bildirimin açılması ve imza anahtarının kurulması, sahip panelinin yayını, deneme adresleriyle (teslim ve geri dönen) gerçek bildirimin ölçümü, gerçek bir bekçi ya da denetim e-postasının "teslim edildi" görülmesi.
 
 ## Durum
 
-yapılacak
+çalışılıyor
