@@ -30,6 +30,13 @@ import {
   provaSunucusuTanimi,
   sunucuTanimi,
 } from "../sunucu.mts";
+import {
+  ayariOku,
+  bosaYerlestirmeBetigi,
+  kurmaBetigi,
+  yanaAcmaBetigi,
+  yedekVeritabaniAdi,
+} from "../yedek.mts";
 
 describe("hedef sunucu", () => {
   it("prova Nürnberg'de, kendi duvarıyla, silme korumasız; kaydı ana sunucununkinden ayrı", () => {
@@ -270,5 +277,41 @@ describe("komutun seçenekleri", () => {
     [["--prova", "--kuru"], "Bilinmeyen seçenek"],
   ])("%j reddedilir", (argumanlar, hata) => {
     expect(() => girdiyiOku(argumanlar)).toThrow(hata);
+  });
+});
+
+describe("yedeklerden kurulan sunucunun yedek parçaları", () => {
+  it("prova sunucusunda gece işinin zamanlayıcısı kurulmaz", () => {
+    const ayar = ayariOku();
+    const hesap = "0".repeat(32);
+    expect(kurmaBetigi(ayar, "deneme", "[ikinci]\n", hesap)).toContain(
+      "enable --now altyapi-yedek.timer",
+    );
+    const prova = kurmaBetigi(ayar, "deneme", "[ikinci]\n", hesap, { zamanlayici: false });
+    expect(prova).not.toContain("altyapi-yedek.timer");
+    expect(prova).not.toContain("/etc/systemd/system/");
+  });
+
+  it("sahip panelinin yedeği kendi veritabanına ve kullanıcısına açılır", () => {
+    expect(yedekVeritabaniAdi("altyapi--sahip")).toBe("sahip_paneli");
+    expect(yedekVeritabaniAdi("ornek-magaza")).toBe("site_ornek_magaza");
+    const betik = yanaAcmaBetigi(
+      "deneme",
+      "altyapi--sahip",
+      "20261207T000001Z-gece.dump.age",
+      `AGE-SECRET-KEY-1${"A".repeat(58)}`,
+    );
+    expect(betik).toContain('"sahip_paneli__geri"');
+    expect(betik).not.toContain("site_altyapi__sahip");
+  });
+
+  it("yerleştirme yalnız canlı veritabanı boşken siler; denetimler silmeden önce", () => {
+    const betik = bosaYerlestirmeBetigi("deneme", "ornek-magaza");
+    const sil = betik.indexOf("DROP DATABASE");
+    expect(betik.indexOf('if [ "$var" != 2 ]')).toBeLessThan(sil);
+    expect(betik.indexOf('if [ "$tablo" != 0 ]')).toBeLessThan(sil);
+    expect(betik).toContain(
+      'ALTER DATABASE "site_ornek_magaza__geri" RENAME TO "site_ornek_magaza"',
+    );
   });
 });

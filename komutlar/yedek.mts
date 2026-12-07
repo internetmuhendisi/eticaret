@@ -37,7 +37,7 @@ import {
   ozetFarklari,
   ozetiOku,
 } from "./prova-karsilastirma.mts";
-import { sahipAdi, sahipOrtami } from "./sahip-paneli-adlari.mts";
+import { sahipAdi, sahipOrtami, sahipVeritabani } from "./sahip-paneli-adlari.mts";
 import { guvenliOturum, ustBilgiKapatmaSql } from "./site-ust-bilgi.mts";
 import { kok, sshKomutu, sunucuTanimi } from "./sunucu.mts";
 import {
@@ -285,6 +285,8 @@ export const kurmaBetigi = (
   ortam: Ortam,
   depoAyari: string,
   ikinciHesap: string,
+  // Yedeklerden kurulan prova sunucusu (kart 0445) gece işini çalıştırmaz: zamanlayıcı kurulmaz.
+  { zamanlayici = true } = {},
 ): string => {
   if (!/^[0-9a-f]{32}$/.test(ikinciHesap))
     throw new Error("İkinci deponun hesap kimliği geçersiz.");
@@ -305,9 +307,7 @@ ${heredoc(`${yedekKoku}/ayar`, `KOVA=${ayar.depo.kova}\nIKINCI_KOVA=${ayar.ikinc
 ${kuruluDosyalar.map((ad) => heredoc(`${yedekKoku}/${ad}`, readFileSync(join(yedekKlasoru, ad), "utf8"), ad === "gece.sh" ? "0700" : "0400")).join("\n")}
 find ${yedekKoku}/siteler/${ortam} -mindepth 1 -maxdepth 1 -type f -delete
 ${siteler.map(([kodAdi, site]) => heredoc(`${yedekKoku}/siteler/${ortam}/${kodAdi}`, siteBilgisiSatiri(site.acik_anahtar, site.saklama_gun * gunSaniye, gunSaniye), "0400")).join("\n")}
-${zamanlayiciDosyalari.map((ad) => heredoc(`/etc/systemd/system/${ad}`, readFileSync(join(yedekKlasoru, ad), "utf8"), "0644")).join("\n")}
-systemctl daemon-reload
-systemctl enable --now altyapi-yedek.timer >/dev/null 2>&1
+${zamanlayici ? `${zamanlayiciDosyalari.map((ad) => heredoc(`/etc/systemd/system/${ad}`, readFileSync(join(yedekKlasoru, ad), "utf8"), "0644")).join("\n")}\nsystemctl daemon-reload\nsystemctl enable --now altyapi-yedek.timer >/dev/null 2>&1` : "# zamanlayıcı yok (kart 0445)"}
 docker pull -q ${ayar.rclone_goruntusu} >/dev/null
 echo yedek=kuruldu
 KOK_SONU
@@ -388,9 +388,15 @@ const ozetSql = readFileSync(join(yedekKlasoru, ozetSqlDosyasi), "utf8").trimEnd
 // Yönetici yalnız sitenin kodunu çalıştırmayan işleri yapar: veritabanı açma, adlandırma, düzen dökümü
 // (pg_dump), sistem kayıtları.
 const siteKullanicisi = (ad: string): string => {
-  if (!/^site_[a-z0-9_]+$/.test(ad)) throw new Error(`Geçersiz site kullanıcısı: ${ad}`);
+  if (!/^site_[a-z0-9_]+$/.test(ad) && ad !== sahipVeritabani)
+    throw new Error(`Geçersiz site kullanıcısı: ${ad}`);
   return ad;
 };
+
+// Yedeklenen veritabanının adı (gece.sh'teki veritabani_adi ile aynı): sitenin site_<kod>, sahip panelinin (kart
+// 0398) sahip_paneli. Kullanıcısının adı da odur.
+export const yedekVeritabaniAdi = (kodAdi: string): string =>
+  kodAdi === sahipAdi ? sahipVeritabani : siteVeritabaniAdi(kodAdi);
 
 // Tabloların özeti, sitenin kullanıcısıyla: ad, satır sayısı, içerik özeti. Satır başına bir tablo.
 // "boru" çıktının gideceği komuttur (heredoc'un ilk satırına yazılır).
@@ -738,7 +744,7 @@ export const yanaAcmaBetigi = (
 ): string => {
   if (!dosyaAdiGecerli(dosya)) throw new Error(`Geçersiz yedek dosyası: ${dosya}`);
   const kutu = veritabaniKutusu(ortam);
-  const ad = siteVeritabaniAdi(kodAdi);
+  const ad = yedekVeritabaniAdi(kodAdi);
   const yeni = geciciAd(ad);
   return kokBetigi(`# adim:yana
 ${acmaAnahtariSatiri(anahtar)}
@@ -1097,6 +1103,24 @@ then
   exit 1
 fi
 printf 'tablo=%s\\n' "$(docker exec ${guvenliOturum} ${kutu} psql -U postgres -d "${yeni}" -Atc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" </dev/null)"`);
+};
+
+// Yedeklerden kurulan sunucuda (kart 0445) yana açılmış yedek canlı veritabanının yerine konur. Yalnız canlı
+// veritabanında hiç tablo yoksa (sitenin kullanıcısıyla yeni açılmış) yapılır; tablosu olan veritabanına dokunulmaz.
+// Sitenin kutusu yoktur, yer değiştirme ve sağlık ölçümü yoktur: çekirdek sonra yayınlanır.
+export const bosaYerlestirmeBetigi = (ortam: Ortam, kodAdi: string): string => {
+  const kutu = veritabaniKutusu(ortam);
+  const ad = yedekVeritabaniAdi(kodAdi);
+  const yeni = geciciAd(ad);
+  return kokBetigi(`# adim:yerlestir
+exec 9>"$K/.kilit"
+flock -w ${kisaKilitSn} 9
+var="$(docker exec ${guvenliOturum} ${kutu} psql -U postgres -d postgres -Atc "select count(*) from pg_catalog.pg_database where datname in ('${ad}', '${yeni}')" </dev/null)"
+if [ "$var" != 2 ]; then echo "canlı ya da yana açılmış veritabanı yok ($var), dokunulmadı" >&2; exit 1; fi
+tablo="$(docker exec ${guvenliOturum} ${kutu} psql -U postgres -d "${ad}" -Atc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" </dev/null)"
+if [ "$tablo" != 0 ]; then echo "canlı veritabanı boş değil ($tablo tablo), dokunulmadı" >&2; exit 1; fi
+docker exec ${kutu} psql -U postgres -d postgres -q -v ON_ERROR_STOP=1 -c 'DROP DATABASE "${ad}" WITH (FORCE)' -c 'ALTER DATABASE "${yeni}" RENAME TO "${ad}"' </dev/null >/dev/null
+echo yerlesti=1`);
 };
 
 // Yalnız demo site sıfırlanır (kart 0128): gerçek mağazanın verisi bu yolla silinmez.
