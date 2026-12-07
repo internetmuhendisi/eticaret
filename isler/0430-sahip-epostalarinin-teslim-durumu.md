@@ -6,6 +6,8 @@ Sahip paneli bir e-postayı Resend kabul edince "gönderildi" sayıyor. Kabul ed
 
 Kart 0425'in kapanışından ayrıldı (kullanıcı kararı, 2026-12-06).
 
+Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bekçi uyarısı ulaşmazsa olay anı tarifi (kart 0439) hiç başlamaz.
+
 ## Olmazsa olmazlar
 
 - **Teslim durumu.** Sahip panelinin gönderdiği her e-postanın (bekçinin uyarı ve "düzeldi" e-postaları, denetimin raporu) Resend'deki olayı okunur ve e-postanın kaydına yazılır: teslim edildi, geri döndü, gecikti, şikâyet edildi. "Gönderildi" yalnız "Resend kabul etti" demektir; ekranda ve kayıtta ikisi ayrı yazılır.

@@ -1,0 +1,36 @@
+# 0444 · Sunucuda tek kopyası olan bilgiler
+
+## Amaç
+
+Ana sunucu kaybolursa yedekler sitelerin veritabanını ve dosyalarını getirir. Ama sunucuda tek kopyası olan başka bilgiler de var:
+
+- **Gizli bilgiler.** Karar 0031'e göre gece yedeğine girmez, "sunucu kaybolursa yeniden üretilir". Bu her biri için doğru değil. İki aşamalı giriş anahtarı yeniden üretilirse kurulu yöneticiler giremez (kart 0054). Ödeme kuruluşu, e-posta ve Trendyol anahtarları üretilemez, dışarıdan yeniden alınır.
+- **Yayın kayıtları** (`/srv/altyapi/yayin/<ortam>/<kod>/kayit.jsonl`). Hangi sitenin hangi çekirdek kaydıyla çalıştığı yalnız burada yazılı. Örneğin parmak izi (karar 0205) ve eski sürümün yayını (karar 0252) bu kayıtlara dayanır.
+- **Öteki sunucu kayıtları.** Kuruluş tarifinin (`komutlar/kurulus-tarifi.mts`) listesi: numaralar, ön kapı satırları, yedek ayarları, zamanlayıcılar.
+
+Felaket provası (kart 0446) bunların her birinin felakette nereden geleceğini bilmeden yapılamaz.
+
+Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 bitmiş olmalı.
+
+## Olmazsa olmazlar
+
+- **Liste.** Sunucuda duran her bilgi için kaynak, felakette nasıl geri geldiği (depodan üretilir, yedekten gelir, dışarıdan yeniden alınır, yeniden üretilir) ve kaybolursa sonucu yazılır. Liste tarifte ya da kuruluş tarifinin yanında tek yerde tutulur. Bir test, sunucuya yazan her kaydın listede olduğunu denetler.
+- **Yeniden üretilemeyen gizli bilgiler.** Felakette sunucu dışındaki bir kopyadan gelir. Hangilerinin bu durumda olduğu ve kopyanın yeri (şifreli, sunucu dışında, kim açar) ölçülerek seçilir, kullanıcıya sorulur. Karar 0031'in yerine geçen karar kaydı yazılır.
+- **Yayın kayıtları.** Felakette her sitenin çekirdek kaydı bulunabilmeli: kayıtlar sunucu dışına da gider (örneğin gece yedeğiyle) ya da depoda yazılı olur. Seçim kararda.
+- **Testler.** Kurallar bozuk örnekleriyle testte. Kopyanın gerçekten güncel kaldığı sunucu denetiminde ölçülür.
+
+## Sınırlar
+
+- İki aşamalı giriş anahtarının kendi sorunu kart 0054'te çözülür, bu kart onu yalnız listeye koyar.
+- Felaket provasının kendisi bu kartta değil.
+
+## Bitti sayılır
+
+- [ ] Liste yazılı, kapsamı testte.
+- [ ] Yeniden üretilemeyen her bilginin sunucu dışında güncel kopyası var, sunucu denetiminde ölçülüyor.
+- [ ] Karar kaydı yazıldı (karar 0031'e "yerine geçti" notu).
+- [ ] Kontrol tablosu güncellendi.
+
+## Durum
+
+yapılacak

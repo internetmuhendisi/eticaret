@@ -1,0 +1,31 @@
+# 0442 · Mağaza sahibine olay haberi
+
+## Amaç
+
+Bir olay bir mağazayı etkilediğinde mağaza sahibi bunu bugün ancak sitesine bakınca anlar. Olay anı tarifinin (kart 0439) kararına göre, sahip panelinden etkilenen mağazanın sahibine haber gidebilmeli: ne oldu, ne zaman düzeleceği, düzelince ne değişti. Haber sitenin yönetim panelinde (bildirim, karar 0198) ve e-postayla görünmeli.
+
+Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 ve 0441 bitmiş olmalı.
+
+## Olmazsa olmazlar
+
+- Sahip panelinden siteye haber yolu: sitenin yeni bir ucu, yalnız sahip panelinin site başına anahtarıyla (kart 0399'un durum ucu gibi) yazar. Haber sitenin kendi veritabanına yazılır, yönetim panelinin zilinde ve e-postayla mağaza sahibine (tam yetkili yöneticilere) gider.
+- Haber metni olay notundan kopyalanmaz: mağaza sahibine yazılan ayrı metindir, kişisel veri ve iç ayrıntı taşımaz. Şablonlar tarifin kararından (açılış, güncelleme, kapanış).
+- Site kapalıyken (olayın kendisi bu olabilir) haber e-postayla sahip panelinin göndericisinden gider; site açılınca panele de yazılır, iki kez gitmez.
+- Gönderilen her haber olay kaydına yazılır (0441).
+- Gerçek veritabanıyla: anahtarsız, yanlış ve başka sitenin anahtarıyla istek reddedilir; aynı haber iki kez yazılmaz; demo sitelerde kararın kuralı. Tarayıcıda zilde görünmesi.
+- Uç yeni çekirdek sürümü ister: sürüm notu, sitelere site site gider (karar 0236). Eski sürümdeki site için yalnız e-posta yolu.
+
+## Sınırlar
+
+- Müşterilere (vitrin ziyaretçilerine) duyuru bu kartta değil; bakım sayfası (karar 0043) olduğu gibi kalır.
+- Sahip panelinin göndericisi ve teslim ölçümü değişmez (kart 0430).
+
+## Bitti sayılır
+
+- [ ] Uç, ekran ve e-posta var; testleri yeşil, anahtar ve tekrar kuralları bozularak kırmızı.
+- [ ] Deneme sitesinde gerçek bir haber zile ve e-postaya ulaştı, teslim ölçüldü (bir kez).
+- [ ] Rol erişim testi, uç belgesi, kontrol tablosu güncellendi.
+
+## Durum
+
+yapılacak
