@@ -538,7 +538,8 @@ esac
       {
         encoding: "utf8",
         env: {
-          PATH: `${klasor}:${process.env.PATH}`,
+          ...process.env,
+          PATH: `${klasor}:${process.env["PATH"]}`,
           DURUM: "yok",
           KUTU: "var",
           VT: "1",
