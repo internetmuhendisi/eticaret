@@ -20,6 +20,17 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Hata izlemede an
 - Uzun bir kesinti, başka hata kayıtlarının kaybolmasına yol açmıyor. Ölçüldü.
 - Kesintinin ilk hatası araca ulaşıyor. Ölçüldü.
 
+## Ölçümler
+
+- **2026-12-07, Bugsink 2.6.2 yerelde (sunucudakiyle aynı görüntü, kendi geçici kutusunda):**
+  - Sınırı aşan olay sessizce atılır: sınır dolana kadar 200, sonra 429.
+  - Varsayılan sınırlarda (proje = kurulum: 5 dakikada 1000, saatte 5000) bir site 1100 olay gönderince o sitenin ve öteki sitenin yeni hatası 429 aldı, kaydedilmedi. Başka hata kayıtları kayboluyordu.
+  - Proje 200, kurulum 1000 iken öteki sitenin hatası kaydedildi. Selin olduğu sitenin yeni hatası yine kayboldu.
+  - Saklama sınırı (10'a indirildi) dolunca eski hatanın tek olayı silinmedi.
+- **Kesintide giden olay, kod okunarak:** sağlık yoklaması her 5 saniyede bir (saatte 720), her ziyaretçi isteği bir olay; arka plan süreci ve havuz zaten bir kez (kart 0361). Gerçek sunucuda kesinti ölçülmedi: `pnpm hata-izleme-denemesi` veritabanını yalnız kısa süre durdurur.
+- **Düzeltme (karar 0255):** hata katmanında 10 dakikalık tekrar penceresi (ilk kayıt her zaman gider) ve Bugsink'te bir sitenin sınırı kurulumunkinin beşte biri. Ulaşılamayan gerçek veritabanında beş yoklamadan araca tek olay gitti. Yeni sınırlarla bir site 1100 olay gönderirken öteki sitenin hatası kaydedildi (yerelde). Yedi bozma kırmızı.
+- **Kalan:** yeni sınırların sunucuya gitmesi (`pnpm sunucu-hata-izleme`, Bugsink kutusu yeniden kurulur, kayıtlı hatalar kalır). Çekirdeğin değişikliği sitelere 0.98.0 ile, güncellemeyle gider.
+
 ## Durum
 
-yapılacak
+çalışılıyor

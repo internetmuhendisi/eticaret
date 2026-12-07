@@ -4,6 +4,7 @@ import { kimlikSemasi } from "../../ayar-semasi/kimlik.ts";
 import { saglikUcu } from "../../kapi/herkese-acik/saglik.ts";
 import { cekirdekSurumu } from "../../surum.ts";
 import { baglan, baglantiyiKapat } from "../../veritabani/baglanti.ts";
+import { hataIzlemeAraciniBagla, type IzlenenHata } from "../hata-katmani.ts";
 import { saglikDurumu } from "../saglik.ts";
 
 // Hiçbir şeyin dinlemediği bir port: veritabanına ulaşılamaz.
@@ -55,6 +56,25 @@ describe("sağlık ucu", () => {
         kod: "hizmet-kullanilamiyor",
       });
     } finally {
+      await veritabani.$client.end();
+    }
+  });
+
+  // Kart 0050, karar 0255: ön kapı 5 saniyede bir yoklar; kesinti boyunca araca yalnız ilki gider.
+  it("ulaşılamayan veritabanında art arda yoklamaların yalnız ilki hata izleme aracına gider", async () => {
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const kayitlar: IzlenenHata[] = [];
+    hataIzlemeAraciniBagla((kayit) => kayitlar.push(kayit));
+    const veritabani = baglan(ulasilamayanAdres);
+    try {
+      for (let i = 0; i < 5; i++)
+        await expect(saglikDurumu(() => veritabani)).rejects.toMatchObject({
+          kod: "hizmet-kullanilamiyor",
+        });
+      expect(kayitlar).toHaveLength(1);
+      expect(kayitlar[0]?.baglam).toEqual({ kaynak: "saglik" });
+    } finally {
+      hataIzlemeAraciniBagla(undefined);
       await veritabani.$client.end();
     }
   });

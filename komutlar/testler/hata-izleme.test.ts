@@ -20,6 +20,7 @@ import {
   kurmaBetigi,
   kutuIstekBetigi,
   olayBaglamiTutuyor,
+  olaySinirlari,
   olaySorunlari,
   yonetimBetigi,
 } from "../hata-izleme.mts";
@@ -54,6 +55,18 @@ describe("hata izleme kutusunun tanımı", () => {
     ]);
     // Yönetim anahtarı kutuya bağlanmaz.
     expect(JSON.stringify(hataIzlemeTanimi("deneme"))).not.toContain("yonetim_anahtari");
+  });
+
+  // Kart 0050, karar 0255: kurulumun sınırı bütün sitelerindir; tek sitenin seli onu dolduramaz.
+  it("bir sitenin olay sınırı kurulumunkinin en çok beşte biri ve kutuya gider", () => {
+    expect(olaySinirlari.MAX_EVENTS_PER_PROJECT_PER_5_MINUTES * 5).toBeLessThanOrEqual(
+      olaySinirlari.MAX_EVENTS_PER_5_MINUTES,
+    );
+    expect(olaySinirlari.MAX_EVENTS_PER_PROJECT_PER_HOUR * 5).toBeLessThanOrEqual(
+      olaySinirlari.MAX_EVENTS_PER_HOUR,
+    );
+    for (const [ad, deger] of Object.entries(olaySinirlari))
+      expect(servis.environment).toHaveProperty(ad, String(deger));
   });
 
   it("kayıt açmak kapalı, kurulum bilgisi gönderilmez", () => {
