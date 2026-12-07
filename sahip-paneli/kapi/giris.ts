@@ -111,5 +111,5 @@ export const saglikUcu = ucTanimla({
   sema: z.strictObject({}),
   izin: herkeseAcik,
   sinir: "genel",
-  isle: () => saglikDurumu(sahipVeritabani),
+  isle: () => saglikDurumu(sahipVeritabani, { ikiAsama: false }),
 });

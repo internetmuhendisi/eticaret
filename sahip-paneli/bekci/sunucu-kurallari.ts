@@ -43,7 +43,7 @@ export const kalanGun = (bitis: string, simdi = new Date()): number =>
 
 // --- Sağlık ucu ---
 
-export type Saglik = { cekirdekSurumu?: string; veritabani?: string };
+export type Saglik = { cekirdekSurumu?: string; veritabani?: string; ikiAsamaAnahtari?: string };
 
 export const saglikCoz = (metin: string): Saglik => {
   try {
@@ -60,6 +60,11 @@ export const saglikHatasi = (saglik: Saglik, surum: string): string | undefined 
   }
   if (saglik.veritabani !== "ayakta") {
     return `sağlık ucu veritabanını ${saglik.veritabani ?? "bilmiyor"} gösteriyor`;
+  }
+  // Kart 0054: anahtar kurulu iki aşamalı girişleri açmıyorsa yöneticiler giremez. Alanı söylemeyen eski çekirdek
+  // ölçmez.
+  if (saglik.ikiAsamaAnahtari === "kapali") {
+    return "iki aşamalı giriş anahtarı kurulu girişleri açmıyor (anahtar kayıp ya da yanlış; karar 0259'un gizli kopyasından geri konur)";
   }
   return undefined;
 };

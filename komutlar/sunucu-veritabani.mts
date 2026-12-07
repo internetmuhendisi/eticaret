@@ -32,6 +32,7 @@ import {
   type Ortam,
   sablonParcalari,
   uretmeBetigi,
+  veritabaniKutusu,
   yoneticiGizliBilgisi,
 } from "./gizli-bilgi.mts";
 import { kaliciKutu } from "./kutu-kurali.mts";
@@ -58,7 +59,8 @@ export const postgresGoruntusu = ((): string => {
 // sahibi de odur.
 export const postgresKullanicisi = yoneticiGizliBilgisi.sahip;
 
-export const veritabaniKutusu = (ortam: Ortam): string => `veritabani-${ortam}`;
+// Tanımı gizli bilgi kurulumundadır (kurulu iki aşamalı girişi sayar, kart 0054); burada yeniden dışa aktarılır.
+export { veritabaniKutusu };
 export const veritabaniKlasoru = (ortam: Ortam): string => `/srv/altyapi/veritabani/${ortam}`;
 export const siteAgi = (ortam: Ortam, kodAdi: string): string => {
   if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);

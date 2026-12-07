@@ -35,6 +35,7 @@ import {
   sahipOrtami,
   sahipVeritabani,
 } from "./sahip-paneli-adlari.mts";
+import { guvenliOturum } from "./site-ust-bilgi.mts";
 
 const kok = join(import.meta.dirname, "..");
 export const siteKullanicilariDosyasi = join(kok, "sunucu", "site-kullanicilari.json");
@@ -226,6 +227,30 @@ export const veritabaniParcalari = (ad: GizliBilgi, veritabani: string): [string
 // Üç aşama: (1) her dosyanın var olup olmadığı okunur, okunamazsa betik durur ve hiçbir şeye
 // dokunmaz; (2) kurulacak bütün değerler geçici dosyalara yazılır; (3) hepsi yerine konur.
 // Böylece yarıda kalan bir yenilemede değerlerin bir kısmı yeni, bir kısmı eski kalmaz.
+export const veritabaniKutusu = (ortam: Ortam): string => `veritabani-${ortam}`;
+
+// Kart 0054: yeniden üretilmeyen bir değer (iki aşamalı giriş anahtarı) eksikken sitenin veritabanında kurulu iki
+// aşamalı giriş varsa yeni değer kurulu yöneticilerin gizlisini açmaz. Betik durur, değeri karar 0259'un gizli
+// kopyasından geri koymayı söyler. Veritabanı kutusu ya da sitenin veritabanı yoksa (ilk kurulum) değer üretilir.
+// Kurulu girişleri sitenin kendi kullanıcısı sayar (karar 0206); sayılamazsa betik durur.
+export const kuruluGirisDenetimi = (ortam: Ortam, kodAdi: string, dosya: string): string[] => {
+  const kutu = veritabaniKutusu(ortam);
+  const vt = siteVeritabaniAdi(kodAdi);
+  const dur = (neden: string) =>
+    `echo "${ortam}/${kodAdi}/${dosya} yok ama ${neden}; yeni anahtar kurulu yöneticilerin girişini açmaz. Anahtarı gizli kopyadan geri koyun (karar 0259), sonra yeniden çalıştırın." >&2; exit 1`;
+  return [
+    `if [ "$durum" = yok ] && docker inspect ${kutu} >/dev/null 2>&1; then`,
+    `  vt_var=$(docker exec ${guvenliOturum} ${kutu} psql -U postgres -d postgres -Atqc "SELECT count(*) FROM pg_catalog.pg_database WHERE datname = '${vt}'" </dev/null) || { ${dur("veritabanı okunamadı")}; }`,
+    `  if [ "$vt_var" = 1 ]; then`,
+    `    tablo=$(docker exec ${kutu} psql -U ${vt} -d ${vt} -Atqc "SELECT count(*) FROM pg_catalog.pg_class WHERE oid = to_regclass('public.yonetici_iki_asama')" </dev/null) || { ${dur("kurulu girişler sayılamadı")}; }`,
+    `    kurulu=0`,
+    `    if [ "$tablo" = 1 ]; then kurulu=$(docker exec ${kutu} psql -U ${vt} -d ${vt} -Atqc "SELECT count(*) FROM public.yonetici_iki_asama" </dev/null) || { ${dur("kurulu girişler sayılamadı")}; }; fi`,
+    `    case "$kurulu" in 0) ;; ''|*[!0-9]*) ${dur("kurulu girişler sayılamadı")} ;; *) ${dur("veritabanında $kurulu kurulu iki aşamalı giriş var")} ;; esac`,
+    "  fi",
+    "fi",
+  ];
+};
+
 export const uretmeBetigi = (
   ortam: Ortam,
   kodAdi: string,
@@ -239,6 +264,7 @@ export const uretmeBetigi = (
     kullanici: kutuKullanicisi(ortam, siteNumarasi),
     bilgiler: siteninBilgileri((bilgi) => sablonParcalari(bilgi, kodAdi)),
     yenile,
+    denetim: (bilgi) => (bilgi.yenilenir ? [] : kuruluGirisDenetimi(ortam, kodAdi, bilgi.dosya)),
   });
 
 // Sahip panelinin gizli bilgileri (kart 0398): sitelerinkiyle aynı dosyalar, sahip panelinin klasöründe, kutusunun
@@ -263,6 +289,7 @@ const gizliUretmeBetigi = ({
   kullanici,
   bilgiler,
   yenile,
+  denetim = () => [],
 }: {
   ortam: Ortam;
   ad: string;
@@ -270,6 +297,8 @@ const gizliUretmeBetigi = ({
   kullanici: number;
   bilgiler: UretilenBilgi[];
   yenile: boolean;
+  // Değer eksikken üretmeden önce çalışan satırlar ("$durum" okunmuştur); durmak için exit 1.
+  denetim?: (bilgi: UretilenBilgi) => string[];
 }): string => {
   const kur = (i: number) => `kur_${i}`;
   const satirlar = [
@@ -282,6 +311,7 @@ const gizliUretmeBetigi = ({
     satirlar.push(
       `durum=$(sudo sh -c 'if [ -s ${dosya} ]; then echo var; else echo yok; fi')`,
       `case "$durum" in var|yok) ;; *) echo "durum okunamadı: ${dosya}" >&2; exit 1 ;; esac`,
+      ...denetim(bilgi),
       `if [ "$durum" = yok ] || [ ${yenile && bilgi.yenilenir ? "evet" : "hayir"} = evet ]; then ${kur(i)}=evet; else ${kur(i)}=hayir; fi`,
     );
   });

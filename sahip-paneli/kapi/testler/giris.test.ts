@@ -203,6 +203,9 @@ describe("sahip panelinin girişi", () => {
   it("sağlık ucu veritabanının durumunu söyler", async () => {
     const yanit = await saglikUcu(new Request(`${kok}/kapi/herkese-acik/saglik`));
     expect(yanit.status).toBe(200);
-    expect((await yanit.json()).veri).toMatchObject({ uygulama: "ayakta", veritabani: "ayakta" });
+    const veri = (await yanit.json()).veri;
+    expect(veri).toMatchObject({ uygulama: "ayakta", veritabani: "ayakta" });
+    // Sahip panelinin veritabanında yönetici tabloları yok: iki aşamalı giriş anahtarı ölçülmez (kart 0054).
+    expect(veri).not.toHaveProperty("ikiAsamaAnahtari");
   });
 });

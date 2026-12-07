@@ -1,9 +1,14 @@
 // Sağlık ucu gerçek veritabanıyla (kart 0013). Yerel veritabanı kutusu açık olmalı.
+import { randomBytes, randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { saglikHatasi } from "../../../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { kimlikSemasi } from "../../ayar-semasi/kimlik.ts";
 import { saglikUcu } from "../../kapi/herkese-acik/saglik.ts";
+import { yoneticiIkiAsama, yoneticiler } from "../../moduller/ekip/model.ts";
+import { gizliyiSifrele } from "../../moduller/oturum/iki-asama.ts";
 import { cekirdekSurumu } from "../../surum.ts";
-import { baglan, baglantiyiKapat } from "../../veritabani/baglanti.ts";
+import { baglan, baglantiyiKapat, siteninVeritabani } from "../../veritabani/baglanti.ts";
 import { hataIzlemeAraciniBagla, type IzlenenHata } from "../hata-katmani.ts";
 import { saglikDurumu } from "../saglik.ts";
 
@@ -12,16 +17,104 @@ const ulasilamayanAdres = "postgres://yok@127.0.0.1:1/yok";
 
 const saglikIstegi = () => new Request("http://yerel/kapi/herkese-acik/saglik");
 
+// O anki anahtarla kurulu bir iki aşamalı giriş yazar (en yeni satır): ortak veritabanında öteki testlerin satırları
+// başka anahtarlarla yazılmış olabilir.
+const kuruluGirisYaz = async (): Promise<string> => {
+  const vt = siteninVeritabani();
+  const [hesap] = await vt
+    .insert(yoneticiler)
+    .values({ eposta: `saglik-${randomUUID()}@ornek.test`, sifre_ozeti: "x" })
+    .returning({ kimlik: yoneticiler.kimlik });
+  if (!hesap) throw new Error("yönetici yazılamadı");
+  await vt.insert(yoneticiIkiAsama).values({
+    yonetici_kimligi: hesap.kimlik,
+    sifreli_gizli: gizliyiSifrele("JBSWY3DPEHPK3PXP", hesap.kimlik),
+    son_kod_adimi: 0,
+    onay_zamani: new Date(),
+  });
+  return hesap.kimlik;
+};
+
 describe("sağlık ucu", () => {
   afterEach(() => vi.restoreAllMocks());
   afterAll(baglantiyiKapat);
 
   it("veritabanı ayaktayken zarfla, durumu ve sürümüyle cevap verir", async () => {
+    await kuruluGirisYaz();
     const yanit = await saglikUcu(saglikIstegi());
     expect(yanit.status).toBe(200);
     expect(await yanit.json()).toEqual({
       basarili: true,
-      veri: { uygulama: "ayakta", veritabani: "ayakta", cekirdekSurumu },
+      veri: {
+        uygulama: "ayakta",
+        veritabani: "ayakta",
+        ikiAsamaAnahtari: "ayakta",
+        cekirdekSurumu,
+      },
+    });
+  });
+
+  // Kart 0054: anahtar kaybolup yeniden üretilince kurulu yöneticiler giremez; sağlık bunu söyler, yayın ve denetim durur.
+  describe("iki aşamalı giriş anahtarı", () => {
+    it("kurulu girişi açan anahtar ayakta; başka anahtarla kapalı, cevap 200, hata kaydedilir", async () => {
+      vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+      await kuruluGirisYaz();
+      expect((await saglikDurumu()).ikiAsamaAnahtari).toBe("ayakta");
+      const kayitlar: IzlenenHata[] = [];
+      hataIzlemeAraciniBagla((kayit) => kayitlar.push(kayit));
+      vi.stubEnv("IKI_ASAMA_ANAHTARI", randomBytes(32).toString("hex"));
+      try {
+        const yanit = await saglikUcu(saglikIstegi());
+        // Vitrin çalışır: ön kapı siteyi bakıma almasın.
+        expect(yanit.status).toBe(200);
+        const govde = (await yanit.json()) as { veri: Parameters<typeof saglikHatasi>[0] };
+        expect(govde.veri).toMatchObject({ veritabani: "ayakta", ikiAsamaAnahtari: "kapali" });
+        expect(saglikHatasi(govde.veri, cekirdekSurumu)).toContain("iki aşamalı giriş anahtarı");
+        expect(kayitlar.map((k) => k.baglam)).toContainEqual({ kaynak: "saglik-iki-asama" });
+      } finally {
+        hataIzlemeAraciniBagla(undefined);
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("anahtar hiç yoksa kapalı", async () => {
+      vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+      await kuruluGirisYaz();
+      vi.stubEnv("IKI_ASAMA_ANAHTARI", "");
+      try {
+        expect((await saglikDurumu()).ikiAsamaAnahtari).toBe("kapali");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("silinmiş yöneticinin satırı ölçülmez", async () => {
+      vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+      const anahtar = randomBytes(32).toString("hex");
+      vi.stubEnv("IKI_ASAMA_ANAHTARI", anahtar);
+      try {
+        // Bu anahtarla yazılan tek giriş silinmiş yöneticinindir: ölçülseydi ayakta görünürdü.
+        const kimlik = await kuruluGirisYaz();
+        await siteninVeritabani()
+          .update(yoneticiler)
+          .set({ silinme_zamani: new Date() })
+          .where(eq(yoneticiler.kimlik, kimlik));
+        expect((await saglikDurumu()).ikiAsamaAnahtari).toBe("kapali");
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("eski çekirdeğin alanı söylemeyen cevabı yayını durdurmaz", () => {
+      expect(
+        saglikHatasi({ veritabani: "ayakta", cekirdekSurumu }, cekirdekSurumu),
+      ).toBeUndefined();
+      expect(
+        saglikHatasi(
+          { veritabani: "ayakta", ikiAsamaAnahtari: "ayakta", cekirdekSurumu },
+          cekirdekSurumu,
+        ),
+      ).toBeUndefined();
     });
   });
 

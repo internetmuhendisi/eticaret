@@ -22,6 +22,7 @@ import {
   gizliKlasor,
   ikinciDenemeSiteNumarasi,
   kayittaAramaKomutu,
+  kuruluGirisDenetimi,
   kutuDosyayiBagliyor,
   kutuGizliTanimi,
   kutuKullanicisi,
@@ -95,6 +96,16 @@ describe("üretme betiği", () => {
     const ilkYerineKoyma = betik.indexOf("sudo mv -f");
     expect(sonUretim).toBeGreaterThan(-1);
     expect(ilkYerineKoyma).toBeGreaterThan(sonUretim);
+  });
+
+  // Kart 0054: anahtar eksikken kurulu giriş varsa yeni anahtar üretilmez.
+  it("iki aşamalı giriş anahtarının denetimi değerlerin üretiminden önce, yalnız o dosyada", () => {
+    expect(betik.indexOf("kurulu iki aşamalı giriş var")).toBeGreaterThan(-1);
+    expect(betik.indexOf("kurulu iki aşamalı giriş var")).toBeLessThan(
+      betik.indexOf("openssl rand"),
+    );
+    expect(betik.match(/kurulu iki aşamalı giriş var/g)).toHaveLength(1);
+    expect(betik).toContain("psql -U site_ornek_magaza -d site_ornek_magaza");
   });
 
   it.each(["../oteki", "a;rm", "A", "a b", "a/b", "$(id)"])(
@@ -490,5 +501,76 @@ describe("sunucudaki yerleşimin denetimi", () => {
   ])("%s yakalanır", (_ad, satir, beklenen) => {
     const hatalar = yerlesimHatalari([...dogru, satir], numaralar);
     expect(hatalar.join("\n")).toContain(beklenen);
+  });
+});
+
+// Kart 0054: denetimin satırları gerçek bash ve sahte docker'la. Sahte docker kutunun varlığını, veritabanının
+// varlığını, tablonun varlığını ve giriş sayısını ortam değişkeninden verir; KIRIK=evet psql'i düşürür.
+describe("kurulu iki aşamalı giriş denetimi", () => {
+  const klasor = mkdtempSync(join(tmpdir(), "kurulu-giris-"));
+  afterAll(() => rmSync(klasor, { recursive: true, force: true }));
+  const docker = join(klasor, "docker");
+  writeFileSync(
+    docker,
+    `#!/bin/bash
+if [ "$1" = inspect ]; then [ "$KUTU" = var ]; exit; fi
+[ "$KIRIK" = evet ] && exit 2
+case "$*" in
+  *pg_database*) echo "$VT" ;;
+  *to_regclass*) echo "$TABLO" ;;
+  *yonetici_iki_asama*) echo "$SAYI" ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+  const calistir = (ortam: Record<string, string>) =>
+    spawnSync(
+      "bash",
+      [
+        "-c",
+        [
+          "set -eu",
+          'durum="$DURUM"',
+          ...kuruluGirisDenetimi("deneme", "ornek-magaza", "iki_asama_anahtari"),
+          "echo gecti",
+        ].join("\n"),
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          PATH: `${klasor}:${process.env.PATH}`,
+          DURUM: "yok",
+          KUTU: "var",
+          VT: "1",
+          TABLO: "1",
+          SAYI: "0",
+          KIRIK: "",
+          ...ortam,
+        },
+      },
+    );
+
+  it.each([
+    ["anahtar varken bakmaz", { DURUM: "var", SAYI: "3" }],
+    ["veritabanı kutusu yoksa üretir", { KUTU: "yok" }],
+    ["sitenin veritabanı yoksa üretir", { VT: "0" }],
+    ["tablo yoksa üretir", { TABLO: "0", SAYI: "3" }],
+    ["kurulu giriş yoksa üretir", { SAYI: "0" }],
+  ])("%s", (_ad, ortam) => {
+    const sonuc = calistir(ortam);
+    expect(sonuc.status).toBe(0);
+    expect(sonuc.stdout).toContain("gecti");
+  });
+
+  it.each([
+    ["kurulu giriş varsa durur", { SAYI: "2" }, "veritabanında 2 kurulu iki aşamalı giriş var"],
+    ["veritabanı okunamazsa durur", { KIRIK: "evet" }, "veritabanı okunamadı"],
+    ["sayı bozuksa durur", { SAYI: "" }, "sayılamadı"],
+  ])("%s", (_ad, ortam, neden) => {
+    const sonuc = calistir(ortam);
+    expect(sonuc.status).toBe(1);
+    expect(sonuc.stdout).not.toContain("gecti");
+    expect(sonuc.stderr).toContain(neden);
+    expect(sonuc.stderr).toContain("gizli kopyadan geri koyun");
   });
 });
