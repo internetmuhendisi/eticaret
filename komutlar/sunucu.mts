@@ -29,6 +29,8 @@ export type SunucuTanimi = {
   kullanici: string;
   // Dışarıya açık kapılar: dıştaki duvar ve içerideki duvar (ufw) yalnız bunlara izin verir.
   kapilar: readonly number[];
+  // Silme koruması varsayılan açıktır; yalnız prova bitince kaldırılan geçici sunucu kapatır (kart 0445).
+  silmeKorumasi?: boolean;
 };
 
 export const sunucuTanimi = {
@@ -246,8 +248,19 @@ export const kaydiYaz = (kayit: SunucuKaydi, dosya = kayitDosyasi): void => {
   writeFileSync(dosya, `${JSON.stringify([...oteki, kayit], null, 2)}\n`);
 };
 
+// Yedeklerden kurulan sunucunun adları ve kaydı (kart 0445): ana sunucunun kaydına yazılmaz (felaket-kurulumu.mts).
+export const felaketSunucuAdlari = {
+  prova: "altyapi-felaket-prova-1",
+  gercek: "altyapi-2",
+} as const;
+export const felaketKayitDosyasi = join(kok, "sunucu", "felaket-sunucusu.json");
+
 export const kayitDosyasiniSec = (t: SunucuTanimi): string =>
-  t.ad === provaSunucusuTanimi.ad ? provaKayitDosyasi : kayitDosyasi;
+  t.ad === provaSunucusuTanimi.ad
+    ? provaKayitDosyasi
+    : (Object.values(felaketSunucuAdlari) as string[]).includes(t.ad)
+      ? felaketKayitDosyasi
+      : kayitDosyasi;
 
 // --- Giriş anahtarı ---
 

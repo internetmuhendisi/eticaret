@@ -160,7 +160,7 @@ export const sunucuyuAc = async (t: SunucuTanimi): Promise<string> => {
   }
 
   // Silme koruması: yanlış bir çağrı ya da tıklama canlı sunucuyu silemez, yeniden kuramaz.
-  if (!sunucu.protection.delete || !sunucu.protection.rebuild) {
+  if (t.silmeKorumasi !== false && (!sunucu.protection.delete || !sunucu.protection.rebuild)) {
     await hetzner(`/servers/${sunucu.id}/actions/change_protection`, {
       yontem: "POST",
       govde: { delete: true, rebuild: true },
