@@ -635,7 +635,10 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
   const no = yeniNumara(kayitlar, sunucudakiYayinlar(ipv4, ortam, kodAdi), onceki);
   const degisiklikler = girdi.eskiSurum?.degisiklikKlasoru ?? degisiklikKlasoru;
   const notlar = geriDonusNotlari(degisiklikler);
-  const kayit: YayinKaydi = {
+  // Eski sürümün yayınında (kart 0436, karar 0252) site klasörünün ve komutun kaydı; "kayit" çekirdeğin kaydıdır. Alan
+  // yalnız burada tanımlıdır: YayinKaydi sahip panelindedir ve sahip panelinin kaynağı çekirdeğin parmak izine girer
+  // (karar 0205), yayınlanmış bir sürümde değiştirilmez.
+  const kayit: YayinKaydi & { siteKaydi?: string } = {
     no,
     tur: "yayin",
     etkin: no,

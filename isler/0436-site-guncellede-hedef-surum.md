@@ -45,7 +45,18 @@
   - Hata yolunda eski çekirdeğin kopyası kalıyordu; iki yayın aynı kopyayı paylaşıyordu.
   - Bilgisayarda olmayan kayıt ve başka biçimdeki iz yanıltıcı hata veriyordu.
 - Ortak ölçüm gerçek kayıtlarla ölçüldü: Toprak Atölye için 0.94.0 temiz. Örnek Mağaza'nın kendisi ve Örnek Mağaza'da yayınlanmamış 0.95.0 reddedildi. Hata yolunda kopya kalmadı.
+- 2026-12-07: Kartın ilk hâli `sahip-paneli/sunucu-kayitlari.ts`'e `siteKaydi` alanını ekledi. Sahip panelinin kaynağı parmak izine girdiği için 0.96.0'ın izi değişti (v1:113f384d → v1:1646c00c). Örnek Mağaza'nın 0.96.0 yayını karar 0205'in kilidinde durdu (yayın 24, `yayin-basarisiz`; eski kutu çalışmaya devam etti). Alan yayın komutuna taşındı, dosya eski hâline döndü, iz yeniden v1:113f384d. Hattın bunu yakalaması kart 0437'de.
 - Ölçülmedi: yayın komutunun eski sürüm yolunun sunucuda baştan sona çalışması. Bu ancak gerçek güncellemede ölçülür, ana dal o sırada hedeften yeni olmalıdır.
+
+## Kaldığı yer (2026-12-07, oturum sonu)
+
+- Ana dalda ve gönderildi: 3d260562, 3698362f (kart), 810034dc (Örnek Mağaza'nın kimliği 0.96.0). Hat 47735063759 yeşil.
+- Örnek Mağaza güncellemesi `yayin-basarisiz` bitti (yayın 24): 810034dc'nin izi 0.96.0'ın asıl izinden farklıydı. Durum dosyası `sunucu/olusan/guncelleme/ornek-magaza.durum.json`'da; site 0.94.0'da çalışıyor, kimlik ana dalda 0.96.0. Güncelleme öncesi yedek alındı.
+- Düzeltme `.claude/worktrees/0436-iz` kopyasında, dal `kart-0436-iz`, kaydedilmedi: `sahip-paneli/sunucu-kayitlari.ts` 9342bf01'deki hâline döndü, `siteKaydi` yalnız `komutlar/yayin.mts`'te. İz yeniden v1:113f384d (afa1d868 ile aynı, ölçüldü). Düzeltmeyle bütün birim takımı yeşil (405 dosya, 6171 test), denetimde hata yok. Kart 0437 açıldı.
+- Sıradaki adımlar:
+  1. Düzeltmeyi kaydet, ana dala al, gönder (kullanıcı onayı gerekir, ücretli hat).
+  2. Hat yeşil olunca `pnpm site-guncelle siteler/ornek-magaza` çalıştır. Geri dönülmüş ya da yayını düşmüş güncellemede hedef korunur, komut 0.94.0'dan 0.96.0'a yeniden başlar; kimlik zaten 0.96.0.
+  3. Toprak Atölye 0.96.0'a ancak Örnek Mağaza'da 24 saatten sonra geçer. 9 Aralık 02.00–05.00 (İstanbul) penceresi için Örnek Mağaza'nın 8 Aralık 23.00 UTC'den önce 0.96.0'da yayında olması gerekir.
 
 ## Durum
 
