@@ -50,6 +50,10 @@ const geciciDosyalar = [
   "sunucu/prova/prova.sh",
   // Dosya klasörlerinin ayrımını ölçen geçici kutular (kart 0072): --rm ile açılır.
   "komutlar/yerel-ortam-testi.mts",
+  // Felaket kurulumunun bu bilgisayarda açtığı geçici kutular (kart 0445): ikinci kopyayı okuyan rclone ve gizli
+  // kopyayı açan age, ikisi de --rm ile.
+  "komutlar/depo-okuma.mts",
+  "komutlar/gizli-kopya-acma.mts",
 ];
 
 // Metin bir kutu tanımlıyor ya da açıyor mu? Yorum satırları sayılmaz.
