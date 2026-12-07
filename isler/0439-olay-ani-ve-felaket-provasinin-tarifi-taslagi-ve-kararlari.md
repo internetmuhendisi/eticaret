@@ -52,6 +52,27 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bölümün ilk i
 - [ ] Kararlar kullanıcıya soruldu, karar kaydına yazıldı.
 - [ ] Bölümün kartları tarifle tutarlı (gerekirse güncellendi).
 
+## Ölçümler
+
+- **2026-12-07, kararlar.** Sekiz karar soruldu, karar 0253'e yazıldı. Geçici adreslerde kullanıcı önce "yalnız bu bilgisayardan" yolunu seçti, aynı gün joker kayda döndü.
+- **Önerilere dayanak olan ölçümler:**
+  - Hata izlemenin günlük olay sayısı Bugsink'ten yalnız sayı okunarak ölçüldü (son üç hafta). Toprak Atölye günde 0–16, Örnek Mağaza olağan günlerde 1–10, bilerek yapılan denemelerde 40–80.
+  - Hetzner fiyatı API'den okundu: cx33 saatte 0,016 €.
+  - Gece yedeğinin zamanlayıcısı 00.00 UTC'de (`sunucu/yedek/altyapi-yedek.timer`).
+  - Toprak Atölye'nin asıl adresi altyapının alan adında (`seramik.eticaretmagazasi.com`).
+- **Yeni kart.** 0447: satıştaki mağazada saatlik yedek (karar 0253).
+- **Taslak.** `planlar/tasarim-yonu/olay.html`. Ekranlar:
+  - olaylar: açık olay var ve yok;
+  - açık olay ve mağaza sahibine haber penceresi;
+  - kapanış notu: doldurulurken ve eksik alanla;
+  - kapanmış olay;
+  - mağaza sahibine giden haber: e-posta, site kapalıyken e-posta, mağazanın panelindeki bildirim.
+- **Taslağın ölçümü.**
+  - Biome temiz.
+  - Her ekran ve hâl iki temada ve iki genişlikte ölçüldü (40 ölçüm): sayfa hatası, yana kayma, axe (WCAG 2.2 AA), 44 px. İlk ölçümde 2 kontrast hatası çıktı (koyu temada bilgi satırındaki bağlantı), düzeldi; son ölçümde 40/40 temiz.
+  - Görüntülerde bulunup düzeltilenler: mağazanın panelindeki bildirim listesi dar sütuna sıkışıyordu; açık olayda bağlı uyarı sağ sütunda iki sütuna bölünüyordu; hata özetinin metni alanla çelişiyordu.
+- **Kalan.** Tariflerin ve taslağın kullanıcı onayı.
+
 ## Durum
 
 çalışılıyor
