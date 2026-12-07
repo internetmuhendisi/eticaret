@@ -87,7 +87,7 @@ Tarifte olmayanlar: deneme adreslerinin alan adı kaydı (joker kayıt, karar 00
 
 ## 2. Bir siteyi güncellemek
 
-Komut: `pnpm site-guncelle siteler/<kod-adi> [--onay=<adım>]` (kart 0403, karar 0236, 0246). Adımların tek tanımı `komutlar/guncelleme.mts`'tedir; aşağıdaki tablo onun metnidir, sırası testte denetlenir (`komutlar/testler/guncelleme.test.ts`).
+Komut: `pnpm site-guncelle siteler/<kod-adi> [--surum=<sürüm>] [--onay=<adım>]` (kart 0403, 0436, karar 0236, 0246, 0252). Adımların tek tanımı `komutlar/guncelleme.mts`'tedir; aşağıdaki tablo onun metnidir, sırası testte denetlenir (`komutlar/testler/guncelleme.test.ts`).
 
 ### Ne zaman kullanılır
 
@@ -96,11 +96,11 @@ Komut: `pnpm site-guncelle siteler/<kod-adi> [--onay=<adım>]` (kart 0403, karar
 
 Yalnız site klasörü değiştiğinde (örneğin altyapı sahibinin bir ayarı) bu komut değil, yayın komutu kullanılır. Birden çok sitenin sırası kart 0404'tedir; bu komut bir siteyi güncellemektedir.
 
-**Sıra:** Her yeni sürüm önce Örnek Mağaza'ya gider (karar 0007). Başka bir site o sürüme ancak sürüm Örnek Mağaza'da yayında olduktan, 24 saat (güvenlik sürümünde 1 saat) geçtikten ve o sürede Örnek Mağaza'da bekçi uyarısı açılmadıktan sonra geçer; komut bunu ölçer.
+**Sıra:** Her yeni sürüm önce Örnek Mağaza'ya gider (karar 0007). Başka bir site o sürüme ancak sürüm Örnek Mağaza'da en az 24 saat (güvenlik sürümünde 1 saat) kesintisiz yayında kaldıktan ve o dönemde Örnek Mağaza'da bekçi uyarısı açılmadıktan sonra geçer (açık uyarı her zaman durdurur); komut bunu Örnek Mağaza'nın yayın kayıtlarından ölçer. Örnek Mağaza o arada daha yeni bir sürüme geçmiş olabilir (kart 0436).
 
 ### Sorduğu sorular
 
-Komut soru sormaz, hedef sürüm bu çekirdeğin sürümüdür. Başta aradaki sürümleri, güvenlik sürümlerini, siteden istenenleri ve "yedekten" değişikliği yazar. Mağaza sahibine e-posta gitmez: aradaki sürümlerden biri mağaza sahibine görünürse panelde "Mağazanız güncellendi" bildirimi sürümlerin yenilik notlarıyla çıkar (karar 0246).
+Komut soru sormaz. Hedef sürüm bu çekirdeğin sürümüdür; ana dal Örnek Mağaza'da bekleme süresini doldurmuş sürümden ilerlediyse o sürüm `--surum` ile verilir (kart 0436, karar 0252). Bu durumda yayının çekirdeği (görüntü, veritabanı değişiklikleri, demo paketleri) Örnek Mağaza'da o sürümü kuran yayının git kaydından alınır; komut, kilitler, kutu tanımı ve site klasörü ana daldandır. Site klasörü o kayıttakiyle aynı olmalıdır (kimlikteki sürüm dışında), parmak izi Örnek Mağaza'daki yayınınkiyle aynı olmalıdır; tutmazsa yayın komutu sunucuya dokunmadan durur. Yarım güncelleme `--surum` verilmeden yeniden çalıştırılınca kendi hedefiyle sürer. Başta aradaki sürümleri, güvenlik sürümlerini, siteden istenenleri ve "yedekten" değişikliği yazar. Mağaza sahibine e-posta gitmez: aradaki sürümlerden biri mağaza sahibine görünürse panelde "Mağazanız güncellendi" bildirimi sürümlerin yenilik notlarıyla çıkar (karar 0246).
 
 Satıştaki mağaza yalnız güncelleme saatinde yayınlanır (site ayarı `guncellemeSaati`, varsayılan 02.00–05.00 sitenin saat diliminde); saatin dışındaysa komut yayından önce durur, saatinde yeniden çalıştırılır. Büyük sürümde (ilk sayı artıyorsa) komut durur.
 
@@ -108,7 +108,7 @@ Satıştaki mağaza yalnız güncelleme saatinde yayınlanır (site ayarı `gunc
 
 | Sıra | Adım | Ne yapar | Onay |
 |---|---|---|---|
-| 1 | `onkosullar` | Kimlikteki sürüm çekirdekten eski ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, bekçi son 15 dakikada rapor yazmış, son raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur | Yok |
+| 1 | `onkosullar` | Hedef sürüm kimliktekinden yeni, çekirdekten yeni değil ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, bekçi son 15 dakikada rapor yazmış, son raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur | Yok |
 | 2 | `istekler` | Aradaki sürümlerin siteden istedikleri (site klasörü, ayar, gizli bilgi) varsa altyapı sahibi yapar | Her zaman |
 | 3 | `kimlik` | Kimlikteki sürümü yazar, kaydeder, ana dala alır ve gönderir. Yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister (kart 0041) | Her zaman |
 | 4 | `hat` | Kontrol hattı yeşil: site klasörü hedef şemadan, çekirdeğin ve sitenin testlerinden geçer. Hat sürerken komut durur | Yok |

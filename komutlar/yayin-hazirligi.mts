@@ -9,13 +9,15 @@
 // - Site klasörü çalışma klasöründen değil kayıttan alınır; görüntü bu kayıttan üretilmiş olmalı.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { ayarSemasi } from "../cekirdek/ayar-semasi/ayarlar.ts";
 import { demoTanimDosyasi } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { type DemoTanimOzeti, yayinaGidenDemoKodlari } from "../cekirdek/moduller/demo/sunulan.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import { surumKarsilastir } from "../cekirdek/surum-notlari/bilgi.ts";
+import type { YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
 import { hatDosyasi, hatSonucunuOku } from "./hat-sonucu.mts";
 import { asilAdresiCoz } from "./on-kapi.mts";
 import { herkeseAcikCozulme } from "./on-kapi-olcumleri.mts";
@@ -190,8 +192,9 @@ export const kayittanDemolariCikar = (kayit: string, siteKlasoru: string): void 
   }
 };
 
-// Sitenin klasörü kayıttan geçici bir klasöre çıkarılır; dönen yol site klasörüdür.
-export const kayittanSiteKlasoru = (kayit: string, klasor: string): string => {
+// Sitenin klasörü kayıttan geçici bir klasöre çıkarılır; dönen yol site klasörüdür. Demo paketleri çekirdeğin
+// parçasıdır: eski sürümün yayınında (kart 0436) çekirdeğin kaydından gelir.
+export const kayittanSiteKlasoru = (kayit: string, klasor: string, demoKaydi = kayit): string => {
   const yol = klasor.replace(/\/+$/, "");
   if (!/^siteler\/[a-z0-9-]+$/.test(yol)) {
     throw new Error(`Site klasörü siteler/<kod adı> biçiminde verilmeli: ${klasor}`);
@@ -206,7 +209,7 @@ export const kayittanSiteKlasoru = (kayit: string, klasor: string): string => {
   );
   if (sonuc.status !== 0)
     throw new Error(`Site klasörü kayıttan çıkarılamadı: ${sonuc.stderr.trim()}`);
-  kayittanDemolariCikar(kayit, join(gecici, yol));
+  kayittanDemolariCikar(demoKaydi, join(gecici, yol));
   return join(gecici, yol);
 };
 
@@ -253,4 +256,146 @@ export const asilAdresKilidi = async (
     );
   }
   return asil.ad;
+};
+
+// --- Eski sürümün yayını (kart 0436, karar 0252) ---
+//
+// Kimlikteki sürüm bu çekirdekten eskiyse çekirdek, deneme sitesinde o sürümü kuran yayının git kaydından alınır:
+// görüntü o kayıttan üretilir (o kaydın kendi görüntü komutuyla), veritabanı değişiklikleri görüntünün içinden
+// uygulanır, notları ve demo paketleri o kayıttan okunur. Böylece giden çekirdek deneme sitesinde çalışmış olanın
+// aynısıdır (sürüm ve parmak izi, karar 0205). Komut, kilitler, kutu tanımı ve site klasörü bu kayıttandır.
+
+// Deneme sitesinde bu sürümü kuran son başarılı yayın.
+export const denemedekiSurumYayini = (
+  kayitlar: YayinKaydi[],
+  surum: string,
+): YayinKaydi | undefined =>
+  kayitlar.findLast((k) => k.sonuc === "basarili" && k.tur === "yayin" && k.surum === surum);
+
+// Site klasörünün iki hâli arasındaki farklı dosyalar (göreli yol). kimlik.json'da yalnız cekirdekSurumu farkı yok
+// sayılır: eski çekirdek bu sitenin o kayıttaki klasörüyle denenmiştir, başka bir fark o çekirdekte denenmemiştir.
+export const siteKlasoruFarklari = (yeni: string, eski: string): string[] => {
+  const dosyalar = (kok: string): string[] =>
+    existsSync(kok)
+      ? readdirSync(kok, { recursive: true, encoding: "utf8" })
+          .filter((ad) => statSync(join(kok, ad)).isFile())
+          .map((ad) => relative(kok, join(kok, ad)))
+      : [];
+  const adlar = [...new Set([...dosyalar(yeni), ...dosyalar(eski)])].sort();
+  const surumsuz = (yol: string): string => {
+    const { cekirdekSurumu: _, ...kalan } = JSON.parse(readFileSync(yol, "utf8")) as Record<
+      string,
+      unknown
+    >;
+    return JSON.stringify(kalan);
+  };
+  return adlar.filter((ad) => {
+    const a = join(yeni, ad);
+    const b = join(eski, ad);
+    if (!existsSync(a) || !existsSync(b)) return true;
+    if (ad === "kimlik.json") {
+      try {
+        return surumsuz(a) !== surumsuz(b);
+      } catch {
+        return true;
+      }
+    }
+    return !readFileSync(a).equals(readFileSync(b));
+  });
+};
+
+export type EskiSurumGirdisi = {
+  surum: string;
+  cekirdek: string;
+  kodAdi: string;
+  denemeSitesi: string;
+  // Deneme sitesinde bu sürümü kuran yayın (denemedekiSurumYayini).
+  denemeYayini: YayinKaydi | undefined;
+  // Çekirdeğin kaydı bu kaydın atası mı; kaydın parmak izi (hesaplanamadıysa undefined).
+  ataMi: boolean;
+  iz: string | undefined;
+  // Site klasörünün bu kayıttaki ve çekirdeğin kaydındaki hâli arasındaki farklar.
+  farklar: string[];
+};
+
+export const eskiSurumHatalari = (g: EskiSurumGirdisi): string[] => {
+  if (surumKarsilastir(g.surum, g.cekirdek) >= 0) {
+    return [`kimlikteki sürüm ${g.surum} bu çekirdekten (${g.cekirdek}) eski değil`];
+  }
+  if (g.kodAdi === g.denemeSitesi) {
+    return [
+      `deneme sitesi (${g.denemeSitesi}) eski sürüme yayınlanmaz: her sürüm önce onda yayınlanır`,
+    ];
+  }
+  if (g.denemeYayini === undefined) {
+    return [`${g.surum} deneme sitesinde (${g.denemeSitesi}) başarıyla yayınlanmamış`];
+  }
+  const hatalar: string[] = [];
+  const kayit = g.denemeYayini.kayit.slice(0, 12);
+  if (!g.ataMi) hatalar.push(`çekirdeğin kaydı ${kayit} ana dalın geçmişinde değil`);
+  if (g.iz === undefined) {
+    hatalar.push(`çekirdeğin kaydının (${kayit}) parmak izi hesaplanamadı`);
+  } else if (g.denemeYayini.cekirdekIzi !== undefined && g.denemeYayini.cekirdekIzi !== g.iz) {
+    hatalar.push(
+      `çekirdeğin kaydının (${kayit}) parmak izi deneme sitesindeki yayınınkiyle aynı değil (karar 0205)`,
+    );
+  }
+  if (g.farklar.length > 0) {
+    hatalar.push(
+      `site klasörü ${kayit} kaydındakinden farklı (yalnız kimlikteki sürüm farklı olabilir): ${g.farklar.join(", ")}`,
+    );
+  }
+  return hatalar;
+};
+
+export const eskiCekirdekKlasoru = (surum: string): string =>
+  join(kok, ".claude", "worktrees", `cekirdek-${surum}`);
+
+// Eski çekirdeğin çalışma kopyası ve görüntüsü. Görüntü bilgisayarda o kayıttan üretilmiş duruyorsa yeniden
+// üretilmez. Çalışma kopyası yayından sonra kaldırılır (kaldir); kaldırılamazsa söylenir, yayını değiştirmez.
+export const eskiCekirdegiHazirla = (
+  surum: string,
+  kayit: string,
+): { etiket: string; klasor: string; kaldir: () => string | undefined } => {
+  const klasor = eskiCekirdekKlasoru(surum);
+  if (!existsSync(klasor)) {
+    const ekle = git(["worktree", "add", "--detach", klasor, kayit]);
+    if (!ekle.tamam) throw new Error(`Eski çekirdeğin kopyası açılamadı: ${ekle.hata}`);
+  }
+  const kopyada = (argumanlar: string[]) => git(["-C", klasor, ...argumanlar]);
+  const bas = kopyada(["rev-parse", "HEAD"]);
+  if (bas.cikti !== kayit) {
+    throw new Error(`${klasor} başka bir kayıtta (${bas.cikti.slice(0, 12)}); önce kaldırılır.`);
+  }
+  if (kopyada(["status", "--porcelain"]).cikti !== "") {
+    throw new Error(`${klasor} kirli; önce kaldırılır.`);
+  }
+  const surumDosyasi = readFileSync(join(klasor, "cekirdek", "surum.ts"), "utf8");
+  if (!surumDosyasi.includes(`"${surum}"`)) {
+    throw new Error(`${kayit.slice(0, 12)} kaydının çekirdeği ${surum} değil.`);
+  }
+  const etiket = surumEtiketi(surum);
+  if (goruntununKaydi(etiket) !== kayit) {
+    for (const [komut, argumanlar] of [
+      ["pnpm", ["install", "--frozen-lockfile", "--offline"]],
+      ["node", [join("komutlar", "cekirdek-goruntusu.mts")]],
+    ] as const) {
+      const sonuc = spawnSync(komut, [...argumanlar], { cwd: klasor, stdio: "inherit" });
+      if (sonuc.status !== 0) throw new Error(`Eski çekirdeğin görüntüsü üretilemedi (${komut}).`);
+    }
+  }
+  const sonra = goruntununKaydi(etiket);
+  if (sonra !== kayit) {
+    throw new Error(
+      `${etiket} ${kayit.slice(0, 12)} kaydından üretilmemiş (görüntüdeki: ${sonra || "yok"}).`,
+    );
+  }
+  return {
+    etiket,
+    klasor,
+    kaldir: () => {
+      const kaldir = git(["worktree", "remove", klasor]);
+      return kaldir.tamam ? undefined : kaldir.hata;
+    },
+  };
 };

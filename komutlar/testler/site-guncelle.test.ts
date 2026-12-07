@@ -6,7 +6,7 @@ import type { GuncellemeSitesi } from "../../cekirdek/ayar-semasi/guncelleme-saa
 import type { AradakiSurumler } from "../../cekirdek/surum-notlari/bilgi.ts";
 import type { YayinKaydi } from "../../sahip-paneli/sunucu-kayitlari.ts";
 import type { BekciDurumu, GuncellemeDurumu, GuncellemeKaydi, OlayOzu } from "../guncelleme.mts";
-import { type GuncellemeAraclari, guncelle } from "../site-guncelle.mts";
+import { type GuncellemeAraclari, guncelle, komutunHedefi } from "../site-guncelle.mts";
 
 const aradaki = (ek: Partial<AradakiSurumler> = {}): AradakiSurumler => ({
   surumler: ["0.93.0"],
@@ -69,6 +69,11 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
     etkinYayin: (kod) =>
       s.etkinYayin?.(kod) ??
       (kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-03T00:00:00Z") : kaydi(surum, 7)),
+    // Deneme sitesinin kayıtları etkin yayından kurulur (dönemi o yayının anında başlar).
+    yayinKayitlari: (kod) => {
+      const etkin = a.etkinYayin(kod);
+      return etkin === undefined ? [] : [etkin];
+    },
     saglik: async () => {
       // Önkoşulda sağlık eski sürümü, sonra kuyruğun sıradaki cevabını söyler.
       const hata = surum === "0.92.0" ? undefined : saglik.shift();
@@ -346,5 +351,20 @@ describe("site güncelleme akışı", () => {
     expect(await calistir(d, son(d), { onaylar: [] })).toMatchObject({ sonuc: "tamam" });
     expect(d.cagrilar).toEqual(["kayit:tamam"]);
     expect(son(d).kayitYazildi).toBe(true);
+  });
+});
+
+describe("komutun hedefi (kart 0436)", () => {
+  const yarim: GuncellemeDurumu = { eski: "0.85.0", hedef: "0.96.0", yapilan: ["kimlik"] };
+  it("--surum önce; verilmezse yarım güncellemenin hedefi, o da yoksa çekirdek", () => {
+    expect(komutunHedefi("0.95.0", undefined, "0.97.0")).toBe("0.95.0");
+    expect(komutunHedefi(undefined, undefined, "0.97.0")).toBe("0.97.0");
+    expect(komutunHedefi(undefined, yarim, "0.97.0")).toBe("0.96.0");
+    expect(
+      komutunHedefi(undefined, { ...yarim, sonuc: "tamam", kayitYazildi: false }, "0.97.0"),
+    ).toBe("0.96.0");
+    expect(
+      komutunHedefi(undefined, { ...yarim, sonuc: "tamam", kayitYazildi: true }, "0.97.0"),
+    ).toBe("0.97.0");
   });
 });

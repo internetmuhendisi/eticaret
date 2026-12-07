@@ -1,9 +1,10 @@
 // "Siteyi güncelle" komutu (kart 0403, karar 0236, 0246). Tarifin adımlarını (guncelleme.mts) sırayla yürütür; her
 // adım var olan komutu ya da işlevi çağırır.
 //
-//   pnpm site-guncelle siteler/<kod adı> [--onay=<adım>]...
+//   pnpm site-guncelle siteler/<kod adı> [--surum=<sürüm>] [--onay=<adım>]...
 //
-// Sitenin kimliğindeki sürümden bu çekirdeğin sürümüne geçer. Önkoşullar tutmazsa hiçbir şeye dokunmadan durur.
+// Sitenin kimliğindeki sürümden bu çekirdeğin sürümüne ya da --surum ile verilen, deneme sitesinde bekleme süresini
+// doldurmuş daha eski sürüme geçer (kart 0436, karar 0252). Yarım güncelleme kendi hedefiyle sürer. Önkoşullar tutmazsa hiçbir şeye dokunmadan durur.
 // Onay isteyen adımın (istekler, kimliğin gönderilmesi, "yedekten" değişiklikli yayın) önünde durur; o adımın
 // onayıyla yeniden çalıştırılınca sürer. Hat ya da güncelleme saati beklenirken durur. Yapılan adımlar
 // sunucu/olusan/guncelleme/<kod>.durum.json'dadır: yeniden çalıştırılınca kaldığı yerden sürer. Gözlemde site
@@ -16,7 +17,11 @@ import { setTimeout as uyu } from "node:timers/promises";
 import type { GuncellemeSitesi } from "../cekirdek/ayar-semasi/guncelleme-saati.ts";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
-import { type AradakiSurumler, aradakiSurumler } from "../cekirdek/surum-notlari/bilgi.ts";
+import {
+  type AradakiSurumler,
+  aradakiSurumler,
+  surumBilgileri,
+} from "../cekirdek/surum-notlari/bilgi.ts";
 import { geriDonusOkuyucu } from "../cekirdek/surum-notlari/notlar.ts";
 import { sahipVeritabaniAdi } from "../sahip-paneli/ad.ts";
 import { saglikCoz, sahipOrtami } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
@@ -47,11 +52,13 @@ import {
   guncellemeDurumuSemasi,
   guncellemeKaydiYolu,
   guncellemeSureleri,
+  hedefSurumHatalari,
   kayitEklemeBetigi,
   type OlayOzu,
   olayOzu,
   onkosulHatalari,
   siradakiGuncellemeAdimi,
+  surumunDonemi,
   tarihceSatiri,
   yayinSaatiBekletir,
 } from "./guncelleme.mts";
@@ -71,6 +78,8 @@ export type GuncellemeAraclari = {
   bekle: (ms: number) => Promise<void>;
   yaz: (satir: string) => void;
   etkinYayin: (kodAdi: string) => YayinKaydi | undefined;
+  // Sitenin bütün yayın kayıtları (deneme sitesinde hedef sürümün dönemi buradan okunur).
+  yayinKayitlari: (kodAdi: string) => YayinKaydi[];
   saglik: (kodAdi: string) => Promise<{ surum?: string; hata?: string }>;
   bekci: (kodAdi: string) => BekciDurumu;
   olaylar: (kodAdi: string, sinirSaniye: number) => OlayOzu[];
@@ -153,7 +162,7 @@ const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
       ? {}
       : {
           deneme: {
-            etkin: a.etkinYayin(denemeSitesiKodu),
+            donem: surumunDonemi(a.yayinKayitlari(denemeSitesiKodu), g.hedef),
             bekci: a.bekci(denemeSitesiKodu),
           },
         }),
@@ -355,6 +364,7 @@ export const gercekAraclar = (): GuncellemeAraclari => {
     bekle: (ms) => uyu(ms),
     yaz: (satir) => console.log(satir),
     etkinYayin: (kodAdi) => etkinKaydi(kayitlariOku(ipv4, yayinOrtami, kodAdi)),
+    yayinKayitlari: (kodAdi) => kayitlariOku(ipv4, yayinOrtami, kodAdi),
     saglik: async (kodAdi) => {
       const yanit = await disaridanIste(ipv4, kodAdi, "/kapi/herkese-acik/saglik");
       if (yanit.durum !== 200) return { hata: `sağlık ucu ${yanit.durum || "yanıt vermedi"}` };
@@ -444,11 +454,30 @@ export const gercekAraclar = (): GuncellemeAraclari => {
 
 // --- Komut satırı ---
 
+// Hedef: --surum; verilmezse yarım güncellemenin (ya da kaydı yazılamamış sonucun) hedefi, o da yoksa çekirdeğin
+// sürümü. Yarım güncellemeye başka hedef verilirse baslangicDurumu durdurur.
+export const komutunHedefi = (
+  surum: string | undefined,
+  onceki: GuncellemeDurumu | undefined,
+  cekirdek: string = cekirdekSurumu,
+): string =>
+  surum ??
+  (onceki !== undefined && (onceki.sonuc === undefined || onceki.kayitYazildi === false)
+    ? onceki.hedef
+    : cekirdek);
+
 const durumDosyasi = (kodAdi: string) => join(durumKlasoru, `${kodAdi}.durum.json`);
 
 const calis = async (argumanlar: string[]): Promise<void> => {
   const klasor = argumanlar.find((a) => !a.startsWith("--"));
-  if (!klasor) throw new Error("Kullanım: pnpm site-guncelle siteler/<kod adı> [--onay=<adım>]");
+  const kullanim =
+    "Kullanım: pnpm site-guncelle siteler/<kod adı> [--surum=<sürüm>] [--onay=<adım>]";
+  if (!klasor) throw new Error(kullanim);
+  if (argumanlar.some((a) => a.startsWith("--") && !/^--(onay|surum)=/.test(a))) {
+    throw new Error(kullanim);
+  }
+  const surumler = argumanlar.filter((a) => a.startsWith("--surum=")).map((a) => a.slice(8));
+  if (surumler.length > 1) throw new Error("--surum bir kez verilir.");
   if (git(["rev-parse", "--abbrev-ref", "HEAD"]) !== "main") {
     throw new Error("Komut ana klasörün main dalında çalışır.");
   }
@@ -467,7 +496,16 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   const onceki = existsSync(dosya)
     ? guncellemeDurumuSemasi.parse(JSON.parse(readFileSync(dosya, "utf8")))
     : undefined;
-  const durum = baslangicDurumu(onceki, kimlik.cekirdekSurumu, cekirdekSurumu);
+  const hedef = komutunHedefi(surumler[0], onceki);
+  if (surumler[0] !== undefined) {
+    const hatalar = hedefSurumHatalari(surumler[0], {
+      kimlik: kimlik.cekirdekSurumu,
+      cekirdek: cekirdekSurumu,
+      bilinenler: Object.keys(surumBilgileri),
+    });
+    if (hatalar.length > 0) throw new Error(`--surum: ${hatalar.join("; ")}`);
+  }
+  const durum = baslangicDurumu(onceki, kimlik.cekirdekSurumu, hedef);
   if ("hata" in durum) throw new Error(`${dosya}: ${durum.hata}`);
   const aradaki = aradakiSurumler(durum.eski, durum.hedef, {
     geriDonus: geriDonusOkuyucu(join(kok, "cekirdek", "veritabani", "degisiklikler")),
@@ -493,7 +531,7 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   if (sonuc.tur === "durdu") {
     console.log(`DURDU       ${sonuc.neden}`);
     console.log(
-      `            sonra: pnpm site-guncelle ${klasor}${onaylar.map((o) => ` --onay=${o}`).join("")}`,
+      `            sonra: pnpm site-guncelle ${klasor}${surumler.map((v) => ` --surum=${v}`).join("")}${onaylar.map((o) => ` --onay=${o}`).join("")}`,
     );
     return;
   }

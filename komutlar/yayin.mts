@@ -600,6 +600,9 @@ export type YayinGirdisi = {
   // Bilgisayardaki görüntü etiketi ve görüntünün üretildiği kayıt.
   etiket: string;
   kayit: string;
+  // Eski sürümün yayını (kart 0436, karar 0252): çekirdek "kayit"tan, site klasörü ve komut bu kayıttan gelir;
+  // veritabanı değişikliklerinin notları çekirdeğin kaydındaki klasörden okunur. Verilmezse ikisi de bu kayıttır.
+  eskiSurum?: { siteKaydi: string; degisiklikKlasoru: string };
   // "Yedekten" notlu değişiklik getiren yayın yalnız bu onayla çalışır (karar 0244, pnpm yayinla --yedekten-onayli).
   yedektenOnayli?: boolean;
   yaz?: (satir: string) => void;
@@ -630,7 +633,8 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
   const siteler = yayindakiSiteleriOku(ipv4);
   const onceki = siteler[kodAdi];
   const no = yeniNumara(kayitlar, sunucudakiYayinlar(ipv4, ortam, kodAdi), onceki);
-  const notlar = geriDonusNotlari(degisiklikKlasoru);
+  const degisiklikler = girdi.eskiSurum?.degisiklikKlasoru ?? degisiklikKlasoru;
+  const notlar = geriDonusNotlari(degisiklikler);
   const kayit: YayinKaydi = {
     no,
     tur: "yayin",
@@ -643,6 +647,7 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
     degisiklikToplami: null,
     degisiklikNotlari: notlar,
     bellekSiniri: siteKutusuBellegi,
+    ...(girdi.eskiSurum ? { siteKaydi: girdi.eskiSurum.siteKaydi } : {}),
   };
   let kutuAcildi = false;
   let onKapiDegisti = false;
@@ -660,7 +665,7 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
     // uygulanır; onay sunucuya yazan her adımdan (durum anahtarı, hata izleme projesi) önce denetlenir.
     const yedektenler = bekleyenYedektenler(
       kayitlar,
-      degisiklikDosyalari(degisiklikKlasoru).map(({ ad }, sira) => ({
+      degisiklikDosyalari(degisiklikler).map(({ ad }, sira) => ({
         ad,
         not: notlar[sira] ?? "notsuz",
       })),
@@ -673,7 +678,7 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
       }
       yaz(`onaylı      geri alınamayan değişiklik: ${yedektenler.join(", ")}`);
     }
-    const hatalar = goruntuyuDenetle(girdi.etiket);
+    const hatalar = goruntuyuDenetle(girdi.etiket, [], surum);
     if (hatalar.length > 0) throw new Error(`Görüntü denetimden geçmedi: ${hatalar.join("; ")}`);
     // Panelin "Demoyu gez" bağlantısı (kart 0148): demo sitesi projenin siteler/ klasöründen bulunur. Birden çok
     // demo varsa sunucuya dokunulmadan durulur.

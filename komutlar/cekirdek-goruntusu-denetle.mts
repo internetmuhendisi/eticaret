@@ -64,7 +64,12 @@ const taramaBetigi = [
   "echo tarama-bitti",
 ].join("\n");
 
-export const goruntuyuDenetle = (goruntu: string, ekAranan: string[] = []): string[] => {
+// surum: görüntünün taşıması gereken çekirdek sürümü. Eski sürümün yayını (kart 0436) kendi sürümünü verir.
+export const goruntuyuDenetle = (
+  goruntu: string,
+  ekAranan: string[] = [],
+  beklenenSurum: string = cekirdekSurumu,
+): string[] => {
   const sorunlar: string[] = [];
   const inceleme = docker(["image", "inspect", goruntu]);
   if (inceleme.status !== 0) return [`${goruntu}: görüntü bulunamadı.`];
@@ -78,8 +83,8 @@ export const goruntuyuDenetle = (goruntu: string, ekAranan: string[] = []): stri
     sorunlar.push(`kullanıcı: görüntü kök kullanıcıyla çalışıyor ("${kullanici || "tanımsız"}").`);
   }
   const surum = ayar.Labels?.["org.opencontainers.image.version"];
-  if (surum !== cekirdekSurumu) {
-    sorunlar.push(`sürüm etiketi: "${surum}", çekirdeğin sürümü "${cekirdekSurumu}".`);
+  if (surum !== beklenenSurum) {
+    sorunlar.push(`sürüm etiketi: "${surum}", çekirdeğin sürümü "${beklenenSurum}".`);
   }
 
   const gizliler = [...gizliDegerler().map(({ deger }) => deger), ...ekAranan];
@@ -160,7 +165,7 @@ export const goruntuyuDenetle = (goruntu: string, ekAranan: string[] = []): stri
     "sh",
     goruntu,
     "-c",
-    `test -f cekirdek/surum-notlari/${cekirdekSurumu}.md && ls cekirdek/veritabani/degisiklikler/*.sql >/dev/null`,
+    `test -f cekirdek/surum-notlari/${beklenenSurum}.md && ls cekirdek/veritabani/degisiklikler/*.sql >/dev/null`,
   ]);
   if (notlar.status !== 0) {
     sorunlar.push(

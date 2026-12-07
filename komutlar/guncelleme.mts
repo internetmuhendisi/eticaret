@@ -7,7 +7,7 @@ import {
   guncellenebilirMi,
 } from "../cekirdek/ayar-semasi/guncelleme-saati.ts";
 import { type AradakiSurumler, surumKarsilastir } from "../cekirdek/surum-notlari/bilgi.ts";
-import type { YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
+import { etkinYigini, type YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
 
 // --- Süreler (karar 0236) ---
 
@@ -57,7 +57,7 @@ export const guncellemeAdimlari: readonly GuncellemeAdimi[] = [
     onay: "yok",
     oncekiler: [],
     denetim:
-      "Kimlikteki sürüm çekirdekten eski, büyük sürüm aynı; site açık, çalışan sürüm kimliktekiyle aynı, son bekçi raporlarında sorun ve açık uyarı yok; hedef sürüm deneme sitesinde yayında, bekleme süresi dolmuş, o süre içinde uyarı açılmamış",
+      "Hedef sürüm (çekirdeğin sürümü ya da --surum) kimliktekinden yeni, çekirdekten yeni değil, büyük sürüm aynı; site açık, çalışan sürüm kimliktekiyle aynı, son bekçi raporlarında sorun ve açık uyarı yok; hedef sürüm deneme sitesinde bekleme süresi boyunca kesintisiz yayında kalmış, o dönemde uyarı açılmamış",
     geriAlis: "Hiçbir şey yazılmaz",
   },
   {
@@ -190,7 +190,7 @@ export const baslangicDurumu = (
   if (onceki !== undefined && (onceki.sonuc === undefined || onceki.kayitYazildi === false)) {
     if (onceki.hedef !== hedef) {
       return {
-        hata: `${onceki.hedef} güncellemesi yarım; çekirdek ${hedef}: önce o güncelleme bitirilir.`,
+        hata: `${onceki.hedef} güncellemesi yarım; istenen hedef ${hedef}: önce o güncelleme bitirilir.`,
       };
     }
     return onceki;
@@ -279,18 +279,61 @@ export type OnkosulGirdisi = {
   saglikSurumu: string | undefined;
   saglikHatasi: string | undefined;
   bekci: BekciDurumu;
-  // Deneme sitesinin etkin yayını ve bekçideki hâli (site deneme sitesinin kendisiyse yok).
-  deneme?: { etkin: YayinKaydi | undefined; bekci: BekciDurumu };
+  // Hedef sürümün deneme sitesindeki son dönemi (surumunDonemi) ve deneme sitesinin bekçideki hâli (site deneme
+  // sitesinin kendisiyse yok).
+  deneme?: { donem: SurumDonemi | undefined; bekci: BekciDurumu };
   simdi: Date;
 };
 
 const buyuk = (surum: string) => surum.split(".")[0];
 
+// Bir sürümün bir sitedeki son kesintisiz dönemi (kart 0436): başarılı kayıtlar sırayla yığını kurar, etkin yayının
+// sürümü o yayının kaydındaki sürümdür. Dönem, etkin sürümün bu sürüm olduğu son ardışık kayıtların ilkinin anında
+// başlar, sürüm değiştiren ilk kaydın anında biter (sürüyorsa bitiş yok). yayin, dönemin son etkin yayınının kaydıdır:
+// çekirdeğin hangi git kaydından kurulduğu ondadır. Sürüm o sitede hiç etkin olmadıysa undefined.
+export type SurumDonemi = { baslangic: string; bitis?: string; yayin: YayinKaydi };
+export const surumunDonemi = (kayitlar: YayinKaydi[], surum: string): SurumDonemi | undefined => {
+  // Başarısız kayıt ayrıca süzülmez: yığın yalnız başarılı kayıtlarla kurulur, her kaydın numarası ayrıdır
+  // (yeniNumara), başarısız yayının numarası etkin olmaz.
+  let donem: SurumDonemi | undefined;
+  let surerken = false;
+  for (const [sira, kayit] of kayitlar.entries()) {
+    const etkin = etkinYigini(kayitlar.slice(0, sira + 1)).at(-1);
+    const yayin =
+      etkin === undefined ? undefined : kayitlar.find((k) => k.tur === "yayin" && k.no === etkin);
+    if (yayin !== undefined && yayin.surum === surum) {
+      donem = surerken ? { ...(donem as SurumDonemi), yayin } : { baslangic: kayit.zaman, yayin };
+      surerken = true;
+    } else if (surerken) {
+      donem = { ...(donem as SurumDonemi), bitis: kayit.zaman };
+      surerken = false;
+    }
+  }
+  return donem;
+};
+
+// --surum ile verilen hedef (kart 0436): kimliktekinden yeni, çekirdeğin sürümünden yeni değil, okunur bilgisi var.
+export const hedefSurumHatalari = (
+  hedef: string,
+  g: { kimlik: string; cekirdek: string; bilinenler: readonly string[] },
+): string[] => {
+  if (!/^\d+\.\d+\.\d+$/.test(hedef)) return [`hedef sürüm biçimi geçersiz: ${hedef}`];
+  const hatalar: string[] = [];
+  if (surumKarsilastir(hedef, g.cekirdek) > 0) {
+    hatalar.push(`hedef ${hedef} bu çekirdekten (${g.cekirdek}) yeni`);
+  }
+  if (!g.bilinenler.includes(hedef)) hatalar.push(`${hedef} sürümünün notu yok`);
+  if (surumKarsilastir(hedef, g.kimlik) <= 0) {
+    hatalar.push(`hedef ${hedef}, kimlikteki sürümden (${g.kimlik}) yeni değil`);
+  }
+  return hatalar;
+};
+
 // Durduran önkoşullar; boşsa güncelleme başlar.
 export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
   const hatalar: string[] = [];
   if (surumKarsilastir(g.eski, g.hedef) >= 0) {
-    return [`kimlikteki sürüm ${g.eski}, çekirdek ${g.hedef}: güncellenecek bir şey yok`];
+    return [`kimlikteki sürüm ${g.eski}, hedef ${g.hedef}: güncellenecek bir şey yok`];
   }
   if (buyuk(g.eski) !== buyuk(g.hedef)) {
     hatalar.push(
@@ -318,25 +361,35 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
     hatalar.push(`açık bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
   }
   if (g.deneme !== undefined) {
-    const { etkin, bekci } = g.deneme;
-    if (etkin?.surum !== g.hedef) {
-      hatalar.push(
-        `${g.hedef} deneme sitesinde (${denemeSitesiKodu}) yayında değil (etkin ${etkin?.surum ?? "yok"})`,
-      );
+    const { donem, bekci } = g.deneme;
+    if (donem === undefined) {
+      hatalar.push(`${g.hedef} deneme sitesinde (${denemeSitesiKodu}) hiç yayında olmadı`);
     } else {
       const guvenlik = g.aradaki.guvenlik.length > 0;
       const bekleme = guvenlik
         ? guncellemeSureleri.guvenlikBeklemesiMs
         : guncellemeSureleri.denemeBeklemesiMs;
-      const yayin = Date.parse(etkin.zaman);
-      const kalan = yayin + bekleme - g.simdi.getTime();
-      if (kalan > 0) {
+      const baslangic = Date.parse(donem.baslangic);
+      const bitis = donem.bitis === undefined ? undefined : Date.parse(donem.bitis);
+      const sureAdi = guvenlik ? "güvenlik sürümü, 1 saat" : "24 saat";
+      if (bitis !== undefined && bitis - baslangic < bekleme) {
         hatalar.push(
-          `deneme sitesinde bekleme sürüyor (${guvenlik ? "güvenlik sürümü, 1 saat" : "24 saat"}): ${Math.ceil(kalan / 60_000)} dakika kaldı`,
+          `${g.hedef} deneme sitesinde yalnız ${Math.floor((bitis - baslangic) / 60_000)} dakika yayında kaldı (${sureAdi} gerekir)`,
         );
+      } else if (bitis === undefined) {
+        const kalan = baslangic + bekleme - g.simdi.getTime();
+        if (kalan > 0) {
+          hatalar.push(
+            `deneme sitesinde bekleme sürüyor (${sureAdi}): ${Math.ceil(kalan / 60_000)} dakika kaldı`,
+          );
+        }
       }
+      // Açık uyarı her zaman sayılır; kapanmış uyarı yalnız hedefin dönemi içinde açıldıysa (kapanmış olsa da).
       for (const u of bekci.uyarilar.filter(
-        (u) => u.kapanma === null || Date.parse(u.acilma) >= yayin,
+        (u) =>
+          u.kapanma === null ||
+          (Date.parse(u.acilma) >= baslangic &&
+            (bitis === undefined || Date.parse(u.acilma) < bitis)),
       )) {
         hatalar.push(`deneme sitesinde bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
       }

@@ -26,6 +26,8 @@ export type YayinKaydi = {
   bellekSiniri?: string;
   // Yayınlanan çekirdeğin parmak izi (kart 0040, karar 0205). Bu alandan önceki kayıtların izi git kaydından hesaplanır.
   cekirdekIzi?: string;
+  // Eski sürümün yayınında (kart 0436, karar 0252) site klasörünün ve komutun kaydı; "kayit" çekirdeğin kaydıdır.
+  siteKaydi?: string;
 };
 
 export const yayinKayitlariniCoz = (metin: string): YayinKaydi[] =>

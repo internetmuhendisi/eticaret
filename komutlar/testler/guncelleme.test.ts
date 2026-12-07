@@ -17,11 +17,13 @@ import {
   guncellemeAdimlari,
   guncellemeSureleri,
   guncellemeTarifiHatalari,
+  hedefSurumHatalari,
   kayitEklemeBetigi,
   type OnkosulGirdisi,
   olayOzu,
   onkosulHatalari,
   siradakiGuncellemeAdimi,
+  surumunDonemi,
 } from "../guncelleme.mts";
 
 const aradaki = (ek: Partial<AradakiSurumler> = {}): AradakiSurumler => ({
@@ -63,7 +65,10 @@ const girdi = (ek: Partial<OnkosulGirdisi> = {}): OnkosulGirdisi => ({
   saglikSurumu: "0.92.0",
   saglikHatasi: undefined,
   bekci: temizBekci,
-  deneme: { etkin: yayin("0.93.0", "2026-12-04T12:00:00Z"), bekci: temizBekci },
+  deneme: {
+    donem: { baslangic: "2026-12-04T12:00:00Z", yayin: yayin("0.93.0", "2026-12-04T12:00:00Z") },
+    bekci: temizBekci,
+  },
   simdi,
   ...ek,
 });
@@ -143,15 +148,13 @@ describe("önkoşullar", () => {
   });
 
   it("deneme sitesi: hedef yayında olmalı, 24 saat (güvenlikte 1 saat) beklenir, o süre içinde uyarı açılmamış olmalı", () => {
-    const deneme = (zaman: string, bekci = temizBekci) => ({
-      etkin: yayin("0.93.0", zaman),
+    const deneme = (zaman: string, bekci = temizBekci, bitis?: string) => ({
+      donem: { baslangic: zaman, ...(bitis ? { bitis } : {}), yayin: yayin("0.93.0", zaman) },
       bekci,
     });
     expect(
-      onkosulHatalari(
-        girdi({ deneme: { etkin: yayin("0.92.0", "2026-12-01T00:00:00Z"), bekci: temizBekci } }),
-      ).join(),
-    ).toMatch(/deneme sitesinde \(ornek-magaza\) yayında değil/);
+      onkosulHatalari(girdi({ deneme: { donem: undefined, bekci: temizBekci } })).join(),
+    ).toMatch(/0\.93\.0 deneme sitesinde \(ornek-magaza\) hiç yayında olmadı/);
     // Sınırda: tam 24 saat geçer, bir dakika eksik geçmez.
     expect(onkosulHatalari(girdi({ deneme: deneme("2026-12-04T12:00:00Z") }))).toEqual([]);
     expect(onkosulHatalari(girdi({ deneme: deneme("2026-12-04T12:01:00Z") })).join()).toMatch(
@@ -191,9 +194,111 @@ describe("önkoşullar", () => {
     ).toEqual([]);
   });
 
+  it("deneme sitesi sonraki sürüme geçmişse (kart 0436): hedefin dönemi bekleme süresini doldurmuş olmalı, dönemindeki uyarı sayılır, sonrakiler sayılmaz, açık uyarı her zaman sayılır", () => {
+    const bitmis = (bekci: BekciDurumu, bitis = "2026-12-03T00:00:00Z") => ({
+      donem: {
+        baslangic: "2026-12-02T00:00:00Z",
+        bitis,
+        yayin: yayin("0.93.0", "2026-12-02T00:00:00Z"),
+      },
+      bekci,
+    });
+    // Sınırda: tam 24 saat yayında kalmış dönem geçer, bir dakika eksik geçmez (bekleme sürmez, kalıcıdır).
+    expect(onkosulHatalari(girdi({ deneme: bitmis(temizBekci) }))).toEqual([]);
+    expect(
+      onkosulHatalari(girdi({ deneme: bitmis(temizBekci, "2026-12-02T23:59:00Z") })).join(),
+    ).toMatch(/yalnız 1439 dakika yayında kaldı \(24 saat gerekir\)/);
+    const uyari = (acilma: string, kapanma: string | null): BekciDurumu => ({
+      sonRapor: null,
+      raporlar: [],
+      uyarilar: [{ kontrol: "prova", ilk_neden: "acilamadi", acilma, kapanma }],
+    });
+    expect(
+      onkosulHatalari(
+        girdi({ deneme: bitmis(uyari("2026-12-02T23:00:00Z", "2026-12-04T00:00:00Z")) }),
+      ).join(),
+    ).toMatch(/deneme sitesinde bekçi uyarısı prova/);
+    // Dönemin bitişinde ve sonrasında açılıp kapanan uyarı o sürümün değildir.
+    expect(
+      onkosulHatalari(
+        girdi({ deneme: bitmis(uyari("2026-12-03T00:00:00Z", "2026-12-03T01:00:00Z")) }),
+      ),
+    ).toEqual([]);
+    expect(
+      onkosulHatalari(girdi({ deneme: bitmis(uyari("2026-12-04T00:00:00Z", null)) })).join(),
+    ).toMatch(/deneme sitesinde bekçi uyarısı prova/);
+  });
+
   it("deneme sitesinin kendisi güncellenirken deneme koşulu yok", () => {
     const { deneme: _, ...kendisi } = girdi();
     expect(onkosulHatalari(kendisi)).toEqual([]);
+  });
+});
+
+describe("sürümün dönemi (kart 0436)", () => {
+  const k = (
+    no: number,
+    surum: string,
+    zaman: string,
+    ek: Partial<YayinKaydi> = {},
+  ): YayinKaydi => ({ ...yayin(surum, zaman), no, etkin: no, kayit: `k${no}`, ...ek });
+  const g = (no: number, etkin: number, surum: string, zaman: string): YayinKaydi =>
+    k(no, surum, zaman, { tur: "geri-donus", etkin });
+
+  it("sürüyorsa bitişsiz, sonraki yayınla biter; aynı sürümün ikinci yayını dönemi kesmez, kaydı sonuncusudur", () => {
+    const kayitlar = [
+      k(1, "0.92.0", "2026-12-01T00:00:00Z"),
+      k(2, "0.93.0", "2026-12-02T00:00:00Z"),
+      k(3, "0.93.0", "2026-12-02T06:00:00Z"),
+    ];
+    expect(surumunDonemi(kayitlar, "0.93.0")).toMatchObject({
+      baslangic: "2026-12-02T00:00:00Z",
+      yayin: { no: 3, kayit: "k3" },
+    });
+    expect(surumunDonemi(kayitlar, "0.93.0")?.bitis).toBeUndefined();
+    const sonra = [...kayitlar, k(4, "0.94.0", "2026-12-03T00:00:00Z")];
+    expect(surumunDonemi(sonra, "0.93.0")).toMatchObject({
+      baslangic: "2026-12-02T00:00:00Z",
+      bitis: "2026-12-03T00:00:00Z",
+    });
+    expect(surumunDonemi(sonra, "0.92.0")?.bitis).toBe("2026-12-02T00:00:00Z");
+    expect(surumunDonemi(sonra, "0.95.0")).toBeUndefined();
+  });
+
+  it("başarısız yayın sayılmaz; geri dönüş yeni dönem başlatır, son dönem seçilir", () => {
+    const kayitlar = [
+      k(1, "0.93.0", "2026-12-01T00:00:00Z"),
+      k(2, "0.94.0", "2026-12-02T00:00:00Z", { sonuc: "basarisiz" }),
+      k(3, "0.94.0", "2026-12-03T00:00:00Z"),
+      g(4, 1, "0.93.0", "2026-12-03T01:00:00Z"),
+    ];
+    expect(surumunDonemi(kayitlar, "0.94.0")).toMatchObject({
+      baslangic: "2026-12-03T00:00:00Z",
+      bitis: "2026-12-03T01:00:00Z",
+      yayin: { no: 3 },
+    });
+    expect(surumunDonemi(kayitlar, "0.93.0")).toMatchObject({
+      baslangic: "2026-12-03T01:00:00Z",
+      yayin: { no: 1 },
+    });
+    expect(surumunDonemi(kayitlar, "0.93.0")?.bitis).toBeUndefined();
+  });
+});
+
+describe("hedef sürüm (kart 0436)", () => {
+  const bilinenler = ["0.94.0", "0.95.0", "0.96.0", "0.97.0"];
+  it("kimliktekinden yeni, çekirdekten yeni değil, notu var, biçimi doğru", () => {
+    const g = { kimlik: "0.94.0", cekirdek: "0.97.0", bilinenler };
+    expect(hedefSurumHatalari("0.96.0", g)).toEqual([]);
+    expect(hedefSurumHatalari("0.97.0", g)).toEqual([]);
+    expect(hedefSurumHatalari("0.98.0", { ...g, bilinenler: [...bilinenler, "0.98.0"] })).toEqual([
+      "hedef 0.98.0 bu çekirdekten (0.97.0) yeni",
+    ]);
+    expect(hedefSurumHatalari("0.94.0", g)).toEqual([
+      "hedef 0.94.0, kimlikteki sürümden (0.94.0) yeni değil",
+    ]);
+    expect(hedefSurumHatalari("0.95.5", g)).toEqual(["0.95.5 sürümünün notu yok"]);
+    expect(hedefSurumHatalari("0.96", g)).toEqual(["hedef sürüm biçimi geçersiz: 0.96"]);
   });
 });
 

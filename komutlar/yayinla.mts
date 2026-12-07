@@ -10,23 +10,35 @@
 // kimlik dosyasından okunur. Sağlık kontrolü geçmezse eski kutu çalışmaya devam eder ve komut
 // sebebi söyleyip kırmızı biter. Her çalıştırma yayın kaydına yazılır. Şimdilik yalnız deneme
 // ortamına yayın yapılır (kullanıcı kararı).
+//
+// Kimlikteki sürüm bu çekirdekten eskiyse (kart 0436, karar 0252) çekirdek deneme sitesinde o sürümü kuran yayının
+// kaydından gelir (yayin-hazirligi.mts, "Eski sürümün yayını"); kurallar tutmazsa sunucuya dokunulmadan durulur.
 
 import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
+import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import { cekirdekIzi } from "./cekirdek-izi.mts";
 import { siteNumarasiAl } from "./gizli-bilgi.mts";
+import { denemeSitesiKodu } from "./guncelleme.mts";
 import { yayiniDurdurmayanSatir, yayinOrtami } from "./on-kapi.mts";
 import { kok, kayitlariOku as sunuculariOku } from "./sunucu.mts";
-import { yayinla } from "./yayin.mts";
+import { kayitlariOku, yayinla } from "./yayin.mts";
 import {
   asilAdresKilidi,
+  denemedekiSurumYayini,
+  eskiCekirdegiHazirla,
+  eskiSurumHatalari,
   kayittanSiteKlasoru,
+  siteKlasoruFarklari,
   yayinGoruntusunuHazirla,
   yayinKilitleri,
 } from "./yayin-hazirligi.mts";
 
 let gecici: string | undefined;
+let eskiGecici: string | undefined;
+let eskiKopyayiKaldir: (() => string | undefined) | undefined;
 try {
   const [klasor, ortam] = process.argv.slice(2);
   const secenekler = process.argv.slice(4);
@@ -75,15 +87,72 @@ try {
       ? "denetim     sunucu denetimi yeşil"
       : `denetim     yalnız bu sitenin kutusu kırmızı, düzeltme yayını sürüyor: ${kalanlar.join("; ")}`,
   );
-  const etiket = yayinGoruntusunuHazirla(kimlik.cekirdekSurumu, kayit);
+  let etiket: string;
+  let cekirdekKaydi = kayit;
+  let siteKlasoru = yerel;
+  let eskiSurum: { siteKaydi: string; degisiklikKlasoru: string } | undefined;
+  if (kimlik.cekirdekSurumu === cekirdekSurumu) {
+    etiket = yayinGoruntusunuHazirla(kimlik.cekirdekSurumu, kayit);
+  } else {
+    const denemeYayini = denemedekiSurumYayini(
+      kayitlariOku(sunucu.ipv4, yayinOrtami, denemeSitesiKodu),
+      kimlik.cekirdekSurumu,
+    );
+    let iz: string | undefined;
+    let ataMi = false;
+    let farklar: string[] = [];
+    if (denemeYayini !== undefined) {
+      const k = denemeYayini.kayit;
+      ataMi = spawnSync("git", ["-C", kok, "merge-base", "--is-ancestor", k, kayit]).status === 0;
+      try {
+        iz = cekirdekIzi(kok, k);
+      } catch {
+        iz = undefined;
+      }
+      if (ataMi) {
+        // Demo paketleri çekirdeğin kaydından; site klasörü iki kayıtta karşılaştırılır.
+        if (gecici) rmSync(gecici, { recursive: true, force: true });
+        siteKlasoru = kayittanSiteKlasoru(kayit, klasor, k);
+        gecici = dirname(dirname(siteKlasoru));
+        const eski = kayittanSiteKlasoru(k, klasor, k);
+        eskiGecici = dirname(dirname(eski));
+        farklar = siteKlasoruFarklari(siteKlasoru, eski);
+      }
+    }
+    const hatalar = eskiSurumHatalari({
+      surum: kimlik.cekirdekSurumu,
+      cekirdek: cekirdekSurumu,
+      kodAdi: kimlik.kodAdi,
+      denemeSitesi: denemeSitesiKodu,
+      denemeYayini,
+      ataMi,
+      iz,
+      farklar,
+    });
+    if (hatalar.length > 0 || denemeYayini === undefined) {
+      throw new Error(`Eski sürümün yayını yapılmaz:\n  ${hatalar.join("\n  ")}`);
+    }
+    cekirdekKaydi = denemeYayini.kayit;
+    console.log(
+      `eski sürüm  ${kimlik.cekirdekSurumu}: çekirdek ${cekirdekKaydi.slice(0, 12)} (deneme sitesinin yayın ${denemeYayini.no}), site klasörü ${kayit.slice(0, 12)}`,
+    );
+    const hazir = eskiCekirdegiHazirla(kimlik.cekirdekSurumu, cekirdekKaydi);
+    eskiKopyayiKaldir = hazir.kaldir;
+    etiket = hazir.etiket;
+    eskiSurum = {
+      siteKaydi: kayit,
+      degisiklikKlasoru: join(hazir.klasor, "cekirdek", "veritabani", "degisiklikler"),
+    };
+  }
   const yayin = await yayinla({
     ipv4: sunucu.ipv4,
     ortam: yayinOrtami,
     kimlik,
     siteNumarasi: siteNumarasiAl(kimlik.kodAdi),
-    klasor: yerel,
+    klasor: siteKlasoru,
     etiket,
-    kayit,
+    kayit: cekirdekKaydi,
+    ...(eskiSurum ? { eskiSurum } : {}),
     yedektenOnayli: secenekler.includes("--yedekten-onayli"),
     yaz: (satir) => console.log(satir),
   });
@@ -94,6 +163,9 @@ try {
   console.error((hata as Error).message);
   process.exitCode = 1;
 } finally {
-  // Kayıttan çıkarılan geçici klasör silinir.
+  // Kayıttan çıkarılan geçici klasörler ve eski çekirdeğin kopyası silinir.
   if (gecici) rmSync(gecici, { recursive: true, force: true });
+  if (eskiGecici) rmSync(eskiGecici, { recursive: true, force: true });
+  const kalan = eskiKopyayiKaldir?.();
+  if (kalan) console.error(`uyarı: eski çekirdeğin kopyası kaldırılamadı: ${kalan}`);
 }
