@@ -274,10 +274,23 @@ describe("sitelerin planı", () => {
 
 describe("komutun seçenekleri", () => {
   it.each([
-    [["--prova"], { kip: "prova", anaDustu: false, onayli: false, adimOnaylari: [] }],
+    [
+      ["--prova"],
+      { kip: "prova", anaDustu: false, onayli: false, adimOnaylari: [], sonAdim: undefined },
+    ],
+    [
+      ["--prova", "--onayli", "--son-adim=sunucu"],
+      { kip: "prova", anaDustu: false, onayli: true, adimOnaylari: [], sonAdim: "sunucu" },
+    ],
     [
       ["--gercek", "--ana-dustu", "--onayli", "--adim-onayi=adresler"],
-      { kip: "gercek", anaDustu: true, onayli: true, adimOnaylari: ["adresler"] },
+      {
+        kip: "gercek",
+        anaDustu: true,
+        onayli: true,
+        adimOnaylari: ["adresler"],
+        sonAdim: undefined,
+      },
     ],
   ])("%j", (argumanlar, beklenen) => {
     expect(girdiyiOku(argumanlar)).toEqual(beklenen);
@@ -288,6 +301,7 @@ describe("komutun seçenekleri", () => {
     [["--prova", "--gercek"], "Kip seçin"],
     [["--prova", "--ana-dustu"], "yalnız --gercek"],
     [["--prova", "--kuru"], "Bilinmeyen seçenek"],
+    [["--prova", "--son-adim=yok"], "Bilinmeyen adım"],
   ])("%j reddedilir", (argumanlar, hata) => {
     expect(() => girdiyiOku(argumanlar)).toThrow(hata);
   });

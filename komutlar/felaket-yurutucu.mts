@@ -37,13 +37,16 @@ export type YurutmeGirdisi = {
   durumuYaz: (durum: FelaketDurumu) => void;
   // Gerçek kipte onaylanan onaylı adımlar (--adim-onayi=<kod>).
   onaylananAdimlar: string[];
+  // Bu adım bitince durur (provada joker kayıt sunucunun adresi belli olunca eklenir, kart 0446).
+  sonAdim?: string | undefined;
   yaz: (satir: string) => void;
   simdi?: () => number;
 };
 
 export type YurutmeSonucu =
   | { sonuc: "bitti"; durum: FelaketDurumu }
-  | { sonuc: "onay-bekliyor"; adim: string; durum: FelaketDurumu };
+  | { sonuc: "onay-bekliyor"; adim: string; durum: FelaketDurumu }
+  | { sonuc: "durdu"; adim: string; durum: FelaketDurumu };
 
 const siteAdi = (p: SitePlani): string => `${p.ortam}/${p.kodAdi}`;
 
@@ -138,6 +141,7 @@ export const felaketiYurut = async (g: YurutmeGirdisi): Promise<YurutmeSonucu> =
     durum = adimiBitir(durum, adim.kod, bas, simdi());
     g.durumuYaz(durum);
     g.yaz(`bitti       ${adim.ad} (${Math.round((simdi() - bas) / 1000)} sn)`);
+    if (adim.kod === g.sonAdim) return { sonuc: "durdu", adim: adim.kod, durum };
   }
   return { sonuc: "bitti", durum };
 };

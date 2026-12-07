@@ -48,6 +48,7 @@ const yurut = async (
     durum?: FelaketDurumu | null | undefined;
     onay?: string[];
     dusur?: { is: string; site?: string };
+    sonAdim?: string;
   } = {},
 ) => {
   const gunluk: string[] = [];
@@ -63,6 +64,7 @@ const yurut = async (
       durum: g.durum ?? null,
       durumuYaz: (d) => yazilanlar.push(structuredClone(d)),
       onaylananAdimlar: g.onay ?? [],
+      sonAdim: g.sonAdim,
       yaz: () => {},
       simdi: () => {
         saat += 1000;
@@ -129,6 +131,14 @@ describe("felaket kurulumunun akışı", () => {
       "yayin toprak-atolye",
       "dogrula",
     ]);
+  });
+
+  it("son adımda durur, sonraki çalışma oradan sürer", async () => {
+    const ilk = await yurut({ sonAdim: "sunucu" });
+    expect(ilk.sonuc).toMatchObject({ sonuc: "durdu", adim: "sunucu" });
+    expect(ilk.gunluk).toEqual(["sunucu"]);
+    const ikinci = await yurut({ durum: ilk.son });
+    expect(ikinci.gunluk[0]).toBe("gizli-kopya deneme");
   });
 
   it("süreler adım adım ve toplam yazılır", async () => {

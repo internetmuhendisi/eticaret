@@ -6,6 +6,8 @@
 //                                         Aynısı, gerçek felaketin planı. --ana-dustu: ana sunucunun veri merkezi
 //                                         düştü, sunucu öteki Alman veri merkezinde açılır (karar 0260).
 //   ... --onayli                          Çalıştırır. Yarıda kalırsa aynı komut kaldığı adımdan sürer.
+//   ... --son-adim=<kod>                  Bu adım bitince durur.
+//   ... --adim-onayi=<kod>                Gerçek kipte dışarıyı değiştiren adımın onayı.
 //
 // Prova geçici sunucuda, geçici adreslerle (*.felaket.<alan>) ve dış etkiler kapalı çalışır; korumaları tarifte.
 
@@ -21,6 +23,7 @@ import {
   durumuYaz,
   type FelaketKipi,
   type FelaketSunucusuTanimi,
+  felaketAdimlari,
   felaketKayitDosyasi,
   felaketSunucusuTanimi,
   gercekKonum,
@@ -76,15 +79,19 @@ export type FelaketGirdisi = {
   anaDustu: boolean;
   onayli: boolean;
   adimOnaylari: string[];
+  sonAdim: string | undefined;
 };
 
 export const girdiyiOku = (argumanlar: string[]): FelaketGirdisi => {
   const bilinen = ["--prova", "--gercek", "--ana-dustu", "--onayli"];
+  const sonAdim = argumanlar.find((a) => a.startsWith("--son-adim="))?.slice("--son-adim=".length);
+  if (sonAdim !== undefined && !felaketAdimlari.some((a) => a.kod === sonAdim))
+    throw new Error(`Bilinmeyen adım: ${sonAdim}`);
   const adimOnaylari = argumanlar
     .filter((a) => a.startsWith("--adim-onayi="))
     .map((a) => a.slice("--adim-onayi=".length));
   const bilinmeyen = argumanlar.filter(
-    (a) => !bilinen.includes(a) && !a.startsWith("--adim-onayi="),
+    (a) => !bilinen.includes(a) && !a.startsWith("--adim-onayi=") && !a.startsWith("--son-adim="),
   );
   if (bilinmeyen.length > 0) throw new Error(`Bilinmeyen seçenek: ${bilinmeyen.join(" ")}`);
   const prova = argumanlar.includes("--prova");
@@ -97,6 +104,7 @@ export const girdiyiOku = (argumanlar: string[]): FelaketGirdisi => {
     anaDustu: argumanlar.includes("--ana-dustu"),
     onayli: argumanlar.includes("--onayli"),
     adimOnaylari,
+    sonAdim,
   };
 };
 
@@ -362,6 +370,7 @@ const calistir = async (girdi: FelaketGirdisi): Promise<void> => {
     durum,
     durumuYaz: (d) => durumuYaz(d),
     onaylananAdimlar: girdi.adimOnaylari,
+    sonAdim: girdi.sonAdim,
     yaz,
   });
   for (const satir of sureSatirlari(sonuc.durum)) console.log(satir);
