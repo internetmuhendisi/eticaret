@@ -356,4 +356,13 @@ describe("yayın komutu kuralı kullanır (yalnız yazıyla denetlenir: yayın s
     expect(kural).toBeLessThan(govde.indexOf("goruntuyuDenetle("));
     expect(kural).toBeLessThan(govde.indexOf("projeAdresiniHazirla("));
   });
+
+  // Yedeklerden kurulumda (kart 0445) eski sürüm yayınlanır: görüntü bu bilgisayardaki çekirdeğin değil, yayınlanan
+  // sürümün sürümüyle denetlenir.
+  it.each([
+    ["yayin.mts", "goruntuyuDenetle(girdi.etiket, [], surum)"],
+    ["sahip-paneli-yayini.mts", "goruntuyuDenetle(etiket, [], surum)"],
+  ])("%s görüntüyü yayınlanan sürümle denetler", (dosya, cagri) => {
+    expect(readFileSync(join(kok, "komutlar", dosya), "utf8")).toContain(cagri);
+  });
 });

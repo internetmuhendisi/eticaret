@@ -398,7 +398,8 @@ const yayinlaKilitli = async ({
       cekirdekIzi(kok, k),
     );
     if (cakisma) throw new Error(cakisma);
-    const hatalar = goruntuyuDenetle(etiket);
+    // Görüntü yayınlanan sürümle denetlenir: yedeklerden kurulumda (kart 0445) eski sürüm yayınlanır.
+    const hatalar = goruntuyuDenetle(etiket, [], surum);
     if (hatalar.length > 0) throw new Error(`Görüntü denetimden geçmedi: ${hatalar.join("; ")}`);
     const hataIzlemeAdresi = projeAdresiniHazirla(ipv4, sahipOrtami, sahipAdi);
     yaz("hazır       sahip paneli hata izleme projesi");
