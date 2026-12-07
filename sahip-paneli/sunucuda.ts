@@ -6,6 +6,9 @@
 //   node sahip/sunucuda.mjs hesap-ac <e-posta>
 //   node sahip/sunucuda.mjs hesap-sayisi
 //   node sahip/sunucuda.mjs sifre-yenile [iki-asama-sifirla]   (kart 0408)
+//   node sahip/sunucuda.mjs olay-haberi-denemesi              (kart 0442; çalışan sahip kutusunda, docker exec ile)
+// Olay haberi denemesi yalnız geçici deneme sitesine (olayHaberiDenemeYeri) haber gönderir: olayı açar, haberi panelin
+// servisiyle gönderir, olayı deneme notuyla kapatır. Ana anahtar, gönderici ve sunucu kayıtları kutunun kendisinindir.
 // Adres yalnız gizliBilgi() ile okunur ve ekrana basılmaz; adres sahip panelinin değilse hiçbir şey yapılmaz. Şifreyi
 // hesap-ac ve sifre-yenile burada üretir, yalnız standart çıktıya bir kez yazar.
 import { randomBytes } from "node:crypto";
@@ -13,10 +16,13 @@ import { join } from "node:path";
 import { isNull } from "drizzle-orm";
 import { gizliBilgi } from "../cekirdek/ayar-semasi/gizli-bilgi.ts";
 import { BilinenHata } from "../cekirdek/kapi/zarf.ts";
-import { baglan } from "../cekirdek/veritabani/baglanti.ts";
+import { baglan, baglantiyiKapat } from "../cekirdek/veritabani/baglanti.ts";
 import { siteVeritabaniniGuncelle } from "../cekirdek/veritabani/guncelle.ts";
-import { sahipPaneliAdi, sahipVeritabaniAdi } from "./ad.ts";
+import { olayHaberiDenemeYeri, sahipPaneliAdi, sahipVeritabaniAdi } from "./ad.ts";
 import { sahipHesabiAc, sahipSifresiniYenile } from "./hesap.ts";
+import { haberGonder } from "./olaylar/haber.ts";
+import { haberBaglami } from "./olaylar/haber-baglami.ts";
+import { olayAc, olayAyrintisi, olayiKapat } from "./olaylar/servis.ts";
 import { yoneticiler } from "./veritabani/tablolar.ts";
 
 const yaz = (satir: string): void => {
@@ -79,6 +85,55 @@ try {
         ? "Eski şifre ve oturumlar geçmez. İki aşamalı giriş sıfırlandı: ilk girişte yeniden kurulur."
         : "Eski şifre ve oturumlar geçmez. Şifre bir daha gösterilmez, güvenli bir yere yazın.",
     );
+  } else if (islem === "olay-haberi-denemesi" && eposta === undefined) {
+    const an = new Date();
+    const olay = await olayAc(
+      veritabani,
+      {
+        baslik: "Deneme: mağaza sahibine olay haberi (kart 0442)",
+        tur: "site-erisilemez",
+        onem: "dusuk",
+        siteler: [olayHaberiDenemeYeri],
+        baslangic: null,
+      },
+      an,
+    );
+    const surum = async () => (await olayAyrintisi(veritabani, olay))?.olay.surum ?? 0;
+    try {
+      const sonuc = await haberGonder(
+        veritabani,
+        haberBaglami(),
+        {
+          olay,
+          surum: await surum(),
+          yer: olayHaberiDenemeYeri,
+          tur: "acilis",
+          konu: "Deneme: altyapıdan haber",
+          metin:
+            "Bu bir deneme haberidir; sitenizde bir sorun yok.\n\nAltyapıdan gelen haberlerin panelinize ve e-postanıza ulaştığını ölçüyoruz.",
+        },
+        new Date(),
+      );
+      yaz(
+        `haber       kimlik=${sonuc.kimlik} panel=${sonuc.panel} eposta=${sonuc.eposta} alici=${sonuc.alici}`,
+      );
+    } finally {
+      await olayiKapat(
+        veritabani,
+        olay,
+        await surum(),
+        {
+          neOldu: "Bilerek yapılan deneme: geçici deneme sitesine olay haberi gönderildi.",
+          neden: "Kart 0442'nin ölçümü; gerçek bir sorun yok.",
+          yapilanlar: "Haber panelin servisiyle gönderildi, deneme sitesi sonra kaldırıldı.",
+          etkisi: "Yok; gerçek bir mağaza etkilenmedi.",
+          acilanKartlar: "Yok (kart 0442).",
+        },
+        new Date(),
+      );
+      yaz(`olay        ${olay} kapandı`);
+      await baglantiyiKapat();
+    }
   } else if (islem === "hesap-sayisi") {
     const satirlar = await veritabani
       .select({ kimlik: yoneticiler.kimlik })
@@ -87,7 +142,7 @@ try {
     yaz(`hesap-sayisi ${satirlar.length}`);
   } else {
     hata(
-      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla]",
+      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla] | olay-haberi-denemesi",
     );
   }
 } catch (sorun) {

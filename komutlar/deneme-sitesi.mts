@@ -10,6 +10,7 @@ import {
 } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { denemeSitesiAyarDosyasi } from "./deneme-sitesi-ayarlari.mts";
+import { denemeAdresi } from "./on-kapi.mts";
 import { kayittanDemolariCikar } from "./yayin-hazirligi.mts";
 
 export const denemeSiteKlasoru = (girdi: {
@@ -18,8 +19,10 @@ export const denemeSiteKlasoru = (girdi: {
   kodAdi: string;
   gorunenAd: string;
   logo: Buffer;
+  // Satıştaki gerçek mağaza (olay haberi denemesi, kart 0442): haber yalnız ona gider (karar 0253). Yazılmamışsa demo.
+  satistakiGercek?: boolean;
 }): { klasor: string; site: Site } => {
-  const { klasorKoku, kayit, kodAdi, gorunenAd, logo } = girdi;
+  const { klasorKoku, kayit, kodAdi, gorunenAd, logo, satistakiGercek = false } = girdi;
   const siteKoku = join(klasorKoku, kodAdi);
   rmSync(siteKoku, { recursive: true, force: true });
   const klasor = join(siteKoku, "siteler", kodAdi);
@@ -27,8 +30,9 @@ export const denemeSiteKlasoru = (girdi: {
   const kimlik = {
     kodAdi,
     gorunenAd,
-    tur: "demo",
-    adresler: {},
+    tur: satistakiGercek ? "gercek" : "demo",
+    // Gerçek mağazanın yoklaması ve haberi kimlikteki deneme adresine gider (kart 0442).
+    adresler: satistakiGercek ? { deneme: `https://${denemeAdresi(kodAdi)}` } : {},
     cekirdekSurumu,
     teslimDurumu: {
       magazaSahibiHesabi: "gerekmez",
@@ -37,7 +41,13 @@ export const denemeSiteKlasoru = (girdi: {
     },
   };
   writeFileSync(join(klasor, "kimlik.json"), `${JSON.stringify(kimlik, null, 2)}\n`);
-  writeFileSync(join(klasor, "ayarlar.json"), denemeSitesiAyarDosyasi());
+  const ayarlar = denemeSitesiAyarDosyasi();
+  writeFileSync(
+    join(klasor, "ayarlar.json"),
+    satistakiGercek
+      ? `${JSON.stringify({ ...JSON.parse(ayarlar), satisaAcilis: { durum: "acik" } }, null, 2)}\n`
+      : ayarlar,
+  );
   mkdirSync(join(klasor, markaKlasoru));
   writeFileSync(join(klasor, markaKlasoru, "logo.webp"), logo);
   kayittanDemolariCikar(kayit, klasor);

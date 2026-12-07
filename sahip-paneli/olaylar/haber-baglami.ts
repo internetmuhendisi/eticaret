@@ -1,9 +1,10 @@
 // Olay haberinin sunucudaki bağlamı (kart 0442): siteler sunucunun kayıtlarından (yoklamanın kaynağı), istek sitenin
 // geçerli adresine bu siteye özel anahtarla (ana anahtardan türer), e-posta sahip panelinin göndericisiyle.
 import { siteninSahipAnahtari } from "../../cekirdek/kapi/sahip-anahtari";
-import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
+// Bağlantı çekirdeğin havuzundandır (oturum.ts ile aynı); oturum.ts içe aktarılmaz: sunucu aracı (sunucuda.ts) da bu
+// dosyayı paketler, next/headers taşınmaz.
+import { siteninVeritabani, type Veritabani } from "../../cekirdek/veritabani/baglanti";
 import { sahipGonderenAdresi, sahipGondericisi } from "../eposta-teslimi/gonderici";
-import { sahipVeritabani } from "../oturum";
 import { sunucudakiSiteler } from "../yoklama/kaynaklar";
 import { siteDurumlari } from "../yoklama/model";
 import { siteyeIste } from "../yoklama/sor";
@@ -11,7 +12,9 @@ import { anaAnahtar, sorulacakAdres } from "../yoklama/yoklama";
 import type { HaberBaglami, HaberSitesi } from "./haber";
 
 // Satış durumu sitenin son geçerli cevabından (yoklama, karar 0239): site kapalıysa son bilinen.
-export const haberSiteleri = async (vt: Veritabani = sahipVeritabani()): Promise<HaberSitesi[]> => {
+export const haberSiteleri = async (
+  vt: Veritabani = siteninVeritabani(),
+): Promise<HaberSitesi[]> => {
   const satislar = new Map(
     (
       await vt.select({ site: siteDurumlari.site, cevap: siteDurumlari.cevap }).from(siteDurumlari)
