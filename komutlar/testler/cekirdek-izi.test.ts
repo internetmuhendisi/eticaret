@@ -362,6 +362,9 @@ describe("yayın komutu kuralı kullanır (yalnız yazıyla denetlenir: yayın s
   it.each([
     ["yayin.mts", "goruntuyuDenetle(girdi.etiket, [], surum)"],
     ["sahip-paneli-yayini.mts", "goruntuyuDenetle(etiket, [], surum)"],
+    ["yayin.mts", "goruntuyuGonder(ipv4, girdi.etiket, surum)"],
+    ["sahip-paneli-yayini.mts", "goruntuyuGonder(ipv4, etiket, surum)"],
+    ["sunucu-veritabani.mts", "goruntuyuGonder(ipv4, site.etiket, site.surum)"],
   ])("%s görüntüyü yayınlanan sürümle denetler", (dosya, cagri) => {
     expect(readFileSync(join(kok, "komutlar", dosya), "utf8")).toContain(cagri);
   });

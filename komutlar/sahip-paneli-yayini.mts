@@ -409,7 +409,7 @@ const yayinlaKilitli = async ({
     // Veritabanı kutusu sahip panelinin ağına bağlı değilse ağ canlı bağlanır, kutu yeniden kurulmaz (kart 0355).
     veritabaniKutusunuKur(ipv4, sahipOrtami, yaz);
     yaz(sunucudaCalistir(ipv4, sahipVeritabaniAcmaBetigi()).trim());
-    const { kimlik: goruntu, etiket: sunucudakiEtiket } = goruntuyuGonder(ipv4, etiket);
+    const { kimlik: goruntu, etiket: sunucudakiEtiket } = goruntuyuGonder(ipv4, etiket, surum);
     kayit.goruntu = goruntu;
     const guncelleme = sunucudaCalistir(ipv4, sahipAraciBetigi(sunucudakiEtiket, "guncelle"));
     const sayilar = guncelleme.match(/guncellendi \S+ yeni=(\d+) toplam=(\d+)/);

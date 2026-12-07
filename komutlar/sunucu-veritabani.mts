@@ -388,6 +388,9 @@ export const kendiEtiketiniKaldir = (ipv4: string, etiket: string): void => {
 export const goruntuyuGonder = (
   ipv4: string,
   etiket: string,
+  // Görüntü yayınlanan sürümle denetlenir: eski sürümün yayınında (karar 0252) ve yedeklerden kurulumda (kart 0445)
+  // bu bilgisayardaki çekirdeğin sürümünden farklıdır.
+  beklenenSurum?: string,
 ): { etiket: string; kimlik: string } => {
   const yerel = spawnSync("docker", ["image", "inspect", "-f", "{{.Id}}", etiket], {
     encoding: "utf8",
@@ -395,7 +398,10 @@ export const goruntuyuGonder = (
   if (yerel.status !== 0) {
     throw new Error(`${etiket} görüntüsü bu bilgisayarda yok. Önce: pnpm cekirdek-goruntusu`);
   }
-  const hatalar = goruntuyuDenetle(etiket);
+  const hatalar =
+    beklenenSurum === undefined
+      ? goruntuyuDenetle(etiket)
+      : goruntuyuDenetle(etiket, [], beklenenSurum);
   if (hatalar.length > 0)
     throw new Error(`${etiket} denetimden geçmedi:\n  ${hatalar.join("\n  ")}`);
   const yerelKimlik = goruntuKimligi(yerel.stdout);
@@ -449,7 +455,7 @@ export const siteVeritabaniniHazirla = (
   )) {
     if (satir.trim()) yaz(satir);
   }
-  const { etiket } = goruntuyuGonder(ipv4, site.etiket);
+  const { etiket } = goruntuyuGonder(ipv4, site.etiket, site.surum);
   yaz(`hazır       ${etiket} sunucuda`);
   veritabaniKutusunuKur(ipv4, ortam, yaz);
   yaz(sunucudaCalistir(ipv4, siteAcmaBetigi(ortam, site.kodAdi)).trim());

@@ -733,7 +733,7 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
       yaz,
     );
     kayit.degisiklikToplami = toplam;
-    const { kimlik: goruntu } = goruntuyuGonder(ipv4, girdi.etiket);
+    const { kimlik: goruntu } = goruntuyuGonder(ipv4, girdi.etiket, surum);
     kayit.goruntu = goruntu;
 
     kutuAcildi = true;
