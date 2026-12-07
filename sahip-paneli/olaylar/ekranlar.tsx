@@ -13,7 +13,7 @@ import { olayAdresi } from "../adresler";
 import type { KontrolKodu } from "../bekci/kontroller";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import { AdimIsareti, type HaberSitesiSecimi, HaberVer, KapsamDuzenle } from "./istemci";
-import { type OlayOnemi, type OlayTuru, olayAdimlari } from "./kayit";
+import { type OlayKapatani, type OlayOnemi, type OlayTuru, olayAdimlari } from "./kayit";
 import type { Olay, OlayAyrintisi, OlayOzeti } from "./servis";
 
 const bicim = { dil: sahipDili, saatDilimi: sahipSaatDilimi };
@@ -335,6 +335,9 @@ export function OlayEkrani({
       <div className="flex flex-col gap-6">
         <Uyari tur="basari" baslik={metin("sahip.olay.ekran.kapandiBaslik")}>
           {doldur(metin("sahip.olay.ekran.kapandiAciklama"), { an: an(olay.kapanma) })}
+          {olay.kapatan === null
+            ? null
+            : ` ${metin(`sahip.olay.ekran.kapatan.${olay.kapatan as OlayKapatani}`)}`}
         </Uyari>
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-4">
           {(

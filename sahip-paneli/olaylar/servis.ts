@@ -14,6 +14,7 @@ import {
   kisiselVeriVarMi,
   kontrolunTuru,
   type OlayAdimi,
+  type OlayKapatani,
   type OlayOnemi,
   type OlayTuru,
   olayAyari,
@@ -199,14 +200,15 @@ export type KapanisNotu = {
   acilanKartlar: string;
 };
 
-// Kapanış: beş alan dolu, sınırın içinde ve kişisel verisiz olmalı. "Kapat" adımı işaretlenir, olay bundan sonra
-// değişmez (tetikleyici).
+// Kapanış: beş alan dolu, sınırın içinde ve kişisel verisiz olmalı. "Kapat" adımı işaretlenir, kapatan yazılır, olay
+// bundan sonra değişmez (tetikleyici). Panelin ekranı da sunucu aracı da (kart 0443) yalnız bunu çağırır.
 export const olayiKapat = async (
   vt: Veritabani,
   kimlik: string,
   gorulen: number,
   not: KapanisNotu,
   simdi: Date,
+  kapatan: OlayKapatani,
 ): Promise<void> =>
   vt.transaction(async (islem) => {
     const olay = await acikOlayiKilitle(islem, kimlik, gorulen);
@@ -225,6 +227,7 @@ export const olayiKapat = async (
       .set({
         ...alanlar,
         kapanma: simdi,
+        kapatan,
         adimlar: { ...olay.adimlar, kapat: simdi.toISOString() },
         surum: olay.surum + 1,
       })

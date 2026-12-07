@@ -15,7 +15,8 @@ import { kilitBekleyeniGor } from "../../../cekirdek/veritabani/testler/kilit-be
 import type { KontrolKodu } from "../../bekci/kontroller";
 import { bekciUyarilari } from "../../bekci/model";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
-import { haberKanallari, haberTurleri, olayOnemleri, olayTurleri } from "../kayit";
+import { acikOlaylar, aractanOlayKapat, kapanisNotunuOku } from "../arac";
+import { haberKanallari, haberTurleri, olayKapatanlari, olayOnemleri, olayTurleri } from "../kayit";
 import { olayHaberleri, olaylar, olayUyarilari } from "../model";
 import {
   haberiKaydet,
@@ -160,7 +161,7 @@ describe("uyarıdan olay", () => {
     const yer = yeniYer();
     const u = await uyariAc("disk", yer);
     const { olay } = await bagla(u);
-    await olayiKapat(vt, olay, 1, tamNot, dakika(30));
+    await olayiKapat(vt, olay, 1, tamNot, dakika(30), "panel");
     await vt
       .update(bekciUyarilari)
       .set({ kapanma: dakika(20), kapanma_nedeni: "duzeldi", kapanis_bildirimi: "bekliyor" })
@@ -267,6 +268,7 @@ describe("kapanış", () => {
           acilanKartlar: "ayse@ornek.com",
         },
         dakika(10),
+        "panel",
       ),
     );
     expect(sonuc).toEqual({
@@ -284,7 +286,7 @@ describe("kapanış", () => {
 
   it("not yazılınca kapanır, kapat adımı işaretlenir; kapanmış olay değişmez, silinmez", async () => {
     const { olay } = await bagla(await uyariAc("disk", yeniYer()));
-    await olayiKapat(vt, olay, 1, { ...tamNot, neden: "  Bulunamadı " }, dakika(30));
+    await olayiKapat(vt, olay, 1, { ...tamNot, neden: "  Bulunamadı " }, dakika(30), "panel");
     expect(await olayiOku(olay)).toMatchObject({
       kapanma: dakika(30),
       neden: "Bulunamadı",
@@ -296,7 +298,7 @@ describe("kapanış", () => {
       kod: "is-kurali",
       ayrinti: [{ alan: "", kod: "olay-kapandi" }],
     });
-    expect(await hataKodu(olayiKapat(vt, olay, 2, tamNot, dakika(31)))).toMatchObject({
+    expect(await hataKodu(olayiKapat(vt, olay, 2, tamNot, dakika(31), "panel"))).toMatchObject({
       kod: "is-kurali",
     });
     // Veritabanı servisi atlayan yazıyı da reddeder.
@@ -367,6 +369,59 @@ describe("haber ve liste", () => {
     ).toMatchObject({ ayrinti: expect.stringContaining("silinmez") });
   });
 
+  it("panel kapatanı panel, sunucu aracı kapatanı sunucu-araci yazar; veritabanı tanınmayan kapatanı reddeder", async () => {
+    const { olay: panelden } = await bagla(await uyariAc("disk", yeniYer()));
+    await olayiKapat(vt, panelden, 1, tamNot, dakika(30), "panel");
+    expect((await olayiOku(panelden)).kapatan).toBe("panel");
+    const { olay: araclan } = await bagla(await uyariAc("disk", yeniYer()));
+    expect((await acikOlaylar(vt)).map((o) => o.kimlik)).toContain(araclan);
+    await aractanOlayKapat(vt, araclan.toUpperCase(), tamNot, dakika(31));
+    const kapanan = await olayiOku(araclan);
+    expect(kapanan).toMatchObject({ kapatan: "sunucu-araci", ne_oldu: tamNot.neOldu });
+    expect(kapanan.kapanma?.toISOString()).toBe(dakika(31).toISOString());
+    expect((await acikOlaylar(vt)).map((o) => o.kimlik)).not.toContain(araclan);
+    const { olay: baska } = await bagla(await uyariAc("disk", yeniYer()));
+    expect(
+      await hataKodu(vt.execute(sql`update olaylar set kapatan = 'elle' where kimlik = ${baska}`)),
+    ).toMatchObject({ ayrinti: expect.stringContaining("olaylar_kapatan") });
+  });
+
+  it("sunucu aracının kapanışı: bozuk not, kişisel veri, olmayan ve kapanmış olay hiçbir şey yazmaz", async () => {
+    expect(await hataKodu(Promise.resolve().then(() => kapanisNotunuOku("{bozuk")))).toEqual({
+      kod: "dogrulama",
+      ayrinti: [{ alan: "", kod: "json-degil" }],
+    });
+    const { neden: _yok, ...eksik } = tamNot;
+    expect(
+      await hataKodu(Promise.resolve().then(() => kapanisNotunuOku(JSON.stringify(eksik)))),
+    ).toMatchObject({ kod: "dogrulama", ayrinti: [{ alan: "neden" }] });
+    expect(
+      await hataKodu(
+        Promise.resolve().then(() => kapanisNotunuOku(JSON.stringify({ ...tamNot, fazla: "x" }))),
+      ),
+    ).toMatchObject({ kod: "dogrulama" });
+    expect(kapanisNotunuOku(JSON.stringify(tamNot))).toEqual(tamNot);
+
+    const { olay } = await bagla(await uyariAc("disk", yeniYer()));
+    expect(
+      await hataKodu(
+        aractanOlayKapat(vt, olay, { ...tamNot, etkisi: "Arayan 0532 123 45 67" }, dakika(30)),
+      ),
+    ).toMatchObject({ kod: "dogrulama", ayrinti: [{ alan: "etkisi", kod: "kisisel-veri" }] });
+    expect(await olayiOku(olay)).toMatchObject({ kapanma: null, kapatan: null });
+    expect(await hataKodu(aractanOlayKapat(vt, "kimlik-degil", tamNot, dakika(30)))).toMatchObject({
+      kod: "bulunamadi",
+    });
+    expect(await hataKodu(aractanOlayKapat(vt, randomUUID(), tamNot, dakika(30)))).toMatchObject({
+      kod: "bulunamadi",
+    });
+    await aractanOlayKapat(vt, olay, tamNot, dakika(30));
+    expect(await hataKodu(aractanOlayKapat(vt, olay, tamNot, dakika(31)))).toMatchObject({
+      kod: "is-kurali",
+    });
+    expect((await olayiOku(olay)).kapanma?.toISOString()).toBe(dakika(30).toISOString());
+  });
+
   it("liste açıkları en yeni önce, kapananları en yeni kapanan önce ve sınırla verir", async () => {
     // Habersiz açık olay: sayı yalnız kendi haberlerini sayar.
     const habersiz = await olayAc(
@@ -397,5 +452,6 @@ describe("haber ve liste", () => {
     expect(degerler(await tanim("olaylar_onem"))).toEqual([...olayOnemleri]);
     expect(degerler(await tanim("olay_haberleri_tur"))).toEqual([...haberTurleri]);
     expect(degerler(await tanim("olay_haberleri_kanal"))).toEqual([...haberKanallari]);
+    expect(degerler(await tanim("olaylar_kapatan"))).toEqual([...olayKapatanlari]);
   });
 });

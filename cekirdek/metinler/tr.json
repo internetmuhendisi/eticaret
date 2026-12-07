@@ -7488,7 +7488,11 @@
         "bulunamadi": "Olay bulunamadı.",
         "adimBasligi": "{sira}. {ad}",
         "aralik": "{bas} → {son}",
-        "ayracli": "{sol} · {sag}"
+        "ayracli": "{sol} · {sag}",
+        "kapatan": {
+          "panel": "Kapatan: panel.",
+          "sunucu-araci": "Kapatan: sunucu aracı."
+        }
       },
       "alan": {
         "baslik": "Başlık",

@@ -66,6 +66,7 @@ describe("sahip panelinin veritabanı", () => {
       "bekci_raporlari",
       "bekci_uyarilari",
       "denetim_raporlari",
+      "haber_alicilari",
       "hata_sayimlari",
       "olay_haberleri",
       "olay_uyarilari",

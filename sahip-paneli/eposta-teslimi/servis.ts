@@ -8,9 +8,9 @@
 // - Bekçinin "E-posta teslimi" kontrolü en son olayı gelen e-postayı okur (sonTeslim).
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { hatayiKaydet } from "../../cekirdek/izleme/hata-katmani";
-import { metniMaskele } from "../../cekirdek/izleme/maskele";
-import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
+import { hatayiKaydet } from "../../cekirdek/izleme/hata-katmani.ts";
+import { metniMaskele } from "../../cekirdek/izleme/maskele.ts";
+import type { Veritabani } from "../../cekirdek/veritabani/baglanti.ts";
 import {
   epostaTeslimiAyari,
   resendOlaylari,
@@ -19,8 +19,8 @@ import {
   type TeslimDurumu,
   teslimDurumlari,
   teslimOnceligi,
-} from "./kayit";
-import { sahipEpostaBekleyenOlaylari, sahipEpostalari, sahipEpostaOlaylari } from "./model";
+} from "./kayit.ts";
+import { sahipEpostaBekleyenOlaylari, sahipEpostalari, sahipEpostaOlaylari } from "./model.ts";
 
 type Islem = Parameters<Parameters<Veritabani["transaction"]>[0]>[0];
 

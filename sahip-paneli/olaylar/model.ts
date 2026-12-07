@@ -48,6 +48,9 @@ export const olaylar = pgTable(
     yapilanlar: text(),
     etkisi: text(),
     acilan_kartlar: text(),
+    // Olayı kim kapattı (kart 0443): panelin ekranı ya da sunucu aracı (pnpm sunucu-sahip-olay-kapat). Kart 0443'ten
+    // önce kapanan olayda boştur (kapanmış olay tetikleyiciyle değişmez, geriye yazılmaz).
+    kapatan: text(),
     // Her değişiklikte artar; ekran gördüğü sürümü gönderir, arada değişen olay çakışır.
     surum: integer().notNull().default(1),
   },
@@ -58,6 +61,10 @@ export const olaylar = pgTable(
     ),
     check("olaylar_onem", sql`${tablo.onem} in ('kritik', 'yuksek', 'dusuk')`),
     check("olaylar_acan", sql`${tablo.acan} in ('bekci', 'elle')`),
+    check(
+      "olaylar_kapatan",
+      sql`${tablo.kapatan} is null or ${tablo.kapatan} in ('panel', 'sunucu-araci')`,
+    ),
     check(
       "olaylar_kapanis_notu",
       sql`${tablo.kapanma} is null or (${tablo.ne_oldu} is not null and ${tablo.neden} is not null and ${tablo.yapilanlar} is not null and ${tablo.etkisi} is not null and ${tablo.acilan_kartlar} is not null)`,

@@ -2,8 +2,11 @@
 // adımları, bekçi kontrolünün olay türü ve notun sınırları tek yerde; tablo denetimleri, servis ve ekran buradan okur.
 // Bu dosya başka bir şey içe aktarmaz (sayfalar ve testler de okur), yalnız kontrol kodunun türünü.
 
-import { type OlayHaberiTuru, olayHaberiTurleri } from "../../cekirdek/kayitlar/yonetici-bildirimi";
-import type { KontrolKodu } from "../bekci/kontroller";
+import {
+  type OlayHaberiTuru,
+  olayHaberiTurleri,
+} from "../../cekirdek/kayitlar/yonetici-bildirimi.ts";
+import type { KontrolKodu } from "../bekci/kontroller.ts";
 
 export const olayTurleri = [
   "site-erisilemez",
@@ -42,6 +45,9 @@ export const haberPanelDurumlari = ["yazildi", "bekliyor", "yok"] as const;
 export type HaberPanelDurumu = (typeof haberPanelDurumlari)[number];
 export const haberEpostaGonderenleri = ["site", "sahip-paneli"] as const;
 export type HaberEpostaGondereni = (typeof haberEpostaGonderenleri)[number];
+// Olayı kapatan (kart 0443): panelin ekranı ya da sunucu aracı. Veritabanının denetimi aynı listedir.
+export const olayKapatanlari = ["panel", "sunucu-araci"] as const;
+export type OlayKapatani = (typeof olayKapatanlari)[number];
 export const haberKanallari = ["panel-ve-eposta", "eposta"] as const;
 export type HaberKanali = (typeof haberKanallari)[number];
 

@@ -1,8 +1,8 @@
 // Sahip panelinin e-posta göndericisi (karar 0241): kendi anahtarıyla; anahtar okunamazsa gönderici yoktur. Gönderen
 // adresi kutunun değişkeninden (BEKCI_GONDEREN). Bekçiler, denetim raporu ve olay haberi (kart 0442) kullanır.
-import { disaridanGizliBilgi } from "../../cekirdek/ayar-semasi/disaridan-gizli-bilgi";
-import { epostaGondericisi } from "../../cekirdek/moduller/eposta/gonderici";
-import { bekciGonderenDegiskeni } from "../yoklama/kayit";
+import { disaridanGizliBilgi } from "../../cekirdek/ayar-semasi/disaridan-gizli-bilgi.ts";
+import { epostaGondericisi } from "../../cekirdek/moduller/eposta/gonderici.ts";
+import { bekciGonderenDegiskeni } from "../yoklama/kayit.ts";
 
 export const sahipGondericisi = () => {
   try {

@@ -7,6 +7,10 @@
 //   node sahip/sunucuda.mjs hesap-sayisi
 //   node sahip/sunucuda.mjs sifre-yenile [iki-asama-sifirla]   (kart 0408)
 //   node sahip/sunucuda.mjs olay-haberi-denemesi              (kart 0442; çalışan sahip kutusunda, docker exec ile)
+//   node sahip/sunucuda.mjs acik-olaylar                      (kart 0443)
+//   node sahip/sunucuda.mjs olay-kapat <kimlik>   < not.json  (kart 0443; not standart girdiden, beş alanlı JSON)
+// Olay kapatma panelin ekranının servisiyle (olayiKapat) kapatır, kapatan "sunucu-araci" yazılır; veritabanına elle
+// yazılmaz. Pnpm komutları: sunucu-sahip-acik-olaylar, sunucu-sahip-olay-kapat (komutlar/sunucu-sahip-olay.mts).
 // Olay haberi denemesi yalnız geçici deneme sitesine (olayHaberiDenemeYeri) haber gönderir: olayı açar, haberi panelin
 // servisiyle gönderir, olayı deneme notuyla kapatır. Ana anahtar, gönderici ve sunucu kayıtları kutunun kendisinindir.
 // Adres yalnız gizliBilgi() ile okunur ve ekrana basılmaz; adres sahip panelinin değilse hiçbir şey yapılmaz. Şifreyi
@@ -20,6 +24,7 @@ import { baglan, baglantiyiKapat } from "../cekirdek/veritabani/baglanti.ts";
 import { siteVeritabaniniGuncelle } from "../cekirdek/veritabani/guncelle.ts";
 import { olayHaberiDenemeYeri, sahipPaneliAdi, sahipVeritabaniAdi } from "./ad.ts";
 import { sahipHesabiAc, sahipSifresiniYenile } from "./hesap.ts";
+import { acikOlaylar, aractanOlayKapat, kapanisNotunuOku } from "./olaylar/arac.ts";
 import { haberGonder } from "./olaylar/haber.ts";
 import { haberBaglami } from "./olaylar/haber-baglami.ts";
 import { olayAc, olayAyrintisi, olayiKapat } from "./olaylar/servis.ts";
@@ -37,6 +42,13 @@ const hataMesajlari: Record<string, string> = {
   dogrulama: "E-posta geçersiz.",
   cakisma: "Sahip panelinde zaten bir hesap var. Panelde yalnız altyapı sahibinin tek hesabı olur.",
   bulunamadi: "Sahip panelinde hesap yok. Önce hesabı açın.",
+};
+
+const olayHataMesajlari: Record<string, string> = {
+  dogrulama: "Kapanış notu geçersiz; hiçbir şey yazılmadı.",
+  bulunamadi: "Olay bulunamadı.",
+  "is-kurali": "Olay kapanamadı",
+  cakisma: "Olay bu arada değişti; yeniden deneyin.",
 };
 
 // Görüntüde değişiklik dosyaları bu dosyanın yanındadır; kaynakta sahip panelinin kendi klasöründe.
@@ -130,10 +142,25 @@ try {
           acilanKartlar: "Yok (kart 0442).",
         },
         new Date(),
+        "sunucu-araci",
       );
       yaz(`olay        ${olay} kapandı`);
       await baglantiyiKapat();
     }
+  } else if (islem === "acik-olaylar" && eposta === undefined) {
+    for (const o of await acikOlaylar(veritabani)) {
+      yaz(`acik        ${o.kimlik} ${o.fark.toISOString()} ${o.baslik}`);
+    }
+  } else if (islem === "olay-kapat" && eposta !== undefined && ekler.length === 0) {
+    const chunks: Buffer[] = [];
+    for await (const parca of process.stdin) chunks.push(parca as Buffer);
+    await aractanOlayKapat(
+      veritabani,
+      eposta,
+      kapanisNotunuOku(Buffer.concat(chunks).toString("utf8")),
+      new Date(),
+    );
+    yaz(`kapandi     ${eposta.toLowerCase()} (kapatan: sunucu aracı)`);
   } else if (islem === "hesap-sayisi") {
     const satirlar = await veritabani
       .select({ kimlik: yoneticiler.kimlik })
@@ -142,12 +169,22 @@ try {
     yaz(`hesap-sayisi ${satirlar.length}`);
   } else {
     hata(
-      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla] | olay-haberi-denemesi",
+      "Kullanım: node sahip/sunucuda.mjs guncelle | hesap-ac <e-posta> | hesap-sayisi | sifre-yenile [iki-asama-sifirla] | olay-haberi-denemesi | acik-olaylar | olay-kapat <kimlik>",
     );
   }
 } catch (sorun) {
-  const mesaj = sorun instanceof BilinenHata ? hataMesajlari[sorun.kod] : undefined;
-  hata(mesaj ?? (sorun as Error).message);
+  if (islem === "olay-kapat" && sorun instanceof BilinenHata) {
+    // Not ve olayın hatası: alanın adı ve kodu (too_small, too_big, kisisel-veri, olay-kapandi). Not yazılmaz.
+    const ayrinti = Array.isArray(sorun.ayrinti)
+      ? (sorun.ayrinti as { alan: string; kod: string }[])
+          .map((a) => `${a.alan || "-"}:${a.kod}`)
+          .join(", ")
+      : "";
+    hata(`${olayHataMesajlari[sorun.kod] ?? sorun.kod}${ayrinti === "" ? "" : ` (${ayrinti})`}`);
+  } else {
+    const mesaj = sorun instanceof BilinenHata ? hataMesajlari[sorun.kod] : undefined;
+    hata(mesaj ?? (sorun as Error).message);
+  }
 } finally {
   await veritabani.$client.end();
 }

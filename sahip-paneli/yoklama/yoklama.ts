@@ -5,14 +5,14 @@
 // - Son geçerli cevap ve anı saklanır; site cevap vermezse yerinde kalır (son bilinen durum).
 import { createHmac } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { gizliBilgi } from "../../cekirdek/ayar-semasi/gizli-bilgi";
-import { siteninSahipAnahtari } from "../../cekirdek/kapi/sahip-anahtari";
-import { sahipAnaAnahtari } from "../../cekirdek/kayitlar/gizli-bilgiler";
-import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
-import { yoklamaAyari } from "./kayit";
-import { type SunucudakiSite, sunucudakiSiteler } from "./kaynaklar";
-import { siteDurumlari } from "./model";
-import { type SoruSonucu, siteyeSor } from "./sor";
+import { gizliBilgi } from "../../cekirdek/ayar-semasi/gizli-bilgi.ts";
+import { siteninSahipAnahtari } from "../../cekirdek/kapi/sahip-anahtari.ts";
+import { sahipAnaAnahtari } from "../../cekirdek/kayitlar/gizli-bilgiler.ts";
+import type { Veritabani } from "../../cekirdek/veritabani/baglanti.ts";
+import { yoklamaAyari } from "./kayit.ts";
+import { type SunucudakiSite, sunucudakiSiteler } from "./kaynaklar.ts";
+import { siteDurumlari } from "./model.ts";
+import { type SoruSonucu, siteyeSor } from "./sor.ts";
 
 // Sahip panelinin ana anahtarı (gizli bilgi dosyası); yoksa yoklama siteye soramaz.
 export const anaAnahtar = (): string | null => {

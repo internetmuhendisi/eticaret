@@ -6,9 +6,9 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import type { TLSSocket } from "node:tls";
-import { sertifikaOkuyanAjan } from "../../cekirdek/dis-servis/sertifika-okuma";
-import { type SiteDurumu, siteDurumuSemasi } from "../../cekirdek/moduller/site-durumu/sema";
-import { onKapiDegiskeni, type YoklamaSonucu, yoklamaAyari } from "./kayit";
+import { sertifikaOkuyanAjan } from "../../cekirdek/dis-servis/sertifika-okuma.ts";
+import { type SiteDurumu, siteDurumuSemasi } from "../../cekirdek/moduller/site-durumu/sema.ts";
+import { onKapiDegiskeni, type YoklamaSonucu, yoklamaAyari } from "./kayit.ts";
 
 export const durumYolu = "/kapi/sahip/durum";
 const govdeSiniri = 1024 * 1024;

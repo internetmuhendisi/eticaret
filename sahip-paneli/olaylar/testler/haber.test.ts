@@ -349,6 +349,7 @@ describe("mağaza sahibine olay haberi", () => {
         acilanKartlar: "0442",
       },
       simdi,
+      "panel",
     );
     const surum = await surumu(olay);
     await haberGonder(vt, baglam, { olay, surum, yer, ...haber, tur: "kapanis" }, simdi);

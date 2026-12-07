@@ -64,6 +64,13 @@
       "when": 1796666400698,
       "tag": "0008_olay-haberi",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796668764137,
+      "tag": "0009_olay-kapatan",
+      "breakpoints": true
     }
   ]
 }

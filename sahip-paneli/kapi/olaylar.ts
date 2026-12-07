@@ -110,7 +110,7 @@ export const olayKapatUcu = ucTanimla({
   sinir: "genel",
   isle: async ({ kimlik, surum, ...not }, istek) => {
     await oturumuIste(istek);
-    await olayiKapat(sahipVeritabani(), kimlik, surum, not, new Date());
+    await olayiKapat(sahipVeritabani(), kimlik, surum, not, new Date(), "panel");
     return {};
   },
 });

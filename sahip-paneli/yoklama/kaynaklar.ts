@@ -5,7 +5,7 @@
 // ötekileri düşürmez.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { olcumlerDosyasi } from "../bekci/olcumler";
+import { olcumlerDosyasi } from "../bekci/olcumler.ts";
 import {
   type AcilisSonucu,
   acilisSonucuDosyasi,
@@ -16,8 +16,8 @@ import {
   yayinKayitlariniCoz,
   yedekKaydiKopyasi,
   yedekKayitlariniCoz,
-} from "../sunucu-kayitlari";
-import { kutudakiKayitlar, sunucuKayitlariDegiskeni } from "./kayit";
+} from "../sunucu-kayitlari.ts";
+import { kutudakiKayitlar, sunucuKayitlariDegiskeni } from "./kayit.ts";
 
 // Kutudaki bağlama yerleri (kayit.ts). Yerelde ve testte ortam değişkeniyle verilir.
 export const kayitlarinKoku = (): string =>
