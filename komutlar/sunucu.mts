@@ -240,10 +240,20 @@ export type SunucuKaydi = {
 // ilk satırını ana sunucu sayar.
 export const provaKayitDosyasi = join(kok, "sunucu", "prova-sunucusu.json");
 
-export const kayitlariOku = (dosya = kayitDosyasi): SunucuKaydi[] =>
+// Felaket provasının kipi (kart 0445). Kip açıkken komutların varsayılan sunucu kaydı felaket sunucusununkidir: var olan
+// komutlar (yayın, gizli bilgi, veritabanı) kayıttaki ilk sunucuyu ana sunucu sayar, provada ana sunucuya hiç
+// ulaşmasınlar. Ana sunucunun kaydına yalnız açıkça dosya verilerek (anaSunucuKayitlari) bakılır.
+export const felaketProvasiDegiskeni = "ALTYAPI_FELAKET_PROVASI";
+export const felaketProvasiMi = process.env[felaketProvasiDegiskeni] === "1";
+export const varsayilanKayitDosyasi = (provaMi = felaketProvasiMi): string =>
+  provaMi ? felaketKayitDosyasi : kayitDosyasi;
+
+export const kayitlariOku = (dosya = varsayilanKayitDosyasi()): SunucuKaydi[] =>
   existsSync(dosya) ? (JSON.parse(readFileSync(dosya, "utf8")) as SunucuKaydi[]) : [];
 
-export const kaydiYaz = (kayit: SunucuKaydi, dosya = kayitDosyasi): void => {
+export const anaSunucuKayitlari = (): SunucuKaydi[] => kayitlariOku(kayitDosyasi);
+
+export const kaydiYaz = (kayit: SunucuKaydi, dosya = varsayilanKayitDosyasi()): void => {
   const oteki = kayitlariOku(dosya).filter((k) => k.ad !== kayit.ad);
   writeFileSync(dosya, `${JSON.stringify([...oteki, kayit], null, 2)}\n`);
 };

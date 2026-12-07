@@ -31,7 +31,14 @@ import {
 } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { bellekBaytlari, kaliciKutu, kutuKuraliDogru, yenidenBaslama } from "./kutu-kurali.mts";
 import { sahipAdi, sahipAgi, sahipKlasoru, sahipKutusu } from "./sahip-paneli-adlari.mts";
-import { kok, provaOlcumOneki, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
+import {
+  anaSunucuKayitlari,
+  felaketProvasiMi,
+  kok,
+  provaOlcumOneki,
+  sshKomutu,
+  kayitlariOku as sunuculariOku,
+} from "./sunucu.mts";
 
 // --- Adresler ---
 
@@ -46,8 +53,7 @@ export const kayitliDenemeAlani = `deneme.${altyapiAlanAdi}`;
 // (adlar canlı sunucuya çözülür), asıl adresler de canlıya gider. Provada etkin alan felaket alanıdır, asıl adres
 // kullanılmaz, sitenin kutusu kendi adresini felaket adresinden alır, e-posta hizmeti bağlanmaz. Kip komut açılırken
 // ortam değişkeniyle seçilir (felaket-kur.mts); ana sunucunun ön kapısı bu kipte kurulmaz (onKapiyiKur).
-export const felaketProvasiDegiskeni = "ALTYAPI_FELAKET_PROVASI";
-export const felaketProvasiMi = process.env[felaketProvasiDegiskeni] === "1";
+export { felaketProvasiDegiskeni, felaketProvasiMi } from "./sunucu.mts";
 export const felaketAlani = `felaket.${altyapiAlanAdi}`;
 
 export const denemeAlani = felaketProvasiMi ? felaketAlani : kayitliDenemeAlani;
@@ -1055,7 +1061,7 @@ const cozulenAdlar = (ipv4: string, bilgiler: Record<string, BakimBilgisi>): Set
 export const felaketOnKapiEngeli = (
   ipv4: string,
   provaMi = felaketProvasiMi,
-  anaSunucular = sunuculariOku(),
+  anaSunucular = anaSunucuKayitlari(),
 ): string | undefined =>
   provaMi && anaSunucular.some((s) => s.ipv4 === ipv4)
     ? `Felaket provası ana sunucunun ön kapısını kuramaz (${ipv4}).`

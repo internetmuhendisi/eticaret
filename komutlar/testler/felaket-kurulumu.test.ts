@@ -327,7 +327,7 @@ describe("felaket provasının adres kipi", () => {
       const kutu = y.yayinKutusuTanimi("deneme", "ornek-magaza", 1, 3);
       const ortami = kutu.services ? Object.values(kutu.services)[0].environment : kutu.environment;
       // Ön kapı kurulmaz: yalnız saf engel sorulur (test hiçbir sunucuya bağlanmaz).
-      const onKapi = k.felaketOnKapiEngeli(s.kayitlariOku()[0].ipv4) ?? null;
+      const onKapi = k.felaketOnKapiEngeli(s.anaSunucuKayitlari()[0].ipv4) ?? null;
       console.log(JSON.stringify({
         deneme: k.denemeAdresi("ornek-magaza"),
         sahip: k.sahipAdresi,
@@ -335,6 +335,7 @@ describe("felaket provasının adres kipi", () => {
         asil: k.bakimBilgisiCoz("toprak-atolye", JSON.stringify({ adresler: { canli: "https://seramik.eticaretmagazasi.com" } }), "{}").asil ?? null,
         siteAdresi: ortami?.SITE_ADRESI ?? null,
         onKapi,
+        kayit: s.varsayilanKayitDosyasi().split('/').at(-1),
       }));`;
     const sonuc = spawnSync(process.execPath, ["--input-type=module", "-e", betik], {
       encoding: "utf8",
@@ -354,6 +355,8 @@ describe("felaket provasının adres kipi", () => {
     expect(prova.asil).toBeNull();
     expect(prova.siteAdresi).toBe("https://ornek-magaza.felaket.eticaretmagazasi.com");
     expect(prova.onKapi).toContain("Felaket provası ana sunucunun ön kapısını kuramaz");
+    // Var olan komutlar kayıttaki ilk sunucuyu hedef alır: provada o felaket sunucusudur.
+    expect(prova.kayit).toBe("felaket-sunucusu.json");
   });
 
   it("olağan kipte hiçbiri değişmez", () => {
@@ -364,5 +367,6 @@ describe("felaket provasının adres kipi", () => {
     expect(olagan.asil).toMatchObject({ ad: "seramik.eticaretmagazasi.com" });
     expect(olagan.siteAdresi).toBeNull();
     expect(olagan.onKapi).toBeNull();
+    expect(olagan.kayit).toBe("sunucular.json");
   });
 });
