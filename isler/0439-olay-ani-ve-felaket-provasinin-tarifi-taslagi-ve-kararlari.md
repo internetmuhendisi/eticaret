@@ -47,10 +47,10 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bölümün ilk i
 
 ## Bitti sayılır
 
-- [ ] İki tarif `planlar/` altında yazılı, kullanıcı onayladı.
-- [ ] Taslak çizildi, kullanıcı onayladı.
-- [ ] Kararlar kullanıcıya soruldu, karar kaydına yazıldı.
-- [ ] Bölümün kartları tarifle tutarlı (gerekirse güncellendi).
+- [x] İki tarif `planlar/` altında yazılı, kullanıcı onayladı (2026-12-07).
+- [x] Taslak çizildi, kullanıcı onayladı (2026-12-07).
+- [x] Kararlar kullanıcıya soruldu, karar kaydına yazıldı (karar 0253).
+- [x] Bölümün kartları tarifle tutarlı: 0440, 0442 ve 0446 kararlarla güncellendi, 0447 açıldı.
 
 ## Ölçümler
 
@@ -71,7 +71,7 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bölümün ilk i
   - Biome temiz.
   - Her ekran ve hâl iki temada ve iki genişlikte ölçüldü (40 ölçüm): sayfa hatası, yana kayma, axe (WCAG 2.2 AA), 44 px. İlk ölçümde 2 kontrast hatası çıktı (koyu temada bilgi satırındaki bağlantı), düzeldi; son ölçümde 40/40 temiz.
   - Görüntülerde bulunup düzeltilenler: mağazanın panelindeki bildirim listesi dar sütuna sıkışıyordu; açık olayda bağlı uyarı sağ sütunda iki sütuna bölünüyordu; hata özetinin metni alanla çelişiyordu.
-- **Kalan.** Tariflerin ve taslağın kullanıcı onayı.
+- **Onay.** Kullanıcı iki tarifi ve taslağı onayladı (2026-12-07). Kalan yok; kart `/is-bitti 0439`'a hazır.
 
 ## Durum
 
