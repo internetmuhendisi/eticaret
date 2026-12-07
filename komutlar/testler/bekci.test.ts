@@ -13,12 +13,17 @@ const ozet = (ad: string) =>
     .digest("hex");
 const ozetler = ["topla.sh", "altyapi-bekci.service", "altyapi-bekci.timer"].map(ozet);
 const cikti = (
-  ek: Partial<{ etkin: string; calisan: string; yas: string; izin: string }> = {},
+  ek: Partial<{ etkin: string; calisan: string; yas: string; izin: string; anahtar: string }> = {},
   liste = ozetler,
 ) =>
-  [ek.etkin ?? "enabled", ek.calisan ?? "active", ...liste, ek.yas ?? "120", ek.izin ?? "644"].join(
-    "\n",
-  );
+  [
+    ek.etkin ?? "enabled",
+    ek.calisan ?? "active",
+    ...liste,
+    ek.yas ?? "120",
+    ek.izin ?? "644",
+    ek.anahtar ?? "anahtar-var",
+  ].join("\n");
 
 describe("sunucu denetiminin bekçi kuralı", () => {
   it("kurulu, açık ve taze toplayıcı temiz", () => {
@@ -45,8 +50,11 @@ describe("sunucu denetiminin bekçi kuralı", () => {
     expect(bekciDenetimHatalari(cikti({ izin: "600" }))).toEqual([
       "bekçilerin ölçümü herkese okunur değil (600)",
     ]);
+    expect(bekciDenetimHatalari(cikti({ anahtar: "anahtar-yok" }))).toEqual([
+      "bekçilerin hata izleme okuma anahtarı yok (pnpm sunucu-hata-izleme)",
+    ]);
     // Kurulu olmayan sunucu: systemctl ve sha256sum boş döner.
-    expect(bekciDenetimHatalari("not-found\ninactive\n")).toHaveLength(6);
+    expect(bekciDenetimHatalari("not-found\ninactive\n")).toHaveLength(7);
   });
 
   it("kurma betiği bash sözdiziminden geçer, dosyaları ve zamanlayıcıyı kurar", () => {

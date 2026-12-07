@@ -17,9 +17,22 @@ export type Olcumler = {
   zamanlayicilar: Record<string, { etkin: string; calisiyor: string }>;
   // Sahip panelinin etkin yayınının numarası.
   sahipEtkin: number | null;
+  // Hata izleme aracının sayıları (kart 0440): her projenin bugüne kadar işlenmiş olay sayısı ve son 70 dakikada
+  // görülen sorunlarının sayıları. Yalnız sayı ve sorunun kimliği; hatanın metni okunmaz.
+  hata: HataSayimi[];
   // Okunamayan bölümler (toplayıcının "eksik" satırları ve bozuk satırların bölümleri).
   eksik: string[];
 };
+
+export type HataSayimi = {
+  ortam: string;
+  proje: string;
+  toplam: number;
+  sorunlar: { kimlik: string; sayi: number }[];
+};
+
+const adKalibi = /^[a-z0-9][a-z0-9-]*$/;
+const kimlikKalibi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const tamSayi = (metin: string | undefined): number | null =>
   metin !== undefined && /^\d+$/.test(metin) ? Number(metin) : null;
@@ -37,8 +50,11 @@ export const olcumleriCoz = (metin: string): Olcumler => {
     yuk: null,
     zamanlayicilar: {},
     sahipEtkin: null,
+    hata: [],
     eksik: [],
   };
+  const projesi = (ortam: string, proje: string): HataSayimi | undefined =>
+    sonuc.hata.find((h) => h.ortam === ortam && h.proje === proje);
   const eksik = new Set<string>();
   for (const satir of metin.split("\n")) {
     const [tur, ...p] = satir.trim().split(/\s+/);
@@ -85,6 +101,24 @@ export const olcumleriCoz = (metin: string): Olcumler => {
         const no = tamSayi(p[0]);
         if (no === null || no === 0) eksik.add("sahip");
         else sonuc.sahipEtkin = no;
+        break;
+      }
+      case "hata": {
+        const [ortam = "", proje = ""] = p;
+        const toplam = tamSayi(p[2]);
+        if (p.length !== 3 || !adKalibi.test(ortam) || !adKalibi.test(proje) || toplam === null)
+          eksik.add("hata");
+        else if (projesi(ortam, proje) === undefined)
+          sonuc.hata.push({ ortam, proje, toplam, sorunlar: [] });
+        break;
+      }
+      case "hata-sorun": {
+        const [ortam = "", proje = "", kimlik = ""] = p;
+        const sayi = tamSayi(p[3]);
+        const sahibi = projesi(ortam, proje);
+        if (p.length !== 4 || !kimlikKalibi.test(kimlik) || sayi === null || sahibi === undefined)
+          eksik.add("hata");
+        else sahibi.sorunlar.push({ kimlik, sayi });
         break;
       }
       case "eksik":

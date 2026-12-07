@@ -13,8 +13,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { gizliKok, hataIzlemeGizliBilgisi } from "../../../komutlar/gizli-bilgi.mts";
+import { hataIzlemePortu } from "../../../komutlar/on-kapi.mts";
 import { olcumleriCoz } from "../olcumler";
+import { hataIzlemeKutusu, hataIzlemeOrtami } from "../sunucu-kurallari";
 
+const okumaAnahtari = "a".repeat(40);
 const betik = join(import.meta.dirname, "..", "..", "..", "sunucu", "bekci", "topla.sh");
 const kok = mkdtempSync(join(tmpdir(), "bekci-toplayici-"));
 afterAll(() => rmSync(kok, { recursive: true, force: true }));
@@ -28,6 +32,12 @@ if [ "$1" = ps ]; then
   printf 'eski\\texited\\tExited (0) 3 days ago\\n'
 elif [ "$1" = network ]; then
   printf 'bridge\\naltyapi\\n'
+elif [ "$1" = exec ]; then
+  # Hata izleme okuyucusu (kart 0440): argümanlar ve girdi ayrı dosyalara yazılır; okuyucunun çıktısını taklit eder.
+  printf '%s\\n' "$@" > "$KAYIT_KLASORU/exec-argumanlari"
+  cat > "$KAYIT_KLASORU/exec-girdisi"
+  [ -n "\${HATA_BOZUK:-}" ] && { echo "hata deneme ornek"; exit 0; }
+  printf 'hata deneme ornek 120\\nhata-sorun deneme ornek 0b6f7a2e-4c1d-4e8a-9f3b-1a2b3c4d5e6f 40\\n'
 fi
 `;
 
@@ -51,11 +61,15 @@ const calistir = (ek: Record<string, string> = {}, { df = "77%" } = {}) => {
   yaz("nproc", "#!/bin/bash\necho 4\n");
   mkdirSync(join(klasor, "sahip"));
   writeFileSync(join(klasor, "sahip", "etkin"), "4\n");
+  const anahtar = join(klasor, "okuma_anahtari");
+  writeFileSync(anahtar, okumaAnahtari);
   const sonuc = spawnSync("bash", [betik], {
     env: {
       PATH: `${bin}:${process.env["PATH"]}`,
       OKUMA_KOKU: join(klasor, "okuma"),
       SAHIP_KOKU: join(klasor, "sahip"),
+      HATA_IZLEME_ANAHTARI: anahtar,
+      KAYIT_KLASORU: klasor,
       ...ek,
       NODE_ENV: "test",
     },
@@ -63,7 +77,20 @@ const calistir = (ek: Record<string, string> = {}, { df = "77%" } = {}) => {
     timeout: 20_000,
   });
   const dosya = join(klasor, "okuma", "bekci", "olcumler.txt");
-  return { sonuc, dosya, metin: readFileSync(dosya, "utf8") };
+  const oku = (ad: string) => {
+    try {
+      return readFileSync(join(klasor, ad), "utf8");
+    } catch {
+      return null;
+    }
+  };
+  return {
+    sonuc,
+    dosya,
+    metin: readFileSync(dosya, "utf8"),
+    execArgumanlari: oku("exec-argumanlari"),
+    execGirdisi: oku("exec-girdisi"),
+  };
 };
 
 describe("toplayıcı", () => {
@@ -90,12 +117,45 @@ describe("toplayıcı", () => {
     });
     expect(o.zamanlayicilar["altyapi-bekci.timer"]?.etkin).toBe("not-found");
     expect(Math.abs((o.an ?? 0) - Date.now() / 1000)).toBeLessThan(30);
+    expect(o.hata).toEqual([
+      {
+        ortam: "deneme",
+        proje: "ornek",
+        toplam: 120,
+        sorunlar: [{ kimlik: "0b6f7a2e-4c1d-4e8a-9f3b-1a2b3c4d5e6f", sayi: 40 }],
+      },
+    ]);
+  });
+
+  it("hata izleme: anahtar yalnız girdiden gider, komut satırında yoktur; kutu, ortam ve port tanımdaki adlar (kart 0440)", () => {
+    const { execArgumanlari, execGirdisi } = calistir();
+    expect(execGirdisi).toBe(`${okumaAnahtari}\n`);
+    const argumanlar = (execArgumanlari ?? "").split("\n");
+    expect(argumanlar.join(" ")).not.toContain(okumaAnahtari);
+    expect(argumanlar.slice(0, 3)).toEqual(["exec", "-i", hataIzlemeKutusu]);
+    expect(argumanlar.slice(-3, -1)).toEqual([hataIzlemeOrtami, String(hataIzlemePortu)]);
+    const varsayilan = (ad: string) =>
+      readFileSync(betik, "utf8").match(new RegExp(`${ad}="\\$\\{${ad}:-([^}]+)\\}"`))?.[1];
+    expect(varsayilan("HATA_IZLEME_ANAHTARI")).toBe(
+      `${gizliKok}/${hataIzlemeOrtami}/${hataIzlemeGizliBilgisi.klasor}/okuma_anahtari`,
+    );
+    expect("okuma_anahtari" in hataIzlemeGizliBilgisi.dosyalar).toBe(true);
+  });
+
+  it("anahtar yoksa ya da okuyucunun çıktısı bozuksa yalnız hata bölümü eksik; araca sorulmaz", () => {
+    const yok = calistir({ HATA_IZLEME_ANAHTARI: "/olmayan/anahtar" });
+    expect(olcumleriCoz(yok.metin).eksik).toEqual(["hata"]);
+    expect(yok.execArgumanlari).toBeNull();
+    const bozuk = calistir({ HATA_BOZUK: "1" });
+    const o = olcumleriCoz(bozuk.metin);
+    expect(o.eksik).toEqual(["hata"]);
+    expect(o.sahipEtkin).toBe(4);
   });
 
   it("takılan docker yalnız kendi bölümlerini eksik yapar; okunamayan disk de", () => {
     const { metin } = calistir({ DOCKER_TAKIL: "1", BEKCI_BOLUM_SN: "1" }, { df: "yok" });
     const o = olcumleriCoz(metin);
-    expect(o.eksik).toEqual(["aglar", "disk", "kutular"]);
+    expect(o.eksik).toEqual(["aglar", "disk", "hata", "kutular"]);
     expect(o.bellek).not.toBeNull();
     expect(o.sahipEtkin).toBe(4);
   });

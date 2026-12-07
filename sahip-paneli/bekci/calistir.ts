@@ -31,6 +31,7 @@ import type { YedekKaydi } from "../sunucu-kayitlari";
 import { yoklamaAyari } from "../yoklama/kayit";
 import type { SunucudakiSite } from "../yoklama/kaynaklar";
 import type { SaglikSonucu, SoruSonucu } from "../yoklama/sor";
+import { hataYeri, sayimlariOku, sayimlariTemizle, sayimlariYaz } from "./hata-sayimlari";
 import { bekciAyari, type KontrolKodu, kontroller, sunucuYeri } from "./kontroller";
 import {
   type Karar,
@@ -43,7 +44,7 @@ import {
 } from "./kurallar";
 import { bekciRaporlari, bekciUyarilari } from "./model";
 import { type Olcumler, olcumleriCoz } from "./olcumler";
-import { sahipOrtami } from "./sunucu-kurallari";
+import { hataIzlemeOrtami, sahipOrtami } from "./sunucu-kurallari";
 import { sahipYeri, yerAdi } from "./yer";
 
 export type Degerlendirme = { kontrol: KontrolKodu; yer: string; karar: Karar };
@@ -468,6 +469,22 @@ export const bekciCalistir = async (
       siteGirdisi(site, soru, saglik[sira] ?? null, epostaAyarlari(site)),
     );
     const olcumler: Olcumler | null = olcumMetni === null ? null : olcumleriCoz(olcumMetni);
+    // Hata izleme sayımları (kart 0440): yazılamaz ya da okunamazsa yalnız hata-artisi ölçülemedi olur.
+    let hataSayimlari: Awaited<ReturnType<typeof sayimlariOku>> | null;
+    try {
+      hataSayimlari = await islem.transaction(async (ic) => {
+        await sayimlariYaz(ic, olcumler);
+        return sayimlariOku(ic, simdi());
+      });
+    } catch (hata) {
+      hatayiKaydet(hata, { islem: "bekci-hata-sayimlari" });
+      hataSayimlari = null;
+    }
+    for (const site of siteler)
+      site.hata =
+        hataSayimlari === null
+          ? null
+          : (hataSayimlari.get(hataYeri(hataIzlemeOrtami, site.kodAdi)) ?? []);
     const sonDenetim = await sonRaporAni(islem);
     // Okunamazsa kontrol ölçülemedi olur, öteki kontroller sürer (kendi kayıt noktasında: işlem düşmez).
     let teslim: Awaited<ReturnType<typeof sonTeslim>> | undefined;
@@ -530,6 +547,9 @@ export const bekciCalistir = async (
   });
   await temizle(vt, sonuc.an);
   await raporlariTemizle(vt, sonuc.an);
+  await sayimlariTemizle(vt, sonuc.an).catch((hata: unknown) => {
+    hatayiKaydet(hata, { islem: "bekci-hata-sayimlarinin-temizligi" });
+  });
   // E-postalar gitmiştir: teslim kayıtlarının temizliği düşerse çalışma yine bitmiş sayılır.
   await epostalariTemizle(vt, sonuc.an).catch((hata: unknown) => {
     hatayiKaydet(hata, { islem: "bekci-eposta-temizligi" });

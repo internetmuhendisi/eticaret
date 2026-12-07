@@ -65,11 +65,16 @@ export const yoneticiGizliBilgisi = {
 // Hata izleme aracının (Bugsink) gizli bilgileri (kart 0022, karar 0036): altyapınındır, ortamın
 // klasöründe ayrı bir klasörde durur. İmza anahtarı ve yönetici şifresi kutunun bugsink
 // kullanıcısına (14237, görüntüde ölçüldü: id bugsink) aittir; kutuya Docker gizli bilgisi
-// olarak bağlanır. Yönetim anahtarı kök kullanıcıya aittir, kutuya bağlanmaz: komutlar onu
+// olarak bağlanır. Yönetim ve okuma anahtarı (kart 0440, bekçilerin toplayıcısı) kök kullanıcıya aittir, kutuya bağlanmaz: komutlar onu
 // sunucuda okuyup kutuya girdiden verir. Kutu tanımı: hata-izleme.mts.
 export const hataIzlemeGizliBilgisi = {
   klasor: "altyapi--hata-izleme",
-  dosyalar: { gizli_anahtar: 14237, yonetici_sifresi: 14237, yonetim_anahtari: 0 },
+  dosyalar: {
+    gizli_anahtar: 14237,
+    yonetici_sifresi: 14237,
+    yonetim_anahtari: 0,
+    okuma_anahtari: 0,
+  },
 } as const;
 
 // Yedek deposunun anahtarı (kart 0024, karar 0037): altyapınındır, kök kullanıcıya aittir, yedek işinin

@@ -30,6 +30,13 @@ Eşik karar 0253'tedir: son 1 saatte en az 20 olay ve önceki 7 günün saatlik 
 - [ ] Okuyan anahtarın yazamadığı ölçüldü.
 - [ ] Kontrol tablosu güncellendi.
 
+## Ölçümler
+
+- **2026-12-07, yerelde (Bugsink 2.6.2, sunucudakiyle aynı görüntü):** `okumaAnahtariPython` ile üretilen anahtar 40 haneli; toplayıcının okuyucusu 12 olaylık projede `hata deneme ornek 12` ve iki sorunu (9 ve 3) yazdı. Okuma anahtarıyla projeler ve sorunlar 200; olaylar ve takımlar 403; takım ve proje açma, proje değiştirme, sorun silme, sürüm açma 403; proje silme ve sorun değiştirme 405. Denemeden sonra proje ve takım sayısı değişmedi.
+- Kural, toplayıcı ve çalışma testleri: 16 bozma kırmızı (kontrol tablosunda).
+- Karar 0253'ün "yeni sürümden sonra ilk kez görülen hata" maddesi kart 0450'ye ayrıldı.
+- Kalan: sunucuda okuma anahtarı (`pnpm sunucu-hata-izleme`), toplayıcı (`pnpm bekci-kur`) ve sahip paneli yayını (`pnpm sahip-paneli-yayinla`), sonra deneme sitesinde hata yağmuru.
+
 ## Durum
 
-yapılacak
+çalışılıyor

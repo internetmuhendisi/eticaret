@@ -68,6 +68,13 @@ export const kontroller = [
       "E-posta gidiyor: gönderimi hatalı iş yok; gerçek mağazada e-posta hizmeti ve gönderen adresi ayarlı.",
   },
   {
+    kod: "hata-artisi",
+    kapsam: "site",
+    aralikSaniye: besDakika,
+    olctugu:
+      "Hata izleme aracında son bir saatin olayı ani artış değil: en az 20 olay ve önceki yedi günün saatlik ortalamasının en az 10 katıysa kırmızı (kart 0440, karar 0253).",
+  },
+  {
     kod: "kutular",
     kapsam: "sunucu",
     aralikSaniye: besDakika,
@@ -146,6 +153,11 @@ export const bekciAyari = {
   // Kullanılabilir belleğin en az oranı ve işlemci yükünün çekirdek başına sınırı.
   bellekEnAzOran: 0.1,
   yukSiniri: 1.5,
+  // Hata izlemede ani artış (karar 0253): son bir saatte en az bu kadar olay ve önceki günlerin saatlik ortalamasının
+  // en az bu katı. Ortalama en çok bu kadar günden hesaplanır; sayımlar bir gün fazlası saklanır.
+  hataArtisiEnAzOlay: 20,
+  hataArtisiKat: 10,
+  hataArtisiGecmisGun: 7,
   // Raporların ve kapanan uyarıların saklama süresi.
   raporSaklamaGun: 7,
   uyariSaklamaGun: 90,

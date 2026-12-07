@@ -6,7 +6,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bekciAyari } from "../sahip-paneli/bekci/kontroller.ts";
 import { olcumlerDosyasi } from "../sahip-paneli/bekci/olcumler.ts";
+import { hataIzlemeOrtami } from "../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { okumaKoku } from "../sahip-paneli/sunucu-kayitlari.ts";
+import { gizliKok, hataIzlemeGizliBilgisi } from "./gizli-bilgi.mts";
 import { heredoc } from "./yedek.mts";
 
 const bekciKlasoru = join(import.meta.dirname, "..", "sunucu", "bekci");
@@ -15,6 +17,8 @@ export const toplayici = "topla.sh";
 export const zamanlayici = "altyapi-bekci.timer";
 export const zamanlayiciDosyalari = ["altyapi-bekci.service", zamanlayici] as const;
 const olcumYolu = `${okumaKoku}/${olcumlerDosyasi}`;
+// Toplayıcının hata izleme aracını okuduğu anahtar (kart 0440); pnpm sunucu-hata-izleme üretir.
+export const hataOkumaAnahtari = `${gizliKok}/${hataIzlemeOrtami}/${hataIzlemeGizliBilgisi.klasor}/okuma_anahtari`;
 
 const ozet = (yol: string): string =>
   createHash("sha256")
@@ -37,7 +41,7 @@ KOK_SONU
 `;
 
 // Sunucu denetiminin ölçümü: zamanlayıcının durumu, kurulu dosyaların özeti, ölçümün yaşı (saniye) ve izni.
-export const bekciOzetKomutu = `sudo sh -c 'systemctl is-enabled ${zamanlayici}; systemctl is-active ${zamanlayici}; for f in ${bekciKoku}/${toplayici} ${zamanlayiciDosyalari.map((ad) => `/etc/systemd/system/${ad}`).join(" ")}; do sha256sum "$f" | cut -d" " -f1; done; if [ -f ${olcumYolu} ]; then echo $(( $(date +%s) - $(stat -c %Y ${olcumYolu}) )); stat -c %a ${olcumYolu}; else echo yok; echo yok; fi'`;
+export const bekciOzetKomutu = `sudo sh -c 'systemctl is-enabled ${zamanlayici}; systemctl is-active ${zamanlayici}; for f in ${bekciKoku}/${toplayici} ${zamanlayiciDosyalari.map((ad) => `/etc/systemd/system/${ad}`).join(" ")}; do sha256sum "$f" | cut -d" " -f1; done; if [ -f ${olcumYolu} ]; then echo $(( $(date +%s) - $(stat -c %Y ${olcumYolu}) )); stat -c %a ${olcumYolu}; else echo yok; echo yok; fi; test -s ${hataOkumaAnahtari} && echo anahtar-var || echo anahtar-yok'`;
 
 export const bekciDenetimHatalari = (cikti: string): string[] => {
   const [etkin, calisan, ...kalan] = cikti.trim().split("\n");
@@ -54,5 +58,7 @@ export const bekciDenetimHatalari = (cikti: string): string[] => {
     hatalar.push(`bekçilerin son ölçümü ${Math.round(Number(yas) / 60)} dakika önce`);
   if (izin !== undefined && izin !== "yok" && izin !== "644")
     hatalar.push(`bekçilerin ölçümü herkese okunur değil (${izin})`);
+  if (kalan[5] !== "anahtar-var")
+    hatalar.push("bekçilerin hata izleme okuma anahtarı yok (pnpm sunucu-hata-izleme)");
   return hatalar;
 };
