@@ -31,9 +31,10 @@ Kural karar 0253'tedir: yalnız satıştaki mağazada; kritikte 30 dakika içind
 ## Ölçümler
 
 - 2026-12-07, yerelde: sahip panelinin tarayıcı testleri 15/15 (haber penceresi klavyeyle, şablon, şablon yerinin hatası, alıcısız kapalı site, son okunan alıcılar, iki renk ve üç genişlik); mağaza panelinin zil testi 1/1 (haberin konusu ve maddesi); ilgili birim testleri 123/123 ve sırayı kuran test dahil 8/8; belge testleri 240/240; tür kontrolü ve denetim temiz.
+- Kullanıcı kararıyla (2026-12-07) haber yalnız satıştaki mağazaya: sahip paneli yoklamanın son cevabındaki satış durumuyla, site kendi ayarıyla (`satistaMi`) reddeder (`satista-degil`); satış durumu bilinmeyen site de reddedilir. Olay sayfası satıştaki mağaza yoksa düğme yerine nedeni yazar. Üç bozma kırmızı (site, sahip paneli, sitenin reddinin okunması); sahip panelinin tarayıcı testleri yeniden 15/15.
 - On bozma kırmızıya düştü: sahip anahtarı, tekrarın sayımı, e-posta istenmedi, şablon yeri, demo site, bekleyen haberin e-postasızlığı, göndericisi yok yolu, kişisel veri, alıcıların saklanması, tekrar kilidi (sırayı kuran testle üç kez; ilk yarış testi kilitsiz üçte bir kırmızıydı). Anahtar denetiminin bozması `denetim/korumalar.json`'daki `sahip-anahtari` korumasıyla aynı satırdır, yeni kayıt yazılmadı.
 - Taslaktaki yanıt adresi (e-postaya yanıtın altyapı sahibine gitmesi) yapılmadı: sahip panelinin e-postası "Bu e-postayı yanıtlayın" der, yanıt gönderen adresine gider.
-- Bekleyen: deneme sitesinde gerçek haberin zile ve e-postaya ulaşması. Demo sitelere haber verilmez (karar 0253), tek gerçek site Toprak Atölye; yolu kullanıcı seçecek. Satışta olmayan gerçek mağazaya haber şimdilik verilebiliyor (karar 0253 yalnız satıştakini söylüyor); kullanıcıya soruldu.
+- Bekleyen: deneme sitesinde gerçek haberin zile ve e-postaya ulaşması. Demo sitelere haber verilmez (karar 0253), tek gerçek site Toprak Atölye. Kullanıcı kararıyla (2026-12-07) sunucuda kısa süreli, satıştaki gerçek türde bir deneme sitesiyle ölçülür; müşteriye bir şey gitmez. Yeni çekirdek (0.101.0) ve sahip panelinin yayınını bekler.
 
 ## Durum
 
