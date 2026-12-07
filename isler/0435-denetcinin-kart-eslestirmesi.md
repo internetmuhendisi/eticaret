@@ -24,6 +24,10 @@ Ayrıca düzeltmesi testin kendi dosyasında olmayan düşüşler "düzeltilmede
 - İlk raporun örneklerinde kritik bulgu 0427'ye, yorum onayı düşüşü 0332'ye eşleşiyor; hız ölçümü ve `kullanimlar.json` düşüşleri "düzeltilmeden geçti" sayılmıyor ya da ayrı sayılıyor.
 - Yeni kuralların bozmaları kırmızıya düştü.
 
+## Notlar
+
+- 2026-12-07 haftalık denetim (hafta 50): denetçi yine eşleştiremedi. Okumanın iki bulgusu (odak taramasının ve kullanıldığı yerler taramasının kapsamı) kart 0434'ün ilk iki maddesi; 27 Kasım'daki iki tarayıcı düşüşü kartlar 0332 ve 0341–0342'nin; hız ölçümünün düşüşleri kartlar 0218, 0295, 0392'nin; koruma kaybı (gizli bilgi dosyasının izni) kart 0427'nin. Kart 0251'den önceki (hat 45699117254 öncesi) tarayıcı düşüşleri yeniden 21 ayrı kart önerisi oldu: tek tek eşleştirmek yerine bu çizgiden önceki düşüşü saymamak ölçülerek düşünülür.
+
 ## Durum
 
 yapılacak

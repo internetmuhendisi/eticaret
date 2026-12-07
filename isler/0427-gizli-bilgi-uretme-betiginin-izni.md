@@ -24,6 +24,10 @@ Bölüm: Düzenli denetim (yirminci bölüm), denetimin ilk bulgusu.
 - `pnpm bozma-orneklemesi --kod gizli-dosya-izni` "kırmızı" der.
 - Kontrol tablosunda gizli bilgi satırı güncellendi.
 
+## Notlar
+
+- 2026-12-07 haftalık denetim (hafta 50): bozma örneklemesi bu korumayı yine "koruma kayıp" buldu (kritik, kayıp koruma sırası 12).
+
 ## Durum
 
 yapılacak
