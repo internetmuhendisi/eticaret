@@ -55,7 +55,12 @@ import {
   sshKomutu,
 } from "./sunucu.mts";
 import { sunucuyuAc } from "./sunucu-acma.mts";
-import { siteAcmaBetigi, sunucudaCalistir, veritabaniKutusunuKur } from "./sunucu-veritabani.mts";
+import {
+  siteAcmaBetigi,
+  sunucudaCalistir,
+  veritabaniKutusu,
+  veritabaniKutusunuKur,
+} from "./sunucu-veritabani.mts";
 import { yayinla } from "./yayin.mts";
 import { eskiCekirdegiHazirla, kayittanSiteKlasoru } from "./yayin-hazirligi.mts";
 import {
@@ -72,6 +77,7 @@ import {
   provaYap,
   yanaAcmaBetigi,
   yanDosyalariGetirmeBetigi,
+  yedekVeritabaniAdi,
 } from "./yedek.mts";
 
 export type FelaketGirdisi = {
@@ -230,16 +236,33 @@ export const gercekIsler = (
       if (!p.yedek) throw new Error(`${p.ortam}/${p.kodAdi}: yedek yok.`);
       const o = ortami(p.ortam);
       const anahtar = acmaAnahtariniOku(o, p.kodAdi);
-      sunucudaCalistir(ipv4, yanaAcmaBetigi(o, p.kodAdi, p.yedek.ad, anahtar), 900_000);
-      if (p.kodAdi !== sahipAdi) {
-        const site = { kodAdi: p.kodAdi, numara: siteNumarasiAl(p.kodAdi) };
-        const cikti = sunucudaCalistir(ipv4, yanDosyalariGetirmeBetigi(o, site, anahtar), 900_000);
-        const sayilar = /dosya=(\d+) yerinde=(\d+) indirilen=(\d+)/.exec(cikti);
-        if (!sayilar) throw new Error(`Dosyalar getirilemedi: ${cikti.trim()}`);
-        yaz(`dosyalar    ${p.kodAdi}: ${sayilar[1]} dosya, ${sayilar[3]} indirildi`);
+      // Yarıda kalan adım yeniden çalışınca: canlı veritabanında tablo varsa yedek önceki çalışmada yerine
+      // konmuştur, yeniden yüklenmez; aşağıdaki karşılaştırma tutmazsa durulur.
+      const tablo = sunucudaCalistir(
+        ipv4,
+        `set -eu\ndocker exec ${veritabaniKutusu(o)} psql -U postgres -d ${yedekVeritabaniAdi(p.kodAdi)} -Atc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" </dev/null\n`,
+      ).trim();
+      if (!/^\d+$/.test(tablo)) throw new Error(`${p.kodAdi}: tablo sayısı okunamadı (${tablo}).`);
+      if (tablo !== "0")
+        yaz(
+          `yerinde     ${p.ortam}/${p.kodAdi}: yedek önceki çalışmada konmuş (${tablo} tablo), karşılaştırılıyor`,
+        );
+      else {
+        sunucudaCalistir(ipv4, yanaAcmaBetigi(o, p.kodAdi, p.yedek.ad, anahtar), 900_000);
+        if (p.kodAdi !== sahipAdi) {
+          const site = { kodAdi: p.kodAdi, numara: siteNumarasiAl(p.kodAdi) };
+          const cikti = sunucudaCalistir(
+            ipv4,
+            yanDosyalariGetirmeBetigi(o, site, anahtar),
+            900_000,
+          );
+          const sayilar = /dosya=(\d+) yerinde=(\d+) indirilen=(\d+)/.exec(cikti);
+          if (!sayilar) throw new Error(`Dosyalar getirilemedi: ${cikti.trim()}`);
+          yaz(`dosyalar    ${p.kodAdi}: ${sayilar[1]} dosya, ${sayilar[3]} indirildi`);
+        }
+        const yer = sunucudaCalistir(ipv4, bosaYerlestirmeBetigi(o, p.kodAdi));
+        if (!yer.includes("yerlesti=1")) throw new Error(`Yerleştirilemedi: ${yer.trim()}`);
       }
-      const yer = sunucudaCalistir(ipv4, bosaYerlestirmeBetigi(o, p.kodAdi));
-      if (!yer.includes("yerlesti=1")) throw new Error(`Yerleştirilemedi: ${yer.trim()}`);
       const prova = provaYap(ipv4, o, p.kodAdi, p.yedek.ad, anahtar);
       if (prova.farklar.length > 0)
         throw new Error(`${p.kodAdi} yedeğin özetiyle tutmuyor:\n  ${prova.farklar.join("\n  ")}`);
