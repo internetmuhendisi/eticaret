@@ -23,7 +23,7 @@ import type { SunucudakiSite } from "../../yoklama/kaynaklar";
 import type { SaglikSonucu } from "../../yoklama/sor";
 import { bekciCalistir, type CalismaGirdisi } from "../calistir";
 import { bekciAyari, sunucuYeri } from "../kontroller";
-import { bekciRaporlari, bekciUyarilari } from "../model";
+import { bekciRaporlari, bekciUyarilari, hataSayimlari } from "../model";
 
 const ad = `sahip_bekci_${randomBytes(4).toString("hex")}`;
 const vtSifresi = randomBytes(24).toString("base64url");
@@ -69,8 +69,9 @@ const kutular = [
   "site-deneme-ornek-3-arka-plan",
   "altyapi--sahip-4",
 ].map((k) => `kutu ${k} running healthy`);
-const olcum = (an: Date, disk: string) =>
+const olcum = (an: Date, disk: string, hata: string[] = []) =>
   [
+    ...hata,
     `an ${Math.floor(an.getTime() / 1000) - 30}`,
     disk,
     "bellek 8000000 4000000",
@@ -101,12 +102,15 @@ const yedekler = (an: Date) =>
   }));
 
 const giden: EpostaIletisi[] = [];
-const calistir = (an: Date, ek: Partial<CalismaGirdisi> & { disk?: string } = {}) =>
+const calistir = (
+  an: Date,
+  ek: Partial<CalismaGirdisi> & { disk?: string; hata?: string[] } = {},
+) =>
   bekciCalistir(vt, {
     sorular: [{ site, soru: { sonuc: "tamam", ayrinti: null, cevap: null, sureMs: 1 } }],
     saglikSor: async () => saglikli,
     epostaAyarlari: () => null,
-    olcumMetni: olcum(an, ek.disk ?? "disk 40"),
+    olcumMetni: olcum(an, ek.disk ?? "disk 40", ek.hata),
     yedekKayitlari: yedekler(an),
     gonder: async (ileti) => {
       giden.push(ileti);
@@ -134,6 +138,7 @@ beforeEach(async () => {
   await vt.delete(bekciRaporlari);
   await vt.delete(bekciUyarilari);
   await vt.delete(sahipEpostalari);
+  await vt.delete(hataSayimlari);
   giden.length = 0;
 });
 afterAll(async () => {
@@ -408,6 +413,82 @@ describe("uyarının ömrü", () => {
     expect(ileti?.html).not.toContain("<b>kesildi");
     expect(ileti?.metin).toContain("3.12.2026 13:05");
     expect(ileti?.kimden).toEqual({ ad: "eticaret bekçileri", adres: "bekci@posta.ornek.test" });
+  });
+});
+
+describe("hata artışı (kart 0440)", () => {
+  const sorun = "0b6f7a2e-4c1d-4e8a-9f3b-1a2b3c4d5e6f";
+  // Toplayıcının an satırı çalışmadan 30 saniye öncedir; sayım o anla yazılır.
+  const olcumAni = (an: Date) => new Date(Math.floor(an.getTime() / 1000) * 1000 - 30_000);
+  const hataSatirlari = (toplam: number, sorunSayisi = 0) => [
+    `hata deneme ornek ${toplam}`,
+    ...(sorunSayisi > 0 ? [`hata-sorun deneme ornek ${sorun} ${sorunSayisi}`] : []),
+  ];
+  const hataUyarilari = async () =>
+    (await vt.select().from(bekciUyarilari)).filter((u) => u.kontrol === "hata-artisi");
+
+  it("hata yağmuru iki turda uyarı açar, e-postası sorunun araçtaki adresini söyler; durunca kapanır", async () => {
+    // Yedi gün saatte bir olay; son bir saatte beş dakikada bir sayım, artış yok.
+    const gecmis = [];
+    for (let s = 7 * 24; s >= 2; s--)
+      gecmis.push({ yer: "deneme/ornek", an: dakika(-60 * s), toplam: 1000 - s, sorunlar: [] });
+    for (let d = 70; d >= 5; d -= 5)
+      gecmis.push({ yer: "deneme/ornek", an: dakika(-d), toplam: 1000, sorunlar: [] });
+    await vt.insert(hataSayimlari).values(gecmis);
+
+    await calistir(dakika(0), { hata: hataSatirlari(1300, 280) });
+    expect(await hataUyarilari()).toEqual([]);
+    await calistir(dakika(5), { hata: hataSatirlari(1500, 450) });
+    const [acik] = await hataUyarilari();
+    expect(acik).toMatchObject({
+      yer: "deneme/ornek",
+      acilis_bildirimi: "gonderildi",
+      kapanma: null,
+    });
+    expect(acik?.ilk_neden).toContain("son bir saatte 500 olay (önceki 7 günde saatte ortalama 1)");
+    expect(acik?.ilk_neden).toContain(`araçta /issues/issue/${sorun}/events/`);
+    const eposta = giden.find((g) => g.konu.includes("Hata artışı"));
+    expect(eposta?.metin).toContain(`/issues/issue/${sorun}/events/`);
+    const yazilan = await vt
+      .select()
+      .from(hataSayimlari)
+      .where(sql`an = ${olcumAni(dakika(5))}`);
+    expect(yazilan).toEqual([
+      {
+        yer: "deneme/ornek",
+        an: olcumAni(dakika(5)),
+        toplam: 1500,
+        sorunlar: [{ kimlik: sorun, sayi: 450 }],
+      },
+    ]);
+
+    // Araç okunamazken ya da çıktısı kısmen bozukken sayım yazılmaz, uyarıya dokunulmaz.
+    await calistir(dakika(10), {
+      hata: ["hata deneme ornek 1600", "hata-sorun deneme ornek bozuk 3"],
+    });
+    expect(
+      await vt
+        .select()
+        .from(hataSayimlari)
+        .where(sql`an = ${olcumAni(dakika(10))}`),
+    ).toEqual([]);
+    expect((await hataUyarilari())[0]?.kapanma).toBeNull();
+
+    // Bir saattir yeni olay yok: kapanır.
+    await calistir(dakika(65), { hata: hataSatirlari(1500, 450) });
+    expect((await hataUyarilari())[0]).toMatchObject({
+      kapanma: dakika(65),
+      kapanma_nedeni: "duzeldi",
+    });
+  });
+
+  it("temizlik sekiz günden eski sayımı siler", async () => {
+    await vt.insert(hataSayimlari).values([
+      { yer: "deneme/ornek", an: dakika(-9 * 24 * 60), toplam: 1, sorunlar: [] },
+      { yer: "deneme/ornek", an: dakika(-7 * 24 * 60), toplam: 2, sorunlar: [] },
+    ]);
+    await calistir(dakika(0), { hata: hataSatirlari(3) });
+    expect((await vt.select().from(hataSayimlari)).map((r) => r.toplam).sort()).toEqual([2, 3]);
   });
 });
 

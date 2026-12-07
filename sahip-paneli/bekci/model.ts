@@ -4,10 +4,23 @@
 // - bekci_uyarilari: açık ve kapanmış uyarılar. Bir kontrolün bir yerde en çok bir açık uyarısı olur (tekil indeks).
 //   Aranır: açık uyarılar (kapanma boş), kapanma anı (ekranın son günleri ve temizlik). Bildirimin durumu satırdadır:
 //   gidemeyen bildirim nedeniyle yazılır, sonraki çalışmada yeniden denenir.
+// - hata_sayimlari: hata izleme aracının her bekçi çalışmasındaki sayıları (kart 0440): bir yerde, bir anda projenin
+//   bugüne kadar işlenmiş olay sayısı ve son 70 dakikada görülen sorunların sayıları (kimlik ve sayı). Tekil (yer, an):
+//   aynı ölçüm iki çalışmada okunursa bir kez yazılır. Aranır: yer ve an (son saat ve geçmiş günler), an (temizlik).
+//   Saklama bekciAyari.hataArtisiGecmisGun'den bir gün fazla.
 // Satırlar gizli değer ve kişisel veri taşımaz: kontrolün kodu, site anahtarı ("<ortam>/<kod adı>") ya da "sunucu",
 // kuralın yazdığı neden.
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { kimlik, zaman } from "../../cekirdek/veritabani/turler.ts";
 
 export const bekciRaporlari = pgTable(
@@ -61,5 +74,19 @@ export const bekciUyarilari = pgTable(
       .on(tablo.kontrol, tablo.yer)
       .where(sql`${tablo.kapanma} is null`),
     index("bekci_uyarilari_kapanma").on(tablo.kapanma),
+  ],
+);
+
+export const hataSayimlari = pgTable(
+  "hata_sayimlari",
+  {
+    yer: text().notNull(),
+    an: zaman().notNull(),
+    toplam: bigint({ mode: "number" }).notNull(),
+    sorunlar: jsonb().$type<{ kimlik: string; sayi: number }[]>().notNull(),
+  },
+  (tablo) => [
+    uniqueIndex("hata_sayimlari_yer_an").on(tablo.yer, tablo.an),
+    index("hata_sayimlari_an").on(tablo.an),
   ],
 );

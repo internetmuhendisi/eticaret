@@ -82,6 +82,10 @@ export const bugsinkKomutu = [
   "bugsink-runsnappea",
 ];
 
+// Bekçilerin okuma anahtarını üreten Python (Bugsink'in kabuğunda): yalnız iki okuma yeteneği açıktır.
+export const okumaAnahtariPython =
+  "from bsmain.models import AuthToken; print(AuthToken.objects.create(projects_read=True, issues_read=True).token)";
+
 // --- Adlar ve yerleşim ---
 
 // Hata izleme kutusu açılmış ortamlar. Canlı ortam alan adı bağlanınca eklenir (kullanıcı kararı).
@@ -224,6 +228,7 @@ sudo chown ${u}:${u} ${g}/${ad}
 sudo chmod 0400 ${g}/${ad}`,
   );
   const anahtar = `${g}/yonetim_anahtari`;
+  const okuma = `${g}/okuma_anahtari`;
   return `set -eu
 sudo install -d -m 0755 -o root -g root /srv/altyapi /srv/altyapi/hata-izleme ${k}
 sudo install -d -m 0700 -o ${u} -g ${u} ${k}/veri
@@ -244,6 +249,13 @@ if ! sudo test -s ${anahtar}; then
 fi
 sudo chown root:root ${anahtar}
 sudo chmod 0400 ${anahtar}
+# Bekçilerin okuma anahtarı (kart 0440): yalnız projeleri ve sorunları okur; olayları, ekipleri ve yazmayı açmaz.
+if ! sudo test -s ${okuma}; then
+  sudo sh -c 'umask 077; t=$(docker exec ${hataIzlemeKutusu} bugsink-manage shell -c "${okumaAnahtariPython}" 2>/dev/null | tail -n 1); case "$t" in *[!0-9a-f]*|"") echo "HATA okuma anahtarı üretilemedi" >&2; exit 1 ;; esac; printf "%s" "$t" > ${g}/.okuma_anahtari.yeni && chmod 0400 ${g}/.okuma_anahtari.yeni && mv -f ${g}/.okuma_anahtari.yeni ${okuma}'
+  echo "üretildi    ${ortam}/${hataIzlemeGizliBilgisi.klasor}/okuma_anahtari"
+fi
+sudo chown root:root ${okuma}
+sudo chmod 0400 ${okuma}
 echo hata-izleme=hazir
 `;
 };

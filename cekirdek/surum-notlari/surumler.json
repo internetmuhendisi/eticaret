@@ -823,5 +823,11 @@
     "magazaSahibineGorunur": false,
     "degisiklikler": [],
     "istekler": []
+  },
+  "0.99.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
   }
 }

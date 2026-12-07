@@ -4,12 +4,14 @@ import { describe, expect, it } from "vitest";
 import type { SiteDurumu } from "../../../cekirdek/moduller/site-durumu/sema";
 import type { YedekKaydi } from "../../sunucu-kayitlari";
 import { degerlendir, sahipYeri, siradaMi, siteGirdisi } from "../calistir";
+import type { HataSayimKaydi } from "../hata-sayimlari";
 import { bekciAyari, kontroller, sunucuYeri } from "../kontroller";
 import {
   bekcilerKarari,
   bellekKarari,
   diskKarari,
   epostaKarari,
+  hataArtisiKarari,
   hataliIslerKarari,
   islemciKarari,
   kutularKarari,
@@ -98,8 +100,37 @@ describe("ölçümlerin çözümü", () => {
       yuk: { bir: 0.5, bes: 0.4, onBes: 0.3, cekirdek: 4 },
       zamanlayicilar: { "altyapi-yedek.timer": { etkin: "enabled", calisiyor: "active" } },
       sahipEtkin: 4,
+      hata: [],
       eksik: [],
     });
+  });
+
+  it("hata izleme satırları: proje toplamı ve sorunları; bozuk satır yalnız hata bölümünü eksik yapar (kart 0440)", () => {
+    const kimlik = "0b6f7a2e-4c1d-4e8a-9f3b-1a2b3c4d5e6f";
+    const o = olcumleriCoz(
+      [
+        `an ${anSaniye}`,
+        "hata deneme ornek 120",
+        `hata-sorun deneme ornek ${kimlik} 40`,
+        "hata deneme sahip--paneli 3",
+      ].join("\n"),
+    );
+    expect(o.hata).toEqual([
+      { ortam: "deneme", proje: "ornek", toplam: 120, sorunlar: [{ kimlik, sayi: 40 }] },
+      { ortam: "deneme", proje: "sahip--paneli", toplam: 3, sorunlar: [] },
+    ]);
+    expect(o.eksik).toEqual([]);
+    for (const bozuk of [
+      "hata deneme ornek",
+      "hata deneme Ornek 3",
+      "hata deneme ornek -3",
+      `hata-sorun deneme baska ${kimlik} 4`,
+      "hata-sorun deneme ornek kimlik-degil 4",
+      `hata-sorun deneme ornek ${kimlik}`,
+    ]) {
+      const b = olcumleriCoz([`an ${anSaniye}`, "hata deneme ornek 1", bozuk].join("\n"));
+      expect(b.eksik, bozuk).toEqual(["hata"]);
+    }
   });
 
   it("bozuk satır yalnız kendi bölümünü eksik yapar; toplayıcının eksik satırı ve ansız ölçüm de", () => {
@@ -234,6 +265,150 @@ const yedek = (
   dosya: "",
   boyut: 0,
   ...ek,
+});
+
+describe("hata artışı (kart 0440, karar 0253)", () => {
+  const dk = 60_000;
+  const sorun = "0b6f7a2e-4c1d-4e8a-9f3b-1a2b3c4d5e6f";
+  const oteki = "7c1e2d3f-0000-4aaa-8bbb-123456789abc";
+  // Geçmiş: 7 gün boyunca saatte bir nokta, saatte `oran` olay; sonra son saatte beş dakikada bir sayım.
+  const sayimlar = (
+    oran: number,
+    sonSaat: number,
+    { gunler = 7, sorunlar = [] as HataSayimKaydi["sorunlar"] } = {},
+  ): HataSayimKaydi[] => {
+    const once = simdi.getTime() - 60 * dk;
+    const liste: HataSayimKaydi[] = [];
+    for (let s = gunler * 24; s >= 1; s--)
+      liste.push({
+        an: new Date(once - s * 60 * dk),
+        toplam: 1000 + (gunler * 24 - s) * oran,
+        sorunlar: [],
+      });
+    const baz = 1000 + gunler * 24 * oran;
+    liste.push({ an: new Date(once), toplam: baz, sorunlar: [] });
+    for (let d = 5; d <= 60; d += 5)
+      liste.push({
+        an: new Date(once + d * dk),
+        toplam: baz + Math.round((sonSaat * d) / 60),
+        sorunlar: d === 60 ? sorunlar : [],
+      });
+    return liste;
+  };
+  const karar = (hata: SiteGirdisi["hata"]) => hataArtisiKarari(site({ hata }), simdi);
+
+  it("eşikte sorun: 20 olay ve ortalamanın tam 10 katı; en çok artan sorunun araçtaki adresi", () => {
+    const k = karar(
+      sayimlar(2, 20, {
+        sorunlar: [
+          { kimlik: oteki, sayi: 3 },
+          { kimlik: sorun, sayi: 17 },
+        ],
+      }),
+    );
+    expect(k.sonuc).toBe("sorun");
+    expect(k.neden).toBe(
+      `son bir saatte 20 olay (önceki 7 günde saatte ortalama 2); en çok artan sorun 17 olayla: araçta /issues/issue/${sorun}/events/`,
+    );
+  });
+
+  it("eşiğin altında tamam: 19 olay, ya da 10 katın altında", () => {
+    expect(karar(sayimlar(0, 19)).sonuc).toBe("tamam");
+    expect(karar(sayimlar(3, 29)).sonuc).toBe("tamam");
+    expect(karar(sayimlar(3, 30)).sonuc).toBe("sorun");
+  });
+
+  it("hiç olay yokken tamam; olağan düzeyde yüksek ama sabit akış tamam", () => {
+    expect(karar(sayimlar(0, 0))).toEqual({ sonuc: "tamam", neden: null });
+    expect(karar(sayimlar(50, 60)).sonuc).toBe("tamam");
+  });
+
+  it("araç okunamazken ölçülemedi: okuma hatası, sayım yok, son sayım eski", () => {
+    expect(karar(null)).toEqual({ sonuc: "olculemedi", neden: "hata izleme sayımları okunamadı" });
+    expect(karar([]).sonuc).toBe("olculemedi");
+    expect(karar(undefined).sonuc).toBe("olculemedi");
+    const eski = sayimlar(0, 100).filter((k) => k.an.getTime() <= simdi.getTime() - 20 * dk);
+    expect(karar(eski)).toMatchObject({
+      sonuc: "olculemedi",
+      neden: "hata izleme aracı 20 dakikadır okunamadı",
+    });
+  });
+
+  it("yeni site: bir saatlik sayım yoksa ölçülemedi; bir saatlik geçmişte ortalama sıfır, 20 olay sorun", () => {
+    const yeni = sayimlar(0, 25, { gunler: 0 });
+    expect(karar(yeni.slice(1)).sonuc).toBe("olculemedi");
+    expect(karar(yeni)).toMatchObject({
+      sonuc: "sorun",
+      neden: "son bir saatte 25 olay (önceki sayım yok)",
+    });
+    expect(karar(sayimlar(0, 19, { gunler: 0 })).sonuc).toBe("tamam");
+    // Bir saatten kısa geçmiş (yarım saatte 15 olay) ortalama sayılmaz.
+    const yarim = sayimlar(0, 25, { gunler: 0 });
+    const once = yarim[0] as HataSayimKaydi;
+    yarim.unshift({
+      an: new Date(once.an.getTime() - 30 * dk),
+      toplam: once.toplam - 15,
+      sorunlar: [],
+    });
+    expect(karar(yarim)).toMatchObject({
+      sonuc: "sorun",
+      neden: "son bir saatte 25 olay (önceki sayım yok)",
+    });
+  });
+
+  it("en çok artan sorun bir saat önceki sayısı düşülerek bulunur", () => {
+    const liste = sayimlar(0, 60, {
+      sorunlar: [
+        { kimlik: oteki, sayi: 500 },
+        { kimlik: sorun, sayi: 50 },
+      ],
+    });
+    const birSaatOnce = liste.find(
+      (k) => k.an.getTime() === simdi.getTime() - 60 * dk,
+    ) as HataSayimKaydi;
+    birSaatOnce.sorunlar = [{ kimlik: oteki, sayi: 490 }];
+    expect(karar(liste).neden).toContain(
+      `en çok artan sorun 50 olayla: araçta /issues/issue/${sorun}/events/`,
+    );
+  });
+
+  it("kısa geçmişte ortalama saatle yazılır", () => {
+    expect(karar(sayimlar(1, 40, { gunler: 0.25 })).neden).toBe(
+      "son bir saatte 40 olay (önceki 6 saatte saatte ortalama 1)",
+    );
+  });
+
+  it("araç yeniden kurulup sayaç geriye giderse ölçülemedi; geçmişteki sıfırlanmadan sonrası sayılır", () => {
+    const geri = sayimlar(0, 0);
+    (geri.at(-1) as HataSayimKaydi).toplam = 5;
+    expect(karar(geri).sonuc).toBe("olculemedi");
+    // Üç gün önce araç yeniden kuruldu: öncesinde saatte 50 olay vardı, sonrasında saatte 1.
+    const sifir = sayimlar(1, 15).map((k) =>
+      k.an.getTime() < simdi.getTime() - 3 * 24 * 60 * dk
+        ? { ...k, toplam: k.toplam + 1_000_000 }
+        : k,
+    );
+    expect(karar(sifir).sonuc).toBe("tamam");
+    expect(karar(sayimlar(1, 15).map((k) => k)).sonuc).toBe("tamam");
+    const sifirSonra = sayimlar(1, 25).map((k) =>
+      k.an.getTime() < simdi.getTime() - 3 * 24 * 60 * dk
+        ? { ...k, toplam: k.toplam + 1_000_000 }
+        : k,
+    );
+    expect(karar(sifirSonra)).toMatchObject({ sonuc: "sorun" });
+    expect(karar(sifirSonra).neden).toContain("önceki 3 günde");
+  });
+
+  it("son bir saatin sayımında boşluk varsa ölçülemedi", () => {
+    const bosluklu = sayimlar(0, 50).filter(
+      (k) =>
+        k.an.getTime() <= simdi.getTime() - 90 * dk || k.an.getTime() >= simdi.getTime() - 5 * dk,
+    );
+    expect(karar(bosluklu)).toMatchObject({
+      sonuc: "olculemedi",
+      neden: "son bir saatin sayımında boşluk var",
+    });
+  });
 });
 
 describe("yedek ve prova", () => {

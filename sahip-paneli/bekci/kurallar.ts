@@ -11,6 +11,7 @@ import type { TeslimBilgisi } from "../eposta-teslimi/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import { type YedekKaydi, yedekKayitHatalari } from "../sunucu-kayitlari";
 import type { YoklamaSonucu } from "../yoklama/kayit";
+import type { HataSayimKaydi } from "./hata-sayimlari";
 import { bekciAyari, type KontrolKodu } from "./kontroller";
 import type { Olcumler } from "./olcumler";
 import {
@@ -50,6 +51,8 @@ export type SiteGirdisi = {
   sertifikalar: { adres: string; bitis: string }[];
   // Sitenin ayarlarından e-postanın iki ayarı (etkin yayının site klasörü); okunamazsa null.
   eposta: { hizmet: boolean; gonderen: boolean } | null;
+  // Hata izleme aracının bu siteye ait sayımları, eskiden yeniye (kart 0440); okunamadıysa null.
+  hata?: HataSayimKaydi[] | null | undefined;
 };
 
 const durumSorunu: Record<Exclude<YoklamaSonucu, "tamam" | "durum-ucu-yok">, string> = {
@@ -265,12 +268,64 @@ export const zamanlayicilarKarari = (g: SunucuGirdisi, simdi: Date): Karar =>
   });
 
 // Kontrolün kodundan kuralına (site ve sunucu ayrı).
+// Hata izlemede ani artış (kart 0440, karar 0253). Son bir saatin olayı, son sayım ile en az bir saat önceki son
+// sayımın farkıdır. Önceki günlerin saatlik ortalaması o sayımdan geriye, en çok hataArtisiGecmisGun günlük, sayacın
+// geriye gitmediği (araç yeniden kurulmadığı) aralıktan hesaplanır; bir saatten kısa geçmişte ortalama sıfırdır
+// (yeni site). Son bir saatte en az hataArtisiEnAzOlay olay ve ortalamanın en az hataArtisiKat katıysa "sorun".
+export const hataArtisiKarari = (g: SiteGirdisi, simdi: Date): Karar => {
+  if (g.hata === null) return olculemedi("hata izleme sayımları okunamadı");
+  const kayitlar = g.hata ?? [];
+  const son = kayitlar.at(-1);
+  if (son === undefined) return olculemedi("hata izleme aracında bu sitenin sayımı yok");
+  const yas = simdi.getTime() - son.an.getTime();
+  if (yas > bekciAyari.olcumEnEskiSaniye * 1000)
+    return olculemedi(`hata izleme aracı ${Math.round(yas / 60_000)} dakikadır okunamadı`);
+  const saat = 3_600_000;
+  const onceSira = kayitlar.findLastIndex((k) => k.an.getTime() <= son.an.getTime() - saat);
+  const once = kayitlar[onceSira];
+  if (once === undefined) return olculemedi("henüz bir saatlik sayım yok");
+  if (son.an.getTime() - once.an.getTime() > saat + 15 * 60_000)
+    return olculemedi("son bir saatin sayımında boşluk var");
+  const sonSaat = son.toplam - once.toplam;
+  if (sonSaat < 0)
+    return olculemedi("hata izleme aracının sayacı geriye gitti (araç yeniden kurulmuş)");
+  const sinir = once.an.getTime() - bekciAyari.hataArtisiGecmisGun * 86_400_000;
+  let ilkSira = onceSira;
+  while (ilkSira > 0) {
+    const onceki = kayitlar[ilkSira - 1] as HataSayimKaydi;
+    if (onceki.an.getTime() < sinir || onceki.toplam > (kayitlar[ilkSira] as HataSayimKaydi).toplam)
+      break;
+    ilkSira--;
+  }
+  const ilk = kayitlar[ilkSira] as HataSayimKaydi;
+  const gecmisSaat = (once.an.getTime() - ilk.an.getTime()) / saat;
+  const ortalama = gecmisSaat < 1 ? 0 : (once.toplam - ilk.toplam) / gecmisSaat;
+  if (sonSaat < bekciAyari.hataArtisiEnAzOlay || sonSaat < bekciAyari.hataArtisiKat * ortalama)
+    return tamam;
+  const onceki = new Map(once.sorunlar.map((s) => [s.kimlik, s.sayi]));
+  const enCok = son.sorunlar
+    .map((s) => ({ kimlik: s.kimlik, artis: s.sayi - (onceki.get(s.kimlik) ?? 0) }))
+    .filter((s) => s.artis > 0)
+    .sort((a, b) => b.artis - a.artis)[0];
+  const ortalamaYazisi =
+    gecmisSaat < 1
+      ? "önceki sayım yok"
+      : `önceki ${gecmisSaat < 24 ? `${Math.floor(gecmisSaat)} saatte` : `${Math.round(gecmisSaat / 24)} günde`} saatte ortalama ${ortalama < 1 ? "1'den az" : Math.round(ortalama)}`;
+  return sorunlar([
+    `son bir saatte ${sonSaat} olay (${ortalamaYazisi})`,
+    ...(enCok === undefined
+      ? []
+      : [`en çok artan sorun ${enCok.artis} olayla: araçta /issues/issue/${enCok.kimlik}/events/`]),
+  ]);
+};
+
 export const siteKurallari = {
   "site-acik": (g: SiteGirdisi) => siteAcikKarari(g),
   sertifika: (g: SiteGirdisi, s: Date) => sertifikaKarari(g, s),
   kuyruk: (g: SiteGirdisi) => kuyrukKarari(g),
   "hatali-isler": (g: SiteGirdisi) => hataliIslerKarari(g),
   eposta: (g: SiteGirdisi) => epostaKarari(g),
+  "hata-artisi": (g: SiteGirdisi, s: Date) => hataArtisiKarari(g, s),
 } satisfies Partial<Record<KontrolKodu, (g: SiteGirdisi, simdi: Date) => Karar>>;
 
 // Haftalık denetimin raporu (kart 0425): kural denetim servisinde (raporGeldiMi), burada yalnız karara çevrilir.

@@ -36,4 +36,5 @@ paths:
 - Aynı hatanın kısa sürede tekrarı yalnız günlüğe yazılabilir: `hatayiKaydet(..., { izlemeAracina: false })` (veritabanı havuzu, kart 0361).
 - Hata katmanı aynı hatayı araca 10 dakikada bir gönderir (`tekrarPenceresi`, kart 0050, karar 0255). Hata imzasıyla tanınır: seviye, bağlamın `kaynak`, `islem` ve `tur` alanı, hatanın türü ve kodu (yoksa iletinin ilk satırı); istek yolu imzaya girmez. İlk kayıt her zaman gider. Ayrı tutulması gereken hata bağlamında kendi `kaynak`'ını taşır.
 - Bugsink'te bir sitenin olay sınırı kurulumunkinin beşte biridir (`olaySinirlari`, `komutlar/hata-izleme.mts`). Sınırı aşan olay sessizce atılır, kurulumun sınırı bütün sitelerindir.
+- Bekçinin toplayıcısı araçtan yalnız sayıları okur (karar 0256): anahtarı `okuma_anahtari`'dır, yalnız projeleri ve sorunları okur, olayların içeriğini okuyamaz. Ani artışın kontrolü bekçidedir ("Hata artışı", kart 0440).
 - Gerçek deneme: `pnpm hata-izleme-denemesi <site klasörü>`. Uç ve ara katman hatasını ölçmek için ortamın veritabanını kısa süre durdurur. Yönetim ekranı: `pnpm hata-izleme-ac`.

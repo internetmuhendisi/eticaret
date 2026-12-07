@@ -267,6 +267,7 @@ describe("site ayrıntısı", () => {
       "kuyruk",
       "hatali-isler",
       "eposta",
+      "hata-artisi",
     ]);
     expect(v?.kontroller.find((k) => k.kod === "yedek")).toMatchObject({
       sonuc: "tamam",
