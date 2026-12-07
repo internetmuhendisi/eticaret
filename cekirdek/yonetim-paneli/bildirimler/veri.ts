@@ -58,6 +58,7 @@ export const bildirimIkonlari: Record<PanelBildirimTuru, PanelIkonAdi> = {
   "trendyol-ret": "uyari",
   "trendyol-siparis-ret": "uyari",
   surum: "bildirim",
+  "olay-haberi": "uyari",
 };
 
 const anahtar = (yol: string) => `yonetim.bildirimler.${yol}` as MetinAnahtari;
@@ -208,6 +209,18 @@ export const panelBildiriminiKur = (
             ? [metin("yonetim.bildirimler.surumGenel")]
             : []),
         ],
+        adres: panelAdresi,
+      };
+    case "olay-haberi":
+      // Kart 0442: konu başlıktır, metin satırın altında tam yazılır (paragraflar madde olur); etiket altyapının.
+      return {
+        ...ortak,
+        baslik: satir.ozet.konu,
+        alt: metin("yonetim.bildirimler.olayHaberiAlt"),
+        maddeler: satir.ozet.metin
+          .split(/\n\s*\n/)
+          .map((p) => p.trim())
+          .filter((p) => p !== ""),
         adres: panelAdresi,
       };
     case "hatali-is":

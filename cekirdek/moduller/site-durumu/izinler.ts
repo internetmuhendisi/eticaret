@@ -5,4 +5,6 @@ import type { IzinTanimi } from "../../kayitlar/izinler.ts";
 
 export const siteDurumuIzinleri = {
   "site-durumu.gor": { giris: "sahip", kapsam: "tumu" },
+  // Kart 0442 (karar 0253, 0258): sahip paneli mağaza sahibine olay haberi yazar ve haberin alıcılarını okur.
+  "site-durumu.olay-haberi": { giris: "sahip", kapsam: "tumu" },
 } as const satisfies Record<string, IzinTanimi>;

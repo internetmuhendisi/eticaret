@@ -67,6 +67,9 @@ export const yalnizPanelBildirimTanimlari = {
   // Kart 0403 (karar 0246): site mağaza sahibinin göreceği bir yenilik getiren sürüme güncellendi; mağaza
   // ayarlarını görenlere (yalnız mağaza sahibi).
   surum: { izin: "magaza-ayarlari.gor" },
+  // Kart 0442 (karar 0253, 0258): altyapı sahibinin onayladığı olay haberi; mağaza ayarlarını görenlere (yalnız mağaza
+  // sahibi). E-postası bu kaydın dışındadır: tam yetkili yöneticilere ayara bakmadan gider (olayHaberiYaz).
+  "olay-haberi": { izin: "magaza-ayarlari.gor" },
 } as const satisfies Record<string, { izin: GirisIzni<"yonetici"> }>;
 export type YalnizPanelBildirimi = keyof typeof yalnizPanelBildirimTanimlari;
 
@@ -109,3 +112,11 @@ export const panelBildirimSinirlari = {
 // Stok uyarısının türü: düşük stok eşiğinin altına indi ya da tükendi.
 export const stokUyarisiTurleri = ["dusuk", "tukendi"] as const;
 export type StokUyarisiTuru = (typeof stokUyarisiTurleri)[number];
+
+// Mağaza sahibine olay haberinin türü (kart 0442, karar 0253): açılış, güncelleme, kapanış. Sahip panelinin olay
+// kaydı (sahip-paneli/olaylar/kayit.ts) aynı listeyi okur.
+export const olayHaberiTurleri = ["acilis", "guncelleme", "kapanis"] as const;
+export type OlayHaberiTuru = (typeof olayHaberiTurleri)[number];
+
+// Haberin konusu ve metninin sınırları (harf); sahip panelinin penceresi ve sitenin ucu aynı sınırı okur.
+export const olayHaberiSinirlari = { konuEnCok: 120, metinEnCok: 2000, aliciEnCok: 20 } as const;

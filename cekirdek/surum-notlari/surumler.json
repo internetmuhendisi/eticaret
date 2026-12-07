@@ -835,5 +835,14 @@
     "magazaSahibineGorunur": false,
     "degisiklikler": [],
     "istekler": []
+  },
+  "0.101.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Sitenizle ilgili bir sorun olduğunda altyapıdan gelen haberler panelinizin bildirimlerinde ve e-postanızda görünür."
+    ],
+    "degisiklikler": ["0089_olay-haberi"],
+    "istekler": []
   }
 }

@@ -3990,7 +3990,8 @@
         "hatali-is": "Arka plan işi yapılamadı",
         "trendyol-ret": "Trendyol ürünü reddetti: {urun}",
         "trendyol-siparis-ret": "Trendyol sipariş bildirimini kabul etmedi: {numara}",
-        "surum": "Mağazanız güncellendi"
+        "surum": "Mağazanız güncellendi",
+        "olay-haberi": "Altyapıdan haber"
       },
       "stokAlt": {
         "dusuk": "Kalan {miktar}",
@@ -4036,7 +4037,8 @@
         "fatura": "Fatura bağlantısı",
         "faturalandi": "Faturalandı bildirimi",
         "tedarik-edilemedi": "Tedarik edilemedi bildirimi; sipariş sitede iptal edildi, Trendyol'da açık olabilir"
-      }
+      },
+      "olayHaberiAlt": "Sitenizi işleten altyapıdan"
     },
     "pano": {
       "selam": {
@@ -6094,6 +6096,11 @@
         "govde": "Aşağıdaki işler bütün denemelerden sonra da yapılamadı. Nedenini panelin Hatalı işler ekranında görüp yeniden deneyebilir ya da silebilirsiniz.",
         "dugme": "Hatalı işleri aç",
         "not": "Bir saat içinde yapılamayan işler tek e-postada toplanır."
+      },
+      "olayHaberi": {
+        "ustEtiketi": "Altyapıdan haber",
+        "dugme": "Paneli aç",
+        "altBilgi": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın."
       }
     },
     "yoneticiDaveti": {

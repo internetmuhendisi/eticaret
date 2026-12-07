@@ -8,6 +8,7 @@
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import type { TrendyolSiparisBildirimTuru } from "../../kayitlar/eklentiler.ts";
 import {
+  type OlayHaberiTuru,
   type PanelBildirimTuru,
   panelBildirimIzni,
   panelBildirimSinirlari,
@@ -45,6 +46,8 @@ export type PanelBildirimOzeti = {
   "trendyol-siparis-ret": { tur: TrendyolSiparisBildirimTuru };
   // Kart 0403: sitenin güncellendiği sürüm ve aradaki sürümlerin mağaza sahibi notları (boşsa genel cümle).
   surum: { surum: string; notlar: string[]; notsuz?: true };
+  // Kart 0442: altyapı sahibinin onayladığı olay haberi; metin mağaza sahibine yazılmıştır, kişisel veri taşımaz.
+  "olay-haberi": { tur: OlayHaberiTuru; konu: string; metin: string };
 };
 
 // İlgili kaydı sipariş olan bildirimler.

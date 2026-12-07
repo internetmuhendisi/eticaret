@@ -8,6 +8,7 @@ import type { EpostaSablonu } from "../../kayitlar/eposta.ts";
 import type { MetinAnahtari } from "../../metinler/metin.ts";
 import {
   hataliIslerAdresi,
+  panelAdresi,
   siparisAyrintisiAdresi,
   siparislerAdresi,
   yorumlarAdresi,
@@ -328,6 +329,26 @@ const hataliIs: IcerikUretici = (veri, b) => {
   );
 };
 
+// Olay haberi (kart 0442, karar 0253): konu ve metin altyapı sahibinin onayladığı yazıdır, boş satırla ayrılan her
+// parça bir paragraf. Yönetici bildirimlerinin alt bilgisini (ayarlardan kapatma) taşımaz: haber kapatılamaz.
+const olayHaberi: IcerikUretici = (veri, b) => {
+  const v = verisi<{ konu: string; metin: string }>(veri, "metin");
+  return {
+    konu: v.konu,
+    baslik: v.konu,
+    bloklar: [
+      ...v.metin
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter((p) => p !== "")
+        .map((metin) => ({ tur: "paragraf" as const, metin })),
+      ...panelDugmesi(b, "eposta.yonetici.olayHaberi.dugme", panelAdresi),
+    ],
+    altBilgi: [b.satir("eposta.yonetici.olayHaberi.altBilgi")],
+    ustEtiketi: b.satir("eposta.yonetici.olayHaberi.ustEtiketi"),
+  };
+};
+
 export const yoneticiEpostaIcerikleri = {
   "yonetici-yeni-siparis": yeniSiparis,
   "yonetici-havale-bildirimi": havaleBildirimi,
@@ -338,4 +359,5 @@ export const yoneticiEpostaIcerikleri = {
   "yonetici-kartla-odeme-uyusmazligi": kartlaUyusmazlik,
   "yonetici-bekleyen-iade": bekleyenIade,
   "yonetici-hatali-is": hataliIs,
+  "yonetici-olay-haberi": olayHaberi,
 } as const satisfies Partial<Record<EpostaSablonu, IcerikUretici>>;

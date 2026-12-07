@@ -1,0 +1,4 @@
+-- Geri dönüş: geri alınabilir. Eski kod "olay-haberi" bildirimini yazmaz ve okumaz; genişleyen panel bildirimi denetimi yeni hâlinde bırakılır (yeni değerli satır varken eski denetime dönülemez).
+-- Kart 0442 (karar 0253, 0258): altyapı sahibinin onayladığı olay haberi, yalnız panelde ve tam yetkili yöneticilere e-postayla.
+ALTER TABLE "panel_bildirimleri" DROP CONSTRAINT "panel_bildirimleri_bildirim";--> statement-breakpoint
+ALTER TABLE "panel_bildirimleri" ADD CONSTRAINT "panel_bildirimleri_bildirim" CHECK ("panel_bildirimleri"."bildirim" in ('yeni-siparis', 'havale-bildirimi', 'iade-talebi', 'iptal', 'stok', 'yorum', 'kartla-odeme-uyusmazligi', 'bekleyen-iade', 'hatali-is', 'demo', 'trendyol-ret', 'trendyol-siparis-ret', 'surum', 'olay-haberi'));
