@@ -1,4 +1,5 @@
 // Kart 0445: yedeklerden sunucu kurmanın tarifi.
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -313,5 +314,55 @@ describe("yedeklerden kurulan sunucunun yedek parçaları", () => {
     expect(betik).toContain(
       'ALTER DATABASE "site_ornek_magaza__geri" RENAME TO "site_ornek_magaza"',
     );
+  });
+});
+
+// Kip süreç açılırken ortam değişkeniyle seçilir: ölçüm ayrı süreçte.
+describe("felaket provasının adres kipi", () => {
+  const olc = (ortam: Record<string, string>) => {
+    const betik = `
+      const k = await import(${JSON.stringify(join(import.meta.dirname, "..", "on-kapi.mts"))});
+      const y = await import(${JSON.stringify(join(import.meta.dirname, "..", "yayin.mts"))});
+      const s = await import(${JSON.stringify(join(import.meta.dirname, "..", "sunucu.mts"))});
+      const kutu = y.yayinKutusuTanimi("deneme", "ornek-magaza", 1, 3);
+      const ortami = kutu.services ? Object.values(kutu.services)[0].environment : kutu.environment;
+      // Ön kapı kurulmaz: yalnız saf engel sorulur (test hiçbir sunucuya bağlanmaz).
+      const onKapi = k.felaketOnKapiEngeli(s.kayitlariOku()[0].ipv4) ?? null;
+      console.log(JSON.stringify({
+        deneme: k.denemeAdresi("ornek-magaza"),
+        sahip: k.sahipAdresi,
+        kimlik: k.kimlikAdresiHatasi({ kodAdi: "ornek-magaza", adresler: { deneme: "https://ornek-magaza.deneme.eticaretmagazasi.com" } }) ?? null,
+        asil: k.bakimBilgisiCoz("toprak-atolye", JSON.stringify({ adresler: { canli: "https://seramik.eticaretmagazasi.com" } }), "{}").asil ?? null,
+        siteAdresi: ortami?.SITE_ADRESI ?? null,
+        onKapi,
+      }));`;
+    const sonuc = spawnSync(process.execPath, ["--input-type=module", "-e", betik], {
+      encoding: "utf8",
+      env: { ...process.env, ...ortam },
+      timeout: 60_000,
+    });
+    if (sonuc.status !== 0) throw new Error(sonuc.stderr);
+    return JSON.parse(sonuc.stdout.trim().split("\n").at(-1) ?? "{}");
+  };
+
+  it("provada adresler felaket alanında, asıl adres yok, kutu felaket adresini bilir, ana sunucuya ön kapı kurulmaz", () => {
+    const prova = olc({ ALTYAPI_FELAKET_PROVASI: "1" });
+    expect(prova.deneme).toBe("ornek-magaza.felaket.eticaretmagazasi.com");
+    expect(prova.sahip).toBe("sahip.felaket.eticaretmagazasi.com");
+    // Kimlikler deneme alanını taşımaya devam eder.
+    expect(prova.kimlik).toBeNull();
+    expect(prova.asil).toBeNull();
+    expect(prova.siteAdresi).toBe("https://ornek-magaza.felaket.eticaretmagazasi.com");
+    expect(prova.onKapi).toContain("Felaket provası ana sunucunun ön kapısını kuramaz");
+  });
+
+  it("olağan kipte hiçbiri değişmez", () => {
+    const olagan = olc({ ALTYAPI_FELAKET_PROVASI: "" });
+    expect(olagan.deneme).toBe("ornek-magaza.deneme.eticaretmagazasi.com");
+    expect(olagan.sahip).toBe("sahip.eticaretmagazasi.com");
+    expect(olagan.kimlik).toBeNull();
+    expect(olagan.asil).toMatchObject({ ad: "seramik.eticaretmagazasi.com" });
+    expect(olagan.siteAdresi).toBeNull();
+    expect(olagan.onKapi).toBeNull();
   });
 });

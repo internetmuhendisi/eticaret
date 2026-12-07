@@ -39,9 +39,20 @@ export const altyapiAlanAdi = "eticaretmagazasi.com";
 // Sitelerin e-postayı gönderdiği alt alan adı (karar 0225): <kod adı>@posta.<altyapı alan adı>. "posta" ayrılmış addır
 // (karar 0202), hiçbir siteye asıl adres olarak verilmez.
 export const postaAlanAdi = `posta.${altyapiAlanAdi}`;
-export const denemeAlani = `deneme.${altyapiAlanAdi}`;
+// Kimliklerde yazılı deneme alanı (kart 0023): sitenin kimliği her zaman bunu taşır.
+export const kayitliDenemeAlani = `deneme.${altyapiAlanAdi}`;
+
+// Felaket provası (kart 0445, karar 0253): yedeklerden kurulan geçici sunucu deneme adreslerinin sertifikasını alamaz
+// (adlar canlı sunucuya çözülür), asıl adresler de canlıya gider. Provada etkin alan felaket alanıdır, asıl adres
+// kullanılmaz, sitenin kutusu kendi adresini felaket adresinden alır, e-posta hizmeti bağlanmaz. Kip komut açılırken
+// ortam değişkeniyle seçilir (felaket-kur.mts); ana sunucunun ön kapısı bu kipte kurulmaz (onKapiyiKur).
+export const felaketProvasiDegiskeni = "ALTYAPI_FELAKET_PROVASI";
+export const felaketProvasiMi = process.env[felaketProvasiDegiskeni] === "1";
+export const felaketAlani = `felaket.${altyapiAlanAdi}`;
+
+export const denemeAlani = felaketProvasiMi ? felaketAlani : kayitliDenemeAlani;
 // Sahip panelinin adresi (kart 0398, karar 0237): altyapının adıdır, hiçbir siteye alt adres olarak verilmez.
-export const sahipAdresi = `sahip.${altyapiAlanAdi}`;
+export const sahipAdresi = `sahip.${felaketProvasiMi ? felaketAlani : altyapiAlanAdi}`;
 
 // Kod adının kuralı yalnız kimlik şemasındadır (cekirdek/ayar-semasi/kimlik.ts).
 export const kodAdiGecerli = (kodAdi: string): boolean =>
@@ -58,7 +69,8 @@ export const kimlikAdresiHatasi = (kimlik: {
   kodAdi: string;
   adresler: { deneme?: string | undefined; canli?: string | undefined };
 }): string | undefined => {
-  const beklenen = `https://${denemeAdresi(kimlik.kodAdi)}`;
+  if (!kodAdiGecerli(kimlik.kodAdi)) throw new Error(`Geçersiz kod adı: ${kimlik.kodAdi}`);
+  const beklenen = `https://${kimlik.kodAdi}.${kayitliDenemeAlani}`;
   if (kimlik.adresler.deneme === undefined)
     return `kimlikte deneme adresi yok, beklenen ${beklenen}`;
   if (kimlik.adresler.deneme !== beklenen) {
@@ -918,7 +930,8 @@ export const bakimBilgisiCoz = (
     typeof adresler === "object" && adresler !== null
       ? yazi((adresler as Record<string, unknown>)["canli"])
       : undefined;
-  const asil = canli === undefined ? undefined : asilAdresiCoz(canli);
+  // Felaket provasında asıl adres kullanılmaz: ad canlı sunucuya çözülür.
+  const asil = canli === undefined || felaketProvasiMi ? undefined : asilAdresiCoz(canli);
   if (asil !== undefined && "hata" in asil) {
     process.stderr.write(`Uyarı: ${kodAdi} asıl adresi kullanılmadı: ${asil.hata}\n`);
   }
@@ -1037,6 +1050,17 @@ const cozulenAdlar = (ipv4: string, bilgiler: Record<string, BakimBilgisi>): Set
   return cozulenler;
 };
 
+// Felaket provası ana sunucunun ön kapısını kurmaz (kart 0445): kip yanlışlıkla açıksa canlının adresleri düşerdi.
+// Saf işlevdir; test onu sunucuya bağlanmadan dener.
+export const felaketOnKapiEngeli = (
+  ipv4: string,
+  provaMi = felaketProvasiMi,
+  anaSunucular = sunuculariOku(),
+): string | undefined =>
+  provaMi && anaSunucular.some((s) => s.ipv4 === ipv4)
+    ? `Felaket provası ana sunucunun ön kapısını kuramaz (${ipv4}).`
+    : undefined;
+
 // Ön kapıyı sunucudaki yayın listesine göre kurar. Yayın komutu listeyi değiştirerek
 // (yeni kutu ya da geri dönüş) çağırır; değişiklik verilmezse liste sunucudakidir.
 export const onKapiyiKur = (
@@ -1048,6 +1072,8 @@ export const onKapiyiKur = (
   // ön kapı kurulumu onu taşır: bir sitenin yayını sahip panelinin satırını silmez.
   secenek?: { sahip: number | undefined },
 ): void => {
+  const engel = felaketOnKapiEngeli(ipv4);
+  if (engel) throw new Error(engel);
   for (const ad of Object.keys(ekSatirlar)) {
     if (
       ad === yoklamaAdi ||

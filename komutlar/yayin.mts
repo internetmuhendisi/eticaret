@@ -68,6 +68,7 @@ import {
 } from "./kutu-kurali.mts";
 import {
   denemeAdresi,
+  felaketProvasiMi,
   kodAdiGecerli,
   onKapiyiKur,
   siteAgiAdi,
@@ -211,6 +212,8 @@ export const yayinKutusuTanimi = (
       ...temaDemosuOrtami(temaDemosuAdresi),
       ...(epostaHizmeti === undefined ? {} : { [epostaHizmetiDegiskeni]: epostaHizmeti }),
       ...(cekirdekIzi === undefined ? {} : { [cekirdekIziDegiskeni]: cekirdekIzi }),
+      // Felaket provasında site kendi adresini felaket adresinden alır (kart 0445): kimliğindeki adres canlıdır.
+      ...(felaketProvasiMi ? { SITE_ADRESI: `https://${denemeAdresi(kodAdi)}` } : {}),
     },
     cap_drop: ["ALL"],
     cap_add: [] as string[],
@@ -697,7 +700,9 @@ const yayinlaKilitli = async (girdi: YayinGirdisi): Promise<YayinKaydi> => {
     // Hataları izlenmeyen bir site yayına çıkmaz: proje hazırlanamazsa yayın durur (kart 0022).
     // Veritabanı değişikliklerinden önce: araç yanıt vermezse veritabanına hiç dokunulmamış olur.
     // E-posta hizmeti (kart 0060): anahtarı sunucuda olmayan site yayına çıkmaz; kutu dosyasız açılamazdı.
-    const epostaHizmeti = siteninEpostaHizmeti(girdi.klasor);
+    // Felaket provasında e-posta hizmeti bağlanmaz (kart 0445): anahtarı gizli kopyanın süzgecinde atılmıştır, site
+    // e-posta göndermez (karar 0225).
+    const epostaHizmeti = felaketProvasiMi ? undefined : siteninEpostaHizmeti(girdi.klasor);
     if (epostaHizmeti !== undefined) {
       const durum = sshKomutu(ipv4, disaridanVarMiKomutu(ortam, kodAdi, "EPOSTA_ANAHTARI"));
       if (durum.stdout.trim() !== "var") {
