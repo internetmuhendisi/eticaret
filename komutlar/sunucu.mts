@@ -7,8 +7,8 @@
 // - Kurulan sunucunun gizli olmayan bilgileri sunucu/sunucular.json dosyasına yazılır.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
@@ -125,10 +125,55 @@ const hetznerAnahtari = (): string => {
 const geciciHatalar = new Set([502, 503, 504]);
 const yenidenDenemeSureleri = [2000, 5000, 10_000];
 
+// --- Test sürecinin koruması (kart 0454) ---
+// 2026-12-07'de bir birim testi ana sunucunun ön kapısını sitesiz kurdu, iki site 4 dakika açılmadı. Test sürecinde
+// (Vitest ya da Playwright; alt süreçler ortamı devralır) sunucuya giden her yol durur:
+// - ssh yalnız PATH'in başındaki "ssh" testin bildirdiği, geçici klasörün altındaki sahte klasördeyse
+//   (ALTYAPI_SAHTE_SSH) açılır;
+// - Hetzner ve Cloudflare'e hiç istek gitmez.
+// Komutların kendi davranışı değişmez: test dışında iki işlev de hiçbir şey yapmaz.
+export const sahteSshDegiskeni = "ALTYAPI_SAHTE_SSH";
+export const testSureciMi = (ortam: Record<string, string | undefined> = process.env): boolean =>
+  ortam["VITEST"] !== undefined || ortam["TEST_WORKER_INDEX"] !== undefined;
+
+export const sunucuyaBaglantiEngeli = (
+  ortam: Record<string, string | undefined> = process.env,
+): string | undefined => {
+  if (!testSureciMi(ortam)) return undefined;
+  const sahte = ortam[sahteSshDegiskeni];
+  const ilk = (ortam["PATH"] ?? "")
+    .split(":")
+    .find((klasor) => klasor !== "" && existsSync(join(klasor, "ssh")));
+  // Sahte klasör geçici klasörün altındadır: gerçek ssh'ın klasörü (/usr/bin) sahte diye bildirilemez.
+  const gecici = `${realpathSync(tmpdir())}/`;
+  const sahteGecici =
+    sahte !== undefined &&
+    sahte !== "" &&
+    existsSync(sahte) &&
+    realpathSync(sahte).startsWith(gecici);
+  if (sahteGecici && ilk === sahte) return undefined;
+  return `Test sürecinde sunucuya bağlanılmaz (kart 0454): sahte ssh ${sahteSshDegiskeni} klasöründe ve PATH'in başında olmalı.`;
+};
+
+export const disApiEngeli = (
+  ortam: Record<string, string | undefined> = process.env,
+): string | undefined =>
+  testSureciMi(ortam)
+    ? "Test sürecinde Hetzner ve Cloudflare'e istek gitmez (kart 0454)."
+    : undefined;
+
+// ssh açan her yer bunu çağırır (tarama: komutlar/testler/sunucuya-baglanti.test.ts).
+export const sunucuyaBaglanabilir = (): void => {
+  const engel = sunucuyaBaglantiEngeli();
+  if (engel) throw new Error(engel);
+};
+
 export const hetzner = async <T,>(
   yol: string,
   { yontem = "GET", govde }: { yontem?: string; govde?: unknown } = {},
 ): Promise<T> => {
+  const engel = disApiEngeli();
+  if (engel) throw new Error(engel);
   const iste = () =>
     fetch(`https://api.hetzner.cloud/v1${yol}`, {
       method: yontem,
@@ -288,8 +333,9 @@ export const sshKomutu = (
     // Varsayılan iki dakika; uzun işler (deneme, kayıt araması) kendi süresini verir.
     sure = 120_000,
   } = {},
-) =>
-  spawnSync(
+) => {
+  sunucuyaBaglanabilir();
+  return spawnSync(
     "ssh",
     [
       ...sshSecenekleri,
@@ -304,6 +350,7 @@ export const sshKomutu = (
     // Girdi verilmezse ssh standart girdiyi okumaz (betik girdiden gönderilince karışmasın).
     { encoding: "utf8", timeout: sure, input: girdi ?? "", maxBuffer: 64 * 2 ** 20 },
   );
+};
 
 // --- Denetimin karar kuralları (testleri: komutlar/testler/sunucu.test.ts) ---
 

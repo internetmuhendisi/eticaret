@@ -40,7 +40,14 @@ import { kodAdiGecerli } from "./on-kapi.mts";
 import { sahipAgi, sahipOrtami } from "./sahip-paneli-adlari.mts";
 import { guvenliOturum } from "./site-ust-bilgi.mts";
 import { veritabaniAcmaBetigi } from "./site-veritabani.mts";
-import { girisAnahtari, kok, sshKomutu, sshSecenekleri, sunucuTanimi } from "./sunucu.mts";
+import {
+  girisAnahtari,
+  kok,
+  sshKomutu,
+  sshSecenekleri,
+  sunucuTanimi,
+  sunucuyaBaglanabilir,
+} from "./sunucu.mts";
 
 // Veritabanı açılmış ortamlar. Canlı ortam alan adı bağlanınca eklenir (kullanıcı kararı).
 export const veritabaniOrtamlari = ["deneme"] as const satisfies readonly Ortam[];
@@ -394,6 +401,7 @@ export const goruntuyuGonder = (
   const yerelKimlik = goruntuKimligi(yerel.stdout);
   const uzak = sshKomutu(ipv4, `docker image inspect -f '{{.Id}}' ${etiket} 2>/dev/null || true`);
   if (goruntuKimligi(uzak.stdout) === yerelKimlik) return { etiket, kimlik: yerelKimlik };
+  sunucuyaBaglanabilir();
   const ssh = [
     "ssh",
     ...sshSecenekleri,

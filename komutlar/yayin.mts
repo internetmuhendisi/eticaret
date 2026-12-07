@@ -77,7 +77,14 @@ import {
   yayinKoku,
 } from "./on-kapi.mts";
 import { sahipAdi, sahipKlasoru, sahipOrtami } from "./sahip-paneli-adlari.mts";
-import { girisAnahtari, kok, sshKomutu, sshSecenekleri, sunucuTanimi } from "./sunucu.mts";
+import {
+  girisAnahtari,
+  kok,
+  sshKomutu,
+  sshSecenekleri,
+  sunucuTanimi,
+  sunucuyaBaglanabilir,
+} from "./sunucu.mts";
 import {
   goruntuyuGonder,
   sifreyiEsitle,
@@ -370,6 +377,7 @@ const klasoruYukle = (
 ): void => {
   const d = `${yayinKlasoru(ortam, kodAdi)}/${no}`;
   const yukle = (kaynak: string, hedef: string) => {
+    sunucuyaBaglanabilir();
     const uzak = `sudo sh -c 'set -e; install -d -m 0755 -o root -g root ${hedef}; tar -x --no-same-owner --no-same-permissions -C ${hedef}; chown -R root:root ${hedef}; chmod -R u=rwX,go=rX ${hedef}'`;
     const ssh = [
       "ssh",

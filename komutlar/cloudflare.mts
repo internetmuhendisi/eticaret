@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import type { AlanAdiIsi, CloudflareKaydi } from "./alan-adi-plani.mts";
 import { altyapiAlanAdi } from "./on-kapi.mts";
-import { kok } from "./sunucu.mts";
+import { disApiEngeli, kok } from "./sunucu.mts";
 
 const anahtarAdi = "CLOUDFLARE_ANAHTARI";
 
@@ -24,6 +24,8 @@ export const cloudflare = async <T,>(
   yol: string,
   { yontem = "GET", govde }: { yontem?: string; govde?: unknown } = {},
 ): Promise<T> => {
+  const engel = disApiEngeli();
+  if (engel) throw new Error(engel);
   const yanit = await fetch(`https://api.cloudflare.com/client/v4${yol}`, {
     method: yontem,
     headers: {

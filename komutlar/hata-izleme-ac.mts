@@ -11,7 +11,14 @@
 import { spawnSync } from "node:child_process";
 import { yoneticiAdi } from "./hata-izleme.mts";
 import { hataIzlemeAgi, hataIzlemeKutusu, hataIzlemePortu } from "./on-kapi.mts";
-import { girisAnahtari, kayitlariOku, sshKomutu, sshSecenekleri, sunucuTanimi } from "./sunucu.mts";
+import {
+  girisAnahtari,
+  kayitlariOku,
+  sshKomutu,
+  sshSecenekleri,
+  sunucuTanimi,
+  sunucuyaBaglanabilir,
+} from "./sunucu.mts";
 
 // Bu bilgisayardaki tünel portu.
 const yerelPort = 9000;
@@ -19,6 +26,7 @@ const yerelPort = 9000;
 try {
   const [sunucu] = kayitlariOku();
   if (!sunucu) throw new Error("sunucu/sunucular.json'da sunucu yok. Önce: pnpm sunucu-kur");
+  sunucuyaBaglanabilir();
   const hedef = `${sunucuTanimi.kullanici}@${sunucu.ipv4}`;
   const ssh = [...sshSecenekleri, "-i", girisAnahtari, "-o", "IdentitiesOnly=yes"];
   if (process.argv.includes("--sifre")) {

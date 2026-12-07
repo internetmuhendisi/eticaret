@@ -92,6 +92,7 @@ import {
   sshKomutu,
   sshSecenekleri,
   sunucuTanimi,
+  sunucuyaBaglanabilir,
   yalnizAnahtarla,
   yenidenBaslatmaSiniri,
   yonetimKapisi,
@@ -195,6 +196,7 @@ const kapilariTara = async (adres: string, kapilar: number[]) => {
 
 // Sunucunun önerdiği giriş yöntemleri: hiçbir yöntem denenmeden sorulur.
 const onerilenYontemler = (adres: string, kullanici: string) => {
+  sunucuyaBaglanabilir();
   const sonuc = spawnSync(
     "ssh",
     [

@@ -25,10 +25,17 @@ Bugün hiçbir şey bir testin gerçek sunucuya ssh ile bağlanmasını engellem
 
 ## Bitti sayılır
 
-- [ ] Koruma var, bozmalar kırmızı.
+- [x] Koruma var, bozmalar kırmızı.
 - [ ] Olayın kaydı kapalı, notunda zaman ve sebep.
-- [ ] Kontrol tablosu güncellendi.
+- [x] Kontrol tablosu güncellendi.
+
+## Ölçümler
+
+- Koruma `komutlar/sunucu.mts`'te: `sunucuyaBaglantiEngeli` (ssh) ve `disApiEngeli` (Hetzner, Cloudflare). Test süreci `VITEST` ya da `TEST_WORKER_INDEX` ile tanınır; alt süreçler ortamı devralır (olayın yolu). Sahte ssh yalnız geçici klasörün altında, PATH'in başında ve `ALTYAPI_SAHTE_SSH` ile bildirilmişse açılır: ilk yazılışta `/usr/bin` sahte diye bildirilince koruma geçiyordu, test yakaladı.
+- `sshKomutu`, `goruntuyuGonder` (sunucu-veritabani), yayın klasörünün yüklenmesi (yayin), giriş yöntemleri ölçümü (sunucu-denetle) ve `hata-izleme-ac` korumayı çağırır; tarama ssh açan ve dış API'ye giden her komut dosyasını denetler.
+- Testler 16/16; `komutlar`, `sahip-paneli`, `cekirdek/testler` 1842/1842 yeşil (sahte ssh kullanan tek test, `yedek-geri-yukle`, klasörünü bildirdi). Dört bozma kırmızı (kontrol tablosunda).
+- Olayın kaydı: sahip paneli 0.101.1 yayınlanınca `pnpm sunucu-sahip-olay-ac` ile açılır, haber gönderilir, notla kapatılır.
 
 ## Durum
 
-yapılacak
+çalışılıyor

@@ -526,7 +526,8 @@ exit 0
       {
         encoding: "utf8",
         cwd: join(import.meta.dirname, "..", ".."),
-        env: { ...process.env, PATH: `${kok}:${yol}` },
+        // Sahte ssh bildirilir (kart 0454): test sürecinde gerçek ssh açılmaz.
+        env: { ...process.env, PATH: `${kok}:${yol}`, ALTYAPI_SAHTE_SSH: kok },
       },
     );
     return { ...sonuc, gunluk: readFileSync(gunluk, "utf8") };
