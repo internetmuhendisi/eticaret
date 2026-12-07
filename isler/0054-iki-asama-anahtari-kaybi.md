@@ -4,6 +4,8 @@
 
 `IKI_ASAMA_ANAHTARI` kaybolursa (dosya silinir, site başka sunucuya geri yüklenir) sonraki yayın sessizce yeni anahtar üretir. Kurulu yöneticilerin gizlisi açılmaz, kod girişleri 500 döner, sağlık ucu yeşil kalır (kart 0028'in bağımsız kontrolü, kod okuyarak, karar 0044). Yedek kod özetleri de aynı anahtara bağlıdır. Anahtar veritabanı yedeğine girmez, gizli bilgilerin yedeği de yoktur.
 
+Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Felaket provasından (kart 0446) önce: siteler başka sunucuya yedekten kurulunca yöneticiler giremez.
+
 ## Olmazsa olmazlar
 
 - Önce ölçülür: anahtar değişince yayın, sağlık ucu ve giriş ne yapıyor.
