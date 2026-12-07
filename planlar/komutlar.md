@@ -192,6 +192,16 @@ Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibi
 - [ ] Teslim e-postası gitti.
 - [ ] Tarihçeye giriş yazıldı.
 
+## 4. Yedeklerden sunucu kurmak
+
+`pnpm felaket-kur --prova|--gercek [--ana-dustu] [--onayli] [--adim-onayi=<kod>]` (kart 0445, karar 0260). Tarifi `planlar/felaket-kurulumu.md`, adımları ve süzgeci `komutlar/felaket-kurulumu.mts`, akışı `komutlar/felaket-yurutucu.mts`.
+
+- Onaysız hiçbir sunucuya dokunmaz. Yedekleri ve gizli kopyayı ikinci kopyadan okuyup her adımın ve her sitenin planını yazar.
+- `--onayli` adımları sırayla yürütür. Yarıda kalırsa aynı komut kaldığı adımdan sürer; site adımları site site sürer.
+- Gerçek kipte adresler ve bağlama adımı ayrıca `--adim-onayi` ister.
+- Bağlama adımı bugün elle yapılır (`planlar/felaket-provasi.md`).
+- Sonunda adım adım süreler yazılır.
+
 ## Elle yaparken
 
 Her komut yazılmadan önce bir kez elle yapılır:

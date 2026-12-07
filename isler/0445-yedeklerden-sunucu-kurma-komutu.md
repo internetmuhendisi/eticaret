@@ -34,10 +34,17 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439, 0444
 
 ## Bitti sayılır
 
-- [ ] Komut var, adımları ve dış etkilerin kapalılığı testte, bozmalar kırmızı.
-- [ ] Kuru çalıştırma bütün sitelerin planını doğru yazıyor.
-- [ ] Belgeler (`planlar/komutlar.md`, kontrol tablosu) güncellendi.
+- [x] Komut var, adımları ve dış etkilerin kapalılığı testte, bozmalar kırmızı.
+- [x] Kuru çalıştırma bütün sitelerin planını doğru yazıyor.
+- [x] Belgeler (`planlar/komutlar.md`, kontrol tablosu) güncellendi.
+
+## Ölçümler
+
+- Kuru çalıştırma 2026-12-08: gizli kopya deneme/20261207T222945Z, Örnek Mağaza (0.96.0, yayın 25), Toprak Atölye (0.85.0, yayın 4), sahip paneli (0.100.0, yayın 14), her birinin en yeni özetli yedeği; adresler felaket alanında. Komut kendini prova kipiyle yeniden başlatır.
+- Testler sunucuya bağlanmaz: kurulumun tarifi 43, akış 4 test. Beş bozma kırmızı (kontrol tablosunda).
+- Testin ilk hâli kip açıkken komutların ana sunucunun kaydını okuyabildiğini gösterdi: provada varsayılan kayıt felaket sunucusununki oldu, ön kapı engeli ana kaydı açıkça okur.
+- Gerçek işler yalnız felaket provasında ölçülür (kart 0446). Bağlama adımı yazılmadı, elle yapılır; komut o adımda nedeniyle durur.
 
 ## Durum
 
-yapılacak
+çalışılıyor
