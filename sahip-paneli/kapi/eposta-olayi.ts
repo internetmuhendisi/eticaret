@@ -2,7 +2,8 @@
 // sunucuya gönderir: dış kuruluş ucudur, çerez okumaz, doğruluğu Svix imzasından kurar (imza.ts). Gövde çözülmeden
 // alınır: imza baytlar üzerindendir. İmza anahtarı sunucuda yoksa, başlık eksikse, imza tutmazsa ya da zamanı
 // toleransın dışındaysa "oturum-yok" ve hiçbir şey yazılmaz; imza gövdeden önce denetlenir.
-// Geçerli imzalı her olay 200 alır (tanınmayan tür ve sahip panelinin olmayan ileti de): Resend yeniden göndermez.
+// Geçerli imzalı her olay 200 alır (tanınmayan tür ve satırı henüz olmayan ileti de; ikincisi bekletilir): Resend
+// yeniden göndermez.
 import { z } from "zod";
 import { disaridanGizliBilgi } from "../../cekirdek/ayar-semasi/disaridan-gizli-bilgi";
 import { ucTanimla } from "../../cekirdek/kapi/uc";

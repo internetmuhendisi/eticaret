@@ -68,7 +68,7 @@ export const denetimEkraniVerisi = async (
       tarih: gunYazisi(r.raporAni),
       sonuc: r.sonuc,
       sayilar: r.sayilar,
-      eposta: raporEpostasi(r.eposta, teslimler.get(r.kimlik)),
+      eposta: raporEpostasi(r.eposta, teslimler.get(r.kimlik)?.denetim),
       an: r.raporAni.getTime(),
     })),
     ...gelmeyenler.map((g) => ({

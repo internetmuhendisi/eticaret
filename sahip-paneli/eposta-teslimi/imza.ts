@@ -5,7 +5,20 @@
 // Zamanı toleranstan eski ya da ileri olan olay reddedilir: yakalanıp sonra yeniden gönderilen olay geçmez.
 // Gövde baytlarıyla imzalanır: kapı onu çözmeden verir (ucTanimla'nın govde: "metin").
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { epostaTeslimiAyari } from "./kayit";
+import { epostaTeslimiAyari } from "./kayit.ts";
+
+// Anahtar "whsec_" ve geçerli base64'tür, en az 16 bayta çözülür. Boş ya da bozuk kuyruk boş anahtara çözülür;
+// boş anahtarla imzayı herkes kurabilirdi. Kurulum komutu da bunu kullanır.
+export const anahtarGecerliMi = (anahtar: string | undefined): anahtar is string => {
+  if (anahtar === undefined) return false;
+  const kuyruk = anahtar.slice("whsec_".length);
+  return (
+    anahtar.startsWith("whsec_") &&
+    /^[A-Za-z0-9+/]+={0,2}$/.test(kuyruk) &&
+    kuyruk.length % 4 === 0 &&
+    Buffer.from(kuyruk, "base64").length >= 16
+  );
+};
 
 export type ImzaBasliklari = {
   kimlik: string | null;
@@ -21,7 +34,7 @@ export const imzaDenetle = (
   anahtar: string | undefined,
   simdi: Date,
 ): ImzaSonucu => {
-  if (anahtar === undefined || !anahtar.startsWith("whsec_")) return "gecersiz";
+  if (!anahtarGecerliMi(anahtar)) return "gecersiz";
   if (b.kimlik === null || b.zaman === null || b.imza === null) return "eksik";
   if (!/^\d{1,12}$/.test(b.zaman)) return "gecersiz";
   const fark = Math.abs(simdi.getTime() / 1000 - Number(b.zaman));

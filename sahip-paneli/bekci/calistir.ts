@@ -9,8 +9,10 @@
 // Haftalık denetimin raporları da (kart 0425): "rapor gelmedi" kontrolü son raporun anını okur, bekleyen rapor
 // e-postaları uyarılarınkinden sonra gönderilir, 52 haftadan eski raporlar silinir.
 // Aynı anda tek çalışma olur (danışma kilidi). Ölçüm ve değerlendirme bir işlemde, e-posta işlemden sonra gider.
+
 import { createHmac } from "node:crypto";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { hatayiKaydet } from "../../cekirdek/izleme/hata-katmani";
 import { kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
 import { doldur } from "../../cekirdek/metinler/doldur";
 import { htmlKacir } from "../../cekirdek/metinler/html-kacir";
@@ -467,7 +469,14 @@ export const bekciCalistir = async (
     );
     const olcumler: Olcumler | null = olcumMetni === null ? null : olcumleriCoz(olcumMetni);
     const sonDenetim = await sonRaporAni(islem);
-    const teslim = await sonTeslim(islem);
+    // Okunamazsa kontrol ölçülemedi olur, öteki kontroller sürer (kendi kayıt noktasında: işlem düşmez).
+    let teslim: Awaited<ReturnType<typeof sonTeslim>> | undefined;
+    try {
+      teslim = await islem.transaction((ic) => sonTeslim(ic));
+    } catch (hata) {
+      hatayiKaydet(hata, { islem: "bekci-eposta-teslimi" });
+      teslim = undefined;
+    }
     const an = simdi();
     const sonAnlar = new Map(
       (
@@ -521,7 +530,10 @@ export const bekciCalistir = async (
   });
   await temizle(vt, sonuc.an);
   await raporlariTemizle(vt, sonuc.an);
-  await epostalariTemizle(vt, sonuc.an);
+  // E-postalar gitmiştir: teslim kayıtlarının temizliği düşerse çalışma yine bitmiş sayılır.
+  await epostalariTemizle(vt, sonuc.an).catch((hata: unknown) => {
+    hatayiKaydet(hata, { islem: "bekci-eposta-temizligi" });
+  });
   return {
     durum: "bitti",
     kontrol: sonuc.degerlendirmeler.length,

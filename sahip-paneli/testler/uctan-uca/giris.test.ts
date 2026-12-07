@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { doldur } from "../../../cekirdek/metinler/doldur";
 import { kodAdimi, zamanliKod } from "../../../cekirdek/moduller/oturum/iki-asama";
 import { ozetOdaktaOlmali } from "../../../cekirdek/testler/uctan-uca/form-hatasi";
 import { konsoluDinle } from "../../../cekirdek/testler/uctan-uca/konsol";
@@ -318,37 +319,50 @@ test.describe("Uyarılar", () => {
         },
         { kontrol: "bellek", yer: "sunucu", sonuc: "tamam", an: dakikaOnce(2), sure_ms: 40 },
       ]);
-      await vt.insert(bekciUyarilari).values([
-        {
-          kontrol: "disk",
-          yer: "sunucu",
-          ilk_neden: "disk yüzde 90 dolu",
-          son_neden: "<b>disk yüzde 91 dolu</b>",
-          acilma: dakikaOnce(7),
-          acilis_bildirimi: "gonderildi",
-        },
-        {
-          kontrol: "site-acik",
-          yer: "deneme/olmayan-site",
-          ilk_neden: "deneme adresi HTTP 502",
-          son_neden: "deneme adresi HTTP 502",
-          acilma: dakikaOnce(120),
-          kapanma: dakikaOnce(60),
-          kapanma_nedeni: "duzeldi",
-          acilis_bildirimi: "gonderildi",
-          kapanis_bildirimi: "gidemedi",
-          bildirim_hatasi: "gönderici yok",
-        },
-        // Kart 0430: e-posta ulaşmıyor; uyarı yalnız panelde, e-postayla bildirilmez.
-        {
-          kontrol: "eposta-teslimi",
-          yer: "sunucu",
-          ilk_neden: "Denetim raporu e-postası (06.12 03.41) geri döndü. Alıcı: a***@ornek.test.",
-          son_neden: "Denetim raporu e-postası (06.12 03.41) geri döndü. Alıcı: a***@ornek.test.",
-          acilma: dakikaOnce(3),
-          acilis_bildirimi: "gonderilmez",
-        },
-      ]);
+      const uyarilar = await vt
+        .insert(bekciUyarilari)
+        .values([
+          {
+            kontrol: "disk",
+            yer: "sunucu",
+            ilk_neden: "disk yüzde 90 dolu",
+            son_neden: "<b>disk yüzde 91 dolu</b>",
+            acilma: dakikaOnce(7),
+            acilis_bildirimi: "gonderildi",
+          },
+          {
+            kontrol: "site-acik",
+            yer: "deneme/olmayan-site",
+            ilk_neden: "deneme adresi HTTP 502",
+            son_neden: "deneme adresi HTTP 502",
+            acilma: dakikaOnce(120),
+            kapanma: dakikaOnce(60),
+            kapanma_nedeni: "duzeldi",
+            acilis_bildirimi: "gonderildi",
+            kapanis_bildirimi: "gidemedi",
+            bildirim_hatasi: "gönderici yok",
+          },
+          // Kart 0430: e-posta ulaşmıyor; uyarı yalnız panelde, e-postayla bildirilmez.
+          {
+            kontrol: "eposta-teslimi",
+            yer: "sunucu",
+            ilk_neden: "Denetim raporu e-postası (06.12 03.41) geri döndü. Alıcı: a***@ornek.test.",
+            son_neden: "Denetim raporu e-postası (06.12 03.41) geri döndü. Alıcı: a***@ornek.test.",
+            acilma: dakikaOnce(3),
+            acilis_bildirimi: "gonderilmez",
+          },
+        ])
+        .returning({ kimlik: bekciUyarilari.kimlik, kontrol: bekciUyarilari.kontrol });
+      // Kart 0430: disk uyarısının e-postası geri döndü; "Bildirildi" yanında teslim durumu yazar.
+      const disk = uyarilar.find((u) => u.kontrol === "disk");
+      await vt.insert(sahipEpostalari).values({
+        tur: "uyari-acilis",
+        kaynak: disk?.kimlik ?? randomUUID(),
+        alici: "a***@ornek.test",
+        hizmet_kimligi: randomUUID(),
+        durum: "geri-dondu",
+        durum_ani: dakikaOnce(6),
+      });
       await page.reload();
       await sayfaHazir(page);
       await expect(durdu).toHaveCount(0);
@@ -356,6 +370,11 @@ test.describe("Uyarılar", () => {
       await expect(acik).toContainText("Sunucu: Disk");
       await expect(acik).toContainText(`Sunucu: ${metin("sahip.bekci.kontrol.eposta-teslimi")}`);
       await expect(acik).toContainText(metin("sahip.bekci.ekran.bildirimsiz"));
+      await expect(acik).toContainText(
+        doldur(metin("sahip.bekci.ekran.bildirildiTeslim"), {
+          durum: metin("sahip.epostaTeslimi.durum.geri-dondu"),
+        }),
+      );
       // Neden yazı olarak çizilir.
       await expect(acik).toContainText("<b>disk yüzde 91 dolu</b>");
       const kapanan = page.getByRole("region", { name: /Son 7 günde kapananlar · 1/ });
@@ -374,6 +393,7 @@ test.describe("Uyarılar", () => {
       }
       expect(hatalar).toEqual([]);
     } finally {
+      await vt.delete(sahipEpostalari);
       await vt.delete(bekciRaporlari);
       await vt.delete(bekciUyarilari);
       await vt.$client.end();

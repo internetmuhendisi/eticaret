@@ -1,5 +1,5 @@
 {
-  "id": "23bf1819-9af9-46e0-a7a5-39e765e08c55",
+  "id": "b923df08-27d0-40fb-bfb9-a59d45d9cb65",
   "prevId": "629c4f87-0b2b-4b49-812a-f2b9feeefcbd",
   "version": "7",
   "dialect": "postgresql",
@@ -477,6 +477,86 @@
       },
       "isRLSEnabled": false
     },
+    "public.sahip_eposta_bekleyen_olaylari": {
+      "name": "sahip_eposta_bekleyen_olaylari",
+      "schema": "",
+      "columns": {
+        "olay_kimligi": {
+          "name": "olay_kimligi",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "hizmet_kimligi": {
+          "name": "hizmet_kimligi",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "durum": {
+          "name": "durum",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "an": {
+          "name": "an",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gelis": {
+          "name": "gelis",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sahip_eposta_bekleyen_olaylari_hizmet_kimligi": {
+          "name": "sahip_eposta_bekleyen_olaylari_hizmet_kimligi",
+          "columns": [
+            {
+              "expression": "hizmet_kimligi",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sahip_eposta_bekleyen_olaylari_gelis": {
+          "name": "sahip_eposta_bekleyen_olaylari_gelis",
+          "columns": [
+            {
+              "expression": "gelis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "sahip_eposta_bekleyen_olaylari_durum": {
+          "name": "sahip_eposta_bekleyen_olaylari_durum",
+          "value": "\"sahip_eposta_bekleyen_olaylari\".\"durum\" in ('gecikti', 'teslim-edildi', 'basarisiz', 'engellendi', 'geri-dondu', 'sikayet')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.sahip_eposta_olaylari": {
       "name": "sahip_eposta_olaylari",
       "schema": "",
@@ -537,7 +617,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "sahip_eposta_olaylari_durum": {
+          "name": "sahip_eposta_olaylari_durum",
+          "value": "\"sahip_eposta_olaylari\".\"durum\" in ('gecikti', 'teslim-edildi', 'basarisiz', 'engellendi', 'geri-dondu', 'sikayet')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.sahip_epostalari": {

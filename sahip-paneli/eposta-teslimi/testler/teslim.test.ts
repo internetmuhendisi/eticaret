@@ -3,7 +3,7 @@
 // değiştirmez, aynı olay ikinci kez yazılmaz; tanınmayan tür, sahip panelinin olmayan ileti ve bozuk gövde hiçbir şey
 // yazmaz. Yerel veritabanı kutusu açık olmalı (pnpm veritabani-baslat).
 import { randomBytes, randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { baglan, baglantiyiKapat, type Veritabani } from "../../../cekirdek/veritabani/baglanti";
 import { adres } from "../../../cekirdek/veritabani/testler/adresler";
@@ -11,12 +11,13 @@ import {
   denemeVeritabaniAc,
   denemeVeritabaniniKaldir,
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
+import { kilitBekleyeniGor } from "../../../cekirdek/veritabani/testler/kilit-bekleyen";
 import { epostaTeslimiKarari } from "../../bekci/kurallar";
 import { epostaOlayiUcu } from "../../kapi/eposta-olayi";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
-import { imzaDenetle, imzala } from "../imza";
+import { anahtarGecerliMi, imzaDenetle, imzala } from "../imza";
 import { epostaTeslimiAyari } from "../kayit";
-import { sahipEpostalari, sahipEpostaOlaylari } from "../model";
+import { sahipEpostaBekleyenOlaylari, sahipEpostalari, sahipEpostaOlaylari } from "../model";
 import {
   aliciKisalt,
   epostalariTemizle,
@@ -97,6 +98,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  await vt.delete(sahipEpostaBekleyenOlaylari);
   await vt.delete(sahipEpostalari);
 });
 
@@ -128,6 +130,15 @@ describe("imza", () => {
     const imza = imzala(govde, "msg_1", zaman, anahtar);
     expect(imzaDenetle(govde, b(imza), undefined, simdi)).toBe("gecersiz");
     expect(imzaDenetle(govde, b(imza), anahtar.slice("whsec_".length), simdi)).toBe("gecersiz");
+  });
+
+  it("boş ya da bozuk çözülen anahtar geçmez: boş anahtarla kurulan imza reddedilir", () => {
+    for (const bozuk of ["whsec_", "whsec_!!!!", "whsec_YWJj", "whsec_abc"]) {
+      expect(anahtarGecerliMi(bozuk)).toBe(false);
+      const imza = imzala(govde, "msg_1", zaman, bozuk);
+      expect(imzaDenetle(govde, b(imza), bozuk, simdi)).toBe("gecersiz");
+    }
+    expect(anahtarGecerliMi(anahtar)).toBe(true);
   });
 
   it("zamanı toleransın dışındaki olay geçmez, sınırda geçer", () => {
@@ -167,7 +178,59 @@ describe("olay ucu", () => {
       process.env["EPOSTA_OLAY_ANAHTARI"] = anahtar;
     }
     expect(await vt.select().from(sahipEpostaOlaylari)).toHaveLength(0);
+    expect(await vt.select().from(sahipEpostaBekleyenOlaylari)).toHaveLength(0);
     expect((await satiri(hizmetKimligi))?.durum).toBeNull();
+  });
+
+  it("satırından önce gelen olay satır yazılınca uygulanır ve bekleyenden silinir", async () => {
+    const hizmetKimligi = randomUUID();
+    expect(
+      (await zarf(await istek(resendOlayi("email.suppressed", hizmetKimligi.toUpperCase())))).veri
+        ?.durum,
+    ).toBe("bekletildi");
+    await olayiIsle(vt, "erken-2", resendOlayi("email.delivery_delayed", hizmetKimligi));
+    await epostayiKaydet(vt, {
+      tur: "uyari-acilis",
+      kaynak: randomUUID(),
+      alici: "altyapi@ornek.test",
+      hizmetKimligi,
+    });
+    expect((await satiri(hizmetKimligi))?.durum).toBe("engellendi");
+    expect(await vt.select().from(sahipEpostaOlaylari)).toHaveLength(2);
+    expect(await vt.select().from(sahipEpostaBekleyenOlaylari)).toHaveLength(0);
+  });
+
+  it("aynı iletinin kaydı ve olayı sırayla çalışır: olay kaybolmaz (sıra kurularak)", async () => {
+    const hizmetKimligi = randomUUID();
+    let birak!: () => void;
+    const bekle = new Promise<void>((r) => {
+      birak = r;
+    });
+    let alindi!: () => void;
+    const kilitAlindi = new Promise<void>((r) => {
+      alindi = r;
+    });
+    const tutan = vt.transaction(async (islem) => {
+      await islem.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`sahip-eposta:${hizmetKimligi}`}))`,
+      );
+      alindi();
+      await bekle;
+    });
+    await Promise.race([kilitAlindi, tutan]);
+    const kayit = epostayiKaydet(vt, {
+      tur: "denetim",
+      kaynak: randomUUID(),
+      alici: "altyapi@ornek.test",
+      hizmetKimligi,
+    });
+    await kilitBekleyeniGor(vt, 1);
+    const olay = olayiIsle(vt, "yaris", resendOlayi("email.bounced", hizmetKimligi));
+    await kilitBekleyeniGor(vt, 2);
+    birak();
+    await Promise.all([tutan, kayit, olay]);
+    expect((await satiri(hizmetKimligi))?.durum).toBe("geri-dondu");
+    expect(await vt.select().from(sahipEpostaBekleyenOlaylari)).toHaveLength(0);
   });
 
   it("imza gövdeden önce sorulur: imzasız bozuk gövde de oturum-yok alır", async () => {
@@ -201,7 +264,7 @@ describe("olay ucu", () => {
     expect(await vt.select().from(sahipEpostaOlaylari)).toHaveLength(1);
   });
 
-  it("tanınmayan tür, başkasının iletisi ve bozuk gövde 200 alır, hiçbir şey yazmaz", async () => {
+  it("tanınmayan tür ve bozuk gövde 200 alır, hiçbir şey yazmaz; satırı olmayan iletinin olayı bekletilir", async () => {
     const { hizmetKimligi } = await yeniEposta();
     const sonuclar = [
       await istek(resendOlayi("email.opened", hizmetKimligi)),
@@ -211,12 +274,13 @@ describe("olay ucu", () => {
     ];
     expect(await Promise.all(sonuclar.map(async (y) => (await zarf(y)).veri?.durum))).toEqual([
       "taninmayan-tur",
-      "taninmayan-ileti",
+      "bekletildi",
       "bozuk",
       "bozuk",
     ]);
     expect(sonuclar.every((y) => y.status === 200)).toBe(true);
     expect(await vt.select().from(sahipEpostaOlaylari)).toHaveLength(0);
+    expect(await vt.select().from(sahipEpostaBekleyenOlaylari)).toHaveLength(1);
     expect((await satiri(hizmetKimligi))?.durum).toBeNull();
   });
 
@@ -299,14 +363,53 @@ describe("kayıt ve okuma", () => {
     );
   });
 
-  it("kaynağın son e-postasının durumu okunur; durumsuz null, satırsız yok", async () => {
+  it("kaynağın her türden son e-postasının durumu okunur; durumsuz null, satırsız yok", async () => {
     const a = await yeniEposta();
     const b = await yeniEposta();
     await olayiIsle(vt, "k1", resendOlayi("email.bounced", a.hizmetKimligi));
+    const kapanis = randomUUID();
+    await epostayiKaydet(vt, {
+      tur: "uyari-kapanis",
+      kaynak: a.kaynak,
+      alici: "altyapi@ornek.test",
+      hizmetKimligi: kapanis,
+    });
+    await olayiIsle(vt, "k2", resendOlayi("email.delivered", kapanis));
     const harita = await kaynaklarinTeslimi(vt, [a.kaynak, b.kaynak, randomUUID()]);
-    expect(harita.get(a.kaynak)).toBe("geri-dondu");
-    expect(harita.get(b.kaynak)).toBeNull();
+    expect(harita.get(a.kaynak)).toEqual({
+      denetim: "geri-dondu",
+      "uyari-kapanis": "teslim-edildi",
+    });
+    expect(harita.get(b.kaynak)).toEqual({ denetim: null });
     expect(harita.size).toBe(2);
+  });
+
+  it("eski e-postaya sonradan gelen şikâyet son teslim olur; sonra gelen teslim onu geçer", async () => {
+    const a = await yeniEposta();
+    const b = await yeniEposta();
+    await olayiIsle(
+      vt,
+      "e1",
+      resendOlayi("email.delivered", a.hizmetKimligi, "2026-12-07T10:00:00Z"),
+    );
+    await olayiIsle(
+      vt,
+      "e2",
+      resendOlayi("email.delivered", b.hizmetKimligi, "2026-12-07T11:00:00Z"),
+    );
+    await olayiIsle(
+      vt,
+      "e3",
+      resendOlayi("email.complained", a.hizmetKimligi, "2026-12-09T09:00:00Z"),
+    );
+    expect((await sonTeslim(vt))?.durum).toBe("sikayet");
+    const c = await yeniEposta();
+    await olayiIsle(
+      vt,
+      "e4",
+      resendOlayi("email.delivered", c.hizmetKimligi, "2026-12-09T10:00:00Z"),
+    );
+    expect((await sonTeslim(vt))?.durum).toBe("teslim-edildi");
   });
 
   it("temizlik süresi geçen e-postayı ve olaylarını siler", async () => {
@@ -322,5 +425,18 @@ describe("kayıt ve okuma", () => {
       b.hizmetKimligi,
     ]);
     expect(await vt.select().from(sahipEpostaOlaylari)).toHaveLength(0);
+  });
+
+  it("satırı gelmeyen bekleyen olay bekleme süresinden sonra silinir, yenisi kalır", async () => {
+    await olayiIsle(vt, "b-eski", resendOlayi("email.delivered", randomUUID()));
+    await olayiIsle(vt, "b-yeni", resendOlayi("email.delivered", randomUUID()));
+    await vt
+      .update(sahipEpostaBekleyenOlaylari)
+      .set({ gelis: new Date(Date.now() - (epostaTeslimiAyari.bekleyenSaat * 3_600_000 + 60_000)) })
+      .where(eq(sahipEpostaBekleyenOlaylari.olay_kimligi, "b-eski"));
+    await epostalariTemizle(vt, new Date());
+    expect(
+      (await vt.select().from(sahipEpostaBekleyenOlaylari)).map((o) => o.olay_kimligi),
+    ).toEqual(["b-yeni"]);
   });
 });

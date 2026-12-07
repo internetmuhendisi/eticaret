@@ -46,4 +46,6 @@ export const epostaTeslimiAyari = {
   imzaToleransiSaniye: 5 * 60,
   // E-postaların ve olaylarının saklama süresi (bekçinin kapanan uyarılarıyla aynı).
   saklamaGun: 90,
+  // Satırından önce gelen olay bu kadar bekler; sonra satırı hiç gelmeyecek sayılır (sitelerin iletisi).
+  bekleyenSaat: 24,
 } as const;

@@ -182,7 +182,7 @@ export type SunucuGirdisi = {
   // Haftalık denetimin son raporunun anı (kart 0425): hiç rapor yoksa null, okunamadıysa undefined.
   sonDenetim?: Date | null;
   // Sahip panelinin durumu bilinen son e-postası (kart 0430): hiç yoksa null, okunamadıysa undefined.
-  sonTeslim?: TeslimBilgisi | null;
+  sonTeslim?: TeslimBilgisi | null | undefined;
 };
 
 // Ölçümler tazeyse null, değilse nedeni.

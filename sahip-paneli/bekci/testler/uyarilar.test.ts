@@ -2,7 +2,9 @@
 // bir e-postayla bildirilmesi, ölçülemeyenin dokunmaması, düzelince kapanıp "düzeldi" e-postası, gidemeyen e-postanın
 // sonraki çalışmada gitmesi, sunucudan kalkan sitenin uyarısının kapanması, temizlik ve tek çalışma kilidi.
 // Siteler, ölçümler ve e-posta sahtedir; zaman verilir. Yerel veritabanı kutusu açık olmalı.
+
 import { randomBytes, randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { EpostaIletisi } from "../../../cekirdek/moduller/eposta/gonderici";
 import { baglan, type Veritabani } from "../../../cekirdek/veritabani/baglanti";
@@ -319,6 +321,20 @@ describe("uyarının ömrü", () => {
     await calistir(dakika(10), ek);
     expect(giden).toHaveLength(1);
     expect((await diskUyarilari())[0]?.acilis_bildirimi).toBe("gonderildi");
+  });
+
+  it("e-postaların durumu okunamazsa kontrol ölçülemedi olur, çalışma düşmez (kart 0430)", async () => {
+    await vt.execute(sql`alter table sahip_epostalari rename to sahip_epostalari_gizli`);
+    try {
+      expect(await calistir(dakika(0))).toMatchObject({ durum: "bitti" });
+    } finally {
+      await vt.execute(sql`alter table sahip_epostalari_gizli rename to sahip_epostalari`);
+    }
+    const raporlar = await vt.select().from(bekciRaporlari);
+    expect(raporlar.find((r) => r.kontrol === "eposta-teslimi")).toMatchObject({
+      sonuc: "olculemedi",
+    });
+    expect(raporlar.some((r) => r.kontrol === "disk")).toBe(true);
   });
 
   it("araya giren tamam ya da ölçülemedi zinciri keser", async () => {

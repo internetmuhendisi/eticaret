@@ -16,6 +16,7 @@ import {
 import { Uyari as UyariKutusu } from "../../bilesenler/parcalar/uyari";
 import { goreliZaman, kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
 import { doldur } from "../../cekirdek/metinler/doldur";
+import type { KaynakTeslimi } from "../eposta-teslimi/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import { bekciAyari, type KontrolKodu } from "./kontroller";
 import type { KontrolSonucu } from "./kurallar";
@@ -31,16 +32,36 @@ const sonucRozeti: Record<KontrolSonucu, "basari" | "tehlike" | "ikincil"> = {
   olculemedi: "ikincil",
 };
 
-const bildirimYazisi = (u: Uyari, olay: "acilis" | "kapanis"): string => {
+// "Bildirildi" yalnız hizmetin kabul ettiğini söyler; teslim durumu biliniyorsa yanına yazılır (kart 0430).
+const bildirimYazisi = (
+  u: Uyari,
+  olay: "acilis" | "kapanis",
+  teslim: KaynakTeslimi | undefined,
+): string => {
   const durum = olay === "acilis" ? u.acilis_bildirimi : u.kapanis_bildirimi;
-  if (durum === "gonderildi") return metin("sahip.bekci.ekran.bildirildi");
+  if (durum === "gonderildi") {
+    const teslimDurumu = teslim?.[olay === "acilis" ? "uyari-acilis" : "uyari-kapanis"];
+    return teslimDurumu
+      ? doldur(metin("sahip.bekci.ekran.bildirildiTeslim"), {
+          durum: metin(`sahip.epostaTeslimi.durum.${teslimDurumu}`),
+        })
+      : metin("sahip.bekci.ekran.bildirildi");
+  }
   if (durum === "gonderilmez") return metin("sahip.bekci.ekran.bildirimsiz");
   if (durum === "gidemedi")
     return doldur(metin("sahip.bekci.ekran.gidemedi"), { hata: u.bildirim_hatasi ?? "" });
   return metin("sahip.bekci.ekran.bildirimBekliyor");
 };
 
-function UyariSatiri({ uyari, yerAdi }: { uyari: Uyari; yerAdi: (yer: string) => string }) {
+function UyariSatiri({
+  uyari,
+  yerAdi,
+  teslim,
+}: {
+  uyari: Uyari;
+  yerAdi: (yer: string) => string;
+  teslim: KaynakTeslimi | undefined;
+}) {
   const acik = uyari.kapanma === null;
   return (
     <li
@@ -72,7 +93,7 @@ function UyariSatiri({ uyari, yerAdi }: { uyari: Uyari; yerAdi: (yer: string) =>
                 kapanma: an(uyari.kapanma ?? uyari.acilma),
               })}
         </span>
-        <span>{bildirimYazisi(uyari, acik ? "acilis" : "kapanis")}</span>
+        <span>{bildirimYazisi(uyari, acik ? "acilis" : "kapanis", teslim)}</span>
       </div>
     </li>
   );
@@ -121,7 +142,12 @@ export function UyarilarEkrani({
         ) : (
           <ul className="flex flex-col gap-3">
             {veri.aciklar.map((u) => (
-              <UyariSatiri key={u.kimlik} uyari={u} yerAdi={yerAdi} />
+              <UyariSatiri
+                key={u.kimlik}
+                uyari={u}
+                yerAdi={yerAdi}
+                teslim={veri.teslimler.get(u.kimlik)}
+              />
             ))}
           </ul>
         )}
@@ -136,7 +162,12 @@ export function UyarilarEkrani({
           </h2>
           <ul className="flex flex-col gap-3">
             {veri.kapananlar.map((u) => (
-              <UyariSatiri key={u.kimlik} uyari={u} yerAdi={yerAdi} />
+              <UyariSatiri
+                key={u.kimlik}
+                uyari={u}
+                yerAdi={yerAdi}
+                teslim={veri.teslimler.get(u.kimlik)}
+              />
             ))}
           </ul>
         </section>

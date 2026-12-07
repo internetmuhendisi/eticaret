@@ -6,6 +6,7 @@
 // Değer .env'deki EPOSTA_OLAY_ANAHTARI satırından okunur ve sunucuya ssh'ın girdisinden gider: komut satırında,
 // ekranda ve günlükte görünmez. Dosya sahip panelinin kutu kullanıcısına aittir, yalnız o okur (0400). Kutu dosyayı
 // bir sonraki yayında bağlar (pnpm sahip-paneli-yayinla).
+import { anahtarGecerliMi } from "../sahip-paneli/eposta-teslimi/imza.ts";
 import { dosyaKurmaAdimlari } from "./gizli-bilgi.mts";
 import { yayinKilidiyle } from "./on-kapi.mts";
 import { sahipAdi, sahipKullanicisi, sahipOrtami } from "./sahip-paneli-adlari.mts";
@@ -21,9 +22,9 @@ try {
   if (!deger) throw new Error(`.env'de ${sahipEpostaOlayAnahtariEnvAdi} yok ya da boş.`);
   if (/[\r\n]/.test(deger))
     throw new Error(`${sahipEpostaOlayAnahtariEnvAdi} birden çok satır olamaz.`);
-  if (!deger.startsWith("whsec_"))
+  if (!anahtarGecerliMi(deger))
     throw new Error(
-      `${sahipEpostaOlayAnahtariEnvAdi} Resend'in "whsec_" ile başlayan imza anahtarı olmalı.`,
+      `${sahipEpostaOlayAnahtariEnvAdi} Resend'in "whsec_" ile başlayan imza anahtarı olmalı (base64, en az 16 bayt).`,
     );
   const [sunucu] = kayitlariOku();
   if (!sunucu) throw new Error("sunucu/sunucular.json'da sunucu yok. Önce: pnpm sunucu-kur");

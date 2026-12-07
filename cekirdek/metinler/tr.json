@@ -7007,6 +7007,7 @@
         "sonNeden": "Düzeldi. Son görülen neden: {neden}",
         "siteYok": "Site artık sunucuda yayında değil.",
         "bildirildi": "Bildirildi",
+        "bildirildiTeslim": "Bildirildi: {durum}",
         "bildirimBekliyor": "Bildirim bekliyor",
         "bildirimsiz": "Yalnız panelde: e-postayla bildirilmez",
         "gidemedi": "Bildirilemedi: {hata}",
