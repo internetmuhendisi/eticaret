@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { siteKlasorunuOku } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import { surumKarsilastir } from "../cekirdek/surum-notlari/bilgi.ts";
 
 const kok = join(import.meta.dirname, "..");
 // Görüntünün adı yalnız burada yazar. Bu bilgisayarda başka projelerin "cekirdek" adlı
@@ -65,6 +66,11 @@ const taramaBetigi = [
 ].join("\n");
 
 // surum: görüntünün taşıması gereken çekirdek sürümü. Eski sürümün yayını (kart 0436) kendi sürümünü verir.
+// Sürüm notlarının görüntüde olduğu ilk sürüm (kart 0402).
+export const notluIlkSurum = "0.92.0";
+export const notlarGoruntudeMi = (surum: string): boolean =>
+  surumKarsilastir(surum, notluIlkSurum) >= 0;
+
 export const goruntuyuDenetle = (
   goruntu: string,
   ekAranan: string[] = [],
@@ -155,7 +161,10 @@ export const goruntuyuDenetle = (
     sorunlar.push("kullanıcı: kutu kök kullanıcıyla açılıyor (id 0).");
   }
 
-  // Sahip panelinin Sürümler ekranı (kart 0402) çalışırken bu sürümün notunu ve değişiklik dosyalarını okur.
+  // Sahip panelinin Sürümler ekranı (kart 0402) çalışırken bu sürümün notunu ve değişiklik dosyalarını okur. Kural
+  // 0.92.0 ile geldi: daha eski sürümün görüntüsü (yedeklerden kurulum, eski sürümün yayını) notu taşımaz, değişiklik
+  // dosyaları veritabani/degisiklikler altındadır.
+  const notluDuzen = notlarGoruntudeMi(beklenenSurum);
   const notlar = docker([
     "run",
     "--rm",
@@ -165,7 +174,9 @@ export const goruntuyuDenetle = (
     "sh",
     goruntu,
     "-c",
-    `test -f cekirdek/surum-notlari/${beklenenSurum}.md && ls cekirdek/veritabani/degisiklikler/*.sql >/dev/null`,
+    notluDuzen
+      ? `test -f cekirdek/surum-notlari/${beklenenSurum}.md && ls cekirdek/veritabani/degisiklikler/*.sql >/dev/null`
+      : "ls veritabani/degisiklikler/*.sql >/dev/null",
   ]);
   if (notlar.status !== 0) {
     sorunlar.push(
