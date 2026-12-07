@@ -34,4 +34,4 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Hata izlemede an
 
 ## Durum
 
-çalışılıyor
+bitti
