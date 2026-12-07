@@ -23,6 +23,10 @@ Henüz düşmediler; yük biraz artınca düşerler.
 - İki testin hattın koşulundaki süresi ölçüldü ve sınırın yarısının altında, ya da yeni sınır gerekçesiyle yazıldı.
 - Testlerin kendi bozmaları hâlâ kırmızıya düşüyor.
 
+## Notlar
+
+- 2026-12-07 haftalık denetim (hafta 50): `cekirdek/moduller/ekip/testler/sunucuda-yonetici.test.ts`'in iki testi de sınıra yaklaşıyor: demo içe aktarmayı isteme ve sorma (son 4 haftanın ortancası 9,1 sn) ve kayıtsız dosyaları sayma (9,8 sn); sınır 15 sn, 8 ölçüm.
+
 ## Durum
 
 yapılacak
