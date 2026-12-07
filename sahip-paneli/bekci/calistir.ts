@@ -21,6 +21,7 @@ import { sahipSunucuAdi } from "../ad";
 import { uyarilarAdresi } from "../adresler";
 import { denetimEpostasi } from "../denetim/eposta";
 import { raporEpostalariniGonder, raporlariTemizle, sonRaporAni } from "../denetim/servis";
+import { epostalariTemizle, epostayiKaydet, sonTeslim } from "../eposta-teslimi/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import { provalariKat } from "../prova/kayit";
 import { provaSonuclari } from "../prova/model";
@@ -146,6 +147,10 @@ const kilitAnahtari = Number.parseInt(
 
 // --- Uyarılar ---
 
+// Uyarısı e-postayla gönderilmeyen kontrol (kart 0430): bildirimi "gonderilmez" yazılır, gönderim onu hiç seçmez.
+const bildirimsizMi = (kod: string): boolean =>
+  kontroller.some((k) => k.kod === kod && "bildirimsiz" in k && k.bildirimsiz === true);
+
 type Islem = Parameters<Parameters<Veritabani["transaction"]>[0]>[0];
 
 // Raporları yazar, uyarıları açar ve kapatır. Önceki raporlar bu çalışmanın satırlarından önce okunur.
@@ -205,6 +210,7 @@ export const raporlaVeUyar = async (
             ilk_neden: neden,
             son_neden: neden,
             acilma: simdi,
+            ...(bildirimsizMi(d.kontrol) ? { acilis_bildirimi: "gonderilmez" } : {}),
           })
           .onConflictDoNothing()
           .returning({ kimlik: bekciUyarilari.kimlik });
@@ -213,7 +219,11 @@ export const raporlaVeUyar = async (
     } else if (d.karar.sonuc === "tamam" && acik) {
       await islem
         .update(bekciUyarilari)
-        .set({ kapanma: simdi, kapanma_nedeni: "duzeldi", kapanis_bildirimi: "bekliyor" })
+        .set({
+          kapanma: simdi,
+          kapanma_nedeni: "duzeldi",
+          kapanis_bildirimi: bildirimsizMi(d.kontrol) ? "gonderilmez" : "bekliyor",
+        })
         .where(eq(bekciUyarilari.kimlik, acik.kimlik));
       kapanan++;
     }
@@ -222,7 +232,11 @@ export const raporlaVeUyar = async (
     if (acik.yer === sunucuYeri || yerler.has(acik.yer)) continue;
     await islem
       .update(bekciUyarilari)
-      .set({ kapanma: simdi, kapanma_nedeni: "site-yok", kapanis_bildirimi: "bekliyor" })
+      .set({
+        kapanma: simdi,
+        kapanma_nedeni: "site-yok",
+        kapanis_bildirimi: bildirimsizMi(acik.kontrol) ? "gonderilmez" : "bekliyor",
+      })
       .where(eq(bekciUyarilari.kimlik, acik.kimlik));
     kapanan++;
   }
@@ -327,13 +341,19 @@ export const bildirimleriGonder = async (
       else {
         const icerik = uyariEpostasi(uyari, olay, { yerAdi: yerAdi(uyari.yer), panelAdresi });
         try {
-          await gonder({
+          const kabul = await gonder({
             kimden: { ad: metin("sahip.bekci.eposta.gonderenAdi"), adres: gonderen },
             kime: hesap.eposta,
             konu: icerik.konu,
             metin: icerik.metin,
             html: icerik.html,
             mesajKimligi: `<${uyari.kimlik}-${olay}@${gonderen.split("@")[1] ?? "bekci"}>`,
+          });
+          await epostayiKaydet(vt, {
+            tur: olay === "acilis" ? "uyari-acilis" : "uyari-kapanis",
+            kaynak: uyari.kimlik,
+            alici: hesap.eposta,
+            hizmetKimligi: kabul?.hizmetKimligi ?? null,
           });
         } catch (h) {
           hata = (h instanceof Error ? h.message : String(h)).slice(0, 300);
@@ -447,6 +467,7 @@ export const bekciCalistir = async (
     );
     const olcumler: Olcumler | null = olcumMetni === null ? null : olcumleriCoz(olcumMetni);
     const sonDenetim = await sonRaporAni(islem);
+    const teslim = await sonTeslim(islem);
     const an = simdi();
     const sonAnlar = new Map(
       (
@@ -471,6 +492,7 @@ export const bekciCalistir = async (
             : [{ ortam: site.ortam, kodAdi: site.kodAdi, etkin: site.etkin }],
         ),
         sonDenetim,
+        sonTeslim: teslim,
       },
       simdi: an,
       sonAnlar,
@@ -499,6 +521,7 @@ export const bekciCalistir = async (
   });
   await temizle(vt, sonuc.an);
   await raporlariTemizle(vt, sonuc.an);
+  await epostalariTemizle(vt, sonuc.an);
   return {
     durum: "bitti",
     kontrol: sonuc.degerlendirmeler.length,

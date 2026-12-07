@@ -2,7 +2,7 @@
 // bir e-postayla bildirilmesi, ölçülemeyenin dokunmaması, düzelince kapanıp "düzeldi" e-postası, gidemeyen e-postanın
 // sonraki çalışmada gitmesi, sunucudan kalkan sitenin uyarısının kapanması, temizlik ve tek çalışma kilidi.
 // Siteler, ölçümler ve e-posta sahtedir; zaman verilir. Yerel veritabanı kutusu açık olmalı.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { EpostaIletisi } from "../../../cekirdek/moduller/eposta/gonderici";
 import { baglan, type Veritabani } from "../../../cekirdek/veritabani/baglanti";
@@ -13,6 +13,8 @@ import {
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
 import { denetimRaporlari } from "../../denetim/model";
 import { raporuKaydet } from "../../denetim/servis";
+import { sahipEpostalari } from "../../eposta-teslimi/model";
+import { epostayiKaydet, olayiIsle } from "../../eposta-teslimi/servis";
 import { sahipHesabiAc } from "../../hesap";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
 import type { SunucudakiSite } from "../../yoklama/kaynaklar";
@@ -129,6 +131,7 @@ beforeEach(async () => {
   await vt.delete(denetimRaporlari);
   await vt.delete(bekciRaporlari);
   await vt.delete(bekciUyarilari);
+  await vt.delete(sahipEpostalari);
   giden.length = 0;
 });
 afterAll(async () => {
@@ -231,6 +234,91 @@ describe("uyarının ömrü", () => {
       kapanma: dakika(20),
       kapanma_nedeni: "duzeldi",
     });
+  });
+
+  it("geri dönen e-posta uyarı açar, uyarı e-postayla gönderilmez; sonraki teslimle kapanır (kart 0430)", async () => {
+    const teslimUyarilari = async () =>
+      (await vt.select().from(bekciUyarilari)).filter((u) => u.kontrol === "eposta-teslimi");
+    const kimlik = randomUUID();
+    await epostayiKaydet(vt, {
+      tur: "denetim",
+      kaynak: randomUUID(),
+      alici: hesap,
+      hizmetKimligi: kimlik,
+    });
+    const olay = (tur: string, k: string, o: string) =>
+      olayiIsle(
+        vt,
+        o,
+        JSON.stringify({ type: tur, created_at: dakika(0).toISOString(), data: { email_id: k } }),
+      );
+    await olay("email.bounced", kimlik, "b1");
+    await calistir(dakika(0));
+    const ikinci = await calistir(dakika(5));
+    expect(ikinci).toMatchObject({ durum: "bitti", acilan: 1, gonderilen: 0 });
+    const [acik] = await teslimUyarilari();
+    expect(acik).toMatchObject({ acilis_bildirimi: "gonderilmez", kapanma: null });
+    expect(acik?.ilk_neden).toContain("Denetim raporu e-postası");
+    expect(acik?.ilk_neden).toContain("geri döndü");
+    expect(acik?.ilk_neden).not.toContain(hesap);
+    expect(giden.some((e) => e.konu.includes("E-posta teslimi"))).toBe(false);
+
+    // Sonraki gönderilen ve teslim edilen e-posta uyarıyı kapatır; kapanış da gönderilmez.
+    const yeni = randomUUID();
+    await vt.update(sahipEpostalari).set({ gonderim: dakika(-1) });
+    await epostayiKaydet(vt, {
+      tur: "uyari-acilis",
+      kaynak: randomUUID(),
+      alici: hesap,
+      hizmetKimligi: yeni,
+    });
+    await olay("email.delivered", yeni, "b2");
+    await calistir(dakika(10));
+    expect((await teslimUyarilari())[0]).toMatchObject({
+      kapanma: dakika(10),
+      kapanma_nedeni: "duzeldi",
+      kapanis_bildirimi: "gonderilmez",
+    });
+    await calistir(dakika(15));
+    expect(giden.some((e) => e.konu.includes("E-posta teslimi"))).toBe(false);
+  });
+
+  it("gönderilen uyarı e-postası hizmetin kimliğiyle kaydedilir, geri dönen bildirim yeniden gönderilmez (kart 0430)", async () => {
+    const kimlikler: string[] = [];
+    const ek = {
+      disk: "disk 90",
+      gonder: async (ileti: EpostaIletisi) => {
+        giden.push(ileti);
+        const k = randomUUID();
+        kimlikler.push(k);
+        return { hizmetKimligi: k };
+      },
+    };
+    await calistir(dakika(0), ek);
+    await calistir(dakika(5), ek);
+    const satirlar = await vt.select().from(sahipEpostalari);
+    const [uyari] = await diskUyarilari();
+    expect(satirlar).toEqual([
+      expect.objectContaining({
+        tur: "uyari-acilis",
+        kaynak: uyari?.kimlik,
+        hizmet_kimligi: kimlikler[0],
+        alici: `s***@ornek.test`,
+        durum: null,
+      }),
+    ]);
+    await olayiIsle(
+      vt,
+      "g1",
+      JSON.stringify({
+        type: "email.bounced",
+        created_at: dakika(5).toISOString(),
+        data: { email_id: kimlikler[0] },
+      }),
+    );
+    await calistir(dakika(10), ek);
+    expect(giden).toHaveLength(1);
+    expect((await diskUyarilari())[0]?.acilis_bildirimi).toBe("gonderildi");
   });
 
   it("araya giren tamam ya da ölçülemedi zinciri keser", async () => {

@@ -3,6 +3,8 @@
 import { kisaTarihSaat, takvimGunu, takvimGunuYazisi } from "../../cekirdek/metinler/bicimleyici";
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
 import type { ListeDurumu, ListeVerisi } from "../../cekirdek/yonetim-paneli/liste/tanim";
+import type { TeslimDurumu } from "../eposta-teslimi/kayit";
+import { kaynaklarinTeslimi } from "../eposta-teslimi/servis";
 import { sahipDili, sahipSaatDilimi } from "../metin";
 import { beklenenCalisma, gelmeyenCalismalar, raporGeldiMi } from "./kural";
 import { denetimListesiAyari } from "./liste-tanimi";
@@ -23,9 +25,18 @@ export type DenetimSatiri =
       tarih: string;
       sonuc: Rapor["sonuc"];
       sayilar: RaporSayilari;
-      epostaGidemedi: boolean;
+      // Özet e-postasının durumu (kart 0430): gönderim satırdan, teslim hizmetin olayından.
+      eposta: RaporEpostasi;
     }
   | { tur: "gelmedi"; kimlik: string; hafta: string; tarih: string };
+
+export type RaporEpostasi = "bekliyor" | "gidemedi" | "gonderildi" | TeslimDurumu;
+
+// Gönderildiyse teslim durumu bilinen son e-postanınki; bilinmiyorsa yalnız "gönderildi".
+export const raporEpostasi = (
+  gonderim: "bekliyor" | "gonderildi" | "gidemedi",
+  teslim: TeslimDurumu | null | undefined,
+): RaporEpostasi => (gonderim === "gonderildi" ? (teslim ?? "gonderildi") : gonderim);
 
 export type DenetimEkraniVerisi = {
   liste: ListeVerisi<DenetimSatiri>;
@@ -41,6 +52,10 @@ export const denetimEkraniVerisi = async (
   simdi: Date,
 ): Promise<DenetimEkraniVerisi> => {
   const raporlar = await raporSatirlari(vt);
+  const teslimler = await kaynaklarinTeslimi(
+    vt,
+    raporlar.map((r) => r.kimlik),
+  );
   const gelmeyenler = gelmeyenCalismalar(
     raporlar.map((r) => r.raporAni),
     simdi,
@@ -53,7 +68,7 @@ export const denetimEkraniVerisi = async (
       tarih: gunYazisi(r.raporAni),
       sonuc: r.sonuc,
       sayilar: r.sayilar,
-      epostaGidemedi: r.eposta === "gidemedi",
+      eposta: raporEpostasi(r.eposta, teslimler.get(r.kimlik)),
       an: r.raporAni.getTime(),
     })),
     ...gelmeyenler.map((g) => ({

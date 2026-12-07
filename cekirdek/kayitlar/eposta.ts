@@ -66,6 +66,8 @@ export const epostaGondereniSinirlari = {
 // - dkimSecicisi: açılış kontrolü `<seçici>._domainkey.<gönderen alan adı>` kaydını arar (kart 0374).
 // - geriDonusAltAdi: hizmetin zarf adresinin (Return-Path) alt adı; SPF orada durur, açılış kontrolü orada ölçer.
 // - veriUlkesi: hizmetin e-postaları ve kayıtları sakladığı ülkenin kodu; aydınlatma metnine yazılır.
+// - iletiKimligiKalibi: SMTP'nin kabul cevabında hizmetin iletiye verdiği kimlik (kart 0430). Hizmetin teslim olayları bu
+//   kimliği taşır. Resend "250 <uuid>" yazar (2026-12-07 ölçüldü).
 export const epostaHizmetleri = {
   resend: {
     sunucu: "smtp.resend.com",
@@ -75,6 +77,7 @@ export const epostaHizmetleri = {
     geriDonusAltAdi: "send",
     // E-postaların içeriğini ve kayıtlarını sakladığı ülke (karar 0225): aydınlatma metni bunu yazar.
     veriUlkesi: "US",
+    iletiKimligiKalibi: /^250 ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i,
   },
 } as const satisfies Record<
   string,
@@ -85,6 +88,7 @@ export const epostaHizmetleri = {
     dkimSecicisi: string;
     geriDonusAltAdi: string;
     veriUlkesi: string;
+    iletiKimligiKalibi: RegExp;
   }
 >;
 export type EpostaHizmeti = keyof typeof epostaHizmetleri;

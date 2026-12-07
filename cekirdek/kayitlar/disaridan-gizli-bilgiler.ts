@@ -38,6 +38,13 @@ export const disaridanGizliBilgiler = {
     dosyaDegiskeni: "DENETIM_RAPOR_ANAHTARI_DOSYASI",
     dosya: "denetim_rapor_anahtari",
   },
+  // E-posta hizmetinin olay bildiriminin imza anahtarı (kart 0430, karar 0254): Resend'de bildirimi açınca verilen
+  // "whsec_..." değeri. Yalnız sahip panelindedir; değer .env'deki EPOSTA_OLAY_ANAHTARI'dır, sunucuya
+  // pnpm sunucu-sahip-eposta-olay-anahtari kurar. Yalnız olay ucunun imzasını doğrular.
+  EPOSTA_OLAY_ANAHTARI: {
+    dosyaDegiskeni: "EPOSTA_OLAY_ANAHTARI_DOSYASI",
+    dosya: "eposta_olay_anahtari",
+  },
 } as const satisfies Record<string, { dosyaDegiskeni: string; dosya: string }>;
 export type DisaridanGizliBilgi = keyof typeof disaridanGizliBilgiler;
 

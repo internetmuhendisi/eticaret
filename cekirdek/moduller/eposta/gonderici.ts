@@ -27,8 +27,22 @@ export type EpostaIletisi = {
   mesajKimligi: string;
 };
 
+// Hizmetin kabul cevabı (kart 0430): hizmet iletiye kimlik verdiyse o kimlik; teslim olayları onu taşır. Yerel kutu ve
+// kimlik yazmayan cevap null verir. Sonucu okumayan çağıran için değişen bir şey yoktur.
+export type EpostaSonucu = { hizmetKimligi: string | null };
+
 // Sinyal gelince (süreç kapanıyor) gönderim beklenmez, iş sıraya döner.
-export type EpostaGondericisi = (ileti: EpostaIletisi, sinyal?: AbortSignal) => Promise<void>;
+export type EpostaGondericisi = (
+  ileti: EpostaIletisi,
+  sinyal?: AbortSignal,
+) => Promise<EpostaSonucu | undefined> | Promise<void>;
+
+// SMTP cevabından hizmetin iletiye verdiği kimlik (kart 0430). Kalıp hizmet tablosundadır, küçük harfe çevrilir.
+export const hizmetKimligi = (hedef: GonderimHedefi, cevap: unknown): string | null => {
+  if (hedef.tur !== "hizmet" || typeof cevap !== "string") return null;
+  const eslesme = epostaHizmetleri[hedef.hizmet].iletiKimligiKalibi.exec(cevap.trim());
+  return eslesme?.[1]?.toLowerCase() ?? null;
+};
 
 const ayarliAdres = (): string | undefined => {
   const { EPOSTA_SUNUCUSU: adres } = process.env;
@@ -119,10 +133,10 @@ export const epostaGondericisi = (
       html: ileti.html,
       messageId: ileti.mesajKimligi,
     });
-    if (sinyal === undefined) {
-      await gonderim;
-      return;
-    }
+    const sonuc = (bilgi: { response?: unknown }): EpostaSonucu => ({
+      hizmetKimligi: hizmetKimligi(hedef, bilgi.response),
+    });
+    if (sinyal === undefined) return sonuc(await gonderim);
     let dinleyici: (() => void) | undefined;
     const durduruldu = new Promise<never>((_, reddet) => {
       dinleyici = () => {
@@ -134,7 +148,7 @@ export const epostaGondericisi = (
       sinyal.addEventListener("abort", dinleyici, { once: true });
     });
     try {
-      await Promise.race([gonderim, durduruldu]);
+      return sonuc(await Promise.race([gonderim, durduruldu]));
     } finally {
       if (dinleyici) sinyal.removeEventListener("abort", dinleyici);
     }

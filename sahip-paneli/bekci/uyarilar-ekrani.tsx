@@ -34,6 +34,7 @@ const sonucRozeti: Record<KontrolSonucu, "basari" | "tehlike" | "ikincil"> = {
 const bildirimYazisi = (u: Uyari, olay: "acilis" | "kapanis"): string => {
   const durum = olay === "acilis" ? u.acilis_bildirimi : u.kapanis_bildirimi;
   if (durum === "gonderildi") return metin("sahip.bekci.ekran.bildirildi");
+  if (durum === "gonderilmez") return metin("sahip.bekci.ekran.bildirimsiz");
   if (durum === "gidemedi")
     return doldur(metin("sahip.bekci.ekran.gidemedi"), { hata: u.bildirim_hatasi ?? "" });
   return metin("sahip.bekci.ekran.bildirimBekliyor");

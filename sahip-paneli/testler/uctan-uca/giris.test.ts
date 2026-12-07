@@ -5,6 +5,7 @@
 // genişlikte taranır. Kart 0400: Uyarılar menüden klavyeyle açılır; raporu olmayan ekran bekçilerin çalışmadığını,
 // raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Kart 0402: Sürümler menüden klavyeyle açılır; güvenlik güncellemesi bekleyen site, güvenlik süzgeci, notun sayfası ve aradaki notlar klavyeyle gezilir, üç sayfa iki renkte ve üç genişlikte taranır. Kart 0425: Denetim menüden klavyeyle açılır; boş hâl, gelmeyen haftanın uyarısı ve satırı, raporun sayfası (güvenlik bulgusu yalnız panelde, düzelenler ayrı, indirme bağlantısı) iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
 // hesabı ve kurulumun gizlisini kullanır.
+import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { kodAdimi, zamanliKod } from "../../../cekirdek/moduller/oturum/iki-asama";
@@ -20,6 +21,7 @@ import {
   bekciRaporlari,
   bekciUyarilari,
   denetimRaporlari,
+  sahipEpostalari,
   yoneticiIkiAsama,
 } from "../../veritabani/tablolar";
 import { siteDurumlari } from "../../yoklama/model";
@@ -337,12 +339,23 @@ test.describe("Uyarılar", () => {
           kapanis_bildirimi: "gidemedi",
           bildirim_hatasi: "gönderici yok",
         },
+        // Kart 0430: e-posta ulaşmıyor; uyarı yalnız panelde, e-postayla bildirilmez.
+        {
+          kontrol: "eposta-teslimi",
+          yer: "sunucu",
+          ilk_neden: "Denetim raporu e-postası (06.12 03.41) geri döndü. Alıcı: a***@ornek.test.",
+          son_neden: "Denetim raporu e-postası (06.12 03.41) geri döndü. Alıcı: a***@ornek.test.",
+          acilma: dakikaOnce(3),
+          acilis_bildirimi: "gonderilmez",
+        },
       ]);
       await page.reload();
       await sayfaHazir(page);
       await expect(durdu).toHaveCount(0);
-      const acik = page.getByRole("region", { name: /Açık · 1/ });
+      const acik = page.getByRole("region", { name: /Açık · 2/ });
       await expect(acik).toContainText("Sunucu: Disk");
+      await expect(acik).toContainText(`Sunucu: ${metin("sahip.bekci.kontrol.eposta-teslimi")}`);
+      await expect(acik).toContainText(metin("sahip.bekci.ekran.bildirimsiz"));
       // Neden yazı olarak çizilir.
       await expect(acik).toContainText("<b>disk yüzde 91 dolu</b>");
       const kapanan = page.getByRole("region", { name: /Son 7 günde kapananlar · 1/ });
@@ -634,6 +647,7 @@ test.describe("Denetim", () => {
     const vt = baglan(process.env["SAHIP_VERITABANI_ADRESI"] ?? "");
     try {
       await vt.delete(denetimRaporlari);
+      await vt.delete(sahipEpostalari);
       await page.setViewportSize({ width: 1280, height: 900 });
       await kodlaGir(page, sifre);
       await sayfaHazir(page);
@@ -709,10 +723,23 @@ test.describe("Denetim", () => {
         },
         maliyet: { sureSn: 603, denetciUsd: 1.46 },
       });
+      // Kart 0430: özet e-postası gönderildi, Resend geri döndüğünü bildirdi.
+      await vt.update(denetimRaporlari).set({ eposta: "gonderildi" });
+      await vt.insert(sahipEpostalari).values({
+        tur: "denetim",
+        kaynak: kimlik,
+        alici: "a***@ornek.test",
+        hizmet_kimligi: randomUUID(),
+        durum: "geri-dondu",
+        durum_ani: new Date(),
+      });
       await page.reload();
       await sayfaHazir(page);
       await expect(
         page.getByRole("alert").filter({ hasText: metin("sahip.denetim.liste.gelmediBaslik") }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(metin("sahip.denetim.liste.eposta.geri-dondu")).first(),
       ).toBeVisible();
       const raporBaglantisi = page.getByRole("link", { name: /^Hafta 47 · / });
       await expect(raporBaglantisi).toBeVisible();
@@ -755,6 +782,7 @@ test.describe("Denetim", () => {
       expect(hatalar).toEqual([]);
     } finally {
       await vt.delete(denetimRaporlari);
+      await vt.delete(sahipEpostalari);
       await vt.$client.end();
     }
   });

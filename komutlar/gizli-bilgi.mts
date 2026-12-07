@@ -30,6 +30,7 @@ import {
   sahipAdi,
   sahipDenetimAnahtari,
   sahipEpostaAnahtari,
+  sahipEpostaOlayAnahtari,
   sahipKullanicisi,
   sahipOrtami,
   sahipVeritabani,
@@ -83,7 +84,8 @@ export const yedekDeposuGizliBilgisi = {
 export { sahipAnaAnahtari };
 
 // Sahip panelinin gizli bilgileri (kart 0398, karar 0237): veritabanı adresi, iki aşamalı giriş anahtarı, ana anahtar
-// (kart 0399), e-posta hizmeti anahtarı (kart 0400) ve denetimin rapor anahtarı (kart 0425), kutunun kullanıcısına aittir. Kurulum yeri:
+// (kart 0399), e-posta hizmeti anahtarı (kart 0400), denetimin rapor anahtarı (kart 0425) ve e-posta olaylarının
+// imza anahtarı (kart 0430), kutunun kullanıcısına aittir. Kurulum yeri:
 // sahip-paneli-yayini.mts, e-posta anahtarınınki sunucu-sahip-eposta-anahtari.mts.
 const sahipGizliKlasoru = {
   [sahipAdi]: Object.fromEntries(
@@ -92,6 +94,7 @@ const sahipGizliKlasoru = {
       sahipAnaAnahtari,
       sahipEpostaAnahtari,
       sahipDenetimAnahtari,
+      sahipEpostaOlayAnahtari,
     ].map(({ dosya }) => [dosya, sahipKullanicisi]),
   ),
 };

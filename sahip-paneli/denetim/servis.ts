@@ -7,6 +7,7 @@ import { yoneticiler } from "../../cekirdek/moduller/ekip/model";
 import type { EpostaGondericisi } from "../../cekirdek/moduller/eposta/gonderici";
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti";
 import { kimlikMi } from "../../cekirdek/veritabani/kimlik";
+import { epostayiKaydet } from "../eposta-teslimi/servis";
 import { denetimAyari } from "./kural";
 import { denetimRaporlari } from "./model";
 import { type Rapor, raporSemasi } from "./rapor-bicimi";
@@ -195,13 +196,19 @@ export const raporEpostalariniGonder = async (
     else {
       const icerik = yaz(raporSemasi.parse(satir.rapor), satir.kimlik);
       try {
-        await gonder({
+        const kabul = await gonder({
           kimden: { ad: gonderenAdi, adres: gonderen },
           kime: hesap.eposta,
           konu: icerik.konu,
           metin: icerik.metin,
           html: icerik.html,
           mesajKimligi: `<${satir.kimlik}-denetim@${gonderen.split("@")[1] ?? "bekci"}>`,
+        });
+        await epostayiKaydet(vt, {
+          tur: "denetim",
+          kaynak: satir.kimlik,
+          alici: hesap.eposta,
+          hizmetKimligi: kabul?.hizmetKimligi ?? null,
         });
       } catch (h) {
         hata = (h instanceof Error ? h.message : String(h)).slice(0, 300);

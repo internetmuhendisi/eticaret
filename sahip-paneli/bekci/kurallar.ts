@@ -1,8 +1,14 @@
 // Bekçilerin karar kuralları (kart 0400, karar 0241). Her kontrol ölçülmüş veriyi alır, sonucunu verir: tamam, sorun ya
 // da olculemedi (ölçülemeyen kontrol uyarı açmaz, kapatmaz). Kurallar sunucuya ve siteye gitmez; ölçüm calistir.ts'te,
 // ortak kurallar sunucu denetimiyle aynı dosyalardadır (sunucu-kurallari.ts, ../sunucu-kayitlari.ts).
+
+import { kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
+import { doldur } from "../../cekirdek/metinler/doldur";
 import type { SiteDurumu } from "../../cekirdek/moduller/site-durumu/sema";
 import { beklenenCalisma, raporGeldiMi } from "../denetim/kural";
+import { ulasilamayanDurumlar } from "../eposta-teslimi/kayit";
+import type { TeslimBilgisi } from "../eposta-teslimi/servis";
+import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import { type YedekKaydi, yedekKayitHatalari } from "../sunucu-kayitlari";
 import type { YoklamaSonucu } from "../yoklama/kayit";
 import { bekciAyari, type KontrolKodu } from "./kontroller";
@@ -175,6 +181,8 @@ export type SunucuGirdisi = {
   siteler: EtkinSite[];
   // Haftalık denetimin son raporunun anı (kart 0425): hiç rapor yoksa null, okunamadıysa undefined.
   sonDenetim?: Date | null;
+  // Sahip panelinin durumu bilinen son e-postası (kart 0430): hiç yoksa null, okunamadıysa undefined.
+  sonTeslim?: TeslimBilgisi | null;
 };
 
 // Ölçümler tazeyse null, değilse nedeni.
@@ -277,6 +285,24 @@ export const denetimKarari = (g: SunucuGirdisi, simdi: Date): Karar => {
       ]);
 };
 
+// Durumu bilinen son e-posta alıcıya ulaşmadıysa kırmızı (kart 0430). Neden hangi e-postanın (tür ve an) neden
+// teslim edilemediğini ve kısaltılmış alıcıyı söyler. Sonraki teslim edilen e-posta kontrolü yeşile döndürür.
+export const epostaTeslimiKarari = (g: SunucuGirdisi): Karar => {
+  if (g.sonTeslim === undefined) return olculemedi("e-postaların durumu okunamadı");
+  if (g.sonTeslim === null) return olculemedi("durumu bilinen e-posta yok");
+  const t = g.sonTeslim;
+  if (!ulasilamayanDurumlar.includes(t.durum)) return tamam;
+  return {
+    sonuc: "sorun",
+    neden: doldur(metin("sahip.bekci.epostaTeslimi.neden"), {
+      tur: metin(`sahip.epostaTeslimi.tur.${t.tur}`),
+      an: kisaTarihSaat(t.gonderim, { dil: sahipDili, saatDilimi: sahipSaatDilimi }),
+      durum: metin(`sahip.epostaTeslimi.durum.${t.durum}`),
+      alici: t.alici,
+    }),
+  };
+};
+
 export const sunucuKurallari = {
   kutular: kutularKarari,
   tarif: tarifKarari,
@@ -286,4 +312,5 @@ export const sunucuKurallari = {
   zamanlayicilar: zamanlayicilarKarari,
   bekciler: bekcilerKarari,
   denetim: denetimKarari,
+  "eposta-teslimi": epostaTeslimiKarari,
 } satisfies Partial<Record<KontrolKodu, (g: SunucuGirdisi, simdi: Date) => Karar>>;
