@@ -86,6 +86,32 @@ export const yedekKayitlariniCoz = (metin: string): YedekKaydi[] =>
 
 export const gecerlilikSiniri = 26 * 60 * 60 * 1000;
 
+// Gizli kopya (kart 0444, karar 0259): siteleri olan her ortamın son gizli kopyası ve onun ikinci kopyası başarılı ve 26
+// saatten yeni olmalı. Kopya gece işinde ya da elle (gece.sh --gizli) alınır; depodaki klasörü gizliKopyaKlasoru'dur.
+export const gizliKopyaKlasoru = "altyapi--gizli-kopya";
+export const gizliKopyaKayitHatalari = (
+  kayitlar: YedekKaydi[],
+  ortamlar: string[],
+  simdi: number,
+): string[] =>
+  ortamlar.flatMap((ortam) => {
+    const ad = `${ortam}/${gizliKopyaKlasoru}`;
+    const son = (tur: string) =>
+      kayitlar.findLast((k) => k.ortam === ortam && k.site === gizliKopyaKlasoru && k.tur === tur);
+    const hatalar: string[] = [];
+    for (const [tur, adi] of [
+      ["gizli", "gizli kopya"],
+      ["ikinci", "gizli kopyanın ikinci kopyası"],
+    ] as const) {
+      const k = son(tur);
+      if (!k) hatalar.push(`${ad}: ${adi} kaydı yok`);
+      else if (k.sonuc !== "basarili") hatalar.push(`${ad}: son ${adi} başarısız (${k.sebep})`);
+      else if (simdi - Date.parse(k.zaman) > gecerlilikSiniri)
+        hatalar.push(`${ad}: son ${adi} 26 saatten eski (${k.zaman})`);
+    }
+    return hatalar;
+  });
+
 // Her sitenin son gece yedeği ve son dosya yedeği başarılı ve 26 saatten yeni olmalı; son gece işinde site dışı hata
 // (anahtarsız veritabanı, kilit) da kırmızıdır. Elle alınan yedek gece işinin yerine geçmez.
 export const yedekKayitHatalari = (

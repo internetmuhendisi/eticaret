@@ -4,6 +4,10 @@
 K="${YEDEK_KOKU:-/srv/altyapi/yedek}"
 G="${GIZLI_KOKU:-/srv/altyapi/gizli}"
 D="${DOSYA_KOKU:-/srv/altyapi/dosyalar}"
+# Gizli kopyanın kalıpları bu köke göredir (kart 0444, karar 0259; komutlar/sunucudaki-bilgiler.mts).
+A="${ALTYAPI_KOKU:-/srv/altyapi}"
+# Gizli kopyanın depodaki klasörü: iki tireli ad hiçbir sitenin kod adı olamaz.
+GIZLI_KOPYA_ADI="altyapi--gizli-kopya"
 # shellcheck disable=SC1091
 . "$K/ayar"
 

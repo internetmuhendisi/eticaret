@@ -17,6 +17,7 @@ import { parseEnv } from "node:util";
 import { dosyaTemizligiAyari, kayitliDosyaTurleri } from "../cekirdek/kayitlar/dosya.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import {
+  gizliKopyaKayitHatalari,
   yedekKayitHatalari as kayitHatalari,
   yedekKayitlariniCoz as kayitlariCoz,
 } from "../sahip-paneli/sunucu-kayitlari.ts";
@@ -46,6 +47,7 @@ import {
   sunucudaCalistir,
   veritabaniKutusu,
 } from "./sunucu-veritabani.mts";
+import { gizliKopyaKaliplari } from "./sunucudaki-bilgiler.mts";
 import { etkinKutuyuYenidenBaslat, gizliyiYenileVeEsitle } from "./yayin.mts";
 
 // --- Ayar (sunucu/yedek/ayar.json) ---
@@ -57,6 +59,9 @@ export type YedekAyari = {
   ikinci_depo: { kova: string; yetki_alani: "eu" };
   rclone_goruntusu: string;
   varsayilan_saklama_gun: number;
+  // Gizli kopya (kart 0444, karar 0259): sunucuda tek kopyası olan bilgilerin şifreli paketi; açık anahtarı ve saklama
+  // süresi. Açma anahtarı yalnız bu bilgisayarda (gizliKopyaAnahtarDosyasi) ve şifre yöneticisindedir.
+  gizli_kopya: SiteYedegi;
   siteler: Partial<Record<Ortam, Record<string, SiteYedegi>>>;
 };
 
@@ -95,6 +100,22 @@ export const yedekAyariHatalari = (ayar: YedekAyari, canliKonum: string): string
     (gun as number) >= 1 &&
     (gun as number) <= dosyaTemizligiAyari.kaliciSilmeGun;
   if (!gunGecerli(ayar.varsayilan_saklama_gun)) hatalar.push("geçersiz varsayılan saklama süresi");
+  if (ayar.gizli_kopya === undefined) hatalar.push("gizli kopya yok");
+  else {
+    if (!/^age1[0-9a-z]{58}$/.test(ayar.gizli_kopya.acik_anahtar))
+      hatalar.push("gizli kopya: geçersiz açık anahtar");
+    if (!gunGecerli(ayar.gizli_kopya.saklama_gun))
+      hatalar.push("gizli kopya: geçersiz saklama süresi");
+    // Gizli kopya hiçbir sitenin anahtarıyla şifrelenmez: sitenin açma anahtarını alan onu açamaz.
+    if (
+      Object.values(ayar.siteler).some((siteler) =>
+        Object.values(siteler ?? {}).some(
+          (site) => site.acik_anahtar === ayar.gizli_kopya.acik_anahtar,
+        ),
+      )
+    )
+      hatalar.push("gizli kopya bir sitenin anahtarıyla şifreleniyor");
+  }
   for (const [ortam, siteler] of Object.entries(ayar.siteler)) {
     for (const [kodAdi, site] of Object.entries(siteler ?? {})) {
       const ad = `${ortam}/${kodAdi}`;
@@ -125,6 +146,11 @@ export const ayariYaz = (ayar: YedekAyari): void => {
 export const anahtarKlasoru = join(homedir(), ".altyapi", "yedek-anahtarlari");
 export const anahtarDosyasi = (ortam: Ortam, kodAdi: string): string =>
   join(anahtarKlasoru, ortam, `${kodAdi}.txt`);
+
+// Gizli kopyanın açma anahtarı (kart 0444, karar 0259): sitelerinkinin yanında, ortamdan bağımsız tek dosya.
+export const gizliKopyaAnahtarDosyasi = join(anahtarKlasoru, "gizli-kopya.txt");
+// Gizli kopyanın depodaki klasörü (ortak.sh'taki GIZLI_KOPYA_ADI ile aynı, testte).
+export const gizliKopyaAdi = "altyapi--gizli-kopya";
 
 export const anahtarCiftiUret = (): { acik: string; acma: string; metin: string } => {
   // Anahtar bu bilgisayarda, geçici bir kutuda üretilir; sunucuya hiç uğramaz.
@@ -273,6 +299,8 @@ install -d -m 0755 -o root -g root /srv/altyapi
 install -d -m 0700 -o root -g root ${yedekKoku} ${yedekKoku}/gecici ${yedekKoku}/siteler ${yedekKoku}/siteler/${ortam}
 install -d -m 0700 -o root -g root ${gizliKok} ${gizliKok}/${ortam} ${klasor}
 ${heredoc(`${klasor}/${yedekDeposuGizliBilgisi.dosya}`, depoAyari, "0400")}
+${heredoc(`${yedekKoku}/gizli-kopya`, siteBilgisiSatiri(ayar.gizli_kopya.acik_anahtar, ayar.gizli_kopya.saklama_gun * gunSaniye, gunSaniye), "0400")}
+${heredoc(`${yedekKoku}/gizli-kopya.${ortam}.liste`, `${gizliKopyaKaliplari(ortam, ortam === sahipOrtami).join("\n")}\n`, "0400")}
 ${heredoc(`${yedekKoku}/ayar`, `KOVA=${ayar.depo.kova}\nIKINCI_KOVA=${ayar.ikinci_depo.kova}\nIKINCI_HESAP=${ikinciHesap}\nRCLONE_GORUNTUSU=${ayar.rclone_goruntusu}\n`, "0400")}
 ${kuruluDosyalar.map((ad) => heredoc(`${yedekKoku}/${ad}`, readFileSync(join(yedekKlasoru, ad), "utf8"), ad === "gece.sh" ? "0700" : "0400")).join("\n")}
 find ${yedekKoku}/siteler/${ortam} -mindepth 1 -maxdepth 1 -type f -delete
@@ -325,6 +353,10 @@ export const ikinciKopyaBetigi = (ortam: Ortam, kodAdi: string): string => {
   if (!kodAdiGecerli(kodAdi)) throw new Error(`Geçersiz kod adı: ${kodAdi}`);
   return `# adim:ikinci\nset -eu\nsudo YEDEK_KILIT_SN=${yedekKilitSn} ${yedekKoku}/gece.sh --ikinci ${ortam} ${kodAdi}\n`;
 };
+
+// Ortamın gizli kopyası (kart 0444, karar 0259): gece işinin aynı adımı, elle; ikinci depoya da kopyalanır.
+export const gizliKopyaBetigi = (ortam: Ortam): string =>
+  `# adim:gizli\nset -eu\nsudo YEDEK_KILIT_SN=${yedekKilitSn} ${yedekKoku}/gece.sh --gizli ${ortam}\n`;
 
 export const sonYedegiBulBetigi = (ortam: Ortam, kodAdi: string): string =>
   kokBetigi(`rc ${ortam} lsf --files-only "$OKU/${ortam}/${kodAdi}" | sort | tail -1`);
@@ -1455,6 +1487,28 @@ export const anahtarHatalari = (
   return hatalar;
 };
 
+// Gizli kopyanın anahtarı (kart 0444, karar 0259): sunucudaki açık anahtar ayarla, bu bilgisayardaki açma anahtarının
+// açık anahtarı ayarla aynı olmalı; yoksa paket ancak geri yüklemede açılamadığı anlaşılırdı.
+export const gizliKopyaBilgisiKomutu = `sudo sh -c 'cut -d" " -f1 ${yedekKoku}/gizli-kopya 2>/dev/null || true'`;
+export const gizliKopyaAnahtarHatalari = (
+  ayar: YedekAyari,
+  sunucudaki: string,
+  bilgisayardaki: string | undefined,
+): string[] => {
+  const acik = ayar.gizli_kopya.acik_anahtar;
+  const hatalar: string[] = [];
+  if (sunucudaki.trim() !== acik) hatalar.push("gizli kopya: sunucudaki anahtar ayarla aynı değil");
+  if (!bilgisayardaki) hatalar.push("gizli kopya: açma anahtarı bu bilgisayarda yok");
+  else if (bilgisayardaki !== acik) hatalar.push("gizli kopya: açma anahtarı ayarla eşleşmiyor");
+  return hatalar;
+};
+export const gizliKopyaAcikAnahtari = (): string | undefined =>
+  existsSync(gizliKopyaAnahtarDosyasi)
+    ? readFileSync(gizliKopyaAnahtarDosyasi, "utf8").match(
+        /^# public key: (age1[0-9a-z]{58})$/m,
+      )?.[1]
+    : undefined;
+
 export const siteBilgileriKomutu = `sudo sh -c 'cd ${yedekKoku}/siteler && for f in */*; do [ -f "$f" ] && echo "$f $(cut -d" " -f1 "$f")"; done'`;
 
 // Sahip panelinin yedek sorunları sitelerinkinden ayrı ölçülür (kart 0398): yayın komutu sahip panelinin kendi
@@ -1479,7 +1533,17 @@ export const yedekDenetimi = (ipv4: string, simdi = Date.now()): string[] => {
   const hatalar = kurulumHatalari(kurulum.stdout);
   const kayit = sshKomutu(ipv4, `sudo cat ${yedekKoku}/kayit.jsonl`);
   if (kayit.status !== 0) hatalar.push("yedek kaydı okunamadı");
-  else hatalar.push(...kayitHatalari(kayitlariCoz(kayit.stdout), siteler, simdi));
+  else {
+    const kayitlar = kayitlariCoz(kayit.stdout);
+    hatalar.push(...kayitHatalari(kayitlar, siteler, simdi));
+    hatalar.push(
+      ...gizliKopyaKayitHatalari(kayitlar, [...new Set(siteler.map((s) => s.ortam))], simdi),
+    );
+  }
+  const gizliBilgi = sshKomutu(ipv4, gizliKopyaBilgisiKomutu);
+  if (gizliBilgi.status !== 0) hatalar.push("gizli kopyanın bilgisi okunamadı");
+  else
+    hatalar.push(...gizliKopyaAnahtarHatalari(ayar, gizliBilgi.stdout, gizliKopyaAcikAnahtari()));
   const liste = sshKomutu(ipv4, "bash -s", { girdi: veritabaniListesiKomutu });
   if (liste.status !== 0) hatalar.push("veritabanı listesi okunamadı");
   else hatalar.push(...veritabaniHatalari(liste.stdout.split("\n"), ayar));

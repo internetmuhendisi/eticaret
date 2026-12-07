@@ -6,6 +6,7 @@
 #   gece.sh --temizle <ortam> <kod> tek sitenin süresi dolanlarını temizler
 #   gece.sh --dosya <ortam> <kod>   tek sitenin dosyalarını yedekler (elle)
 #   gece.sh --ikinci <ortam> <kod>  tek sitenin depodaki klasörünü ikinci depoya kopyalar (elle, kart 0380)
+#   gece.sh --gizli <ortam>         ortamın gizli kopyasını alır ve ikinci depoya kopyalar (elle, kart 0444)
 #
 # Yedek sitenin kendi açık anahtarıyla şifrelenir; açma anahtarı sunucuda yoktur. Dosya süresi
 # dolana kadar depoda silme kilidiyle durur. Hiçbir site atlanmaz: anahtarı olmayan veritabanı
@@ -35,7 +36,10 @@ fi
 # Site bilgisi: açık anahtar, kilit süresi (saniye), temizlik payı (saniye). Bozuk satır kullanılmaz:
 # boş bir süre "her şeyi sil" anlamına gelirdi.
 bilgiyi_oku() {
-  read -r acik saklama marj <"$K/siteler/$1/$2" || return 1
+  local dosya="$K/siteler/$1/$2"
+  # Gizli kopyanın bilgisi ortamdan bağımsızdır (kart 0444, karar 0259).
+  [ "$2" != "$GIZLI_KOPYA_ADI" ] || dosya="$K/gizli-kopya"
+  read -r acik saklama marj <"$dosya" || return 1
   [[ "$acik" =~ ^age1[0-9a-z]{58}$ && "$saklama" =~ ^[1-9][0-9]*$ && "${marj:-}" =~ ^[0-9]+$ ]]
 }
 
@@ -349,6 +353,73 @@ ikinci_kopyala() {
   echo "ikinci kopya $ortam/$kod $sayi $boyut"
 }
 
+# Gizli kopya (kart 0444, karar 0259): sunucuda tek kopyası olan, yeniden üretilemeyen bilgiler (iki aşamalı giriş
+# anahtarları, sahip panelinin ana anahtarı, dışarıdan gelen anahtarlar, yayın ve güncelleme kayıtları) ortam başına tek
+# pakette toplanır, gizli kopyanın kendi açık anahtarıyla şifrelenir (açma anahtarı sunucuda yoktur) ve depoya silme
+# kilidiyle gider. Dosyalar "$K/gizli-kopya.<ortam>.liste" kalıplarından (sunucudaki-bilgiler.mts) seçilir; yalnız düz
+# dosyalar, bağ izlenmez. Hiç dosya bulunmazsa başarısızdır: boş paket "kopya var" gibi görünmesin.
+gizli_kopyala() {
+  local ortam="$1" kod="$GIZLI_KOPYA_ADI" acik saklama marj liste="$K/gizli-kopya.$1.liste"
+  local g ad bitis sebep="" boyut=0 sayi=0 sonuc
+  if ! bilgiyi_oku "$ortam" "$kod" 2>/dev/null; then
+    kayit "$ortam" "$kod" "gizli" "basarisiz" "anahtar-yok" "" 0
+    echo "HATA $ortam gizli kopya: anahtar bilgisi yok" >&2
+    return 1
+  fi
+  if [ ! -f "$liste" ]; then
+    kayit "$ortam" "$kod" "gizli" "basarisiz" "liste-yok" "" 0
+    echo "HATA $ortam gizli kopya: liste yok" >&2
+    return 1
+  fi
+  g="$(mktemp -d -p "$K/gecici")"
+  ad="$(date -u +%Y%m%dT%H%M%SZ).tar.age"
+  bitis="$(date -u -d "+$saklama seconds" +%Y-%m-%dT%H:%M:%SZ)"
+  # Kalıplar kabukta açılır (eşleşmeyen kalıp boş kalır); adlar NUL ile ayrılır.
+  (
+    cd "$A" || exit 1
+    shopt -s nullglob
+    while IFS= read -r kalip; do
+      [ -n "$kalip" ] || continue
+      # shellcheck disable=SC2086
+      for yol in $kalip; do
+        if [ -f "$yol" ] && [ ! -L "$yol" ]; then printf '%s\0' "$yol"; fi
+      done
+    done <"$liste"
+  ) >"$g/dosyalar" || sebep="liste-okunamadi"
+  [ -n "$sebep" ] || sayi="$(tr -cd '\0' <"$g/dosyalar" | wc -c)"
+  if [ -z "$sebep" ] && [ "$sayi" -eq 0 ]; then
+    sebep="bos"
+  elif [ -z "$sebep" ]; then
+    tar -C "$A" --null --no-recursion -T "$g/dosyalar" -cf - | age -r "$acik" >"$g/$ad"
+    local borular=("${PIPESTATUS[@]}")
+    if [ "${borular[0]}" != 0 ] || [ "${borular[1]}" != 0 ]; then
+      sebep="paketlenemedi"
+    elif ! boyut="$(stat -c %s "$g/$ad")" || [ "$boyut" -eq 0 ]; then
+      sebep="paketlenemedi"
+    else
+      yukle "$ortam" "$g" "$ad" "depo:$KOVA/$ortam/$kod/$ad" "$bitis"
+      sonuc=$?
+      if [ "$sonuc" = 1 ]; then
+        sebep="yuklenemedi"
+      elif [ "$sonuc" != 0 ]; then
+        sebep="boyut-tutmadi"
+      fi
+    fi
+  fi
+  rm -rf "$g"
+  if [ -n "$sebep" ]; then
+    kayit "$ortam" "$kod" "gizli" "basarisiz" "$sebep" "$ad" 0
+    echo "HATA $ortam gizli kopya: $sebep" >&2
+    return 1
+  fi
+  kayit "$ortam" "$kod" "gizli" "basarili" "" "$ad" "$boyut"
+  echo "gizli kopya $ortam $ad $sayi dosya $boyut"
+}
+
+if [ "${1:-}" = "--gizli" ]; then
+  gizli_kopyala "$2" && ikinci_kopyala "$2" "$GIZLI_KOPYA_ADI"
+  exit $?
+fi
 if [ "${1:-}" = "--ikinci" ]; then
   ikinci_kopyala "$2" "$3"
   exit $?
@@ -398,6 +469,15 @@ for ortam in $(printf '%s\n' "$ortamlar" | sort -u); do
     fi
     ikinci_kopyala "$ortam" "$kod" || durum=1
   done
+  # Siteleri olan ortamın gizli kopyası (kart 0444, karar 0259): kurulmamışsa da denenir, kayıt kırmızı yazar.
+  if [ "$bilinen" != " " ]; then
+    if gizli_kopyala "$ortam"; then
+      temizle "$ortam" "$GIZLI_KOPYA_ADI" || durum=1
+    else
+      durum=1
+    fi
+    ikinci_kopyala "$ortam" "$GIZLI_KOPYA_ADI" || durum=1
+  fi
   # Anahtarı olmayan site sessizce yedeksiz kalmasın. Çift alt çizgili adlar geri yüklemenin ara
   # veritabanlarıdır, sunucu denetimi onları ayrıca kırmızı sayar.
   if ! dblar="$(docker exec "veritabani-$ortam" psql -U postgres -Atc "select datname from pg_database where datname like 'site\_%' and datname not like '%\_\_%'" </dev/null)"; then

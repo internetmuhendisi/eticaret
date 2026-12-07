@@ -17,7 +17,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { dosyaTemizligiAyari } from "../../cekirdek/kayitlar/dosya.ts";
+import { gizliKopyaKayitHatalari, gizliKopyaKlasoru } from "../../sahip-paneli/sunucu-kayitlari.ts";
 import { sunucuTanimi } from "../sunucu.mts";
+import { gizliKopyaKaliplari } from "../sunucudaki-bilgiler.mts";
 import {
   anahtarHatalari,
   ayariOku,
@@ -26,6 +28,9 @@ import {
   dosyaGetirmeBetigi,
   dosyaYedegiBetigi,
   geriAlmaBetigi,
+  gizliKopyaAdi,
+  gizliKopyaAnahtarHatalari,
+  gizliKopyaBetigi,
   ikinciDepoAyariMetni,
   ikinciKonumHatalari,
   ikinciKonumOlcmeBetigi,
@@ -62,6 +67,7 @@ const iyiAyar: YedekAyari = {
   ikinci_depo: { kova: "altyapi-yedek-ikinci", yetki_alani: "eu" },
   rclone_goruntusu: "rclone/rclone:1.75.2",
   varsayilan_saklama_gun: 30,
+  gizli_kopya: { acik_anahtar: `age1${"z".repeat(58)}`, saklama_gun: 30 },
   siteler: { deneme: { "ornek-magaza": { acik_anahtar: acik, saklama_gun: 30 } } },
 };
 // Kök kabuğunda çalışan gövde (kokBetigi) dış betik için heredoc verisidir: ayrıca denetlenir (kart 0093:
@@ -125,6 +131,23 @@ describe("yedek ayarı", () => {
         },
       },
       "saklama",
+    ],
+    // Kart 0444, karar 0259: gizli kopya zorunlu, kendi anahtarıyla.
+    ["gizli kopya yok", { gizli_kopya: undefined }, "gizli kopya yok"],
+    [
+      "gizli kopyada bozuk anahtar",
+      { gizli_kopya: { acik_anahtar: "AGE-SECRET-KEY-1", saklama_gun: 30 } },
+      "gizli kopya: geçersiz açık anahtar",
+    ],
+    [
+      "gizli kopyada geçersiz süre",
+      { gizli_kopya: { acik_anahtar: `age1${"z".repeat(58)}`, saklama_gun: 0 } },
+      "gizli kopya: geçersiz saklama",
+    ],
+    [
+      "gizli kopya bir sitenin anahtarıyla",
+      { gizli_kopya: { acik_anahtar: acik, saklama_gun: 30 } },
+      "sitenin anahtarıyla",
     ],
   ])("%s yakalanır", (_ad, bozuk, beklenen) => {
     const hatalar = yedekAyariHatalari({ ...iyiAyar, ...bozuk } as YedekAyari, "fsn1");
@@ -584,12 +607,93 @@ describe("denetimin kararları", () => {
   });
 });
 
+// Kart 0444, karar 0259: gizli kopyanın kayıt ve anahtar kuralları, kurulumun yazdığı liste.
+describe("gizli kopyanın denetimi", () => {
+  const simdi = Date.parse("2026-12-08T12:00:00Z");
+  const kayit = (tur: string, sonuc: string, zaman = "2026-12-08T00:10:00Z"): YedekKaydi => ({
+    zaman,
+    ortam: "deneme",
+    site: "altyapi--gizli-kopya",
+    tur,
+    sonuc,
+    sebep: sonuc === "basarili" ? "" : "bos",
+    dosya: "",
+    boyut: 0,
+  });
+
+  it("taze ve başarılı kopya ile ikinci kopyası yeşil", () => {
+    expect(
+      gizliKopyaKayitHatalari(
+        [kayit("gizli", "basarili"), kayit("ikinci", "basarili")],
+        ["deneme"],
+        simdi,
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["kaydı yok", [kayit("ikinci", "basarili")], "gizli kopya kaydı yok"],
+    [
+      "son kopya başarısız",
+      [kayit("gizli", "basarili"), kayit("gizli", "basarisiz"), kayit("ikinci", "basarili")],
+      "son gizli kopya başarısız (bos)",
+    ],
+    [
+      "26 saatten eski",
+      [kayit("gizli", "basarili", "2026-12-07T09:00:00Z"), kayit("ikinci", "basarili")],
+      "son gizli kopya 26 saatten eski",
+    ],
+    ["ikinci kopyası yok", [kayit("gizli", "basarili")], "ikinci kopyası kaydı yok"],
+  ])("%s kırmızı", (_ad, kayitlar, beklenen) => {
+    expect(gizliKopyaKayitHatalari(kayitlar, ["deneme"], simdi).join(" ")).toContain(beklenen);
+  });
+
+  it("başka sitenin kaydı gizli kopya sayılmaz", () => {
+    expect(
+      gizliKopyaKayitHatalari(
+        [{ ...kayit("gizli", "basarili"), site: "ornek-magaza" }, kayit("ikinci", "basarili")],
+        ["deneme"],
+        simdi,
+      ).join(" "),
+    ).toContain("gizli kopya kaydı yok");
+  });
+
+  it("sunucudaki ve bilgisayardaki anahtar ayarla aynı olmalı", () => {
+    const ayardaki = iyiAyar.gizli_kopya.acik_anahtar;
+    expect(gizliKopyaAnahtarHatalari(iyiAyar, `${ayardaki}\n`, ayardaki)).toEqual([]);
+    expect(gizliKopyaAnahtarHatalari(iyiAyar, acik, ayardaki).join(" ")).toContain("sunucudaki");
+    expect(gizliKopyaAnahtarHatalari(iyiAyar, ayardaki, undefined).join(" ")).toContain(
+      "bu bilgisayarda yok",
+    );
+    expect(gizliKopyaAnahtarHatalari(iyiAyar, ayardaki, acik).join(" ")).toContain("eşleşmiyor");
+  });
+
+  it("kurulum bilgiyi ve ortamın listesini yazar; ad betikle, kayıtla ve komutla aynı", () => {
+    const betik = kurmaBetigi(iyiAyar, "deneme", "[depo]\n", "0123456789abcdef0123456789abcdef");
+    expect(betik).toContain(
+      `/srv/altyapi/yedek/gizli-kopya.yeni" <<'YEDEK_DOSYA_SONU'\n${iyiAyar.gizli_kopya.acik_anahtar} 2592000 86400\n`,
+    );
+    expect(betik).toContain(
+      `/srv/altyapi/yedek/gizli-kopya.deneme.liste.yeni" <<'YEDEK_DOSYA_SONU'\n${gizliKopyaKaliplari("deneme", true).join("\n")}\n`,
+    );
+    const ortak = readFileSync(join(yedekKlasoru, "ortak.sh"), "utf8");
+    expect(ortak).toContain(`GIZLI_KOPYA_ADI="${gizliKopyaAdi}"`);
+    expect(gizliKopyaKlasoru).toBe(gizliKopyaAdi);
+  });
+});
+
 // Gece betiği sahte araçlarla çalışır: docker hangi çağrının geldiğini dosyaya yazar, davranışı
 // ortam değişkenleriyle bozulur.
 describe("gece betiğinin davranışı", () => {
   // Veritabanı yedeğinin kayıtları: dosya yedeği (kart 0093) ve onun temizliği dışarıda.
   const vtKayitlari = (r: { kayit: YedekKaydi[] }) =>
-    r.kayit.filter((k) => k.tur !== "dosya" && k.tur !== "ikinci" && k.dosya !== "dosyalar");
+    r.kayit.filter(
+      (k) =>
+        k.tur !== "dosya" &&
+        k.tur !== "ikinci" &&
+        k.dosya !== "dosyalar" &&
+        k.site !== "altyapi--gizli-kopya",
+    );
   const koklar: string[] = [];
   const { PATH: yol } = process.env;
   afterAll(() => {
@@ -615,6 +719,20 @@ describe("gece betiğinin davranışı", () => {
       "KOVA=kova\nIKINCI_KOVA=ikinci-kova\nIKINCI_HESAP=0123456789abcdef0123456789abcdef\nRCLONE_GORUNTUSU=rclone/rclone:1.75.2\n",
     );
     for (const s of siteler) writeFileSync(join(k, "siteler", "deneme", s), `${acik} 60 30\n`);
+    // Gizli kopya (kart 0444): bilgisi, gerçek listesi ve sunucunun kökünde tek kopyası olan örnek dosyalar.
+    const a = join(kok, "altyapi");
+    writeFileSync(join(k, "gizli-kopya"), `${acik} 60 30\n`);
+    writeFileSync(
+      join(k, "gizli-kopya.deneme.liste"),
+      `${gizliKopyaKaliplari("deneme", true).join("\n")}\n`,
+    );
+    for (const s of siteler) {
+      mkdirSync(join(a, "gizli", "deneme", s), { recursive: true });
+      writeFileSync(join(a, "gizli", "deneme", s, "iki_asama_anahtari"), "gizli");
+      writeFileSync(join(a, "gizli", "deneme", s, "veritabani_adresi"), "uretilir");
+      mkdirSync(join(a, "yayin", "deneme", s), { recursive: true });
+      writeFileSync(join(a, "yayin", "deneme", s, "kayit.jsonl"), "{}\n");
+    }
     const betik = (ad: string, metin: string) => {
       writeFileSync(join(arac, ad), `#!/bin/bash\n${metin}\n`);
       chmodSync(join(arac, ad), 0o755);
@@ -659,7 +777,7 @@ esac`,
     // İlk şifrelenen döküm, ikincisi yedeğin anlık özeti (kart 0363).
     betik(
       "age",
-      'g="$AGE_GIRDISI"; [ ! -e "$g" ] || g="$AGE_GIRDISI.ozet"; cat > "$g"; printf "12345678901"; exit 0',
+      'g="$AGE_GIRDISI"; [ ! -e "$g" ] || g="$AGE_GIRDISI.ozet"; [ ! -e "$AGE_GIRDISI.ozet" ] || g="$AGE_GIRDISI.gizli"; cat > "$g"; printf "12345678901"; exit 0',
     );
     betik("flock", "exit 0");
     // Sitenin dosyası sitenin kullanıcısıyla okunur (setpriv); burada kullanıcı değişmez.
@@ -674,6 +792,7 @@ esac`,
           GIZLI_KOKU: join(kok, "gizli"),
           CAGRILAR: join(kok, "cagrilar"),
           AGE_GIRDISI: join(kok, "age-girdisi"),
+          ALTYAPI_KOKU: a,
           DOSYA_KOKU: d,
           DEPO_KAYDI: join(kok, "depo-kaydi"),
           SILINEN: join(kok, "silinen"),
@@ -691,9 +810,18 @@ esac`,
               .split("\n")
               .map((s) => JSON.parse(s) as YedekKaydi)
           : [],
+        // Sitelerin çağrıları; gizli kopyanınkiler (kart 0444) ayrı alandadır.
         cagrilar: existsSync(join(kok, "cagrilar"))
           ? readFileSync(join(kok, "cagrilar"), "utf8")
+              .split("\n")
+              .filter((satir) => !satir.includes("altyapi--gizli-kopya"))
+              .join("\n")
           : "",
+        gizliCagrilar: existsSync(join(kok, "cagrilar"))
+          ? readFileSync(join(kok, "cagrilar"), "utf8")
+              .split("\n")
+              .filter((satir) => satir.includes("altyapi--gizli-kopya"))
+          : [],
         sifrelenen: existsSync(join(kok, "age-girdisi"))
           ? readFileSync(join(kok, "age-girdisi"), "utf8")
           : "",
@@ -701,6 +829,14 @@ esac`,
           ? readFileSync(join(kok, "age-girdisi.ozet"), "utf8")
           : "",
         oturum: existsSync(join(kok, "oturum")) ? readFileSync(join(kok, "oturum"), "utf8") : "",
+        // Gizli kopyanın paketi (age'e giden tar): içindeki dosyaların adları.
+        gizliPaket: existsSync(join(kok, "age-girdisi.gizli"))
+          ? spawnSync("tar", ["-tf", join(kok, "age-girdisi.gizli")], { encoding: "utf8" })
+              .stdout.trim()
+              .split("\n")
+              .filter(Boolean)
+              .sort()
+          : [],
         ozetGirdisi: existsSync(join(kok, "ozet-girdisi"))
           ? readFileSync(join(kok, "ozet-girdisi"), "utf8")
           : "",
@@ -717,7 +853,18 @@ esac`,
     const silinen = () =>
       existsSync(join(kok, "silinen")) ? readFileSync(join(kok, "silinen"), "utf8") : "";
     const okuma = join(kok, "okuma", "yedek-kaydi.jsonl");
-    return { calistir, siteYaz, kayitYaz, dosyaYaz, depoKaydi, silinen, dosyaKoku: d, okuma, k };
+    return {
+      calistir,
+      siteYaz,
+      kayitYaz,
+      dosyaYaz,
+      depoKaydi,
+      silinen,
+      dosyaKoku: d,
+      okuma,
+      k,
+      altyapi: a,
+    };
   };
 
   // Kart 0399 (karar 0239): sahip paneli kaydı okuma klasöründeki 0644 kopyadan okur; yedek klasörü köke kapalı kalır.
@@ -819,7 +966,8 @@ esac`,
 
   // Kart 0380, karar 0226: sitenin depodaki klasörü kilit başlığı olmadan ikinci depoya kopyalanır, sonra ölçülür.
   describe("ikinci kopya", () => {
-    const ikinciler = (r: { kayit: YedekKaydi[] }) => r.kayit.filter((k) => k.tur === "ikinci");
+    const ikinciler = (r: { kayit: YedekKaydi[] }) =>
+      r.kayit.filter((k) => k.tur === "ikinci" && k.site !== "altyapi--gizli-kopya");
     it("başarılı gecede kopyalanır, ölçülür ve sayısıyla kayda yazılır; kilit başlığı gitmez", () => {
       const { calistir } = kur(["ornek-magaza"]);
       const r = calistir([], { VERITABANLARI: "site_ornek_magaza" });
@@ -998,6 +1146,99 @@ esac`,
     expect(r.kayit.length).toBeLessThan(2100);
     expect(r.kayit[0]).toMatchObject({ tur: "temizlik", sonuc: "basarisiz" });
     expect(r.kayit.at(-1)).toMatchObject({ tur: "elle" });
+  });
+
+  // Kart 0444, karar 0259: sunucuda tek kopyası olan bilgilerin şifreli paketi.
+  describe("gizli kopya", () => {
+    const gizliKayitlar = (r: { kayit: YedekKaydi[] }) =>
+      r.kayit.filter((k) => k.site === "altyapi--gizli-kopya");
+
+    it("başarılı gecede listedeki dosyalar paketlenir, kilitle yüklenir, temizlenir ve ikinci depoya gider", () => {
+      const { calistir } = kur(["ornek-magaza", "toprak-atolye"]);
+      const r = calistir([], { VERITABANLARI: "site_ornek_magaza site_toprak_atolye" });
+      expect(r.durum).toBe(0);
+      // Yeniden üretilen veritabanı şifresi pakete girmez.
+      expect(r.gizliPaket).toEqual([
+        "gizli/deneme/ornek-magaza/iki_asama_anahtari",
+        "gizli/deneme/toprak-atolye/iki_asama_anahtari",
+        "yayin/deneme/ornek-magaza/kayit.jsonl",
+        "yayin/deneme/toprak-atolye/kayit.jsonl",
+      ]);
+      expect(gizliKayitlar(r).map((k) => [k.tur, k.sonuc])).toEqual([
+        ["gizli", "basarili"],
+        ["temizlik", "basarili"],
+        ["ikinci", "basarili"],
+      ]);
+      expect(gizliKayitlar(r)[0]?.dosya).toMatch(/^\d{8}T\d{6}Z\.tar\.age$/);
+      expect(r.gizliCagrilar.join("\n")).toMatch(
+        /copyto \/veri\/\d{8}T\d{6}Z\.tar\.age depo:kova\/deneme\/altyapi--gizli-kopya\/.* --s3-object-lock-mode COMPLIANCE/,
+      );
+      expect(r.gizliCagrilar.join("\n")).toContain(
+        "copy depo:kova/deneme/altyapi--gizli-kopya ikinci:ikinci-kova/deneme/altyapi--gizli-kopya",
+      );
+      expect(r.gecici).toBe("");
+    });
+
+    it("bağ izlenmez, listede olmayan dosya girmez", () => {
+      const { calistir, altyapi } = kur(["ornek-magaza"]);
+      mkdirSync(join(altyapi, "gizli", "deneme", "baska"), { recursive: true });
+      symlinkSync(
+        join(altyapi, "gizli", "deneme", "ornek-magaza", "veritabani_adresi"),
+        join(altyapi, "gizli", "deneme", "baska", "iki_asama_anahtari"),
+      );
+      writeFileSync(join(altyapi, "gizli", "deneme", "ornek-magaza", "baska_dosya"), "x");
+      const r = calistir([], { VERITABANLARI: "site_ornek_magaza" });
+      expect(r.gizliPaket).toEqual([
+        "gizli/deneme/ornek-magaza/iki_asama_anahtari",
+        "yayin/deneme/ornek-magaza/kayit.jsonl",
+      ]);
+    });
+
+    it("hiç dosya bulunamazsa başarısızdır, temizlenmez", () => {
+      const { calistir, altyapi } = kur(["ornek-magaza"]);
+      rmSync(join(altyapi, "gizli"), { recursive: true });
+      rmSync(join(altyapi, "yayin"), { recursive: true });
+      const r = calistir([], { VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(1);
+      expect(gizliKayitlar(r)[0]).toMatchObject({ tur: "gizli", sonuc: "basarisiz", sebep: "bos" });
+      expect(r.gizliCagrilar.join("\n")).not.toContain("delete");
+      expect(r.gecici).toBe("");
+    });
+
+    it("bilgisi ya da listesi yoksa başarısızdır", () => {
+      const bilgisiz = kur(["ornek-magaza"]);
+      rmSync(join(bilgisiz.k, "gizli-kopya"));
+      const r = bilgisiz.calistir([], { VERITABANLARI: "site_ornek_magaza" });
+      expect(r.durum).toBe(1);
+      expect(gizliKayitlar(r)[0]).toMatchObject({ sonuc: "basarisiz", sebep: "anahtar-yok" });
+      const listesiz = kur(["ornek-magaza"]);
+      rmSync(join(listesiz.k, "gizli-kopya.deneme.liste"));
+      const l = listesiz.calistir([], { VERITABANLARI: "site_ornek_magaza" });
+      expect(gizliKayitlar(l)[0]).toMatchObject({ sonuc: "basarisiz", sebep: "liste-yok" });
+    });
+
+    it("yüklenemezse ya da boyut tutmazsa başarısızdır, eskiler silinmez", () => {
+      for (const [bozma, sebep] of [
+        [{ YUKLEME_BOZUK: "1" }, "yuklenemedi"],
+        [{ UZAK_BOYUT: "3" }, "boyut-tutmadi"],
+      ] as const) {
+        const { calistir } = kur(["ornek-magaza"]);
+        const r = calistir([], { VERITABANLARI: "site_ornek_magaza", ...bozma });
+        expect(r.durum).toBe(1);
+        expect(gizliKayitlar(r)[0]).toMatchObject({ tur: "gizli", sonuc: "basarisiz", sebep });
+        expect(r.gizliCagrilar.join("\n")).not.toContain("delete");
+      }
+    });
+
+    it("elle (--gizli) alınır ve ikinci depoya kopyalanır; sitesi olmayan ortamda alınmaz", () => {
+      const { calistir } = kur(["ornek-magaza"]);
+      const r = calistir(["--gizli", "deneme"]);
+      expect(r.durum).toBe(0);
+      expect(gizliKayitlar(r).map((k) => k.tur)).toEqual(["gizli", "ikinci"]);
+      expect(gizliKopyaBetigi("deneme")).toContain("gece.sh --gizli deneme");
+      const sitesiz = kur([]);
+      expect(gizliKayitlar(sitesiz.calistir([]))).toEqual([]);
+    });
   });
 
   it("dosya adı yedeğin türünü taşır", () => {

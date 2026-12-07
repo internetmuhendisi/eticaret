@@ -9,6 +9,10 @@
   },
   "rclone_goruntusu": "rclone/rclone:1.75.2",
   "varsayilan_saklama_gun": 30,
+  "gizli_kopya": {
+    "acik_anahtar": "age19033vn92h048gkkynvpmu290xlymgdwrfktjs5je8ysdkvr6s5mqwvnrsp",
+    "saklama_gun": 30
+  },
   "siteler": {
     "deneme": {
       "ornek-magaza": {

@@ -5,7 +5,8 @@
 // Veritabanı açılmış her site için anahtar çifti yoksa üretir: açma anahtarı yalnız bu bilgisayara
 // (~/.altyapi/yedek-anahtarlari), açık anahtar sunucu/yedek/ayar.json'a yazılır. Kovayı silme
 // kilidiyle açar. Betikleri, depo anahtarını ve zamanlayıcıyı sunucuya kurar.
-// Yeni site açılınca yeniden çalıştırılır ve yeni açma anahtarının kopyası şifre yöneticisine konur.
+// Yeni site açılınca yeniden çalıştırılır ve yeni açma anahtarının kopyası şifre yöneticisine konur. Gizli kopyanın
+// (kart 0444, karar 0259) listesini ve anahtarını da kurar, ortamın gizli kopyasını alır.
 
 import { type Ortam, ortamMi } from "./gizli-bilgi.mts";
 import { sahipAdi, sahipOrtami } from "./sahip-paneli-adlari.mts";
@@ -22,6 +23,7 @@ import {
   depoAyariMetni,
   depodaYedekVarBetigi,
   dosyaYedegiBetigi,
+  gizliKopyaBetigi,
   ikinciDepoAnahtarlari,
   ikinciDepoAyariMetni,
   kokBetigi,
@@ -94,6 +96,10 @@ try {
       console.log(
         sunucudaCalistir(sunucu.ipv4, dosyaYedegiBetigi(ortam, kodAdi), 3_600_000).trim(),
       );
+    }
+    // Gizli kopya (kart 0444, karar 0259): siteleri olan ortamda hemen alınır; denetim ilk geceyi beklemez.
+    if (Object.keys(ayar.siteler[ortam] ?? {}).length > 0) {
+      console.log(sunucudaCalistir(sunucu.ipv4, gizliKopyaBetigi(ortam), 900_000).trim());
     }
     console.log(
       `kuruldu     ${ortam}: betikler, depo anahtarı, zamanlayıcı, kova ${ayar.depo.kova}`,
