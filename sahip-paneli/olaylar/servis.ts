@@ -7,7 +7,9 @@ import { BilinenHata } from "../../cekirdek/kapi/zarf.ts";
 import type { Veritabani } from "../../cekirdek/veritabani/baglanti.ts";
 import type { KontrolKodu } from "../bekci/kontroller.ts";
 import {
+  type HaberEpostaGondereni,
   type HaberKanali,
+  type HaberPanelDurumu,
   type HaberTuru,
   kisiselVeriVarMi,
   kontrolunTuru,
@@ -229,14 +231,26 @@ export const olayiKapat = async (
       .where(eq(olaylar.kimlik, kimlik));
   });
 
-// Mağaza sahibine verilen haberin kaydı (haberin kendisi kart 0442'dedir; o, gönderdiği haberi buradan yazar).
-// "Haber ver" adımı ilk haberle işaretlenir.
+// Mağaza sahibine verilen haberin kaydı (haberin kendisi kart 0442, haber.ts; o, gönderdiği haberi buradan yazar).
+// "Haber ver" adımı ilk haberle işaretlenir. Kapanmış olaya da (kapanış haberi) yazılır, olayın kendisi değişmez.
+export type HaberKaydi = {
+  kimlik: string;
+  tur: HaberTuru;
+  kanal: HaberKanali;
+  an: Date;
+  yer: string;
+  konu: string;
+  metin: string;
+  panel: HaberPanelDurumu;
+  eposta: HaberEpostaGondereni;
+};
 export const haberiKaydet = async (
   islem: Islem,
   olay: string,
-  { tur, kanal, an }: { tur: HaberTuru; kanal: HaberKanali; an: Date },
+  haber: HaberKaydi,
 ): Promise<void> => {
-  await islem.insert(olayHaberleri).values({ olay, tur, kanal, an });
+  const { an } = haber;
+  await islem.insert(olayHaberleri).values({ olay, ...haber });
   await islem
     .update(olaylar)
     .set({

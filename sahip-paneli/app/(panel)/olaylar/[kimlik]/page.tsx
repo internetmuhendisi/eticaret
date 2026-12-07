@@ -9,6 +9,7 @@ import { olayKapanisAdresi, olaylarAdresi } from "../../../../adresler";
 import { yerAdi } from "../../../../bekci/yer";
 import { metin } from "../../../../metin";
 import { OlayEkrani, olayAltBasligi } from "../../../../olaylar/ekranlar";
+import { haberSiteleri } from "../../../../olaylar/haber-baglami";
 import { olayAyrintisi } from "../../../../olaylar/servis";
 import { sahipVeritabani } from "../../../../oturum";
 import { sunucudakiSiteler } from "../../../../yoklama/kaynaklar";
@@ -29,6 +30,12 @@ export default async function OlaySayfasi({ params }: Parametreler) {
   const ayrinti = await oku((await params).kimlik);
   if (ayrinti === null) notFound();
   const { olay } = ayrinti;
+  const siteler = sunucudakiSiteler();
+  // Haber yalnız olayın etkilediği, satıştaki gerçek mağazalara (karar 0253).
+  const haberSitelerininHepsi = (await haberSiteleri()).filter((s) => olay.siteler.includes(s.yer));
+  const haberVerilenler = haberSitelerininHepsi
+    .filter((s) => s.tur === "gercek" && s.satista === true)
+    .map((s) => ({ yer: s.yer, ad: s.ad }));
   return (
     <PanelSayfaIskeleti
       yol={[{ ad: metin("sahip.olay.baslik"), adres: olaylarAdresi }, { ad: olay.baslik }]}
@@ -44,7 +51,7 @@ export default async function OlaySayfasi({ params }: Parametreler) {
         ) : null
       }
     >
-      <OlayEkrani ayrinti={ayrinti} yerAdi={yerAdi(sunucudakiSiteler())} />
+      <OlayEkrani ayrinti={ayrinti} yerAdi={yerAdi(siteler)} haberSiteleri={haberVerilenler} />
     </PanelSayfaIskeleti>
   );
 }

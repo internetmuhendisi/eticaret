@@ -68,6 +68,7 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `siparis.iade` | yonetici | tumu | Siparişi iptal eder, tam ya da kısmi iade yapar (kart 0235; görevlide yok, kullanıcı kararı: para işidir). Müşterinin iade talebini onaylar ya da reddeder (kart 0239). |
 | `siparis.elden-tahsil` | yonetici | tumu | Elle siparişi "ödeme alındı" (elden) ile açar (kart 0236; görevlide yok, kullanıcı kararı: para işidir). |
 | `site-durumu.gor` | sahip | tumu | Sahip paneli sitenin durumunu (sürüm, işler, satış özeti, açılış ölçümü) sorar; yalnız sayı ve tutar (kart 0399). Yönetici rolü değildir: istek sahip panelinin bu siteye özel anahtarıyla gelir. |
+| `site-durumu.olay-haberi` | sahip | tumu | Sahip paneli altyapı sahibinin onayladığı olay haberini mağaza sahibine yazar ve haberin alıcılarını (tam yetkili yöneticilerin e-postası) okur (kart 0442, karar 0253, 0258). Yönetici rolü değildir: istek sahip panelinin bu siteye özel anahtarıyla gelir. |
 | `stok.gor` | yonetici | tumu | Satılabilir birimlerin stoğunu ve stok geçmişini görür. |
 | `stok.duzelt` | yonetici | tumu | Stoğu sebebiyle elle düzeltir. |
 | `stok-bildirimi.kendi.iste` | musteri | kendi | Giriş yapmış müşteri tükenmiş birim için kendi hesabının e-postasıyla "stoğa gelince haber ver" talebi bırakır (eklenti, kart 0144). |

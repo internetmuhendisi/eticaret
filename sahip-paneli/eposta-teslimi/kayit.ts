@@ -2,7 +2,13 @@
 // kayıtta. Başka hiçbir şeyi içe aktarmaz: model, servis, kural ve ekranlar okur.
 
 // Sahip panelinin gönderdiği e-postaların türü: bekçinin uyarısının açılış ve kapanış e-postası, denetimin raporu.
-export const sahipEpostaTurleri = ["uyari-acilis", "uyari-kapanis", "denetim"] as const;
+// olay-haberi: site kapalıyken mağaza sahibine olay haberi (kart 0442, karar 0258).
+export const sahipEpostaTurleri = [
+  "uyari-acilis",
+  "uyari-kapanis",
+  "denetim",
+  "olay-haberi",
+] as const;
 export type SahipEpostaTuru = (typeof sahipEpostaTurleri)[number];
 
 // Teslim durumları. Satırda durum boşsa yalnız "hizmet kabul etti"dir (gönderildi), teslim bilinmiyor.

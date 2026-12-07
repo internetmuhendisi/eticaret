@@ -3,7 +3,7 @@
 // (sahip-paneli/olaylar/servis.ts): ekran yalnız boş alanı göndermeden söyler, sunucunun alan kodlarını metne çevirir.
 // Değişiklik ekranın gördüğü sürümü gönderir; arada değişen olayda sayfa yenilenir ve çakışma söylenir.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dugme } from "../../bilesenler/parcalar/dugme";
 import { GirisAlani } from "../../bilesenler/parcalar/giris-alani";
 import { SecenekGrubu } from "../../bilesenler/parcalar/secenek-grubu";
@@ -35,9 +35,24 @@ import {
 import { useKapatmaSorusu } from "../../cekirdek/yonetim-paneli/kapatma-sorusu";
 import { kodluAlanHatalari, kodluHataMetni } from "../../cekirdek/yonetim-paneli/kodlu-form";
 import { usePanelIslemi } from "../../cekirdek/yonetim-paneli/panel-islemi";
-import type { PanelHatasi } from "../../cekirdek/yonetim-paneli/panel-istegi";
-import { olayAcUcu, olayAdresi, olayDegistirUcu, olayKapatUcu } from "../adresler";
-import { type OlayAdimi, type OlayOnemi, type OlayTuru, olayOnemleri, olayTurleri } from "./kayit";
+import { type PanelHatasi, panelIstegi } from "../../cekirdek/yonetim-paneli/panel-istegi";
+import {
+  olayAcUcu,
+  olayAdresi,
+  olayDegistirUcu,
+  olayHaberiAlicilariUcu,
+  olayHaberiUcu,
+  olayKapatUcu,
+} from "../adresler";
+import {
+  type HaberTuru,
+  haberTurleri,
+  type OlayAdimi,
+  type OlayOnemi,
+  type OlayTuru,
+  olayOnemleri,
+  olayTurleri,
+} from "./kayit";
 
 const kodMetinleri = {
   too_small: "sahip.olay.hata.gerekli",
@@ -48,6 +63,14 @@ const kodMetinleri = {
   "olay-degisti": "sahip.olay.ekran.degisti",
   "olay-kapandi": "sahip.olay.hata.kapandi",
   "kapanis-notuyla": "sahip.olay.hata.kapanisNotuyla",
+  "metin-gecersiz": "sahip.olay.hata.uzun",
+  "yer-tutucu": "sahip.olay.hata.yerTutucu",
+  "demo-site": "sahip.olay.hata.demoSite",
+  "satista-degil": "sahip.olay.hata.satistaDegil",
+  "alici-bilinmiyor": "sahip.olay.hata.aliciBilinmiyor",
+  "eposta-gidemez": "sahip.olay.hata.epostaGidemez",
+  "eposta-gidemedi": "sahip.olay.hata.epostaGidemedi",
+  "olayin-sitesi-degil": "sahip.olay.hata.olayinSitesiDegil",
 } as const satisfies Record<string, MetinAnahtari>;
 const hataMetni = (hata: PanelHatasi): MetinAnahtari =>
   hata.kod === "bulunamadi" ? "sahip.olay.ekran.bulunamadi" : kodluHataMetni(kodMetinleri)(hata);
@@ -518,6 +541,214 @@ export function KapanisFormu({ kimlik, surum }: { kimlik: string; surum: number 
         );
       })}
       <KaydetCubugu kaydetEtiketi={metin("sahip.olay.kapanis.kaydet")} sayfada />
+    </PanelFormu>
+  );
+}
+
+// --- Mağaza sahibine haber (kart 0442, karar 0253, 0258) ---
+
+export type HaberSitesiSecimi = { yer: string; ad: string };
+type AliciBilgisi = { sayi: number; kaynak: "site" | "kayit" | "yok"; an: string | null } | null;
+const haberAlanlari = ["yer", "tur", "konu", "metin"] as const;
+
+export function HaberVer({
+  olay,
+  surum,
+  onem,
+  siteler,
+  ilkTur,
+}: {
+  olay: string;
+  surum: number;
+  onem: string;
+  siteler: HaberSitesiSecimi[];
+  ilkTur: HaberTuru;
+}) {
+  const metin = usePanelMetni();
+  const [acik, setAcik] = useState(false);
+  const { kapat, kapatmayiIste, degisince, soru } = useKapatmaSorusu(() => {
+    setAcik(false);
+    window.setTimeout(() => document.querySelector<HTMLElement>("[data-haber-ver]")?.focus(), 0);
+  });
+  return (
+    <>
+      <Dugme tur="cerceveli" data-haber-ver="" onClick={() => setAcik(true)}>
+        {metin("sahip.olay.haber.dugme")}
+      </Dugme>
+      <YanPencere open={acik} onOpenChange={(yeni) => (yeni ? setAcik(true) : kapatmayiIste())}>
+        {acik ? (
+          <YanPencereIcerigi
+            kapatEtiketi={metin("ortak.parca.kapat")}
+            className="tablet:max-w-form"
+          >
+            <YanPencereUstu>
+              <YanPencereBasligi>{metin("sahip.olay.haber.pencereBaslik")}</YanPencereBasligi>
+              <YanPencereAciklamasi>{metin("sahip.olay.haber.aciklama")}</YanPencereAciklamasi>
+            </YanPencereUstu>
+            {soru}
+            <HaberFormu
+              olay={olay}
+              surum={surum}
+              onem={onem}
+              siteler={siteler}
+              ilkTur={ilkTur}
+              degisince={degisince}
+              vazgec={kapatmayiIste}
+              bitti={kapat}
+            />
+          </YanPencereIcerigi>
+        ) : null}
+      </YanPencere>
+    </>
+  );
+}
+
+function HaberFormu({
+  olay,
+  surum,
+  onem,
+  siteler,
+  ilkTur,
+  degisince,
+  vazgec,
+  bitti,
+}: {
+  olay: string;
+  surum: number;
+  onem: string;
+  siteler: HaberSitesiSecimi[];
+  ilkTur: HaberTuru;
+  degisince: (d: boolean) => void;
+  vazgec: () => void;
+  bitti: () => void;
+}) {
+  const metin = usePanelMetni();
+  const islem = usePanelIslemi(hataMetni);
+  const sablon = (tur: HaberTuru, yer: string) => ({
+    konu: doldur(metin(`sahip.olay.haber.sablon.${tur}.konu`), {
+      site: siteler.find((s) => s.yer === yer)?.ad ?? yer,
+    }),
+    metin: metin(`sahip.olay.haber.sablon.${tur}.metin`),
+  });
+  const ilkYer = siteler[0]?.yer ?? "";
+  const [deger, setDeger] = useState({ yer: ilkYer, tur: ilkTur, ...sablon(ilkTur, ilkYer) });
+  const [alici, setAlici] = useState<AliciBilgisi>(null);
+  const pf = usePanelFormu({ degisti: true });
+  useEffect(() => {
+    let gecerli = true;
+    setAlici(null);
+    void panelIstegi<NonNullable<AliciBilgisi>>(olayHaberiAlicilariUcu, { yer: deger.yer }).then(
+      (sonuc) => {
+        if (gecerli) setAlici(sonuc.tamam ? sonuc.veri : { sayi: 0, kaynak: "yok", an: null });
+      },
+    );
+    return () => {
+      gecerli = false;
+    };
+  }, [deger.yer]);
+  const degistir = (yeni: Partial<typeof deger>) => {
+    setDeger((onceki) => {
+      const sonraki = { ...onceki, ...yeni };
+      // Tür ya da site değişince şablondan gelen ve dokunulmamış konu ve metin yeni şablonu alır.
+      const eski = sablon(onceki.tur, onceki.yer);
+      const taze = sablon(sonraki.tur, sonraki.yer);
+      if (yeni.konu === undefined && onceki.konu === eski.konu) sonraki.konu = taze.konu;
+      if (yeni.metin === undefined && onceki.metin === eski.metin) sonraki.metin = taze.metin;
+      return sonraki;
+    });
+    degisince(true);
+    for (const alan of Object.keys(yeni)) pf.alaniTemizle(alan);
+  };
+  const gonder = async () => {
+    const sonuc = await pf.isle(() =>
+      islem(olayHaberiUcu, { olay, surum, ...deger }, "sahip.olay.haber.gonderildi", {
+        formda: true,
+      }),
+    );
+    if (sonuc === undefined) return;
+    if (sonuc.tamam) {
+      pf.temizle();
+      degisince(false);
+      bitti();
+      return;
+    }
+    hatalariGoster(pf, metin, sonuc, haberAlanlari);
+  };
+  const site = siteler.find((s) => s.yer === deger.yer);
+  return (
+    <PanelFormu durum={pf} gonder={gonder}>
+      <p className="m-0 text-soluk-yazi">
+        {doldur(metin("sahip.olay.haber.pencereAlt"), {
+          site: site?.ad ?? deger.yer,
+          onem: metin(`sahip.olay.onem.${onem as OlayOnemi}`),
+        })}
+      </p>
+      {siteler.length > 1 ? (
+        <AlanKabi ad="yer" etiket={metin("sahip.olay.haber.site")}>
+          <SecenekGrubu
+            baslik={metin("sahip.olay.haber.site")}
+            etiket={metin("sahip.olay.haber.site")}
+            ogeler={siteler.map((s) => ({ deger: s.yer, ad: s.ad }))}
+            secilemezEki=""
+            deger={deger.yer}
+            onDegerDegisti={(y) => degistir({ yer: y })}
+          />
+        </AlanKabi>
+      ) : null}
+      <AlanKabi ad="tur" etiket={metin("sahip.olay.haber.tur")}>
+        <SecenekGrubu
+          baslik={metin("sahip.olay.haber.tur")}
+          etiket={metin("sahip.olay.haber.tur")}
+          ogeler={haberTurleri.map((tur) => ({
+            deger: tur,
+            ad: metin(`sahip.olay.ekran.haberTur.${tur}`),
+          }))}
+          secilemezEki=""
+          deger={deger.tur}
+          onDegerDegisti={(y) => degistir({ tur: y as HaberTuru })}
+        />
+      </AlanKabi>
+      <PanelAlani ad="konu" etiket={metin("sahip.olay.haber.konu")} zorunlu>
+        {(o) => (
+          <GirisAlani
+            {...o}
+            value={deger.konu}
+            onChange={(e) => degistir({ konu: e.target.value })}
+          />
+        )}
+      </PanelAlani>
+      <PanelAlani
+        ad="metin"
+        etiket={metin("sahip.olay.haber.metin")}
+        aciklama={metin("sahip.olay.haber.metinIpucu")}
+        zorunlu
+      >
+        {(o) => (
+          <UzunMetinAlani
+            {...o}
+            rows={10}
+            value={deger.metin}
+            onChange={(e) => degistir({ metin: e.target.value })}
+          />
+        )}
+      </PanelAlani>
+      <div className="flex flex-col gap-1">
+        <strong>{metin("sahip.olay.haber.alici")}</strong>
+        <p className="m-0 text-soluk-yazi" aria-live="polite">
+          {alici === null
+            ? null
+            : alici.kaynak === "site"
+              ? doldur(metin("sahip.olay.haber.aliciSite"), { sayi: String(alici.sayi) })
+              : alici.kaynak === "kayit"
+                ? doldur(metin("sahip.olay.haber.aliciKayit"), {
+                    sayi: String(alici.sayi),
+                    an: alici.an ?? "",
+                  })
+                : metin("sahip.olay.haber.aliciYok")}
+        </p>
+        <p className="m-0 text-kucuk text-soluk-yazi">{metin("sahip.olay.haber.gidince")}</p>
+      </div>
+      <KaydetCubugu kaydetEtiketi={metin("sahip.olay.haber.gonder")} vazgec={vazgec} />
     </PanelFormu>
   );
 }

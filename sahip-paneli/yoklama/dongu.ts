@@ -3,30 +3,17 @@
 // Bir çalışmanın hatası döngüyü durdurmaz, kaydedilir. Yoklamadan sonra bekçiler aynı soruların sonucuyla çalışır
 // (kart 0400, karar 0241); bekçinin hatası da kaydedilir, yoklamayı etkilemez.
 
-import { disaridanGizliBilgi } from "../../cekirdek/ayar-semasi/disaridan-gizli-bilgi";
 import { gunluk } from "../../cekirdek/izleme/gunluk";
 import { hatayiKaydet } from "../../cekirdek/izleme/hata-katmani";
-import { epostaGondericisi } from "../../cekirdek/moduller/eposta/gonderici";
 import { bekciCalistir } from "../bekci/calistir";
+import { sahipGonderenAdresi, sahipGondericisi } from "../eposta-teslimi/gonderici";
+import { alicilariYenile, bekleyenHaberleriYaz } from "../olaylar/haber";
+import { haberBaglami } from "../olaylar/haber-baglami";
 import { sahipVeritabani } from "../oturum";
-import {
-  bekciGonderenDegiskeni,
-  sahipAdresiDegiskeni,
-  yoklamaAyari,
-  yoklamaDegiskeni,
-} from "./kayit";
+import { sahipAdresiDegiskeni, yoklamaAyari, yoklamaDegiskeni } from "./kayit";
 import { bekciOlcumleri, siteninEpostaAyarlari, yedekKayitlari } from "./kaynaklar";
 import { saglikSor } from "./sor";
 import { type YoklamaOzeti, yoklamaYap } from "./yoklama";
-
-// Gönderici: sahip panelinin kendi e-posta anahtarıyla (karar 0241). Anahtar okunamazsa gönderici yoktur.
-const gonderici = () => {
-  try {
-    return epostaGondericisi(undefined, undefined, () => disaridanGizliBilgi("EPOSTA_ANAHTARI"));
-  } catch {
-    return undefined;
-  }
-};
 
 const bekciler = async (ozet: Extract<YoklamaOzeti, { durum: "bitti" }>) => {
   try {
@@ -36,13 +23,29 @@ const bekciler = async (ozet: Extract<YoklamaOzeti, { durum: "bitti" }>) => {
       epostaAyarlari: (site) => siteninEpostaAyarlari(site),
       olcumMetni: bekciOlcumleri(),
       yedekKayitlari: yedekKayitlari(),
-      gonder: gonderici(),
-      gonderen: process.env[bekciGonderenDegiskeni] || null,
+      gonder: sahipGondericisi(),
+      gonderen: sahipGonderenAdresi(),
       panelAdresi: process.env[sahipAdresiDegiskeni] || null,
     });
     if (sonuc.durum === "bitti") gunluk.bilgi("bekçiler bitti", { ...sonuc });
   } catch (hata) {
     hatayiKaydet(hata, { islem: "sahip-bekci" });
+  }
+};
+
+// Olay haberleri (kart 0442, karar 0258): açık gerçek sitelerin alıcıları yenilenir, site kapalıyken giden haberler
+// site açılınca panele yazılır. Hatası yoklamayı etkilemez.
+const haberler = async (ozet: Extract<YoklamaOzeti, { durum: "bitti" }>) => {
+  try {
+    const baglam = haberBaglami();
+    const acik = new Set(
+      ozet.sorular.filter((s) => s.soru.sonuc === "tamam").map((s) => s.site.anahtar),
+    );
+    await alicilariYenile(sahipVeritabani(), baglam, acik, new Date());
+    const sonuc = await bekleyenHaberleriYaz(sahipVeritabani(), baglam);
+    if (sonuc.yazilan > 0 || sonuc.bekleyen > 0) gunluk.bilgi("olay haberleri", { ...sonuc });
+  } catch (hata) {
+    hatayiKaydet(hata, { islem: "sahip-olay-haberi" });
   }
 };
 
@@ -53,6 +56,7 @@ const calis = async () => {
       const { sorular: _, ...sayilar } = ozet;
       gunluk.bilgi("yoklama bitti", sayilar);
       await bekciler(ozet);
+      await haberler(ozet);
     }
   } catch (hata) {
     hatayiKaydet(hata, { islem: "sahip-yoklama" });

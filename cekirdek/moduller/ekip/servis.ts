@@ -149,7 +149,9 @@ export const rolVer = async (
 
 // Tam yetkili rolün (mağaza sahibi) silinmemiş yöneticilerinin e-postaları (kart 0241: yönetici bildirimlerinin
 // varsayılan alıcıları). Rol adı kodda geçmez: rol tam yetkisiyle seçilir.
-export const tamYetkiliYoneticiEpostalari = async (vt: Veritabani): Promise<string[]> => {
+export const tamYetkiliYoneticiEpostalari = async (
+  vt: Veritabani | VeritabaniIslemi,
+): Promise<string[]> => {
   const satirlar = await vt
     .selectDistinct({ eposta: yoneticiler.eposta })
     .from(yoneticiRolleri)

@@ -52,7 +52,7 @@ Kapıdaki her uç burada yazar (`.claude/rules/sunucu-arayuzu.md`). Yeni ya da d
 | `bildirim` | 60 saniyede 600 istek (ödeme kuruluşunun bildirimi ve dönüşü: sıradan sınırdan muaf, bol sınır yalnız taşkını durdurur) |
 | `yukleme` | 60 saniyede 30 istek (dosya yükleme: her yükleme görseli yeniden kodlar) |
 
-**İzin.** Herkese açık girişteki uçların izni `herkese-acik`tır. Öteki girişlerdeki uçlar yalnız o girişin iznini ister (`cekirdek/kayitlar/izinler.ts`, liste `cekirdek/moduller/ekip/izinler-ve-roller.md`). Kapı her istekte sırayla sahte isteğe, istek sınırına, oturuma, izne ve girdiye bakar: yetkisiz istek girdi hatası görmez. Uç, hesabın kimliğini ve iznin kapsamını kapıdan alır, girdiden almaz (karar 0040). Sahip girişinin henüz izni yoktur, oraya uç yazılamaz.
+**İzin.** Herkese açık girişteki uçların izni `herkese-acik`tır. Öteki girişlerdeki uçlar yalnız o girişin iznini ister (`cekirdek/kayitlar/izinler.ts`, liste `cekirdek/moduller/ekip/izinler-ve-roller.md`). Kapı her istekte sırayla sahte isteğe, istek sınırına, oturuma, izne ve girdiye bakar: yetkisiz istek girdi hatası görmez. Uç, hesabın kimliğini ve iznin kapsamını kapıdan alır, girdiden almaz (karar 0040). Sahip girişinin izinleri yalnız sahip panelinin uçlarınındır (`site-durumu.gor`, `site-durumu.olay-haberi`); hiçbir yönetici rolüne verilmez.
 
 **Sahte istek.** Veri değiştiren her istekte (`GET`, `HEAD` ve `OPTIONS` dışında) kapı `Sec-Fetch-Site` ve `Origin` başlıklarını isteğin adresi ve şemasıyla karşılaştırır, tutmayana istek sınırını saymadan `yetki` döner. İki başlık da yoksa istek tarayıcıdan gelmemiştir ve geçer (karar 0039).
 
@@ -2290,3 +2290,22 @@ Sitenin durumu: çekirdeğin sürümü ve parmak izi, açık eklentiler, satış
 - Servis: `cekirdek/moduller/site-durumu/servis.ts` (`siteDurumu`). Biçim: `siteDurumuSemasi` (`cekirdek/moduller/site-durumu/sema.ts`). Alan eklenebilir, kaldırılamaz; eklenince `bicim` artar.
 - Başarılı (200): `{ "basarili": true, "veri": { "bicim": 1, "an", "cekirdek": { "surum", "iz" }, "eklentiler": [], "satis": { "satista", "siparisAliyor" }, "isler": { "hatali": { "toplam", "turler" }, "bekleyen": { "toplam", "enEskiSaniye" } }, "siparisler": { "paraBirimi", "bugun": { "ciro", "siparis" }, "yediGun": { "ciro", "siparis" }, "odemeBekleyen", "bakilacak", "iade" }, "acilis": { … } | null } }`. Tutarlar sitenin para biriminde, en küçük birimde.
 - Hatalar: `dogrulama`, `oturum-yok`, `istek-siniri`.
+
+### POST /kapi/sahip/olay-haberi
+
+Altyapı sahibinin onayladığı olay haberini mağaza sahibine yazar (kart 0442, karar 0253, 0258). Panelin zilinde mağaza ayarlarını görenlere (yalnız mağaza sahibi) bir satır, `eposta` doğruysa tam yetkili yöneticilere sitenin göndericisiyle birer e-posta (yönetici bildirimlerinin ayarına bakmadan). Aynı `kimlik` ikinci kez yazılmaz: site kapalıyken e-postayı sahip paneli göndermişse site açılınca aynı kimlikle `eposta: false` gelir, yalnız panel satırı yazılır.
+
+- İzin: `site-durumu.olay-haberi` (sahip girişi). Sınır: `genel`.
+- Girdi: `{ kimlik, tur, konu, metin, eposta }`; `kimlik` sahip panelinin haber kaydının kimliği, `tur` `acilis`, `guncelleme` ya da `kapanis` (`olayHaberiTurleri`), `konu` en çok 120 harf ve tek satır, `metin` en çok 2000 harf (boş satırla paragraflara ayrılır), denetim karakteri yok.
+- Servis: `cekirdek/moduller/yonetici-bildirimi/olay-haberi.ts` (`olayHaberiYaz`).
+- Başarılı (200): `{ "basarili": true, "veri": { "panel": "yazildi" | "zaten-yazildi" | "alici-yok", "eposta": "kuyrukta" | "gidemez" | "istenmedi", "alicilar": ["…"] } }`. `gidemez`: sitenin göndericisi ya da gönderen adresi yok, e-postayı sahip paneli gönderir. `alicilar` tam yetkili yöneticilerin e-postalarıdır (karar 0258: sahip paneli saklar).
+- Hatalar: `dogrulama`, `oturum-yok`, `is-kurali` (`demo-site`: demo sitede haber yazılmaz; `satista-degil`: satışa açılmamış gerçek mağazada, karar 0253), `istek-siniri`.
+
+### GET /kapi/sahip/olay-haberi-alicilari
+
+Olay haberinin alıcıları: tam yetkili rolün silinmemiş yöneticilerinin e-postaları (kart 0442, karar 0258). Sahip paneli haber penceresinde ve site açıkken okuyup saklar; site kapalıyken haber bu adreslere gider.
+
+- İzin: `site-durumu.olay-haberi` (sahip girişi). Sınır: `genel`.
+- Girdi: yok. Adres parametresi verilirse `dogrulama`.
+- Başarılı (200): `{ "basarili": true, "veri": { "alicilar": ["…"] } }`.
+- Hatalar: `dogrulama`, `oturum-yok`, `is-kurali` (`demo-site`), `istek-siniri`.

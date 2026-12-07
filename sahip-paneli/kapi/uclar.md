@@ -60,6 +60,14 @@ Açık olayın önemini, sitelerini, başlangıç ve kanamanın durduğu anını
 
 Kapanış notunu yazar ve olayı kapatır (kart 0441). Oturum ister. Girdi `{ kimlik, surum, neOldu, neden, yapilanlar, etkisi, acilanKartlar }`. Sınır `genel`. Veri `{}`. Boş, uzun ya da e-posta veya telefon taşıyan alanda `dogrulama` (alanın adı; `too_small`, `too_big`, `kisisel-veri`), hiçbir şey yazılmaz. Kapanmış olay değişmez (veritabanının tetikleyicisi); `cakisma`, `is-kurali` ve `bulunamadi` olay-degistir'deki gibi.
 
+### POST /kapi/herkese-acik/olay-haberi
+
+Mağaza sahibine olay haberini gönderir ve olayın kaydına yazar (kart 0442, karar 0253, 0258). Oturum ister. Girdi `{ olay, surum, yer, tur, konu, metin }`: `yer` olayın etkilediği yerlerden satıştaki bir gerçek site (satış durumu yoklamanın son cevabından) (`<ortam>/<kod adı>`), `tur` `acilis`, `guncelleme` ya da `kapanis`, konu en çok 120 harf ve tek satır, metin en çok 2000 harf. Sınır `genel`. Site açıksa haber sitenin `POST /kapi/sahip/olay-haberi` ucuna gider (panel ve e-posta; sitenin göndericisi yoksa e-postayı sahip paneli gönderir), kapalıysa e-posta sahip panelinden son okunan alıcılara gider ve panel satırı site açılınca yazılır. Veri `{ kimlik, panel: "yazildi" | "bekliyor" | "yok", eposta: "site" | "sahip-paneli", alici }`. Hatalar: `dogrulama` (`kisisel-veri`, `yer-tutucu`: köşeli parantezli şablon yeri kalmış, `olayin-sitesi-degil`), `bulunamadi` (olay ya da site), `cakisma` (`olay-degisti`), `is-kurali` (`demo-site`, `satista-degil`: satışta değil ya da satış durumu bilinmiyor, sitenin ucu da reddedebilir, `alici-bilinmiyor`, `eposta-gidemez`, `eposta-gidemedi`), `oturum-yok`.
+
+### POST /kapi/herkese-acik/olay-haberi-alicilari
+
+Haber penceresinin alıcı bilgisi (kart 0442, karar 0258). Oturum ister. Girdi `{ yer }`. Site açıksa alıcılar sitenin `GET /kapi/sahip/olay-haberi-alicilari` ucundan okunur ve saklanır, değilse son okunan liste. Veri `{ sayi, kaynak: "site" | "kayit" | "yok", an }`; adresler dönmez. Hatalar: `bulunamadi`, `is-kurali` (`demo-site`, `satista-degil`), `oturum-yok`.
+
 ### POST /kapi/herkese-acik/prova-sonucu
 
 Prova sunucusunun bir provanın sonucunu yazması (kart 0411, karar 0248). Oturum ve çerez yoktur: istek `Authorization: Bearer <prova anahtarı>` taşır; anahtar sahip panelinin ana anahtarından türer (`provaAnahtari`, `sahip-paneli/prova/sonuc.ts`), yanlış ya da eksikse ve ana anahtar yoksa `oturum-yok`, hiçbir şey yazılmaz. Girdi `provaSonucuSemasi`: `{ site, yedek, sonuc, sebep, tablolar, satirlar, dosyalar, farklar, sureMs }` (site `<ortam>/<kod adı>`, farklar en çok 20 satır, tablo adlarıyla, içeriksiz). Sınır `genel`. Satır `prova_sonuclari`'na yazılır, 90 günden eskiler silinir; veri `{}`.

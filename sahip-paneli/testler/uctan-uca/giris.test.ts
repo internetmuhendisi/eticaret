@@ -18,11 +18,12 @@ import { baglan } from "../../../cekirdek/veritabani/baglanti";
 import { raporuKaydet } from "../../denetim/servis";
 import { sahipSifresiniYenile } from "../../hesap";
 import { metin } from "../../metin";
-import { uyaridanOlay } from "../../olaylar/servis";
+import { olayAc, uyaridanOlay } from "../../olaylar/servis";
 import {
   bekciRaporlari,
   bekciUyarilari,
   denetimRaporlari,
+  haberAlicilari,
   sahipEpostalari,
   yoneticiIkiAsama,
 } from "../../veritabani/tablolar";
@@ -820,8 +821,9 @@ test.describe("Olaylar", () => {
     page,
   }) => {
     test.setTimeout(180_000);
-    // Kişisel veriyle kapanış bilerek reddedilir (400, doğrulama).
-    const hatalar = konsoluDinle(page, { haric: (ileti) => /status of 400/.test(ileti) });
+    // Kişisel veriyle kapanış ve şablon yeri kalmış haber bilerek reddedilir (400, doğrulama); alıcısız kapalı sitenin
+    // haberi 422 (kart 0442).
+    const hatalar = konsoluDinle(page, { haric: (ileti) => /status of (400|422)/.test(ileti) });
     const vt = baglan(process.env["SAHIP_VERITABANI_ADRESI"] ?? "");
     const ek = randomUUID().slice(0, 6);
     const butunGenisliklerde = async (ne: string) => {
@@ -963,6 +965,77 @@ test.describe("Olaylar", () => {
       await page.goto("/olaylar");
       await sayfaHazir(page);
       await expect(page.getByRole("region", { name: /Kapananlar/ })).toContainText(elleBaslik);
+
+      // Mağaza sahibine haber (kart 0442): gerçek mağazanın olayında pencere klavyeyle açılır, konu ve metin
+      // şablondan gelir; doldurulmamış şablon yeri metnin alanında reddedilir; alıcıları hiç okunmamış kapalı sitede
+      // haber gitmez; son okunan alıcılar pencerede sayısıyla yazar. Gerçek e-posta gitmez (testte gönderen yok).
+      const haberKodu = `haber${ek}`;
+      const haberYeri = `deneme/${haberKodu}`;
+      sahteSiteKur(process.env["SUNUCU_KAYITLARI"] ?? "", haberKodu, { gorunenAd: "Haber Atölye" });
+      // Haber yalnız satıştaki mağazaya (karar 0253): yoklamanın son cevabı satışta der.
+      await vt.insert(siteDurumlari).values({
+        site: haberYeri,
+        sonuc: "ulasilamadi",
+        deneme_zamani: new Date(),
+        sure_ms: 10,
+        cevap: sahteDurumCevabi({ satis: { satista: true, siparisAliyor: true } }),
+        cevap_zamani: new Date(Date.now() - 10 * 60_000),
+      });
+      const haberOlayi = await olayAc(
+        vt,
+        {
+          baslik: `Haber olayı ${ek}`,
+          tur: "site-erisilemez",
+          onem: "kritik",
+          siteler: [haberYeri],
+          baslangic: null,
+        },
+        new Date(),
+      );
+      await page.goto(`/olaylar/${haberOlayi}`);
+      await sayfaHazir(page);
+      const haberDugmesi = page.getByRole("button", { name: metin("sahip.olay.haber.dugme") });
+      await haberDugmesi.focus();
+      await page.keyboard.press("Enter");
+      const haberPenceresi = page.getByRole("dialog", {
+        name: metin("sahip.olay.haber.pencereBaslik"),
+      });
+      await expect(haberPenceresi).toBeVisible();
+      await expect(haberPenceresi.getByLabel(metin("sahip.olay.haber.konu"))).toHaveValue(
+        doldur(metin("sahip.olay.haber.sablon.acilis.konu"), { site: "Haber Atölye" }),
+      );
+      await expect(haberPenceresi.getByText(metin("sahip.olay.haber.aliciYok"))).toBeVisible();
+      await butunGenisliklerde("haber penceresi");
+      const gonder = haberPenceresi.getByRole("button", { name: metin("sahip.olay.haber.gonder") });
+      await gonder.focus();
+      await page.keyboard.press("Enter");
+      const metinAlani = haberPenceresi.getByLabel(metin("sahip.olay.haber.metin"), {
+        exact: true,
+      });
+      await expect(metinAlani).toBeFocused();
+      await expect(haberPenceresi.getByText(metin("sahip.olay.hata.yerTutucu"))).toBeVisible();
+      await tara(page, "haber penceresi hatalı");
+      await metinAlani.fill(
+        "Ödeme adımında bir sorun var. Bir sonraki bilgi en geç 13.00'te gelecek.",
+      );
+      await gonder.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        haberPenceresi.getByText(metin("sahip.olay.hata.aliciBilinmiyor"), { exact: true }),
+      ).toBeVisible();
+      // Site açıkken okunmuş alıcılar: pencere sayısını ve anını yazar.
+      await vt
+        .insert(haberAlicilari)
+        .values({ yer: haberYeri, alicilar: ["sahip@ornek.test"], an: new Date() });
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await page.goto(`/olaylar/${haberOlayi}`);
+      await sayfaHazir(page);
+      await haberDugmesi.focus();
+      await page.keyboard.press("Enter");
+      await expect(haberPenceresi).toBeVisible();
+      await expect(haberPenceresi.getByText(/\(1\), /)).toBeVisible();
+      await page.keyboard.press("Escape");
       expect(hatalar).toEqual([]);
     } finally {
       await vt.$client.end();

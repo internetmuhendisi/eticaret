@@ -1,6 +1,8 @@
 // Olay notlarının kaydı (kart 0441, karar 0253, 0257; tarif planlar/olay-ani.md). Türler, önemler, tarifin genel
 // adımları, bekçi kontrolünün olay türü ve notun sınırları tek yerde; tablo denetimleri, servis ve ekran buradan okur.
 // Bu dosya başka bir şey içe aktarmaz (sayfalar ve testler de okur), yalnız kontrol kodunun türünü.
+
+import { type OlayHaberiTuru, olayHaberiTurleri } from "../../cekirdek/kayitlar/yonetici-bildirimi";
 import type { KontrolKodu } from "../bekci/kontroller";
 
 export const olayTurleri = [
@@ -31,8 +33,15 @@ export const olayAdimlari = [
 export type OlayAdimi = (typeof olayAdimlari)[number];
 
 // Mağaza sahibine verilen haberin türü ve kanalı (haberin kendisi kart 0442'dedir; burada yalnız kaydı).
-export const haberTurleri = ["acilis", "guncelleme", "kapanis"] as const;
-export type HaberTuru = (typeof haberTurleri)[number];
+// Türler sitenin ucuyla ortaktır (cekirdek/kayitlar/yonetici-bildirimi.ts).
+export const haberTurleri = olayHaberiTurleri;
+export type HaberTuru = OlayHaberiTuru;
+// Panel satırının durumu: site yazdı, site kapalıydı (açılınca yazılır), yazılamaz (sitenin çekirdeği ucu taşımıyor
+// ya da sitede alıcı yok). E-postayı gönderen: site ya da sahip paneli (site kapalıyken ya da sitenin göndericisi yok).
+export const haberPanelDurumlari = ["yazildi", "bekliyor", "yok"] as const;
+export type HaberPanelDurumu = (typeof haberPanelDurumlari)[number];
+export const haberEpostaGonderenleri = ["site", "sahip-paneli"] as const;
+export type HaberEpostaGondereni = (typeof haberEpostaGonderenleri)[number];
 export const haberKanallari = ["panel-ve-eposta", "eposta"] as const;
 export type HaberKanali = (typeof haberKanallari)[number];
 

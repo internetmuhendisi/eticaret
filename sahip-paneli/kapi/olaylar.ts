@@ -5,9 +5,13 @@ import { z } from "zod";
 import { ucTanimla } from "../../cekirdek/kapi/uc";
 import { BilinenHata } from "../../cekirdek/kapi/zarf";
 import { herkeseAcik } from "../../cekirdek/kayitlar/izinler";
-import { yerelZamandan } from "../../cekirdek/metinler/bicimleyici";
+import { olayHaberiSinirlari, olayHaberiTurleri } from "../../cekirdek/kayitlar/yonetici-bildirimi";
+import { kisaTarihSaat, yerelZamandan } from "../../cekirdek/metinler/bicimleyici";
+import { duzMetinSemasi } from "../../cekirdek/metinler/duz-metin";
 import { kimlikSemasi } from "../../cekirdek/veritabani/kimlik";
-import { sahipSaatDilimi } from "../metin";
+import { sahipDili, sahipSaatDilimi } from "../metin";
+import { haberAlicilariniOku, haberGonder } from "../olaylar/haber";
+import { haberBaglami } from "../olaylar/haber-baglami";
 import { olayAdimlari, olayAyari, olayOnemleri, olayTurleri } from "../olaylar/kayit";
 import { olayAc, olayiDegistir, olayiKapat } from "../olaylar/servis";
 import { sahipVeritabani } from "../oturum";
@@ -108,5 +112,59 @@ export const olayKapatUcu = ucTanimla({
     await oturumuIste(istek);
     await olayiKapat(sahipVeritabani(), kimlik, surum, not, new Date());
     return {};
+  },
+});
+
+// Mağaza sahibine olay haberi (kart 0442, karar 0253, 0258). Sınırlar sitenin ucuyla ortaktır.
+const haberYazisi = (enCok: number) => duzMetinSemasi(enCok);
+
+export const olayHaberiSemasi = z.strictObject({
+  olay: kimlikSemasi,
+  surum: z.number().int().positive(),
+  yer: z.string().min(1).max(200),
+  tur: z.enum(olayHaberiTurleri),
+  konu: haberYazisi(olayHaberiSinirlari.konuEnCok).refine(
+    (s) => !/[\n\r\t]/.test(s),
+    "metin-gecersiz",
+  ),
+  metin: haberYazisi(olayHaberiSinirlari.metinEnCok),
+});
+
+// POST /kapi/herkese-acik/olay-haberi: onaylanan haberi gönderir ve olayın kaydına yazar.
+export const olayHaberiUcu = ucTanimla({
+  giris: "herkese-acik",
+  temaDemosunda: "acik",
+  sema: olayHaberiSemasi,
+  izin: herkeseAcik,
+  sinir: "genel",
+  isle: async (girdi, istek) => {
+    await oturumuIste(istek);
+    return haberGonder(sahipVeritabani(), haberBaglami(), girdi, new Date());
+  },
+});
+
+// POST /kapi/herkese-acik/olay-haberi-alicilari: pencerenin gösterdiği alıcı sayısı ve kaynağı.
+export const olayHaberiAlicilariUcu = ucTanimla({
+  giris: "herkese-acik",
+  temaDemosunda: "acik",
+  sema: z.strictObject({ yer: z.string().min(1).max(200) }),
+  izin: herkeseAcik,
+  sinir: "genel",
+  isle: async (girdi, istek) => {
+    await oturumuIste(istek);
+    const durum = await haberAlicilariniOku(
+      sahipVeritabani(),
+      haberBaglami(),
+      girdi.yer,
+      new Date(),
+    );
+    // Ekran anı sahip panelinin saat diliminde yazılı alır.
+    return {
+      ...durum,
+      an:
+        durum.an === null
+          ? null
+          : kisaTarihSaat(durum.an, { dil: sahipDili, saatDilimi: sahipSaatDilimi }),
+    };
   },
 });

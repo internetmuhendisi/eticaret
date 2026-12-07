@@ -3,7 +3,10 @@
 // değiştirmez. Yerel veritabanı kutusu açık olmalı (pnpm veritabani-baslat). Kurulum giris.test.ts'inkiyle aynıdır.
 
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sahipOturumu } from "../../../cekirdek/kayitlar/oturum";
@@ -20,10 +23,17 @@ import {
 } from "../../../cekirdek/veritabani/testler/deneme-sitesi";
 import { sahipHesabiAc, sahipSifresiniYenile } from "../../hesap";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
-import { yoneticiIkiAsama, yoneticiler, yoneticiYedekKodlari } from "../../veritabani/tablolar";
+import {
+  haberAlicilari,
+  olayHaberleri,
+  yoneticiIkiAsama,
+  yoneticiler,
+  yoneticiYedekKodlari,
+} from "../../veritabani/tablolar";
 import { girisUcu, kodUcu, kurulumOnayUcu } from "../giris";
 import { sifreDegistirUcu } from "../hesap";
 import { sahipYoklamasi } from "../korumasi";
+import { olayHaberiAlicilariUcu, olayHaberiUcu } from "../olaylar";
 
 const kok = "https://sahip.test";
 const ad = `sahip_hesap_${randomBytes(4).toString("hex")}`;
@@ -291,5 +301,42 @@ describe("sunucudan yeniden şifre", () => {
     expect(baska.stdout).toBe("");
     const [sonra] = await vt.select({ ozet: yoneticiler.sifre_ozeti }).from(yoneticiler);
     expect(sonra?.ozet).toBe(once?.ozet);
+  });
+});
+
+// Olay haberinin iki ucu (kart 0442): oturumsuz istek hiçbir şey yazmaz ve okumaz; oturumla sunucuda olmayan site ve
+// olmayan olay bulunamadı alır. Haberin kuralları olaylar/testler/haber.test.ts'te.
+describe("olay haberinin uçları", () => {
+  it("oturumsuz istek oturum-yok, oturumla olmayan site ve olay bulunamadı; hiçbir şey yazılmaz", async () => {
+    const eskiKok = process.env["SUNUCU_KAYITLARI"];
+    process.env["SUNUCU_KAYITLARI"] = mkdtempSync(join(tmpdir(), "sahip-haber-"));
+    try {
+      const haber = {
+        olay: randomUUID(),
+        surum: 1,
+        yer: "deneme/yok",
+        tur: "acilis",
+        konu: "Sitenizde bir sorun var",
+        metin: "Ödeme adımında bir sorun var.",
+      };
+      for (const [uc, govde] of [
+        [olayHaberiUcu, haber],
+        [olayHaberiAlicilariUcu, { yer: "deneme/yok" }],
+      ] as const) {
+        const yanit = await gonder(uc, govde);
+        expect(yanit.status).toBe(401);
+        expect((await hataAyrintisi(yanit)).kod).toBe("oturum-yok");
+      }
+      const oturum = await gir();
+      const yok = await gonder(olayHaberiUcu, haber, oturum);
+      expect(yok.status).toBe(404);
+      const alicisiz = await gonder(olayHaberiAlicilariUcu, { yer: "deneme/yok" }, oturum);
+      expect(alicisiz.status).toBe(404);
+      expect(await vt.select().from(olayHaberleri)).toEqual([]);
+      expect(await vt.select().from(haberAlicilari)).toEqual([]);
+    } finally {
+      if (eskiKok === undefined) delete process.env["SUNUCU_KAYITLARI"];
+      else process.env["SUNUCU_KAYITLARI"] = eskiKok;
+    }
   });
 });

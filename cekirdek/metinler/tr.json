@@ -3990,7 +3990,8 @@
         "hatali-is": "Arka plan işi yapılamadı",
         "trendyol-ret": "Trendyol ürünü reddetti: {urun}",
         "trendyol-siparis-ret": "Trendyol sipariş bildirimini kabul etmedi: {numara}",
-        "surum": "Mağazanız güncellendi"
+        "surum": "Mağazanız güncellendi",
+        "olay-haberi": "Altyapıdan haber"
       },
       "stokAlt": {
         "dusuk": "Kalan {miktar}",
@@ -4036,7 +4037,8 @@
         "fatura": "Fatura bağlantısı",
         "faturalandi": "Faturalandı bildirimi",
         "tedarik-edilemedi": "Tedarik edilemedi bildirimi; sipariş sitede iptal edildi, Trendyol'da açık olabilir"
-      }
+      },
+      "olayHaberiAlt": "Sitenizi işleten altyapıdan"
     },
     "pano": {
       "selam": {
@@ -6094,6 +6096,11 @@
         "govde": "Aşağıdaki işler bütün denemelerden sonra da yapılamadı. Nedenini panelin Hatalı işler ekranında görüp yeniden deneyebilir ya da silebilirsiniz.",
         "dugme": "Hatalı işleri aç",
         "not": "Bir saat içinde yapılamayan işler tek e-postada toplanır."
+      },
+      "olayHaberi": {
+        "ustEtiketi": "Altyapıdan haber",
+        "dugme": "Paneli aç",
+        "altBilgi": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın."
       }
     },
     "yoneticiDaveti": {
@@ -7236,7 +7243,8 @@
       "tur": {
         "uyari-acilis": "Bekçi uyarısı e-postası",
         "uyari-kapanis": "Bekçi \"düzeldi\" e-postası",
-        "denetim": "Denetim raporu e-postası"
+        "denetim": "Denetim raporu e-postası",
+        "olay-haberi": "Olay haberi"
       },
       "durum": {
         "gecikti": "gecikti",
@@ -7526,7 +7534,58 @@
         "zamanGecersiz": "Geçerli bir tarih ve saat seçin.",
         "gelecekte": "Gelecekteki bir an olamaz.",
         "kapandi": "Olay kapanmış; değişmez.",
-        "kapanisNotuyla": "Kapat adımı kapanış notuyla işaretlenir."
+        "kapanisNotuyla": "Kapat adımı kapanış notuyla işaretlenir.",
+        "yerTutucu": "Köşeli parantezli yerleri doldurun.",
+        "demoSite": "Demo sitelere haber verilmez.",
+        "aliciBilinmiyor": "Alıcılar bilinmiyor: site kapalı ve daha önce okunmadı.",
+        "epostaGidemez": "Sahip panelinin e-posta göndericisi yok; haber gönderilemedi.",
+        "epostaGidemedi": "E-posta hiçbir alıcıya gidemedi; yeniden deneyin.",
+        "olayinSitesiDegil": "Bu site olayın etkilediği yerlerde değil.",
+        "satistaDegil": "Haber yalnız satıştaki mağazaya verilir; bu mağaza satışta değil."
+      },
+      "haber": {
+        "dugme": "Mağaza sahibine haber",
+        "pencereBaslik": "Mağaza sahibine haber",
+        "pencereAlt": "{site} · {onem} olay",
+        "aciklama": "Haber yalnız onayınızla gider. Konu ve metni mağaza sahibine yazın: ne etkileniyor, müşteri ne görüyor, onun yapması gereken bir şey var mı, bir sonraki haber ne zaman. İç ayrıntı, başka mağazanın adı ve kişisel veri yazmayın.",
+        "site": "Site",
+        "tur": "Haberin türü",
+        "konu": "Konu",
+        "metin": "Metin",
+        "metinIpucu": "Şablondan geldi. Köşeli parantezli yerleri doldurun; boş satır yeni paragraf olur.",
+        "alici": "Alıcı",
+        "aliciSite": "Tam yetkili yöneticiler ({sayi}), siteden okundu",
+        "aliciKayit": "Tam yetkili yöneticiler ({sayi}), son okunan liste ({an})",
+        "aliciYok": "Alıcılar bilinmiyor: site kapalı ve daha önce okunmadı. Haber gönderilemez.",
+        "gidince": "Site açıksa haber panelin bildirimlerine ve e-postaya gider. Site kapalıysa yalnız e-posta, sahip panelinin göndericisinden gider; site açılınca panele de yazılır, e-posta ikinci kez gitmez.",
+        "gonder": "Onayla ve gönder",
+        "gonderildi": "Haber gönderildi.",
+        "panelDurumu": {
+          "yazildi": "Panele yazıldı",
+          "bekliyor": "Site açılınca panele yazılacak",
+          "yok": "Panele yazılamadı"
+        },
+        "epostaGonderen": {
+          "site": "e-posta sitenin göndericisiyle",
+          "sahip-paneli": "e-posta sahip panelinden"
+        },
+        "demoUyarisi": "Demo sitelere haber verilmez (karar 0253).",
+        "sablon": {
+          "acilis": {
+            "konu": "{site}: sitenizde bir sorun var",
+            "metin": "Sitenizde bir sorun fark ettik: [ne etkileniyor: vitrin, ödeme, panel]. Müşterileriniz [müşterinin gördüğü].\n\nSorunu düzeltmek için çalışıyoruz. [Sizin yapmanız gereken bir şey yok.]\n\nBir sonraki bilgi en geç [saat]'te gelecek."
+          },
+          "guncelleme": {
+            "konu": "{site}: sorun sürüyor",
+            "metin": "[Ne etkileniyor] sorunu sürüyor. [Şu an ne yapıyoruz ve ne zaman düzelmesini bekliyoruz.]\n\nMüşterileriniz bu sırada [müşterinin gördüğü]. [Sizin yapmanız gereken bir şey yok.]\n\nBir sonraki bilgi en geç [saat]'te gelecek."
+          },
+          "kapanis": {
+            "konu": "{site}: sorun giderildi",
+            "metin": "[Ne etkileniyordu] sorunu [saat]'te giderildi. Siteniz olağan çalışıyor.\n\n[Etkisi: kesinti süresi, etkilenen sipariş var mı.] [Sizin yapmanız gereken bir şey yok.]"
+          }
+        },
+        "epostaAlt": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın.",
+        "yalnizSatistaki": "Haber yalnız olayın etkilediği, satıştaki mağazalara verilir; bu olayda öyle bir mağaza yok."
       }
     }
   }

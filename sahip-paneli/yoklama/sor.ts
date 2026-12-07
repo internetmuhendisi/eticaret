@@ -54,6 +54,8 @@ const iste = (
   adres: URL,
   basliklar: Record<string, string>,
   zamanAsimiMs: number,
+  // Verilirse JSON gövdeli POST (olay haberi, kart 0442); yoksa GET.
+  govde?: string,
 ): Promise<Cevap> =>
   new Promise((coz, reddet) => {
     const modul = adres.protocol === "https:" ? https : http;
@@ -61,9 +63,18 @@ const iste = (
     const istek = modul.request(
       adres,
       {
-        method: "GET",
+        method: govde === undefined ? "GET" : "POST",
         ...(modul === https ? { agent: sifreliAjan } : {}),
-        headers: { accept: "application/json", ...basliklar },
+        headers: {
+          accept: "application/json",
+          ...(govde === undefined
+            ? {}
+            : {
+                "content-type": "application/json",
+                "content-length": String(Buffer.byteLength(govde)),
+              }),
+          ...basliklar,
+        },
         timeout: zamanAsimiMs,
         ...(onKapi ? { lookup: onKapiyaCoz(onKapi) as never } : {}),
       },
@@ -94,7 +105,7 @@ const iste = (
     istek.on("timeout", () => istek.destroy(new Error("zaman aşımı")));
     istek.on("error", reddet);
     istek.on("close", () => clearTimeout(sure));
-    istek.end();
+    istek.end(govde);
   });
 
 // Cevabın sınıfı. Eski çekirdekteki sitede uç yoktur: kapının bulunamadı zarfı ya da sayfanın 404'ü gelir.
@@ -168,6 +179,35 @@ export const saglikSor = async (
   }
   try {
     return await iste(adres, {}, zamanAsimiMs);
+  } catch (hata) {
+    return { hata: kisalt(hata instanceof Error ? hata.message : String(hata)) };
+  }
+};
+
+// Sitenin sahip ucuna anahtarla bir istek (olay haberi, kart 0442): cevabın kendisi ya da bağlantı hatası. Hata
+// iletisi anahtar taşımaz.
+export type SiteCevabi = { durum: number; govde: string } | { hata: string };
+export const siteyeIste = async (
+  siteAdresi: string,
+  yol: string,
+  anahtar: string,
+  govde?: unknown,
+  { zamanAsimiMs = yoklamaAyari.zamanAsimiSaniye * 1000 }: { zamanAsimiMs?: number } = {},
+): Promise<SiteCevabi> => {
+  let adres: URL;
+  try {
+    adres = new URL(yol, siteAdresi);
+  } catch {
+    return { hata: "adres geçersiz" };
+  }
+  try {
+    const cevap = await iste(
+      adres,
+      { authorization: `Bearer ${anahtar}` },
+      zamanAsimiMs,
+      govde === undefined ? undefined : JSON.stringify(govde),
+    );
+    return { durum: cevap.durum, govde: cevap.govde };
   } catch (hata) {
     return { hata: kisalt(hata instanceof Error ? hata.message : String(hata)) };
   }

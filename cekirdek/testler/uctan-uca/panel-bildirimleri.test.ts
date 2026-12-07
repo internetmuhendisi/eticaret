@@ -7,7 +7,7 @@
 // - Konsolda hata yok.
 // Paylaşılan veritabanında başka testlerin siparişleri de bu yöneticiye bildirim yazabilir: test kendi siparişlerini
 // numarasıyla arar, sayının kesin değerine bağlanmaz.
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
@@ -19,6 +19,8 @@ import { odemeBilgileriSemasi } from "../../moduller/odeme/semalar";
 import { odemeServisi } from "../../moduller/odeme/servis";
 import { stokServisi } from "../../moduller/stok/servis";
 import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
+import { olayHaberiAnahtari } from "../../moduller/yonetici-bildirimi/olay-haberi";
+import { panelBildirimiYaz } from "../../moduller/yonetici-bildirimi/panel";
 import { baglan, veritabaniAdresi } from "../../veritabani/baglanti";
 import { siparisAyrintisiAdresi } from "../../yonetim-paneli/adresler";
 import { konsoluDinle } from "./konsol";
@@ -119,6 +121,7 @@ test("panelin bildirimleri: zil, liste, klavyeyle bildirime gitme, hepsini okund
   await page.setViewportSize({ width: 1280, height: 900 });
   const yonetici = yoneticiAc();
   const [ilk, ikinci] = await siparisleriVer();
+  const ek = randomBytes(4).toString("hex");
   await paneleGir(page, yonetici);
 
   // Zil şeritte; adı okunmamış sayısını söyler (en az testin iki siparişi).
@@ -136,6 +139,27 @@ test("panelin bildirimleri: zil, liste, klavyeyle bildirime gitme, hepsini okund
     panel(page).getByRole("link", { name: new RegExp(`^Yeni sipariş: ${ikinci}`) }),
   ).toBeVisible();
   await expect(panel(page).getByText("Zeynep K.").first()).toBeVisible();
+  // Altyapıdan olay haberi (kart 0442): konu başlık, paragraflar madde. Testlerin sitesi demo olduğu için haber
+  // servisi reddeder; satırı servisin kullandığı yazım yazar (servisin kuralı olay-haberi.test.ts'te).
+  await panelBildirimiYaz(vt, {
+    bildirim: "olay-haberi",
+    anahtar: olayHaberiAnahtari(randomUUID()),
+    kayit: null,
+    ozet: {
+      tur: "acilis",
+      konu: `Ödeme adımında sorun ${ek}`,
+      metin: "Müşterileriniz ödemeyi tamamlayamıyor.\n\nSizin yapmanız gereken bir şey yok.",
+    },
+  });
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await sayfaHazir(page);
+  await zil(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    panel(page).getByRole("link", { name: new RegExp(`^Ödeme adımında sorun ${ek}`) }),
+  ).toBeVisible();
+  await expect(panel(page).getByText("Sizin yapmanız gereken bir şey yok.")).toBeVisible();
   await ikiRenk(page, "açık bildirim paneli");
 
   // Klavyeyle bildirime gitme: siparişin ayrıntısı açılır, sayı bir azalır.
@@ -144,7 +168,8 @@ test("panelin bildirimleri: zil, liste, klavyeyle bildirime gitme, hepsini okund
   await expect(page).toHaveURL(new RegExp(`${siparisAyrintisiAdresi(ilk).replace("?", "\\?")}$`));
   await sayfaHazir(page);
   await expect(panel(page)).toHaveCount(0);
-  await expect(zil(page)).toHaveAccessibleName(zilinAdi(baslangic - 1));
+  // Olay haberi bir okunmamış ekledi, okunan sipariş bir düşürdü.
+  await expect(zil(page)).toHaveAccessibleName(zilinAdi(baslangic));
 
   // Okunan bildirim listede kalır, okunmamış değildir; Escape paneli kapatır, odak zile döner.
   await zil(page).focus();

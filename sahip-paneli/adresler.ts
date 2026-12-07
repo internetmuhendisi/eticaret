@@ -52,3 +52,6 @@ export const olayKapanisAdresi = (kimlik: string): string => `${olayAdresi(kimli
 export const olayAcUcu = "/kapi/herkese-acik/olay-ac";
 export const olayDegistirUcu = "/kapi/herkese-acik/olay-degistir";
 export const olayKapatUcu = "/kapi/herkese-acik/olay-kapat";
+// Mağaza sahibine olay haberi (kart 0442).
+export const olayHaberiUcu = "/kapi/herkese-acik/olay-haberi";
+export const olayHaberiAlicilariUcu = "/kapi/herkese-acik/olay-haberi-alicilari";
