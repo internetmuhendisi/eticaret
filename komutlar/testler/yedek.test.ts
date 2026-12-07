@@ -47,6 +47,7 @@ import {
   ozetiOku,
   provaBetigi,
   provaFarklari,
+  provaGovdesi,
   provaTuru,
   siteBilgisiSatiri,
   siteYuklemeKomutu,
@@ -251,6 +252,20 @@ describe("sunucu betikleri", () => {
     const sonuc = sozdizimi(betik);
     expect(sonuc.stderr).toBe("");
     expect(sonuc.status).toBe(0);
+  });
+
+  it("sahip panelinin provası canlıya sahip panelinin kullanıcısıyla bağlanır, geçici kutu değişmez (kart 0445)", () => {
+    const sahip = provaBetigi("deneme", "altyapi--sahip", "20261106T000000Z.dump.age", anahtar);
+    const canliSatirlari = sahip.split("\n").filter((s) => s.includes("veritabani-deneme"));
+    expect(canliSatirlari.length).toBeGreaterThan(0);
+    for (const satir of canliSatirlari) {
+      expect(satir).not.toContain("site_altyapi__sahip");
+    }
+    expect(canliSatirlari.join("\n")).toContain("sahip_paneli");
+    // Prova sunucusunun betiği (canlısız) aynı kalır: geçici kutudaki rol sitenin adını taşır.
+    expect(provaGovdesi("deneme", "altyapi--sahip", "$dosya", "", false)).toContain(
+      'CREATE ROLE "site_altyapi__sahip"',
+    );
   });
 
   it("gizli değerler kök kabuğunun girdisinde kalır, sudo'nun komut satırına çıkmaz", () => {

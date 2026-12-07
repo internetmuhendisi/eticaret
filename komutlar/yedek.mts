@@ -484,6 +484,10 @@ fi`;
 // Provanın gövdesi (kart 0024, 0411): yedeği ağsız, geçici bir veritabanı kutusunda açar, özet satırlarını yazar.
 // "anahtarSatiri" $anahtar değişkenini kurar; "dosya" yedeğin adıdır (ana sunucuda doğrulanmış ad, prova sunucusunda
 // "$dosya"). Canlı verilirse (ana sunucu) canlının özeti ve diski de ölçülür.
+// Canlı veritabanının kullanıcısı (sitenin site_<kod>, sahip panelinin sahip_paneli). Geçici prova kutusundaki rol
+// sitenin adını taşır: prova sunucusunun betikleri değişmez (kart 0445'te sahip panelinin canlı karşılaştırması için).
+const canliAdi = (kodAdi: string): string => siteKullanicisi(yedekVeritabaniAdi(kodAdi));
+
 export const provaGovdesi = (
   ortam: Ortam,
   kodAdi: string,
@@ -509,7 +513,7 @@ done
 docker exec "$prova" psql -U postgres -q -v ON_ERROR_STOP=1 -c 'CREATE ROLE "${ad}" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS' -c 'CREATE DATABASE prova OWNER "${ad}"' </dev/null >/dev/null
 ${yedekAcmaBoru(ortam, kodAdi, dosya)} | ${siteYuklemeKomutu(kutu, ad, "prova")} 2>/dev/null
 ${ozetKomutu(kutu, ad, "prova", "YEDEK")}
-${anlikOzetKomutu(ortam, kodAdi, dosya, canli ? { kutu: veritabaniKutusu(ortam), ad } : undefined)}
+${anlikOzetKomutu(ortam, kodAdi, dosya, canli ? { kutu: veritabaniKutusu(ortam), ad: canliAdi(kodAdi) } : undefined)}
 ${dosyaProvasi(ortam, kodAdi, kutu, ad, "prova", canli)}`;
 };
 
@@ -535,7 +539,7 @@ export const dosyaProvasi = (
   canli = true,
 ): string => `
 ${dosyaListesiKomutu(kutu, ad, yedekVeritabani, '"$g/yedek"')}
-${canli ? dosyaListesiKomutu(veritabaniKutusu(ortam), ad, ad, '"$g/canli"') : ""}
+${canli ? dosyaListesiKomutu(veritabaniKutusu(ortam), canliAdi(kodAdi), canliAdi(kodAdi), '"$g/canli"') : ""}
 depodaki_dosyalar ${ortam} ${kodAdi} >"$g/depoda"
 declare -A en=()
 while read -r a z; do [ -n "$a" ] && en["$a"]="$z"; done <"$g/depoda"
