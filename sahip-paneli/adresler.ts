@@ -44,3 +44,11 @@ export const sahipAdresleri = { panel: panelAdresi, giris: girisAdresi };
 
 // Hesabım ekranının şifre değiştirme ucu (kart 0408).
 export const sahipSifreDegistirUcu = "/kapi/herkese-acik/sifre-degistir";
+// Olay notları (kart 0441, karar 0257): liste, bir olay (/olaylar/<kimlik>) ve kapanış notu; uçları.
+export const olaylarAdresi = "/olaylar";
+export const olayAdresi = (kimlik: string): string =>
+  `${olaylarAdresi}/${encodeURIComponent(kimlik)}`;
+export const olayKapanisAdresi = (kimlik: string): string => `${olayAdresi(kimlik)}/kapanis`;
+export const olayAcUcu = "/kapi/herkese-acik/olay-ac";
+export const olayDegistirUcu = "/kapi/herkese-acik/olay-degistir";
+export const olayKapatUcu = "/kapi/herkese-acik/olay-kapat";

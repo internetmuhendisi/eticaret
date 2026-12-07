@@ -7365,6 +7365,169 @@
         "panel": "Raporu sahip panelinde aç: {adres}",
         "alt": "Bu e-posta gizli bilgi ve kişisel veri içermez."
       }
+    },
+    "olay": {
+      "baslik": "Olaylar",
+      "aciklama": "Bir şey bozulunca ne yapıldığı ve sonunda yazılan not. Tarif: planlar/olay-ani.md.",
+      "olayAc": "Olay aç",
+      "tur": {
+        "site-erisilemez": "Site erişilemez ya da yavaş",
+        "yedek-prova": "Yedek ya da prova bozuk",
+        "hata-artisi": "Ani hata artışı",
+        "satis-durdu": "Satış durdu",
+        "sunucu-kaynagi": "Sunucu kaynağı doldu",
+        "koruma": "Bir koruma çalışmıyor",
+        "gizli-bilgi": "Gizli bilgi ya da kişisel veri",
+        "ana-sunucu": "Ana sunucu kayboldu"
+      },
+      "onem": {
+        "kritik": "Kritik",
+        "yuksek": "Yüksek",
+        "dusuk": "Düşük"
+      },
+      "onemAciklamasi": {
+        "kritik": "Satıştaki mağaza satış yapamıyor ya da veri açığa çıktı. Mağaza sahibine 30 dakika içinde haber, sonra 2 saatte bir güncelleme, kapanınca kısa bilgi.",
+        "yuksek": "Bir koruma kayboldu ya da demo siteler erişilemiyor. Mağaza sahibine yalnız 2 saatten uzun sürerse ya da bir şey yapması gerekiyorsa haber.",
+        "dusuk": "Yalnız demo sitede, satışı ve veriyi etkilemeyen sorun. Mağaza sahibine haber yok."
+      },
+      "adim": {
+        "fark-et": {
+          "ad": "Fark et",
+          "aciklama": "Bekçi ya da hata izleme uyarısı geldi, olay açıldı."
+        },
+        "kapsam": {
+          "ad": "Kapsamı ölç",
+          "aciklama": "Hangi siteler, ne zamandan beri, veri kaybı ya da kişisel veri var mı? Önem buna göre işaretlenir."
+        },
+        "haber": {
+          "ad": "Haber ver",
+          "aciklama": "Önem ve karar tablosuna göre mağaza sahibine haber; haber olayın kaydına yazılır."
+        },
+        "durdur": {
+          "ad": "Durdur",
+          "aciklama": "Kanamayı durduran en küçük adım: son yayına geri dönüş ya da bakım sayfası."
+        },
+        "duzelt": {
+          "ad": "Düzelt",
+          "aciklama": "Gerçek neden bulunur ve giderilir; düzeltme kodsa kartla, testle ve hatla gider."
+        },
+        "dogrula": {
+          "ad": "Doğrula",
+          "aciklama": "Bekçi kontrolü yeşile döndü, uyarı kapandı, hata sayısı eski düzeyinde."
+        },
+        "kapat": {
+          "ad": "Kapat",
+          "aciklama": "Olay notu, bir daha olmaması için kart ve kapanış haberi."
+        }
+      },
+      "liste": {
+        "acikBaslik": "Açık · {sayi}",
+        "kapananBaslik": "Kapananlar · {sayi}",
+        "bosBaslik": "Açık olay yok",
+        "bosAciklama": "Bir bekçi uyarısı açılınca olay burada kendiliğinden açılır. Bekçinin görmediği bir durum için olayı elle açın.",
+        "acikAlt": "{tur} · {sure} sürüyor · adım {adim}/{toplam} · mağaza sahibine {haber} haber",
+        "kapananAlt": "{tur} · {sure} sürdü",
+        "beri": "{an}'den beri",
+        "acik": "Açık",
+        "notYazildi": "Not yazıldı",
+        "sinir": "Son {gosterilen} kapanan gösteriliyor, toplam {toplam}. Olay notları silinmez."
+      },
+      "ekran": {
+        "altBaslik": "{onem} · {tur} · {an}'den beri, {sure}",
+        "kapandiAlt": "Kapandı · {sure} · not yazıldı",
+        "kapatVeNotYaz": "Kapat ve not yaz",
+        "adimlar": "Adımlar",
+        "yapildi": "(yapıldı) · {an}",
+        "isaretle": "{adim}: yapıldı olarak işaretle",
+        "isaretiKaldir": "{adim}: işareti kaldır",
+        "kapatAdimi": "Kapanış notuyla işaretlenir.",
+        "kapsam": "Kapsam",
+        "siteler": "Etkilenen yerler",
+        "onem": "Önem",
+        "baslangic": "Başladı",
+        "fark": "Fark edildi",
+        "durma": "Kanama durdu",
+        "kapanma": "Kapandı",
+        "bilinmiyor": "Yazılmadı",
+        "duzenle": "Kapsamı düzenle",
+        "uyarilar": "Bağlı uyarılar",
+        "uyarilarBos": "Bu olay elle açıldı, bağlı bekçi uyarısı yok.",
+        "uyariAcik": "Açık",
+        "uyariKapandi": "Kapandı {an}",
+        "uyariSilindi": "Uyarının kaydı bekçinin temizliğinde silindi.",
+        "haberler": "Mağaza sahibine haberler",
+        "haberlerBos": "Henüz haber verilmedi.",
+        "haberTur": {
+          "acilis": "Açılış",
+          "guncelleme": "Güncelleme",
+          "kapanis": "Kapanış"
+        },
+        "haberKanal": {
+          "panel-ve-eposta": "Panel ve e-posta",
+          "eposta": "Yalnız e-posta"
+        },
+        "kapandiBaslik": "Kapandı",
+        "kapandiAciklama": "{an}. Kapanmış olay değişmez.",
+        "kutu": {
+          "farkEtme": "Fark etme",
+          "durma": "Kanamanın durması",
+          "toplam": "Toplam",
+          "haber": "Haber"
+        },
+        "not": "Olay notu",
+        "degisti": "Olay bu arada değişti; sayfa yenilendi, yeniden deneyin.",
+        "kaydedildi": "Olay güncellendi.",
+        "bulunamadi": "Olay bulunamadı.",
+        "adimBasligi": "{sira}. {ad}",
+        "aralik": "{bas} → {son}",
+        "ayracli": "{sol} · {sag}"
+      },
+      "alan": {
+        "baslik": "Başlık",
+        "tur": "Tür",
+        "onem": "Önem",
+        "siteler": "Etkilenen yerler",
+        "sitelerAciklama": "Virgülle ayırın: ortam/kod adı (deneme/…) ya da sunucu.",
+        "baslangic": "Başladığı an",
+        "baslangicAciklama": "Biliniyorsa: ilk hata ya da bekçinin ilk kırmızısı.",
+        "durma": "Kanamanın durduğu an",
+        "neOldu": "Ne oldu",
+        "neden": "Neden",
+        "nedenAciklama": "Ölçülerek bulunduysa öyle yazın; bulunamadıysa \"Bulunamadı\".",
+        "yapilanlar": "Ne yapıldı",
+        "yapilanlarAciklama": "Adımlar ve çalışan komutlar.",
+        "etkisi": "Etkisi",
+        "etkisiAciklama": "Sayıyla yazın. Müşteri adı, e-posta, adres ve sipariş içeriği yazılmaz.",
+        "acilanKartlar": "Açılan kartlar",
+        "acilanKartlarAciklama": "Kart numaraları (0450, 0451) ya da neden kart gerekmediği."
+      },
+      "acmaPenceresi": {
+        "baslik": "Olay aç",
+        "aciklama": "Gizli bilgi ve kişisel veri olayları ve bekçinin görmediği her şey için. Olay notları silinmez.",
+        "ac": "Olayı aç"
+      },
+      "duzenlemePenceresi": {
+        "baslik": "Kapsamı düzenle",
+        "kaydet": "Kaydet"
+      },
+      "kapanis": {
+        "baslik": "Kapanış notu",
+        "aciklama": "{baslik} · {sure} sürdü",
+        "zamanlar": "Zamanlar",
+        "notBaslik": "Not",
+        "kisiselUyari": "Not kişisel veri taşımaz: e-posta ve telefon numarası benzeri yazı kaydedilmez.",
+        "kaydet": "Kaydet ve olayı kapat",
+        "kapandi": "Olay kapandı."
+      },
+      "hata": {
+        "gerekli": "Bu alanı yazın.",
+        "uzun": "Çok uzun; kısaltın.",
+        "kisiselVeri": "E-posta adresi ya da telefon numarası yazılmaz; kaldırın.",
+        "zamanGecersiz": "Geçerli bir tarih ve saat seçin.",
+        "gelecekte": "Gelecekteki bir an olamaz.",
+        "kapandi": "Olay kapanmış; değişmez.",
+        "kapanisNotuyla": "Kapat adımı kapanış notuyla işaretlenir."
+      }
     }
   }
 }

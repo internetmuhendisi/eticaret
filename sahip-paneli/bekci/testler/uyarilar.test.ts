@@ -4,7 +4,7 @@
 // Siteler, ölçümler ve e-posta sahtedir; zaman verilir. Yerel veritabanı kutusu açık olmalı.
 
 import { randomBytes, randomUUID } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { EpostaIletisi } from "../../../cekirdek/moduller/eposta/gonderici";
 import { baglan, type Veritabani } from "../../../cekirdek/veritabani/baglanti";
@@ -18,6 +18,7 @@ import { raporuKaydet } from "../../denetim/servis";
 import { sahipEpostalari } from "../../eposta-teslimi/model";
 import { epostayiKaydet, olayiIsle } from "../../eposta-teslimi/servis";
 import { sahipHesabiAc } from "../../hesap";
+import { olaylar, olayUyarilari } from "../../olaylar/model";
 import { sahipVeritabaniniGuncelle } from "../../veritabani/guncelle";
 import type { SunucudakiSite } from "../../yoklama/kaynaklar";
 import type { SaglikSonucu } from "../../yoklama/sor";
@@ -194,6 +195,32 @@ describe("uyarının ömrü", () => {
     await calistir(dakika(25), { disk: "disk 90" });
     await calistir(dakika(30), { disk: "disk 90" });
     expect(await diskUyarilari()).toHaveLength(2);
+  });
+
+  it("açılan uyarı aynı işlemde olay açar; uyarı kapanınca olay açık kalır (kart 0441)", async () => {
+    const olay = () =>
+      vt.select().from(olaylar).where(eq(olaylar.anahtar, "sunucu-kaynagi sunucu"));
+    const once = (await olay()).filter((o) => o.kapanma === null);
+    await calistir(dakika(0), { disk: "disk 90" });
+    await calistir(dakika(5), { disk: "disk 91" });
+    const [acik] = (await olay()).filter((o) => o.kapanma === null);
+    expect(acik).toMatchObject({
+      baslik: "Sunucu: Disk",
+      tur: "sunucu-kaynagi",
+      onem: "dusuk",
+      siteler: ["sunucu"],
+      acan: "bekci",
+    });
+    if (once.length === 0) expect(acik?.fark).toEqual(dakika(5));
+    const [uyari] = await diskUyarilari();
+    const baglar = await vt
+      .select()
+      .from(olayUyarilari)
+      .where(eq(olayUyarilari.olay, acik?.kimlik ?? ""));
+    expect(baglar.map((b) => b.uyari)).toContain(uyari?.kimlik);
+    await calistir(dakika(10));
+    expect((await diskUyarilari())[0]?.kapanma).toEqual(dakika(10));
+    expect((await olay()).filter((o) => o.kapanma === null)).toHaveLength(1);
   });
 
   it("haftalık denetimin raporu gelmeyince uyarı açılır, gelince kapanır (kart 0425)", async () => {

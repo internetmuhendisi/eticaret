@@ -3,7 +3,7 @@
 // girer, çıkar; yalnız şifreyle panele geçemez, kodla girer. Kart 0408: Hesabım'da şifre klavyeyle değiştirilir (boş
 // formun özeti, yanlış şifrenin alanı, kayıt), yeni şifreyle girilir, eskisiyle girilmez; ekran iki renkte ve üç
 // genişlikte taranır. Kart 0400: Uyarılar menüden klavyeyle açılır; raporu olmayan ekran bekçilerin çalışmadığını,
-// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Kart 0402: Sürümler menüden klavyeyle açılır; güvenlik güncellemesi bekleyen site, güvenlik süzgeci, notun sayfası ve aradaki notlar klavyeyle gezilir, üç sayfa iki renkte ve üç genişlikte taranır. Kart 0425: Denetim menüden klavyeyle açılır; boş hâl, gelmeyen haftanın uyarısı ve satırı, raporun sayfası (güvenlik bulgusu yalnız panelde, düzelenler ayrı, indirme bağlantısı) iki renkte ve üç genişlikte taranır. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
+// raporlu ekran açık ve kapanan uyarıyı ve son raporu gösterir, iki renkte ve üç genişlikte taranır. Kart 0402: Sürümler menüden klavyeyle açılır; güvenlik güncellemesi bekleyen site, güvenlik süzgeci, notun sayfası ve aradaki notlar klavyeyle gezilir, üç sayfa iki renkte ve üç genişlikte taranır. Kart 0425: Denetim menüden klavyeyle açılır; boş hâl, gelmeyen haftanın uyarısı ve satırı, raporun sayfası (güvenlik bulgusu yalnız panelde, düzelenler ayrı, indirme bağlantısı) iki renkte ve üç genişlikte taranır. Kart 0441: Olaylar, bkz. testin başı. Hesap hazırlıkta açılır (hazirlik.ts); sahip panelinde tek hesap olduğu için testler sırayla aynı
 // hesabı ve kurulumun gizlisini kullanır.
 import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
@@ -18,6 +18,7 @@ import { baglan } from "../../../cekirdek/veritabani/baglanti";
 import { raporuKaydet } from "../../denetim/servis";
 import { sahipSifresiniYenile } from "../../hesap";
 import { metin } from "../../metin";
+import { uyaridanOlay } from "../../olaylar/servis";
 import {
   bekciRaporlari,
   bekciUyarilari,
@@ -803,6 +804,167 @@ test.describe("Denetim", () => {
     } finally {
       await vt.delete(denetimRaporlari);
       await vt.delete(sahipEpostalari);
+      await vt.$client.end();
+    }
+  });
+});
+
+// Olaylar (kart 0441, karar 0257): bekçinin uyarısından açılmış olay bağlı uyarısıyla görünür; elle olay klavyeyle açılır
+// (boş başlığın hatası), adımı işaretlenir, kapanış notu boş gönderilince özete, kişisel veriyle alanın hatasına düşer,
+// notla kapanır. Liste, olay, pencere, kapanış ve kapanmış olay iki renkte ve üç genişlikte taranır. Olaylar silinmez:
+// test kendi başlıklarını rastgele ekle ayırır.
+test.describe("Olaylar", () => {
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.40.8.6" } });
+
+  test("Olaylar: uyarıdan ve elle açılan olay, adım, kapanış notu; iki renk ve üç genişlik", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    // Kişisel veriyle kapanış bilerek reddedilir (400, doğrulama).
+    const hatalar = konsoluDinle(page, { haric: (ileti) => /status of 400/.test(ileti) });
+    const vt = baglan(process.env["SAHIP_VERITABANI_ADRESI"] ?? "");
+    const ek = randomUUID().slice(0, 6);
+    const butunGenisliklerde = async (ne: string) => {
+      for (const renk of renkler) {
+        for (const [ad, en] of genislikler) {
+          await page.emulateMedia({ colorScheme: renk });
+          await page.setViewportSize({ width: en, height: 900 });
+          await tara(page, `${ne} ${ad} ${renk}`);
+          await yanaKaymaz(page, `${ne} ${ad} ${renk}`);
+        }
+      }
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.setViewportSize({ width: 1280, height: 900 });
+    };
+    try {
+      // Bekçinin açtığı uyarı ve onun olayı (bekçinin işlemindeki çağrının aynısı).
+      const [uyari] = await vt
+        .insert(bekciUyarilari)
+        .values({
+          kontrol: "disk",
+          yer: "sunucu",
+          ilk_neden: "disk yüzde 92 dolu",
+          son_neden: "disk yüzde 92 dolu",
+          acilma: new Date(Date.now() - 20 * 60_000),
+          acilis_bildirimi: "gonderildi",
+        })
+        .returning();
+      if (uyari === undefined) throw new Error("uyarı yazılamadı");
+      const bekcininBasligi = `Sunucu: Disk ${ek}`;
+      await vt.transaction((islem) =>
+        uyaridanOlay(islem, {
+          uyari: { ...uyari, kontrol: "disk" },
+          baslik: bekcininBasligi,
+          satista: false,
+        }),
+      );
+
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await kodlaGir(page, sifre);
+      await sayfaHazir(page);
+      const menuBaglantisi = page.getByRole("link", { name: metin("sahip.olay.baslik") });
+      await menuBaglantisi.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/olaylar$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(metin("sahip.olay.baslik"));
+      await expect(page.getByRole("link", { name: bekcininBasligi })).toBeVisible();
+      await butunGenisliklerde("olaylar");
+
+      // Bekçinin olayı: bağlı uyarı görünür.
+      await page.getByRole("link", { name: bekcininBasligi }).focus();
+      await page.keyboard.press("Enter");
+      await sayfaHazir(page);
+      await expect(
+        page.getByRole("region", { name: metin("sahip.olay.ekran.uyarilar") }),
+      ).toContainText("disk yüzde 92 dolu");
+      await page.goto("/olaylar");
+      await sayfaHazir(page);
+
+      // Elle olay: boş başlığın hatası alanda, sonra klavyeyle açılır.
+      const ac = page.getByRole("button", { name: metin("sahip.olay.olayAc") });
+      await ac.focus();
+      await page.keyboard.press("Enter");
+      const pencere = page.getByRole("dialog", { name: metin("sahip.olay.acmaPenceresi.baslik") });
+      await expect(pencere).toBeVisible();
+      await pencere
+        .getByRole("button", { name: metin("sahip.olay.acmaPenceresi.ac") })
+        .press("Enter");
+      const baslikAlani = pencere.getByLabel(metin("sahip.olay.alan.baslik"));
+      await expect(baslikAlani).toBeFocused();
+      await expect(baslikAlani).toHaveAttribute("aria-invalid", "true");
+      await butunGenisliklerde("olay aç penceresi");
+      const elleBaslik = `Elle olay ${ek}`;
+      await baslikAlani.fill(elleBaslik);
+      await baslikAlani.press("Enter");
+      await expect(page).toHaveURL(/\/olaylar\/[0-9a-f-]{36}$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(elleBaslik);
+
+      // Adım klavyeyle işaretlenir.
+      const adi = metin("sahip.olay.adim.kapsam.ad");
+      const isaretle = page.getByRole("button", {
+        name: doldur(metin("sahip.olay.ekran.isaretle"), { adim: adi }),
+      });
+      await isaretle.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("button", {
+          name: doldur(metin("sahip.olay.ekran.isaretiKaldir"), { adim: adi }),
+        }),
+      ).toBeVisible();
+      await butunGenisliklerde("olay");
+
+      // Kapsamı düzenle penceresi taranır, Escape kapatır, odak düğmeye döner.
+      const duzenle = page.getByRole("button", { name: metin("sahip.olay.ekran.duzenle") });
+      await duzenle.focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByRole("dialog", { name: metin("sahip.olay.duzenlemePenceresi.baslik") }),
+      ).toBeVisible();
+      await tara(page, "kapsamı düzenle");
+      await page.keyboard.press("Escape");
+      await expect(duzenle).toBeFocused();
+
+      // Kapanış notu.
+      await page.getByRole("link", { name: metin("sahip.olay.ekran.kapatVeNotYaz") }).focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/kapanis$/);
+      await sayfaHazir(page);
+      const kaydet = page.getByRole("button", { name: metin("sahip.olay.kapanis.kaydet") });
+      await kaydet.focus();
+      await page.keyboard.press("Enter");
+      await ozetOdaktaOlmali(page, [metin("sahip.olay.alan.neOldu")], 5);
+      await butunGenisliklerde("kapanış notu hatalı");
+      const alan = (ad: string) =>
+        page.getByLabel(metin(`sahip.olay.alan.${ad}` as never), { exact: true });
+      await alan("neOldu").fill("Deneme olayı açıldı.");
+      await alan("neden").fill("Tarayıcı testi.");
+      await alan("yapilanlar").fill("Adımlar işaretlendi.");
+      await alan("etkisi").fill("Yok. İletişim: musteri@ornek.test");
+      await alan("acilanKartlar").fill("Kart gerekmedi: deneme.");
+      await kaydet.focus();
+      await page.keyboard.press("Enter");
+      await expect(alan("etkisi")).toBeFocused();
+      await expect(page.getByText(metin("sahip.olay.hata.kisiselVeri"))).toBeVisible();
+      await alan("etkisi").fill("Yok.");
+      await kaydet.focus();
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(/\/olaylar\/[0-9a-f-]{36}$/);
+      await sayfaHazir(page);
+      await expect(page.getByRole("region", { name: metin("sahip.olay.ekran.not") })).toContainText(
+        "Adımlar işaretlendi.",
+      );
+      await expect(
+        page.getByRole("link", { name: metin("sahip.olay.ekran.kapatVeNotYaz") }),
+      ).toHaveCount(0);
+      await butunGenisliklerde("kapanmış olay");
+
+      await page.goto("/olaylar");
+      await sayfaHazir(page);
+      await expect(page.getByRole("region", { name: /Kapananlar/ })).toContainText(elleBaslik);
+      expect(hatalar).toEqual([]);
+    } finally {
       await vt.$client.end();
     }
   });

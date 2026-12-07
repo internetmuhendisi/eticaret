@@ -6,6 +6,7 @@ import {
   gunEkle,
   gununBasi,
   ikiHaneli,
+  sureYazisi,
   takvimGunuMu,
   takvimGunuYazisi,
   yerelZamana,
@@ -440,6 +441,20 @@ describe("takvim gününün yazılışı (kart 0317)", () => {
     expect(takvimGunuYazisi("tr-TR", "2026-12-31", "uzun")).toBe("31 Aralık 2026");
     expect(takvimGunuYazisi("tr-TR", "2026-10-29", "kisa")).toBe("29 Eki");
     expect(takvimGunuYazisi("en-US", "2026-10-29", "kisa")).toBe("Oct 29");
+  });
+});
+
+describe("süre yazısı (kart 0441)", () => {
+  const tr = { dil: "tr" };
+  it("dakika, saat ve gün; dakikaya yuvarlanır, eksi süre sıfırdır", () => {
+    const dk = 60_000;
+    expect(sureYazisi(0, tr)).toBe("0 dk.");
+    expect(sureYazisi(29_000, tr)).toBe("0 dk.");
+    expect(sureYazisi(46 * dk, tr)).toBe("46 dk.");
+    expect(sureYazisi(60 * dk, tr)).toBe("1 sa.");
+    expect(sureYazisi(78 * dk, tr)).toBe("1 sa. 18 dk.");
+    expect(sureYazisi(26 * 60 * dk + 40 * dk, tr)).toBe("1 gün 2 sa.");
+    expect(sureYazisi(-5 * dk, tr)).toBe("0 dk.");
   });
 });
 

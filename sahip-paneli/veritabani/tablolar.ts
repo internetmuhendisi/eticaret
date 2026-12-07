@@ -23,6 +23,7 @@ export {
   sahipEpostalari,
   sahipEpostaOlaylari,
 } from "../eposta-teslimi/model.ts";
+export { olayHaberleri, olaylar, olayUyarilari } from "../olaylar/model.ts";
 // Prova sunucusunun sonuçları (kart 0411).
 export { provaSonuclari } from "../prova/model.ts";
 // Yoklamanın son cevapları (kart 0399).

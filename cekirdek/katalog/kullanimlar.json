@@ -265,7 +265,9 @@
     "cekirdek/yonetim-paneli/yasal-metinler/liste.tsx",
     "cekirdek/yonetim-paneli/yorumlar/liste.tsx",
     "sahip-paneli/app/(panel)/denetim/[kimlik]/page.tsx",
-    "sahip-paneli/app/(panel)/site/[ortam]/[kodAdi]/page.tsx"
+    "sahip-paneli/app/(panel)/olaylar/[kimlik]/page.tsx",
+    "sahip-paneli/app/(panel)/site/[ortam]/[kodAdi]/page.tsx",
+    "sahip-paneli/olaylar/ekranlar.tsx"
   ],
   "bilesenler/parcalar/bicimli-metin-alani.tsx": [
     "cekirdek/yonetim-paneli/blog/yazi-ekrani.tsx",
@@ -318,7 +320,8 @@
     "cekirdek/yonetim-paneli/siparisler/ayarlar.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
     "cekirdek/yonetim-paneli/vitrin-bolumleri/ekran.tsx",
-    "sahip-paneli/bekci/uyarilar-ekrani.tsx"
+    "sahip-paneli/bekci/uyarilar-ekrani.tsx",
+    "sahip-paneli/olaylar/ekranlar.tsx"
   ],
   "bilesenler/parcalar/dosya-yukleme.tsx": [
     "cekirdek/eklentiler/excel-ile-toplu-urun-islemleri/panel/ekran.tsx",
@@ -425,7 +428,8 @@
     "cekirdek/yonetim-paneli/vitrin-bolumleri/slider.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/gecmis.tsx",
-    "cekirdek/yonetim-paneli/yorumlar/liste.tsx"
+    "cekirdek/yonetim-paneli/yorumlar/liste.tsx",
+    "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/etiket.tsx": [
     "bilesenler/form/form-alani.tsx",
@@ -492,7 +496,8 @@
     "cekirdek/yonetim-paneli/vergi/ekran.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
-    "sahip-paneli/hesabim-ekrani.tsx"
+    "sahip-paneli/hesabim-ekrani.tsx",
+    "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/ilerleme-cubugu.tsx": [
     "bilesenler/parcalar/dosya-yukleme.tsx",
@@ -566,6 +571,7 @@
     "cekirdek/yonetim-paneli/vitrin-bolumleri/slider.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
     "sahip-paneli/hesabim-ekrani.tsx",
+    "sahip-paneli/olaylar/ekranlar.tsx",
     "sahip-paneli/siteler/ozet.tsx"
   ],
   "bilesenler/parcalar/kopyala-dugmesi.tsx": [
@@ -692,6 +698,7 @@
     "sahip-paneli/bekci/uyarilar-ekrani.tsx",
     "sahip-paneli/denetim/liste.tsx",
     "sahip-paneli/denetim/rapor-ekrani.tsx",
+    "sahip-paneli/olaylar/ekranlar.tsx",
     "sahip-paneli/siteler/ayrinti-ekrani.tsx",
     "sahip-paneli/siteler/liste.tsx",
     "sahip-paneli/siteler/ozet.tsx",
@@ -771,7 +778,8 @@
     "cekirdek/yonetim-paneli/urunler/toplu-duzenleme.tsx",
     "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx",
     "cekirdek/yonetim-paneli/vergi/ekran.tsx",
-    "cekirdek/yonetim-paneli/vitrin-bolumleri/bolum-duzenleyici.tsx"
+    "cekirdek/yonetim-paneli/vitrin-bolumleri/bolum-duzenleyici.tsx",
+    "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/secim-kutusu.tsx": [
     "cekirdek/eklentiler/trendyol-baglantisi/panel/ozellikler.tsx",
@@ -788,7 +796,8 @@
     "cekirdek/yonetim-paneli/urunler/fiyat-stok-bolumleri.tsx",
     "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx",
     "cekirdek/yonetim-paneli/vergi/ekran.tsx",
-    "cekirdek/yonetim-paneli/vergi/siniflar.tsx"
+    "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
+    "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/sekme-baglantilari.tsx": [
     "cekirdek/eklentiler/trendyol-baglantisi/panel/sekmeler.tsx",
@@ -931,6 +940,7 @@
     "sahip-paneli/app/(panel)/denetim/page.tsx",
     "sahip-paneli/bekci/uyarilar-ekrani.tsx",
     "sahip-paneli/denetim/rapor-ekrani.tsx",
+    "sahip-paneli/olaylar/ekranlar.tsx",
     "sahip-paneli/siteler/ayrinti-ekrani.tsx",
     "sahip-paneli/surumler/ekranlar.tsx"
   ],
@@ -955,7 +965,8 @@
     "cekirdek/yonetim-paneli/siparisler/not-formu.tsx",
     "cekirdek/yonetim-paneli/urunler/fiyat-stok-bolumleri.tsx",
     "cekirdek/yonetim-paneli/urunler/toplu-duzenleme.tsx",
-    "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx"
+    "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx",
+    "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/yan-pencere.tsx": [
     "cekirdek/eklentiler/trendyol-baglantisi/panel/kategoriler.tsx",
@@ -987,7 +998,8 @@
     "cekirdek/yonetim-paneli/urunler/toplu-duzenleme.tsx",
     "cekirdek/yonetim-paneli/vergi/fiyat-girisi.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
-    "cekirdek/yonetim-paneli/vitrin-bolumleri/ekran.tsx"
+    "cekirdek/yonetim-paneli/vitrin-bolumleri/ekran.tsx",
+    "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/yukleniyor.tsx": [
     "cekirdek/eklentiler/excel-ile-toplu-urun-islemleri/panel/ekran.tsx",

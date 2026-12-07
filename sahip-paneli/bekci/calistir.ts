@@ -25,6 +25,7 @@ import { denetimEpostasi } from "../denetim/eposta";
 import { raporEpostalariniGonder, raporlariTemizle, sonRaporAni } from "../denetim/servis";
 import { epostalariTemizle, epostayiKaydet, sonTeslim } from "../eposta-teslimi/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
+import { uyaridanOlay } from "../olaylar/servis";
 import { provalariKat } from "../prova/kayit";
 import { provaSonuclari } from "../prova/model";
 import type { YedekKaydi } from "../sunucu-kayitlari";
@@ -160,7 +161,18 @@ type Islem = Parameters<Parameters<Veritabani["transaction"]>[0]>[0];
 export const raporlaVeUyar = async (
   islem: Islem,
   degerlendirmeler: Degerlendirme[],
-  { simdi, sureMs, yerler }: { simdi: Date; sureMs: number; yerler: Set<string> },
+  {
+    simdi,
+    sureMs,
+    yerler,
+    olayBilgisi,
+  }: {
+    simdi: Date;
+    sureMs: number;
+    yerler: Set<string>;
+    // Açılan uyarının olayı için yerin okunur adı ve satışta olup olmadığı (kart 0441). Verilmezse olay açılmaz.
+    olayBilgisi?: (yer: string) => { ad: string; satista: boolean };
+  },
 ): Promise<{ acilan: number; kapanan: number }> => {
   const onceki = bekciAyari.uyariEsigi - 1;
   const gecmis = await islem.execute<{ kontrol: string; yer: string; sonuc: string }>(sql`
@@ -218,6 +230,25 @@ export const raporlaVeUyar = async (
           .onConflictDoNothing()
           .returning({ kimlik: bekciUyarilari.kimlik });
         acilan += eklenen.length;
+        // Uyarının olayı aynı işlemde açılır ya da aynı tür ve yerdeki açık olaya bağlanır (kart 0441).
+        const yeniUyari = eklenen[0];
+        if (yeniUyari !== undefined && olayBilgisi !== undefined) {
+          const bilgi = olayBilgisi(d.yer);
+          await uyaridanOlay(islem, {
+            uyari: {
+              kimlik: yeniUyari.kimlik,
+              kontrol: d.kontrol,
+              yer: d.yer,
+              ilk_neden: neden,
+              acilma: simdi,
+            },
+            baslik: doldur(metin("sahip.bekci.ekran.uyariBasligi"), {
+              yer: bilgi.ad,
+              kontrol: metin(`sahip.bekci.kontrol.${d.kontrol}`),
+            }),
+            satista: bilgi.satista,
+          });
+        }
       }
     } else if (d.karar.sonuc === "tamam" && acik) {
       await islem
@@ -524,10 +555,20 @@ export const bekciCalistir = async (
       sonAnlar,
     });
     const yerler = new Set([...sorular.map(({ site }) => site.anahtar), sahipYeri]);
+    // Yerin satışta olup olmadığı durum ucunun cevabından; cevap yoksa gerçek mağaza satışta sayılır (güvenli
+    // taraf: önem kritik önerilir). Sunucunun ve sahip panelinin kendi olayı satıştaki bir mağaza varken satışta sayılır.
+    const satistaMi = ({ site, soru }: (typeof sorular)[number]): boolean =>
+      soru?.cevap?.satis.satista ?? site.kimlik?.tur === "gercek";
+    const satistakiVar = sorular.some(satistaMi);
+    const adi = yerAdi(sorular.map(({ site }) => site));
     const sayilar = await raporlaVeUyar(islem, degerlendirmeler, {
       simdi: an,
       sureMs: Math.round(performance.now() - bas),
       yerler,
+      olayBilgisi: (yer) => {
+        const soru = sorular.find(({ site }) => site.anahtar === yer);
+        return { ad: adi(yer), satista: soru === undefined ? satistakiVar : satistaMi(soru) };
+      },
     });
     return { degerlendirmeler, ...sayilar, an };
   });

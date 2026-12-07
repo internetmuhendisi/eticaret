@@ -48,6 +48,18 @@ E-posta hizmetinin (Resend) teslim olayı (kart 0430, karar 0254). Resend sunucu
 
 Bir denetim raporunun JSON'u (kart 0425): kartları dala yazan komut okur (`komutlar/denetim-dali.mts --rapor`). Oturum ister (`oturumuIste`). Girdi `{ kimlik }`, sınır `genel`. Dosya indirilir (`denetim-<hafta>.json`, `private, no-store`); olmayan rapor `bulunamadi`.
 
+### POST /kapi/herkese-acik/olay-ac
+
+Elle olay açar (kart 0441, karar 0257; gizli bilgi, kişisel veri ve bekçinin görmediği her şey). Oturum ister (`oturumuIste`). Girdi `{ baslik, tur, onem, siteler, baslangic }`: tür ve önem `sahip-paneli/olaylar/kayit.ts`'tedir, siteler yer anahtarlarıdır ("<ortam>/<kod adı>" ya da "sunucu"), başlangıç sahip panelinin saat diliminde yerel zaman ("" boş). Sınır `genel`. Veri `{ kimlik }`. Boş, uzun ya da e-posta veya telefon taşıyan başlıkta `dogrulama` (`baslik`; `too_small`, `too_big`, `kisisel-veri`), okunamayan ya da gelecekteki zamanda `dogrulama` (`baslangic`; `zaman-gecersiz`, `gelecekte`).
+
+### POST /kapi/herkese-acik/olay-degistir
+
+Açık olayın önemini, sitelerini, başlangıç ve kanamanın durduğu anını ya da bir adımın işaretini değiştirir (kart 0441). Oturum ister. Girdi `{ kimlik, surum, onem?, siteler?, baslangic?, durma?, adim?: { kod, isaretli } }`; `surum` ekranın gördüğü sürümdür. Sınır `genel`. Veri `{ surum }` (yeni sürüm). Arada değişen olayda `cakisma` ([{ alan: "", kod: "olay-degisti" }]), kapanmış olayda `is-kurali` ([{ alan: "", kod: "olay-kapandi" }]), "kapat" adımında `is-kurali` ([{ alan: "", kod: "kapanis-notuyla" }]: kapanış notuyla işaretlenir), olmayan olayda `bulunamadi`, zamanda olay-ac'taki `dogrulama`.
+
+### POST /kapi/herkese-acik/olay-kapat
+
+Kapanış notunu yazar ve olayı kapatır (kart 0441). Oturum ister. Girdi `{ kimlik, surum, neOldu, neden, yapilanlar, etkisi, acilanKartlar }`. Sınır `genel`. Veri `{}`. Boş, uzun ya da e-posta veya telefon taşıyan alanda `dogrulama` (alanın adı; `too_small`, `too_big`, `kisisel-veri`), hiçbir şey yazılmaz. Kapanmış olay değişmez (veritabanının tetikleyicisi); `cakisma`, `is-kurali` ve `bulunamadi` olay-degistir'deki gibi.
+
 ### POST /kapi/herkese-acik/prova-sonucu
 
 Prova sunucusunun bir provanın sonucunu yazması (kart 0411, karar 0248). Oturum ve çerez yoktur: istek `Authorization: Bearer <prova anahtarı>` taşır; anahtar sahip panelinin ana anahtarından türer (`provaAnahtari`, `sahip-paneli/prova/sonuc.ts`), yanlış ya da eksikse ve ana anahtar yoksa `oturum-yok`, hiçbir şey yazılmaz. Girdi `provaSonucuSemasi`: `{ site, yedek, sonuc, sebep, tablolar, satirlar, dosyalar, farklar, sureMs }` (site `<ortam>/<kod adı>`, farklar en çok 20 satır, tablo adlarıyla, içeriksiz). Sınır `genel`. Satır `prova_sonuclari`'na yazılır, 90 günden eskiler silinir; veri `{}`.

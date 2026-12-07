@@ -383,6 +383,26 @@ export const goreliZaman = (
   }).format(an);
 };
 
+// İki an arasındaki sürenin yazısı (kart 0441, olay notları: "1 sa. 18 dk."): dakikaya yuvarlanır, bir günden uzunsa
+// gün ve saat. Dilin kısa birim adlarıyla. Yalnız sunucuda kullanılır: site biçimleyicisinin dışındadır.
+export const sureYazisi = (ms: number, ayarlar: Pick<BicimAyarlari, "dil">): string => {
+  const birim = (deger: number, ad: "day" | "hour" | "minute") =>
+    new Intl.NumberFormat(ayarlar.dil, { style: "unit", unit: ad, unitDisplay: "short" }).format(
+      deger,
+    );
+  const dakika = Math.max(0, Math.round(ms / 60_000));
+  const [gun, saat, dk] = [
+    Math.floor(dakika / 1440),
+    Math.floor((dakika % 1440) / 60),
+    dakika % 60,
+  ];
+  if (gun > 0)
+    return saat === 0 ? birim(gun, "day") : `${birim(gun, "day")} ${birim(saat, "hour")}`;
+  if (saat > 0)
+    return dk === 0 ? birim(saat, "hour") : `${birim(saat, "hour")} ${birim(dk, "minute")}`;
+  return birim(dk, "minute");
+};
+
 // Haftanın günüyle tam tarih (kart 0186, panonun başlığı: "27 Kasım 2026 Cuma"); sitenin saat diliminde. Yalnız
 // sunucuda kullanılır: site biçimleyicisinin dışındadır, tarayıcı paketine girmez.
 export const tamTarih = (an: Date, ayarlar: Pick<BicimAyarlari, "dil" | "saatDilimi">): string =>

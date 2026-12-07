@@ -27,6 +27,13 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 bitmi
 - [ ] Taslakla karşılaştırma yapıldı.
 - [ ] Kontrol tablosu ve belgeler güncellendi.
 
+## Ölçümler
+
+- 2026-12-07, yerelde: olay servisinin 12 testi, kayıt testleri ve bekçinin olay testi yeşil. On bir kural ayrı ayrı bozuldu, her biri kırmızıya düştü (açık olaya bağlanma, olay kilidi, görülen sürüm, kapanmış olay, kapat adımı, e-posta ve telefon kalıbı, haber adımının ilki, olay başına haber sayısı, bekçide olay). Haber sayısı ilk denemede yeşil kaldı, habersiz açık olayla güçlendirildi.
+- Sahip panelinin tarayıcı testleri 16/16 yeşil; Olaylar testi liste, pencere, olay, hatalı kapanış ve kapanmış olayı iki renkte ve üç genişlikte tarar. Giriş sayfasının kodu 319 KB (sınır 320 KB): sınıra çok yakın, metinlerin bölünmesi kart 0413.
+- Taslakla karşılaştırma bilgisayar ve telefonda görüntüyle bir kez yapıldı. Bilerek farklı: "Mağaza sahibine haber" düğmesi ve kapanış haberi bölümü kart 0442'de; kapsamdaki "Son yayın" ve "Veri kaybı" satırları kayıtta yok; kapanış notunun hata metni her alanda ortak ("Bu alanı yazın.").
+- Bekleyen: gerçek bekçi uyarısıyla sunucuda olay (yayından sonra).
+
 ## Durum
 
-yapılacak
+çalışılıyor
