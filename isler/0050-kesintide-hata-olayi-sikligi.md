@@ -22,6 +22,7 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Hata izlemede an
 
 ## Ölçümler
 
+- **2026-12-07, sunucuda:** hat 47817335138 yeşil bittikten sonra `pnpm sunucu-hata-izleme` çalıştı; kutunun ortamında site başına 5 dakikada 200 ve saatte 1000, kurulumda 5 dakikada 1000 ve saatte 5000 olay sınırı, kutu sağlıklı.
 - **2026-12-07, Bugsink 2.6.2 yerelde (sunucudakiyle aynı görüntü, kendi geçici kutusunda):**
   - Sınırı aşan olay sessizce atılır: sınır dolana kadar 200, sonra 429.
   - Varsayılan sınırlarda (proje = kurulum: 5 dakikada 1000, saatte 5000) bir site 1100 olay gönderince o sitenin ve öteki sitenin yeni hatası 429 aldı, kaydedilmedi. Başka hata kayıtları kayboluyordu.
