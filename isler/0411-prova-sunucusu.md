@@ -45,6 +45,7 @@ Bölüm: Tek yerden yönetim.
   - Provalar sırayla çalışıyor, iki sitede yeşil: tamam (üç sitede, iki gece). Bozuk yedekte prova kırmızı, bekçi uyarı açıyor: tamam (2026-12-06); uyarının kapanışı da ölçüldü.
   - Yük ölçüldü: tamam (2026-12-06 notu).
   - Kural tablosu: "Zamanlanmış kontroller" satırında kart 0411 yazılı (sonuç ucu, bekçinin iki kaynağı, denetimin kuralları, bozmalar; gerçek sunucunun ancak sunucuda ölçüleceği yazılı). Bu kartta ek değişiklik gerekmedi.
+- **2026-12-07, teslim (altyapı sahibi Resend'de baktı):** uyarının açılış ("kırmızı") ve kapanış ("düzeldi") e-postalarının ikisi de teslim edildi (Delivered).
 - Kalan yok. Kart `/is-bitti 0411`'e hazır.
 
 ## Durum
