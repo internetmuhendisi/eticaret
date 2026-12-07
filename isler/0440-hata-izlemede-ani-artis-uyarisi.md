@@ -6,7 +6,9 @@ Hata izleme aracı (Bugsink, karar 0036) hataları topluyor ama kimseye haber ve
 
 Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm).
 
-Önce 0439 ve 0050 bitmiş olmalı: eşik 0439'da karar olarak verilir; kesinti sırasında her yoklamanın olay göndermesi (0050) düzelmeden artış ölçümü her kesintide kendiliğinden uyarı açar.
+Eşik karar 0253'tedir: son 1 saatte en az 20 olay ve önceki 7 günün saatlik ortalamasının en az 10 katı; satıştaki mağazada yeni sürümden sonra ilk kez görülen hata ayrıca bildirilir.
+
+Önce 0439 ve 0050 bitmiş olmalı: kesinti sırasında her yoklamanın olay göndermesi (0050) düzelmeden artış ölçümü her kesintide kendiliğinden uyarı açar.
 
 ## Olmazsa olmazlar
 

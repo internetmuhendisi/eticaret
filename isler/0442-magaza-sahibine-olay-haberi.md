@@ -6,6 +6,8 @@ Bir olay bir mağazayı etkilediğinde mağaza sahibi bunu bugün ancak sitesine
 
 Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 ve 0441 bitmiş olmalı.
 
+Kural karar 0253'tedir: yalnız satıştaki mağazada; kritikte 30 dakika içinde, 2 saatte bir güncelleme, kapanışta kısa bilgi; yüksekte yalnız 2 saati geçerse ya da mağaza sahibinin bir şey yapması gerekiyorsa. Haberi Claude hazırlar, altyapı sahibi onaylayınca gider; kendiliğinden giden haber yoktur.
+
 ## Olmazsa olmazlar
 
 - Sahip panelinden siteye haber yolu: sitenin yeni bir ucu, yalnız sahip panelinin site başına anahtarıyla (kart 0399'un durum ucu gibi) yazar. Haber sitenin kendi veritabanına yazılır, yönetim panelinin zilinde ve e-postayla mağaza sahibine (tam yetkili yöneticilere) gider.
