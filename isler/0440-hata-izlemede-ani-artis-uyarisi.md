@@ -41,4 +41,4 @@ Eşik karar 0253'tedir: son 1 saatte en az 20 olay ve önceki 7 günün saatlik 
 
 ## Durum
 
-çalışılıyor
+bitti
