@@ -68,7 +68,7 @@ const zarf = (veri: unknown): SiteCevabi => ({
 const kur = (siteler: Record<string, { site: HaberSitesi; sahte: SahteSite }>) => {
   const gidenler: Parameters<EpostaGondericisi>[0][] = [];
   const baglam: HaberBaglami = {
-    siteler: () => Object.values(siteler).map((s) => s.site),
+    siteler: async () => Object.values(siteler).map((s) => s.site),
     iste: async (site, yol, govde) => {
       const sahte = siteler[site.yer]?.sahte;
       if (sahte === undefined) return { hata: "yok" };
@@ -94,11 +94,16 @@ const kur = (siteler: Record<string, { site: HaberSitesi; sahte: SahteSite }>) =
   return { baglam, gidenler };
 };
 
-const site = (yer: string, tur = "gercek"): HaberSitesi => ({
+const site = (
+  yer: string,
+  tur = "gercek",
+  satista: boolean | null = tur === "gercek",
+): HaberSitesi => ({
   yer,
   ad: "Deneme Atölye",
   tur,
   adres: "https://deneme.ornek.test",
+  satista,
 });
 const yeniYer = () => `deneme/site-${randomBytes(3).toString("hex")}`;
 const olayAcik = async (yer: string) => {
@@ -286,6 +291,43 @@ describe("mağaza sahibine olay haberi", () => {
       ),
     ).rejects.toMatchObject({ kod: "is-kurali", ayrinti: [{ kod: "demo-site" }] });
     expect(sahte.istekler).toHaveLength(0);
+    expect(gidenler).toHaveLength(0);
+    expect(await kayitlar(olay)).toHaveLength(0);
+  });
+
+  it("satışta olmayan ve satış durumu bilinmeyen gerçek mağazaya haber gitmez; sitenin satış reddi korunur", async () => {
+    const kapaliYer = yeniYer();
+    const bilinmeyenYer = yeniYer();
+    const yer = yeniYer();
+    const sahte = sahteSite();
+    const { baglam, gidenler } = kur({
+      [kapaliYer]: { site: site(kapaliYer, "gercek", false), sahte: sahteSite() },
+      [bilinmeyenYer]: { site: site(bilinmeyenYer, "gercek", null), sahte: sahteSite() },
+      [yer]: { site: site(yer), sahte },
+    });
+    for (const y of [kapaliYer, bilinmeyenYer]) {
+      const olay = await olayAcik(y);
+      await expect(
+        haberGonder(vt, baglam, { olay, surum: await surumu(olay), yer: y, ...haber }, simdi),
+      ).rejects.toMatchObject({ kod: "is-kurali", ayrinti: [{ kod: "satista-degil" }] });
+      expect(await kayitlar(olay)).toHaveLength(0);
+    }
+    // Sahip panelinin bildiği durum eskiyse site reddeder: ret kendi koduyla döner, e-posta gitmez.
+    const iste = baglam.iste;
+    baglam.iste = async (s, yol, govde) =>
+      yol === haberYolu
+        ? {
+            durum: 422,
+            govde: JSON.stringify({
+              basarili: false,
+              hata: { kod: "is-kurali", ayrinti: "satista-degil" },
+            }),
+          }
+        : iste(s, yol, govde);
+    const olay = await olayAcik(yer);
+    await expect(
+      haberGonder(vt, baglam, { olay, surum: await surumu(olay), yer, ...haber }, simdi),
+    ).rejects.toMatchObject({ ayrinti: [{ kod: "satista-degil" }] });
     expect(gidenler).toHaveLength(0);
     expect(await kayitlar(olay)).toHaveLength(0);
   });

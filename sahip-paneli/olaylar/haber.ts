@@ -31,10 +31,18 @@ export const haberYolu = "/kapi/sahip/olay-haberi";
 export const haberAlicilariYolu = "/kapi/sahip/olay-haberi-alicilari";
 
 // Sitenin bilgisi: yer ("<ortam>/<kod adı>"), görünen ad, türü ve sorulacak adresi.
-export type HaberSitesi = { yer: string; ad: string; tur: string | null; adres: string | null };
+// satista: sitenin son cevabının satış durumu (yoklama, site_durumlari); hiç cevap vermediyse null. Haber yalnız
+// satıştaki gerçek mağazaya gider (karar 0253).
+export type HaberSitesi = {
+  yer: string;
+  ad: string;
+  tur: string | null;
+  adres: string | null;
+  satista: boolean | null;
+};
 
 export type HaberBaglami = {
-  siteler: () => HaberSitesi[];
+  siteler: () => Promise<HaberSitesi[]>;
   // Siteye bu siteye özel anahtarla istek (anahtarı bağlam türetir).
   iste: (site: HaberSitesi, yol: string, govde?: unknown) => Promise<SiteCevabi>;
   gonder: EpostaGondericisi | undefined;
@@ -58,11 +66,23 @@ const zarfVerisi = <T>(sema: z.ZodType<T>, govde: string): T | null => {
   }
 };
 
-const siteyiBul = (baglam: HaberBaglami, yer: string): HaberSitesi => {
-  const site = baglam.siteler().find((s) => s.yer === yer);
+// Sitenin ucunun reddi (422): satıştaki olmayan ya da demo site. Bilinmeyen ayrıntı demo sayılır.
+const siteninReddi = (govde: string): "satista-degil" | "demo-site" => {
+  try {
+    const { hata } = JSON.parse(govde) as { hata?: { ayrinti?: unknown } };
+    return hata?.ayrinti === "satista-degil" ? "satista-degil" : "demo-site";
+  } catch {
+    return "demo-site";
+  }
+};
+
+const siteyiBul = async (baglam: HaberBaglami, yer: string): Promise<HaberSitesi> => {
+  const site = (await baglam.siteler()).find((s) => s.yer === yer);
   if (site === undefined) throw new BilinenHata("bulunamadi");
   if (site.tur !== "gercek")
     throw new BilinenHata("is-kurali", [{ alan: "yer", kod: "demo-site" }]);
+  if (site.satista !== true)
+    throw new BilinenHata("is-kurali", [{ alan: "yer", kod: "satista-degil" }]);
   return site;
 };
 
@@ -85,7 +105,7 @@ export const haberAlicilariniOku = async (
   yer: string,
   simdi: Date,
 ): Promise<AliciDurumu> => {
-  const site = siteyiBul(baglam, yer);
+  const site = await siteyiBul(baglam, yer);
   if (site.adres !== null) {
     const cevap = await baglam.iste(site, haberAlicilariYolu);
     const veri =
@@ -184,7 +204,7 @@ export const haberGonder = async (
   if (olay.surum !== g.surum) throw new BilinenHata("cakisma", [{ alan: "", kod: "olay-degisti" }]);
   if (!olay.siteler.includes(g.yer))
     throw new BilinenHata("dogrulama", [{ alan: "yer", kod: "olayin-sitesi-degil" }]);
-  const site = siteyiBul(baglam, g.yer);
+  const site = await siteyiBul(baglam, g.yer);
   const kimlik = randomUUID();
   const haber = { kimlik, tur: g.tur, konu: g.konu, metin: g.metin };
 
@@ -198,7 +218,7 @@ export const haberGonder = async (
   const veri =
     "durum" in cevap && cevap.durum === 200 ? zarfVerisi(yazildiSemasi, cevap.govde) : null;
   if ("durum" in cevap && cevap.durum === 422)
-    throw new BilinenHata("is-kurali", [{ alan: "yer", kod: "demo-site" }]);
+    throw new BilinenHata("is-kurali", [{ alan: "yer", kod: siteninReddi(cevap.govde) }]);
   if (veri !== null) {
     await alicilariSakla(vt, g.yer, veri.alicilar, simdi);
     panel = veri.panel === "alici-yok" ? "yok" : "yazildi";
@@ -234,7 +254,7 @@ export const bekleyenHaberleriYaz = async (
   vt: Veritabani,
   baglam: HaberBaglami,
 ): Promise<{ yazilan: number; bekleyen: number }> => {
-  const siteler = baglam.siteler();
+  const siteler = await baglam.siteler();
   const yerler = siteler.map((s) => s.yer);
   await vt
     .delete(haberAlicilari)
@@ -296,7 +316,7 @@ export const alicilariYenile = async (
   acikYerler: Set<string>,
   simdi: Date,
 ): Promise<void> => {
-  for (const site of baglam.siteler()) {
+  for (const site of await baglam.siteler()) {
     if (site.tur !== "gercek" || site.adres === null || !acikYerler.has(site.yer)) continue;
     const cevap = await baglam.iste(site, haberAlicilariYolu);
     const veri =

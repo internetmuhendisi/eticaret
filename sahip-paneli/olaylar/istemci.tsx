@@ -66,6 +66,7 @@ const kodMetinleri = {
   "metin-gecersiz": "sahip.olay.hata.uzun",
   "yer-tutucu": "sahip.olay.hata.yerTutucu",
   "demo-site": "sahip.olay.hata.demoSite",
+  "satista-degil": "sahip.olay.hata.satistaDegil",
   "alici-bilinmiyor": "sahip.olay.hata.aliciBilinmiyor",
   "eposta-gidemez": "sahip.olay.hata.epostaGidemez",
   "eposta-gidemedi": "sahip.olay.hata.epostaGidemedi",

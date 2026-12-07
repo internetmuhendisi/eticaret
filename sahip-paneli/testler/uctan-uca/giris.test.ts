@@ -972,6 +972,15 @@ test.describe("Olaylar", () => {
       const haberKodu = `haber${ek}`;
       const haberYeri = `deneme/${haberKodu}`;
       sahteSiteKur(process.env["SUNUCU_KAYITLARI"] ?? "", haberKodu, { gorunenAd: "Haber Atölye" });
+      // Haber yalnız satıştaki mağazaya (karar 0253): yoklamanın son cevabı satışta der.
+      await vt.insert(siteDurumlari).values({
+        site: haberYeri,
+        sonuc: "ulasilamadi",
+        deneme_zamani: new Date(),
+        sure_ms: 10,
+        cevap: sahteDurumCevabi({ satis: { satista: true, siparisAliyor: true } }),
+        cevap_zamani: new Date(Date.now() - 10 * 60_000),
+      });
       const haberOlayi = await olayAc(
         vt,
         {

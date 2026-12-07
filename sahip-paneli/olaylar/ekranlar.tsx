@@ -314,6 +314,11 @@ export function OlayEkrani({
       }
     >
       <Haberler haberler={haberler} yerAdi={yerAdi} />
+      {haberSiteleri.length === 0 ? (
+        <p className="m-0 text-kucuk text-soluk-yazi">
+          {metin("sahip.olay.haber.yalnizSatistaki")}
+        </p>
+      ) : null}
     </KartBolumu>
   );
 

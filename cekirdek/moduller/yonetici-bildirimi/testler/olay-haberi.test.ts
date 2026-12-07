@@ -186,6 +186,24 @@ describe("mağaza sahibine olay haberi", () => {
     expect(await epostalar(h.vt, g.kimlik)).toHaveLength(0);
   });
 
+  it("satışa açılmamış ve açılış anı gelmemiş gerçek mağazada haber yazılmaz, alıcılar okunur", async () => {
+    const h = await hazirla({ sahipler: 1 });
+    for (const satisaAcilis of [
+      { durum: "kapali" as const },
+      { durum: "zamanli" as const, an: new Date(Date.now() + 3_600_000).toISOString() },
+    ]) {
+      const kapali = { ...site, ayarlar: { ...site.ayarlar, satisaAcilis } } as Site;
+      const g = haber();
+      await expect(olayHaberiYaz(h.vt, kapali, g)).rejects.toMatchObject({
+        kod: "is-kurali",
+        ayrinti: "satista-degil",
+      });
+      expect(await panelSatirlari(h.vt, g.kimlik)).toHaveLength(0);
+      expect(await epostalar(h.vt, g.kimlik)).toHaveLength(0);
+      expect(await olayHaberiAlicilari(h.vt, kapali)).toEqual([h.sahipler[0]?.eposta]);
+    }
+  });
+
   it("tam yetkili yönetici yoksa alici-yok", async () => {
     const h = await hazirla({ sahipler: 0 });
     const sonuc = await olayHaberiYaz(h.vt, site, haber());

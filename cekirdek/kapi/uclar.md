@@ -2299,7 +2299,7 @@ Altyapı sahibinin onayladığı olay haberini mağaza sahibine yazar (kart 0442
 - Girdi: `{ kimlik, tur, konu, metin, eposta }`; `kimlik` sahip panelinin haber kaydının kimliği, `tur` `acilis`, `guncelleme` ya da `kapanis` (`olayHaberiTurleri`), `konu` en çok 120 harf ve tek satır, `metin` en çok 2000 harf (boş satırla paragraflara ayrılır), denetim karakteri yok.
 - Servis: `cekirdek/moduller/yonetici-bildirimi/olay-haberi.ts` (`olayHaberiYaz`).
 - Başarılı (200): `{ "basarili": true, "veri": { "panel": "yazildi" | "zaten-yazildi" | "alici-yok", "eposta": "kuyrukta" | "gidemez" | "istenmedi", "alicilar": ["…"] } }`. `gidemez`: sitenin göndericisi ya da gönderen adresi yok, e-postayı sahip paneli gönderir. `alicilar` tam yetkili yöneticilerin e-postalarıdır (karar 0258: sahip paneli saklar).
-- Hatalar: `dogrulama`, `oturum-yok`, `is-kurali` (`demo-site`: demo sitede haber yazılmaz), `istek-siniri`.
+- Hatalar: `dogrulama`, `oturum-yok`, `is-kurali` (`demo-site`: demo sitede haber yazılmaz; `satista-degil`: satışa açılmamış gerçek mağazada, karar 0253), `istek-siniri`.
 
 ### GET /kapi/sahip/olay-haberi-alicilari
 

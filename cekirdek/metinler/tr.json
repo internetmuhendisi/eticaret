@@ -7540,7 +7540,8 @@
         "aliciBilinmiyor": "Alıcılar bilinmiyor: site kapalı ve daha önce okunmadı.",
         "epostaGidemez": "Sahip panelinin e-posta göndericisi yok; haber gönderilemedi.",
         "epostaGidemedi": "E-posta hiçbir alıcıya gidemedi; yeniden deneyin.",
-        "olayinSitesiDegil": "Bu site olayın etkilediği yerlerde değil."
+        "olayinSitesiDegil": "Bu site olayın etkilediği yerlerde değil.",
+        "satistaDegil": "Haber yalnız satıştaki mağazaya verilir; bu mağaza satışta değil."
       },
       "haber": {
         "dugme": "Mağaza sahibine haber",
@@ -7583,7 +7584,8 @@
             "metin": "[Ne etkileniyordu] sorunu [saat]'te giderildi. Siteniz olağan çalışıyor.\n\n[Etkisi: kesinti süresi, etkilenen sipariş var mı.] [Sizin yapmanız gereken bir şey yok.]"
           }
         },
-        "epostaAlt": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın."
+        "epostaAlt": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın.",
+        "yalnizSatistaki": "Haber yalnız olayın etkilediği, satıştaki mağazalara verilir; bu olayda öyle bir mağaza yok."
       }
     }
   }

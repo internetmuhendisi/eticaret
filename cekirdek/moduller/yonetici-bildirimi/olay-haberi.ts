@@ -4,9 +4,11 @@
 // olur. E-posta yönetici bildirimlerinin ayarına bakmaz: haberi altyapı sahibi onaylamıştır, kapatılamaz ve alıcısı
 // değiştirilemez. Aynı haber (sahip panelinin haber kimliği) ikinci kez yazılmaz: site kapalıyken e-postayı sahip
 // paneli kendisi gönderir, site açılınca aynı kimlikle yalnız panel satırını yazar (eposta: false).
-// Demo sitede haber yazılmaz (karar 0253): uç is-kurali verir.
+// Demo sitede ve satışta olmayan gerçek mağazada haber yazılmaz (karar 0253): uç is-kurali verir (`demo-site`,
+// `satista-degil`). Alıcılar satışa açılmadan da okunur.
 
 import { count, eq, sql } from "drizzle-orm";
+import { satistaMi } from "../../ayar-semasi/satis.ts";
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import { type OlayHaberiTuru, panelBildirimIzni } from "../../kayitlar/yonetici-bildirimi.ts";
@@ -54,6 +56,8 @@ export const olayHaberiYaz = async (
   g: OlayHaberiGirdisi,
 ): Promise<OlayHaberiSonucu> => {
   demoDegil(site);
+  // Haber yalnız satıştaki mağazaya (karar 0253); sahip paneli de denetler, site bugünkü ayarıyla yeniden sorar.
+  if (!satistaMi(site)) throw new BilinenHata("is-kurali", "satista-degil");
   const anahtar = olayHaberiAnahtari(g.kimlik);
   const gidebilir = epostaGidebilirMi(site.ayarlar);
   return vt.transaction(async (islem) => {
