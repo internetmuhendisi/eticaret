@@ -41,12 +41,9 @@ export const denemeSiteKlasoru = (girdi: {
     },
   };
   writeFileSync(join(klasor, "kimlik.json"), `${JSON.stringify(kimlik, null, 2)}\n`);
-  const ayarlar = denemeSitesiAyarDosyasi();
   writeFileSync(
     join(klasor, "ayarlar.json"),
-    satistakiGercek
-      ? `${JSON.stringify({ ...JSON.parse(ayarlar), satisaAcilis: { durum: "acik" } }, null, 2)}\n`
-      : ayarlar,
+    denemeSitesiAyarDosyasi({ satisaAcik: satistakiGercek }),
   );
   mkdirSync(join(klasor, markaKlasoru));
   writeFileSync(join(klasor, markaKlasoru, "logo.webp"), logo);

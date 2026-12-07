@@ -654,6 +654,10 @@ describe("kayıt", () => {
         "trendyol-ret": { urun: "Deneme Atkı" },
         "trendyol-siparis-ret": { tur: "tedarik-edilemedi" },
         surum: { surum: "0.93.0", notlar: ["Kuponlara bitiş saati eklendi."] },
+        "olay-haberi": {
+          konu: "Ödeme sağlayıcısında gecikme",
+          metin: "Birinci paragraf.\n\nİkinci paragraf.",
+        },
       };
       const sonuc = panelBildiriminiKur(
         {
