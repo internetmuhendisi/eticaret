@@ -12,7 +12,7 @@ import { SayiKutusu } from "../../cekirdek/yonetim-paneli/sayi-kutusu";
 import { olayAdresi } from "../adresler";
 import type { KontrolKodu } from "../bekci/kontroller";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
-import { AdimIsareti, KapsamDuzenle } from "./istemci";
+import { AdimIsareti, type HaberSitesiSecimi, HaberVer, KapsamDuzenle } from "./istemci";
 import { type OlayOnemi, type OlayTuru, olayAdimlari } from "./kayit";
 import type { Olay, OlayAyrintisi, OlayOzeti } from "./servis";
 
@@ -206,22 +206,35 @@ const zamanlar = (olay: Olay): [string, string][] => {
   ];
 };
 
-function Haberler({ haberler }: { haberler: OlayAyrintisi["haberler"] }) {
+function Haberler({
+  haberler,
+  yerAdi,
+}: {
+  haberler: OlayAyrintisi["haberler"];
+  yerAdi: (yer: string) => string;
+}) {
   return haberler.length === 0 ? (
     <p className="m-0 text-soluk-yazi">{metin("sahip.olay.ekran.haberlerBos")}</p>
   ) : (
     <ol className="m-0 flex flex-col gap-2 p-0">
       {haberler.toReversed().map((h) => (
-        <li key={h.kimlik} className="flex flex-wrap justify-between gap-2">
-          <span className="flex flex-wrap gap-2">
-            <strong>{metin(`sahip.olay.ekran.haberTur.${h.tur as "acilis"}`)}</strong>
-            <span className="text-soluk-yazi">
-              {metin(`sahip.olay.ekran.haberKanal.${h.kanal as "eposta"}`)}
+        <li key={h.kimlik} className="flex flex-col gap-1">
+          <span className="flex flex-wrap justify-between gap-2">
+            <span className="flex flex-wrap gap-2">
+              <strong>{metin(`sahip.olay.ekran.haberTur.${h.tur as "acilis"}`)}</strong>
+              <span className="text-soluk-yazi">{yerAdi(h.yer)}</span>
             </span>
+            <time dateTime={h.an.toISOString()} className="text-soluk-yazi">
+              {an(h.an)}
+            </time>
           </span>
-          <time dateTime={h.an.toISOString()} className="text-soluk-yazi">
-            {an(h.an)}
-          </time>
+          <span className="break-words">{h.konu}</span>
+          <span className="text-kucuk text-soluk-yazi">
+            {doldur(metin("sahip.olay.ekran.ayracli"), {
+              sol: metin(`sahip.olay.haber.panelDurumu.${h.panel as "yazildi"}`),
+              sag: metin(`sahip.olay.haber.epostaGonderen.${h.eposta as "site"}`),
+            })}
+          </span>
         </li>
       ))}
     </ol>
@@ -231,9 +244,12 @@ function Haberler({ haberler }: { haberler: OlayAyrintisi["haberler"] }) {
 export function OlayEkrani({
   ayrinti,
   yerAdi,
+  haberSiteleri,
 }: {
   ayrinti: OlayAyrintisi;
   yerAdi: (yer: string) => string;
+  // Olayın etkilediği gerçek mağazalar: haber yalnız onlara verilir (karar 0253).
+  haberSiteleri: HaberSitesiSecimi[];
 }) {
   const { olay, uyarilar, haberler } = ayrinti;
   const kapsamSatirlari: [string, string][] = [
@@ -280,8 +296,24 @@ export function OlayEkrani({
     </KartBolumu>
   );
   const haberBolumu = (
-    <KartBolumu kimlik="olay-haber" baslik={metin("sahip.olay.ekran.haberler")}>
-      <Haberler haberler={haberler} />
+    <KartBolumu
+      kimlik="olay-haber"
+      baslik={metin("sahip.olay.ekran.haberler")}
+      eylem={
+        haberSiteleri.length === 0 ? null : (
+          <HaberVer
+            olay={olay.kimlik}
+            surum={olay.surum}
+            onem={olay.onem}
+            siteler={haberSiteleri}
+            ilkTur={
+              olay.kapanma !== null ? "kapanis" : haberler.length === 0 ? "acilis" : "guncelleme"
+            }
+          />
+        )
+      }
+    >
+      <Haberler haberler={haberler} yerAdi={yerAdi} />
     </KartBolumu>
   );
 

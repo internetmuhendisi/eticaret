@@ -4,18 +4,24 @@
 // sitede red; alıcısız sitede "alici-yok"; zilde konu başlık, paragraflar madde.
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import { eq, like } from "drizzle-orm";
+import { eq, like, sql } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Site, siteKlasorunuOku } from "../../../ayar-semasi/site-klasoru.ts";
 import { baglantiyiKapat, type Veritabani } from "../../../veritabani/baglanti.ts";
 import { denemeSitesiAc } from "../../../veritabani/testler/deneme-sitesi.ts";
+import { kilitBekleyeniGor } from "../../../veritabani/testler/kilit-bekleyen.ts";
 import { panelBildiriminiKur } from "../../../yonetim-paneli/bildirimler/veri.ts";
 import { rolVer, tamYetkiliYoneticiAc, yoneticininYetkileri } from "../../ekip/servis.ts";
 import { epostaKayitlari } from "../../eposta/model.ts";
 import { hesapAc } from "../../oturum/servis.ts";
 import { panelBildirimleri } from "../model.ts";
-import { olayHaberiAlicilari, olayHaberiAnahtari, olayHaberiYaz } from "../olay-haberi.ts";
-import { panelBildirimleriniOku } from "../panel.ts";
+import {
+  type OlayHaberiSonucu,
+  olayHaberiAlicilari,
+  olayHaberiAnahtari,
+  olayHaberiYaz,
+} from "../olay-haberi.ts";
+import { panelBildirimiYaz, panelBildirimleriniOku } from "../panel.ts";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -127,6 +133,27 @@ describe("mağaza sahibine olay haberi", () => {
     expect(sonuclar.map((s) => s.panel).sort()).toEqual(["yazildi", "zaten-yazildi"]);
     expect(await panelSatirlari(h.vt, g.kimlik)).toHaveLength(1);
     expect(await epostalar(h.vt, g.kimlik)).toHaveLength(1);
+  });
+
+  it("açık duran yazmanın arkasındaki istek kilitte bekler ve zaten yazıldı der (sıra kurularak)", async () => {
+    const h = await hazirla({ sahipler: 1 });
+    const g = haber();
+    const anahtar = olayHaberiAnahtari(g.kimlik);
+    let ikinci: Promise<OlayHaberiSonucu> | undefined;
+    await h.vt.transaction(async (islem) => {
+      // Birinci istek kilidi aldı ve satırı yazdı, henüz kaydetmedi; ikinci istek ancak şimdi başlar.
+      await islem.execute(sql`select pg_advisory_xact_lock(hashtext(${anahtar}))`);
+      await panelBildirimiYaz(islem, {
+        bildirim: "olay-haberi",
+        anahtar,
+        kayit: null,
+        ozet: { tur: g.tur, konu: g.konu, metin: g.metin },
+      });
+      ikinci = olayHaberiYaz(h.vt, site, { ...g, eposta: false });
+      await kilitBekleyeniGor(h.vt);
+    });
+    expect((await ikinci)?.panel).toBe("zaten-yazildi");
+    expect(await panelSatirlari(h.vt, g.kimlik)).toHaveLength(1);
   });
 
   it("gönderen adresi ya da gönderici yoksa e-posta yazılmaz, sonuç gidemez", async () => {

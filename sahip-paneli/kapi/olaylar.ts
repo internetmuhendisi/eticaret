@@ -6,10 +6,10 @@ import { ucTanimla } from "../../cekirdek/kapi/uc";
 import { BilinenHata } from "../../cekirdek/kapi/zarf";
 import { herkeseAcik } from "../../cekirdek/kayitlar/izinler";
 import { olayHaberiSinirlari, olayHaberiTurleri } from "../../cekirdek/kayitlar/yonetici-bildirimi";
-import { yerelZamandan } from "../../cekirdek/metinler/bicimleyici";
+import { kisaTarihSaat, yerelZamandan } from "../../cekirdek/metinler/bicimleyici";
 import { duzMetinSemasi } from "../../cekirdek/metinler/duz-metin";
 import { kimlikSemasi } from "../../cekirdek/veritabani/kimlik";
-import { sahipSaatDilimi } from "../metin";
+import { sahipDili, sahipSaatDilimi } from "../metin";
 import { haberAlicilariniOku, haberGonder } from "../olaylar/haber";
 import { haberBaglami } from "../olaylar/haber-baglami";
 import { olayAdimlari, olayAyari, olayOnemleri, olayTurleri } from "../olaylar/kayit";
@@ -158,6 +158,13 @@ export const olayHaberiAlicilariUcu = ucTanimla({
       girdi.yer,
       new Date(),
     );
-    return { ...durum, an: durum.an?.toISOString() ?? null };
+    // Ekran anı sahip panelinin saat diliminde yazılı alır.
+    return {
+      ...durum,
+      an:
+        durum.an === null
+          ? null
+          : kisaTarihSaat(durum.an, { dil: sahipDili, saatDilimi: sahipSaatDilimi }),
+    };
   },
 });

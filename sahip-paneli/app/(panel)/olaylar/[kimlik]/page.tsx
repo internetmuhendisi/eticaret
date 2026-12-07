@@ -29,6 +29,10 @@ export default async function OlaySayfasi({ params }: Parametreler) {
   const ayrinti = await oku((await params).kimlik);
   if (ayrinti === null) notFound();
   const { olay } = ayrinti;
+  const siteler = sunucudakiSiteler();
+  const haberSiteleri = siteler
+    .filter((s) => s.kimlik?.tur === "gercek" && olay.siteler.includes(s.anahtar))
+    .map((s) => ({ yer: s.anahtar, ad: s.kimlik?.gorunenAd ?? s.kodAdi }));
   return (
     <PanelSayfaIskeleti
       yol={[{ ad: metin("sahip.olay.baslik"), adres: olaylarAdresi }, { ad: olay.baslik }]}
@@ -44,7 +48,7 @@ export default async function OlaySayfasi({ params }: Parametreler) {
         ) : null
       }
     >
-      <OlayEkrani ayrinti={ayrinti} yerAdi={yerAdi(sunucudakiSiteler())} />
+      <OlayEkrani ayrinti={ayrinti} yerAdi={yerAdi(siteler)} haberSiteleri={haberSiteleri} />
     </PanelSayfaIskeleti>
   );
 }
