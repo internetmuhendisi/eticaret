@@ -20,6 +20,7 @@ import {
   planHatalari,
   planSatirlari,
   siradakiAdim,
+  sitePlani,
   siteyiBitir,
   yedegiSec,
   yeniDurum,
@@ -188,6 +189,14 @@ describe("sitenin çekirdek kaydı", () => {
     ];
     expect(etkinYayin(donulmus)?.kayit).toBe("k1");
   });
+
+  it("eski sürümün yayınında site klasörü kendi kaydından, olağan yayında çekirdeğin kaydından", () => {
+    const eski = { ...kayit(4, {}), kayit: "cekirdek", siteKaydi: "site" };
+    const plan = (k: YayinKaydi[]) =>
+      sitePlani({ ortam: "deneme", kodAdi: "x", dosyalar: [], ozetler: [], kayitlar: k }).cekirdek;
+    expect(plan([kayit(1, {}), eski])).toMatchObject({ kayit: "cekirdek", siteKaydi: "site" });
+    expect(plan([kayit(1, {})])).toMatchObject({ kayit: "k1", siteKaydi: "k1" });
+  });
 });
 
 describe("sitelerin planı", () => {
@@ -225,7 +234,7 @@ describe("sitelerin planı", () => {
 
   it("planın eksikleri: yedeksiz site ve yayın kaydı olmayan site", () => {
     const yedekli = { ad: "20261207T000001Z-gece.dump.age", ozetli: true };
-    const cekirdek = { no: 3, kayit: "abc", surum: "0.1.0" };
+    const cekirdek = { no: 3, kayit: "abc", siteKaydi: "abc", surum: "0.1.0" };
     expect(
       planHatalari([
         { ortam: "deneme", kodAdi: "a", yedek: yedekli, cekirdek },
@@ -243,7 +252,7 @@ describe("sitelerin planı", () => {
       ortam: "deneme",
       kodAdi: "ornek-magaza",
       yedek: { ad: "20261207T000001Z-gece.dump.age", ozetli: false },
-      cekirdek: { no: 25, kayit: "c3e38c71aaaa", surum: "0.96.0" },
+      cekirdek: { no: 25, kayit: "c3e38c71aaaa", siteKaydi: "c3e38c71aaaa", surum: "0.96.0" },
     };
     const sahip = { ...plan, kodAdi: "altyapi--sahip" };
     const prova = planSatirlari("prova", felaketSunucusuTanimi("prova"), "deneme/x", [
@@ -265,8 +274,11 @@ describe("sitelerin planı", () => {
 
 describe("komutun seçenekleri", () => {
   it.each([
-    [["--prova"], { kip: "prova", anaDustu: false, onayli: false }],
-    [["--gercek", "--ana-dustu", "--onayli"], { kip: "gercek", anaDustu: true, onayli: true }],
+    [["--prova"], { kip: "prova", anaDustu: false, onayli: false, adimOnaylari: [] }],
+    [
+      ["--gercek", "--ana-dustu", "--onayli", "--adim-onayi=adresler"],
+      { kip: "gercek", anaDustu: true, onayli: true, adimOnaylari: ["adresler"] },
+    ],
   ])("%j", (argumanlar, beklenen) => {
     expect(girdiyiOku(argumanlar)).toEqual(beklenen);
   });

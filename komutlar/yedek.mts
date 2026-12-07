@@ -1105,6 +1105,13 @@ fi
 printf 'tablo=%s\\n' "$(docker exec ${guvenliOturum} ${kutu} psql -U postgres -d "${yeni}" -Atc "select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema')" </dev/null)"`);
 };
 
+// Yedeklerden kurulan sunucuda (kart 0445) yana açılmış veritabanının gösterdiği dosyalar depodan getirilir.
+export const yanDosyalariGetirmeBetigi = (
+  ortam: Ortam,
+  site: { kodAdi: string; numara: number },
+  anahtar: string,
+): string => dosyaGetirmeBetigi(ortam, site, geciciAd(siteVeritabaniAdi(site.kodAdi)), anahtar);
+
 // Yedeklerden kurulan sunucuda (kart 0445) yana açılmış yedek canlı veritabanının yerine konur. Yalnız canlı
 // veritabanında hiç tablo yoksa (sitenin kullanıcısıyla yeni açılmış) yapılır; tablosu olan veritabanına dokunulmaz.
 // Sitenin kutusu yoktur, yer değiştirme ve sağlık ölçümü yoktur: çekirdek sonra yayınlanır.

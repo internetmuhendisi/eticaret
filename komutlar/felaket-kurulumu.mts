@@ -217,7 +217,8 @@ export type SitePlani = {
   kodAdi: string;
   yedek: { ad: string; ozetli: boolean } | undefined;
   // Sahip panelinin çekirdeği yayını kendi kaydındandır; site hiç yayınlanmadıysa undefined.
-  cekirdek: { no: number; kayit: string; surum: string } | undefined;
+  // kayit çekirdeğin, siteKaydi site klasörünün kaydıdır (eski sürümün yayınında ayrıdır, karar 0252).
+  cekirdek: { no: number; kayit: string; siteKaydi: string; surum: string } | undefined;
 };
 
 export const sitePlani = (g: {
@@ -232,7 +233,14 @@ export const sitePlani = (g: {
     ortam: g.ortam,
     kodAdi: g.kodAdi,
     yedek: yedegiSec(g.dosyalar, g.ozetler),
-    cekirdek: yayin ? { no: yayin.no, kayit: yayin.kayit, surum: yayin.surum } : undefined,
+    cekirdek: yayin
+      ? {
+          no: yayin.no,
+          kayit: yayin.kayit,
+          siteKaydi: (yayin as YayinKaydi & { siteKaydi?: string }).siteKaydi ?? yayin.kayit,
+          surum: yayin.surum,
+        }
+      : undefined,
   };
 };
 

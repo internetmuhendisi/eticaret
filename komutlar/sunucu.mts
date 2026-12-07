@@ -352,7 +352,7 @@ export const sshKomutu = (
   {
     kullanici = sunucuTanimi.kullanici as string,
     ek = [] as string[],
-    girdi = undefined as string | undefined,
+    girdi = undefined as string | Buffer | undefined,
     // Varsayılan iki dakika; uzun işler (deneme, kayıt araması) kendi süresini verir.
     sure = 120_000,
   } = {},
