@@ -24,7 +24,7 @@ const kayit = (no: number, surum: string, ek: Partial<YayinKaydi> = {}): YayinKa
   sonuc: "basarili",
   degisiklikToplami: 0,
   degisiklikNotlari: [],
-  cekirdekIzi: `iz${surum}`,
+  cekirdekIzi: `iz${surum}:abc`,
   ...ek,
 });
 
@@ -50,8 +50,9 @@ describe("eski sürümün kuralları", () => {
     kodAdi: "toprak-atolye",
     denemeSitesi: "ornek-magaza",
     denemeYayini: kayit(3, "0.96.0"),
+    kayitVar: true,
     ataMi: true,
-    iz: "iz0.96.0",
+    iz: "iz0.96.0:abc",
     farklar: [],
     ...ek,
   });
@@ -83,7 +84,15 @@ describe("eski sürümün kuralları", () => {
     expect(eskiSurumHatalari(girdi({ iz: undefined }))).toEqual([
       "çekirdeğin kaydının (kayit3) parmak izi hesaplanamadı",
     ]);
-    expect(eskiSurumHatalari(girdi({ iz: "baska" })).join()).toMatch(/parmak izi .* aynı değil/);
+    expect(eskiSurumHatalari(girdi({ iz: "iz0.96.0:baska" })).join()).toMatch(
+      /parmak izi .* aynı değil/,
+    );
+    expect(eskiSurumHatalari(girdi({ iz: "v2:x" })).join()).toMatch(
+      /başka biçimde .*karşılaştırılamaz/,
+    );
+    expect(eskiSurumHatalari(girdi({ kayitVar: false, ataMi: false }))).toEqual([
+      "çekirdeğin kaydı kayit3 bu bilgisayarda yok (git fetch)",
+    ]);
     expect(eskiSurumHatalari(girdi({ farklar: ["ayarlar.json"] })).join()).toMatch(
       /site klasörü kayit3 kaydındakinden farklı .*: ayarlar\.json/,
     );

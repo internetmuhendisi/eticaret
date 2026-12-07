@@ -19,7 +19,6 @@ import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
-import { cekirdekIzi } from "./cekirdek-izi.mts";
 import { siteNumarasiAl } from "./gizli-bilgi.mts";
 import { denemeSitesiKodu } from "./guncelleme.mts";
 import { yayiniDurdurmayanSatir, yayinOrtami } from "./on-kapi.mts";
@@ -27,17 +26,15 @@ import { kok, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 import { kayitlariOku, yayinla } from "./yayin.mts";
 import {
   asilAdresKilidi,
-  denemedekiSurumYayini,
   eskiCekirdegiHazirla,
-  eskiSurumHatalari,
+  eskiSurumuOlc,
   kayittanSiteKlasoru,
-  siteKlasoruFarklari,
   yayinGoruntusunuHazirla,
   yayinKilitleri,
 } from "./yayin-hazirligi.mts";
 
 let gecici: string | undefined;
-let eskiGecici: string | undefined;
+let eskiTemizle: (() => void) | undefined;
 let eskiKopyayiKaldir: (() => string | undefined) | undefined;
 try {
   const [klasor, ortam] = process.argv.slice(2);
@@ -94,44 +91,20 @@ try {
   if (kimlik.cekirdekSurumu === cekirdekSurumu) {
     etiket = yayinGoruntusunuHazirla(kimlik.cekirdekSurumu, kayit);
   } else {
-    const denemeYayini = denemedekiSurumYayini(
-      kayitlariOku(sunucu.ipv4, yayinOrtami, denemeSitesiKodu),
-      kimlik.cekirdekSurumu,
-    );
-    let iz: string | undefined;
-    let ataMi = false;
-    let farklar: string[] = [];
-    if (denemeYayini !== undefined) {
-      const k = denemeYayini.kayit;
-      ataMi = spawnSync("git", ["-C", kok, "merge-base", "--is-ancestor", k, kayit]).status === 0;
-      try {
-        iz = cekirdekIzi(kok, k);
-      } catch {
-        iz = undefined;
-      }
-      if (ataMi) {
-        // Demo paketleri çekirdeğin kaydından; site klasörü iki kayıtta karşılaştırılır.
-        if (gecici) rmSync(gecici, { recursive: true, force: true });
-        siteKlasoru = kayittanSiteKlasoru(kayit, klasor, k);
-        gecici = dirname(dirname(siteKlasoru));
-        const eski = kayittanSiteKlasoru(k, klasor, k);
-        eskiGecici = dirname(dirname(eski));
-        farklar = siteKlasoruFarklari(siteKlasoru, eski);
-      }
-    }
-    const hatalar = eskiSurumHatalari({
-      surum: kimlik.cekirdekSurumu,
-      cekirdek: cekirdekSurumu,
+    // Önkoşulla aynı ölçüm (yayin-hazirligi.mts): site klasörü bu kayıttan, demo paketleri çekirdeğin kaydından.
+    const olcum = eskiSurumuOlc({
+      kayit,
+      klasor,
       kodAdi: kimlik.kodAdi,
-      denemeSitesi: denemeSitesiKodu,
-      denemeYayini,
-      ataMi,
-      iz,
-      farklar,
+      surum: kimlik.cekirdekSurumu,
+      denemeKayitlari: kayitlariOku(sunucu.ipv4, yayinOrtami, denemeSitesiKodu),
     });
-    if (hatalar.length > 0 || denemeYayini === undefined) {
-      throw new Error(`Eski sürümün yayını yapılmaz:\n  ${hatalar.join("\n  ")}`);
+    eskiTemizle = olcum.temizle;
+    const { denemeYayini } = olcum;
+    if (olcum.hatalar.length > 0 || denemeYayini === undefined || !olcum.siteKlasoru) {
+      throw new Error(`Eski sürümün yayını yapılmaz:\n  ${olcum.hatalar.join("\n  ")}`);
     }
+    siteKlasoru = olcum.siteKlasoru;
     cekirdekKaydi = denemeYayini.kayit;
     console.log(
       `eski sürüm  ${kimlik.cekirdekSurumu}: çekirdek ${cekirdekKaydi.slice(0, 12)} (deneme sitesinin yayın ${denemeYayini.no}), site klasörü ${kayit.slice(0, 12)}`,
@@ -165,7 +138,7 @@ try {
 } finally {
   // Kayıttan çıkarılan geçici klasörler ve eski çekirdeğin kopyası silinir.
   if (gecici) rmSync(gecici, { recursive: true, force: true });
-  if (eskiGecici) rmSync(eskiGecici, { recursive: true, force: true });
+  eskiTemizle?.();
   const kalan = eskiKopyayiKaldir?.();
   if (kalan) console.error(`uyarı: eski çekirdeğin kopyası kaldırılamadı: ${kalan}`);
 }

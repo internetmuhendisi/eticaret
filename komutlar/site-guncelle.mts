@@ -68,6 +68,7 @@ import { kok, sshKomutu, kayitlariOku as sunuculariOku } from "./sunucu.mts";
 import { surumBildirimiGonder } from "./sunucu-site-islemi.mts";
 import { sunucudaCalistir, veritabaniKutusu } from "./sunucu-veritabani.mts";
 import { disaridanIste, geriDon, kayitlariOku } from "./yayin.mts";
+import { eskiSurumuOlc } from "./yayin-hazirligi.mts";
 import { dosyaYedegiBetigi, yedekAlmaBetigi } from "./yedek.mts";
 
 export const durumKlasoru = join(kok, "sunucu", "olusan", "guncelleme");
@@ -80,6 +81,8 @@ export type GuncellemeAraclari = {
   etkinYayin: (kodAdi: string) => YayinKaydi | undefined;
   // Sitenin bütün yayın kayıtları (deneme sitesinde hedef sürümün dönemi buradan okunur).
   yayinKayitlari: (kodAdi: string) => YayinKaydi[];
+  // Eski sürümün yayın kuralları (yayın komutunun aynı ölçümü, yayin-hazirligi.mts eskiSurumuOlc): boşsa tutar.
+  eskiSurumOlc: (kodAdi: string, surum: string) => string[];
   saglik: (kodAdi: string) => Promise<{ surum?: string; hata?: string }>;
   bekci: (kodAdi: string) => BekciDurumu;
   olaylar: (kodAdi: string, sinirSaniye: number) => OlayOzu[];
@@ -101,6 +104,9 @@ export type GuncellemeGirdisi = {
   hedef: string;
   aradaki: AradakiSurumler;
   onaylar: readonly string[];
+  // Ana daldaki çekirdeğin sürümü. Hedef bundan eskiyse eski sürümün yayın kuralları önkoşulda ölçülür (kart 0436);
+  // verilmezse hedef çekirdeğin sürümü sayılır.
+  cekirdek?: string;
 };
 
 export type GuncellemeSonu =
@@ -166,6 +172,9 @@ const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
             bekci: a.bekci(denemeSitesiKodu),
           },
         }),
+    ...(g.cekirdek !== undefined && g.hedef !== g.cekirdek
+      ? { eskiSurum: a.eskiSurumOlc(g.kodAdi, g.hedef) }
+      : {}),
     simdi: a.simdi(),
   });
 };
@@ -365,6 +374,17 @@ export const gercekAraclar = (): GuncellemeAraclari => {
     yaz: (satir) => console.log(satir),
     etkinYayin: (kodAdi) => etkinKaydi(kayitlariOku(ipv4, yayinOrtami, kodAdi)),
     yayinKayitlari: (kodAdi) => kayitlariOku(ipv4, yayinOrtami, kodAdi),
+    eskiSurumOlc: (kodAdi, surum) => {
+      const olcum = eskiSurumuOlc({
+        kayit: git(["rev-parse", "HEAD"]),
+        klasor: `siteler/${kodAdi}`,
+        kodAdi,
+        surum,
+        denemeKayitlari: kayitlariOku(ipv4, yayinOrtami, denemeSitesiKodu),
+      });
+      olcum.temizle();
+      return olcum.hatalar;
+    },
     saglik: async (kodAdi) => {
       const yanit = await disaridanIste(ipv4, kodAdi, "/kapi/herkese-acik/saglik");
       if (yanit.durum !== 200) return { hata: `sağlık ucu ${yanit.durum || "yanıt vermedi"}` };
@@ -454,17 +474,43 @@ export const gercekAraclar = (): GuncellemeAraclari => {
 
 // --- Komut satırı ---
 
-// Hedef: --surum; verilmezse yarım güncellemenin (ya da kaydı yazılamamış sonucun) hedefi, o da yoksa çekirdeğin
-// sürümü. Yarım güncellemeye başka hedef verilirse baslangicDurumu durdurur.
+// Hedef: --surum; verilmezse yarım güncellemenin (ya da kaydı yazılamamış sonucun) hedefi; geri dönülmüş ya da yayını
+// düşmüş güncellemenin hedefi kimliğe yazılmışsa o hedef (yeniden deneme hedefi sessizce değiştirmez); o da yoksa
+// çekirdeğin sürümü. Yarım güncellemeye başka hedef verilirse baslangicDurumu durdurur.
 export const komutunHedefi = (
   surum: string | undefined,
   onceki: GuncellemeDurumu | undefined,
+  kimlikSurumu: string,
   cekirdek: string = cekirdekSurumu,
-): string =>
-  surum ??
-  (onceki !== undefined && (onceki.sonuc === undefined || onceki.kayitYazildi === false)
-    ? onceki.hedef
-    : cekirdek);
+): string => {
+  if (surum !== undefined) return surum;
+  if (onceki === undefined) return cekirdek;
+  if (onceki.sonuc === undefined || onceki.kayitYazildi === false) return onceki.hedef;
+  const tekrar =
+    onceki.hedef === kimlikSurumu &&
+    (onceki.sonuc === "geri-donuldu" || onceki.sonuc === "yayin-basarisiz");
+  return tekrar ? onceki.hedef : cekirdek;
+};
+
+// Komutun başlangıç durumu: hedef (komutunHedefi), başlangıç (baslangicDurumu) ve yeni güncellemede hedefin denetimi.
+// Hedef, güncellemenin başladığı sürümle denetlenir: yarım ya da geri dönülmüş güncellemede kimlik hedefe geçmiştir.
+// Çekirdeğin sürümüne giden güncellemede "güncellenecek bir şey yok" önkoşulda söylenir.
+export const komutunBaslangici = (
+  surum: string | undefined,
+  onceki: GuncellemeDurumu | undefined,
+  kimlikSurumu: string,
+  cekirdek: string = cekirdekSurumu,
+  bilinenler: readonly string[] = Object.keys(surumBilgileri),
+): GuncellemeDurumu | { hata: string } => {
+  const durum = baslangicDurumu(
+    onceki,
+    kimlikSurumu,
+    komutunHedefi(surum, onceki, kimlikSurumu, cekirdek),
+  );
+  if ("hata" in durum || durum.yapilan.length > 0 || durum.hedef === cekirdek) return durum;
+  const hatalar = hedefSurumHatalari(durum.hedef, { eski: durum.eski, cekirdek, bilinenler });
+  return hatalar.length > 0 ? { hata: `hedef: ${hatalar.join("; ")}` } : durum;
+};
 
 const durumDosyasi = (kodAdi: string) => join(durumKlasoru, `${kodAdi}.durum.json`);
 
@@ -496,16 +542,7 @@ const calis = async (argumanlar: string[]): Promise<void> => {
   const onceki = existsSync(dosya)
     ? guncellemeDurumuSemasi.parse(JSON.parse(readFileSync(dosya, "utf8")))
     : undefined;
-  const hedef = komutunHedefi(surumler[0], onceki);
-  if (surumler[0] !== undefined) {
-    const hatalar = hedefSurumHatalari(surumler[0], {
-      kimlik: kimlik.cekirdekSurumu,
-      cekirdek: cekirdekSurumu,
-      bilinenler: Object.keys(surumBilgileri),
-    });
-    if (hatalar.length > 0) throw new Error(`--surum: ${hatalar.join("; ")}`);
-  }
-  const durum = baslangicDurumu(onceki, kimlik.cekirdekSurumu, hedef);
+  const durum = komutunBaslangici(surumler[0], onceki, kimlik.cekirdekSurumu);
   if ("hata" in durum) throw new Error(`${dosya}: ${durum.hata}`);
   const aradaki = aradakiSurumler(durum.eski, durum.hedef, {
     geriDonus: geriDonusOkuyucu(join(kok, "cekirdek", "veritabani", "degisiklikler")),
@@ -520,7 +557,14 @@ const calis = async (argumanlar: string[]): Promise<void> => {
     console.log("yedekten    aradaki değişikliklerden biri geri alınamaz: bozulursa geri dönülmez");
   }
   const sonuc = await guncelle(
-    { kodAdi: kimlik.kodAdi, site: { kimlik, ayarlar }, hedef: durum.hedef, aradaki, onaylar },
+    {
+      kodAdi: kimlik.kodAdi,
+      site: { kimlik, ayarlar },
+      hedef: durum.hedef,
+      aradaki,
+      onaylar,
+      cekirdek: cekirdekSurumu,
+    },
     gercekAraclar(),
     durum,
     (d) => {

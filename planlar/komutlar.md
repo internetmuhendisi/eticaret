@@ -96,11 +96,17 @@ Komut: `pnpm site-guncelle siteler/<kod-adi> [--surum=<sürüm>] [--onay=<adım>
 
 Yalnız site klasörü değiştiğinde (örneğin altyapı sahibinin bir ayarı) bu komut değil, yayın komutu kullanılır. Birden çok sitenin sırası kart 0404'tedir; bu komut bir siteyi güncellemektedir.
 
-**Sıra:** Her yeni sürüm önce Örnek Mağaza'ya gider (karar 0007). Başka bir site o sürüme ancak sürüm Örnek Mağaza'da en az 24 saat (güvenlik sürümünde 1 saat) kesintisiz yayında kaldıktan ve o dönemde Örnek Mağaza'da bekçi uyarısı açılmadıktan sonra geçer (açık uyarı her zaman durdurur); komut bunu Örnek Mağaza'nın yayın kayıtlarından ölçer. Örnek Mağaza o arada daha yeni bir sürüme geçmiş olabilir (kart 0436).
+**Sıra:** Her yeni sürüm önce Örnek Mağaza'ya gider (karar 0007). Başka bir site o sürüme ancak şu koşullarla geçer:
+
+- Sürüm Örnek Mağaza'da en az 24 saat (güvenlik sürümünde 1 saat) kesintisiz yayında kalmıştır.
+- Sürüm Örnek Mağaza'da ilk yayına girdiğinden son döneminin bitişinden 15 dakika sonrasına kadar bekçi uyarısı açılmamıştır. Açık uyarı her zaman durdurur.
+- Bu pencere bekçi uyarı kayıtlarının içindedir.
+
+Komut bunu Örnek Mağaza'nın yayın kayıtlarından ölçer. Örnek Mağaza o arada daha yeni bir sürüme geçmiş olabilir (kart 0436, karar 0252).
 
 ### Sorduğu sorular
 
-Komut soru sormaz. Hedef sürüm bu çekirdeğin sürümüdür; ana dal Örnek Mağaza'da bekleme süresini doldurmuş sürümden ilerlediyse o sürüm `--surum` ile verilir (kart 0436, karar 0252). Bu durumda yayının çekirdeği (görüntü, veritabanı değişiklikleri, demo paketleri) Örnek Mağaza'da o sürümü kuran yayının git kaydından alınır; komut, kilitler, kutu tanımı ve site klasörü ana daldandır. Site klasörü o kayıttakiyle aynı olmalıdır (kimlikteki sürüm dışında), parmak izi Örnek Mağaza'daki yayınınkiyle aynı olmalıdır; tutmazsa yayın komutu sunucuya dokunmadan durur. Yarım güncelleme `--surum` verilmeden yeniden çalıştırılınca kendi hedefiyle sürer. Başta aradaki sürümleri, güvenlik sürümlerini, siteden istenenleri ve "yedekten" değişikliği yazar. Mağaza sahibine e-posta gitmez: aradaki sürümlerden biri mağaza sahibine görünürse panelde "Mağazanız güncellendi" bildirimi sürümlerin yenilik notlarıyla çıkar (karar 0246).
+Komut soru sormaz. Hedef sürüm bu çekirdeğin sürümüdür; ana dal Örnek Mağaza'da bekleme süresini doldurmuş sürümden ilerlediyse o sürüm `--surum` ile verilir (kart 0436, karar 0252). Bu durumda yayının çekirdeği (görüntü, veritabanı değişiklikleri, demo paketleri) Örnek Mağaza'da o sürümü kuran yayının git kaydından alınır; komut, kilitler, kutu tanımı ve site klasörü ana daldandır. Site klasörü o kayıttakiyle aynı olmalıdır (kimlikteki sürüm dışında), parmak izi Örnek Mağaza'daki yayınınkiyle aynı olmalıdır. Bunlar önkoşulda, kimlik gönderilmeden ölçülür; yayın komutu aynı ölçümü yeniden yapar ve tutmazsa sunucuya dokunmadan durur. Yarım ya da geri dönülmüş güncelleme, `--surum` ile ya da seçeneksiz yeniden çalıştırılınca kendi hedefiyle sürer. Başta aradaki sürümleri, güvenlik sürümlerini, siteden istenenleri ve "yedekten" değişikliği yazar. Mağaza sahibine e-posta gitmez: aradaki sürümlerden biri mağaza sahibine görünürse panelde "Mağazanız güncellendi" bildirimi sürümlerin yenilik notlarıyla çıkar (karar 0246).
 
 Satıştaki mağaza yalnız güncelleme saatinde yayınlanır (site ayarı `guncellemeSaati`, varsayılan 02.00–05.00 sitenin saat diliminde); saatin dışındaysa komut yayından önce durur, saatinde yeniden çalıştırılır. Büyük sürümde (ilk sayı artıyorsa) komut durur.
 

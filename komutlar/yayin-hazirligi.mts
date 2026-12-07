@@ -9,7 +9,7 @@
 // - Site klasörü çalışma klasöründen değil kayıttan alınır; görüntü bu kayıttan üretilmiş olmalı.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { ayarSemasi } from "../cekirdek/ayar-semasi/ayarlar.ts";
@@ -18,6 +18,8 @@ import { type DemoTanimOzeti, yayinaGidenDemoKodlari } from "../cekirdek/modulle
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
 import { surumKarsilastir } from "../cekirdek/surum-notlari/bilgi.ts";
 import type { YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
+import { cekirdekIzi } from "./cekirdek-izi.mts";
+import { denemeSitesiKodu } from "./guncelleme.mts";
 import { hatDosyasi, hatSonucunuOku } from "./hat-sonucu.mts";
 import { asilAdresiCoz } from "./on-kapi.mts";
 import { herkeseAcikCozulme } from "./on-kapi-olcumleri.mts";
@@ -311,7 +313,8 @@ export type EskiSurumGirdisi = {
   denemeSitesi: string;
   // Deneme sitesinde bu sürümü kuran yayın (denemedekiSurumYayini).
   denemeYayini: YayinKaydi | undefined;
-  // Çekirdeğin kaydı bu kaydın atası mı; kaydın parmak izi (hesaplanamadıysa undefined).
+  // Çekirdeğin kaydı bu bilgisayarda var mı, bu kaydın atası mı; kaydın parmak izi (hesaplanamadıysa undefined).
+  kayitVar: boolean;
   ataMi: boolean;
   iz: string | undefined;
   // Site klasörünün bu kayıttaki ve çekirdeğin kaydındaki hâli arasındaki farklar.
@@ -332,10 +335,17 @@ export const eskiSurumHatalari = (g: EskiSurumGirdisi): string[] => {
   }
   const hatalar: string[] = [];
   const kayit = g.denemeYayini.kayit.slice(0, 12);
+  if (!g.kayitVar) return [`çekirdeğin kaydı ${kayit} bu bilgisayarda yok (git fetch)`];
   if (!g.ataMi) hatalar.push(`çekirdeğin kaydı ${kayit} ana dalın geçmişinde değil`);
+  const kayittaki = g.denemeYayini.cekirdekIzi;
+  const bicim = (iz: string) => iz.split(":")[0];
   if (g.iz === undefined) {
     hatalar.push(`çekirdeğin kaydının (${kayit}) parmak izi hesaplanamadı`);
-  } else if (g.denemeYayini.cekirdekIzi !== undefined && g.denemeYayini.cekirdekIzi !== g.iz) {
+  } else if (kayittaki !== undefined && bicim(kayittaki) !== bicim(g.iz)) {
+    hatalar.push(
+      `deneme sitesindeki yayının parmak izi başka biçimde (${bicim(kayittaki)}, bugünkü ${bicim(g.iz)}): karşılaştırılamaz`,
+    );
+  } else if (kayittaki !== undefined && kayittaki !== g.iz) {
     hatalar.push(
       `çekirdeğin kaydının (${kayit}) parmak izi deneme sitesindeki yayınınkiyle aynı değil (karar 0205)`,
     );
@@ -348,11 +358,73 @@ export const eskiSurumHatalari = (g: EskiSurumGirdisi): string[] => {
   return hatalar;
 };
 
-export const eskiCekirdekKlasoru = (surum: string): string =>
-  join(kok, ".claude", "worktrees", `cekirdek-${surum}`);
+// Her çalıştırmanın kendi kopyası (süreç numarasıyla): aynı sürüme iki yayın birbirinin kopyasını silmez.
+export const eskiCekirdekKlasoru = (surum: string, no: number = process.pid): string =>
+  join(kok, ".claude", "worktrees", `cekirdek-${surum}-${no}`);
+
+// Yayın komutu ve güncellemenin önkoşulu aynı ölçümü yapar (kimlik gönderilmeden önce de). Site klasörü bu kayıttan,
+// demo paketleri çekirdeğin kaydından çıkarılır; temizle geçici klasörleri siler.
+export const eskiSurumuOlc = (g: {
+  kayit: string;
+  klasor: string;
+  kodAdi: string;
+  surum: string;
+  denemeKayitlari: YayinKaydi[];
+}): {
+  hatalar: string[];
+  denemeYayini: YayinKaydi | undefined;
+  siteKlasoru: string | undefined;
+  temizle: () => void;
+} => {
+  const denemeYayini = denemedekiSurumYayini(g.denemeKayitlari, g.surum);
+  const geciciler: string[] = [];
+  const temizle = () => {
+    for (const k of geciciler.splice(0)) rmSync(k, { recursive: true, force: true });
+  };
+  let kayitVar = false;
+  let ataMi = false;
+  let iz: string | undefined;
+  let farklar: string[] = [];
+  let siteKlasoru: string | undefined;
+  try {
+    if (denemeYayini !== undefined) {
+      const k = denemeYayini.kayit;
+      kayitVar = git(["cat-file", "-e", `${k}^{commit}`]).tamam;
+      if (kayitVar) {
+        ataMi = git(["merge-base", "--is-ancestor", k, g.kayit]).tamam;
+        try {
+          iz = cekirdekIzi(kok, k);
+        } catch {
+          iz = undefined;
+        }
+        siteKlasoru = kayittanSiteKlasoru(g.kayit, g.klasor, k);
+        geciciler.push(dirname(dirname(siteKlasoru)));
+        const eski = kayittanSiteKlasoru(k, g.klasor, k);
+        geciciler.push(dirname(dirname(eski)));
+        farklar = siteKlasoruFarklari(siteKlasoru, eski);
+      }
+    }
+  } catch (hata) {
+    temizle();
+    throw hata;
+  }
+  const hatalar = eskiSurumHatalari({
+    surum: g.surum,
+    cekirdek: cekirdekSurumu,
+    kodAdi: g.kodAdi,
+    denemeSitesi: denemeSitesiKodu,
+    denemeYayini,
+    kayitVar,
+    ataMi,
+    iz,
+    farklar,
+  });
+  return { hatalar, denemeYayini, siteKlasoru, temizle };
+};
 
 // Eski çekirdeğin çalışma kopyası ve görüntüsü. Görüntü bilgisayarda o kayıttan üretilmiş duruyorsa yeniden
-// üretilmez. Çalışma kopyası yayından sonra kaldırılır (kaldir); kaldırılamazsa söylenir, yayını değiştirmez.
+// üretilmez. Çalışma kopyası yayından sonra kaldırılır (kaldir); kaldırılamazsa söylenir, yayını değiştirmez. Hazırlık
+// yarıda kalırsa kopya hemen kaldırılır.
 export const eskiCekirdegiHazirla = (
   surum: string,
   kayit: string,
@@ -362,14 +434,25 @@ export const eskiCekirdegiHazirla = (
     const ekle = git(["worktree", "add", "--detach", klasor, kayit]);
     if (!ekle.tamam) throw new Error(`Eski çekirdeğin kopyası açılamadı: ${ekle.hata}`);
   }
+  const kaldir = (): string | undefined => {
+    const sonuc = git(["worktree", "remove", klasor]);
+    return sonuc.tamam ? undefined : sonuc.hata;
+  };
+  try {
+    return { etiket: eskiGoruntuyuHazirla(klasor, surum, kayit), klasor, kaldir };
+  } catch (hata) {
+    const kalan = kaldir();
+    throw kalan ? new Error(`${(hata as Error).message} (kopya kaldırılamadı: ${kalan})`) : hata;
+  }
+};
+
+const eskiGoruntuyuHazirla = (klasor: string, surum: string, kayit: string): string => {
   const kopyada = (argumanlar: string[]) => git(["-C", klasor, ...argumanlar]);
   const bas = kopyada(["rev-parse", "HEAD"]);
   if (bas.cikti !== kayit) {
-    throw new Error(`${klasor} başka bir kayıtta (${bas.cikti.slice(0, 12)}); önce kaldırılır.`);
+    throw new Error(`${klasor} başka bir kayıtta (${bas.cikti.slice(0, 12)}).`);
   }
-  if (kopyada(["status", "--porcelain"]).cikti !== "") {
-    throw new Error(`${klasor} kirli; önce kaldırılır.`);
-  }
+  if (kopyada(["status", "--porcelain"]).cikti !== "") throw new Error(`${klasor} kirli.`);
   const surumDosyasi = readFileSync(join(klasor, "cekirdek", "surum.ts"), "utf8");
   if (!surumDosyasi.includes(`"${surum}"`)) {
     throw new Error(`${kayit.slice(0, 12)} kaydının çekirdeği ${surum} değil.`);
@@ -390,12 +473,5 @@ export const eskiCekirdegiHazirla = (
       `${etiket} ${kayit.slice(0, 12)} kaydından üretilmemiş (görüntüdeki: ${sonra || "yok"}).`,
     );
   }
-  return {
-    etiket,
-    klasor,
-    kaldir: () => {
-      const kaldir = git(["worktree", "remove", klasor]);
-      return kaldir.tamam ? undefined : kaldir.hata;
-    },
-  };
+  return etiket;
 };

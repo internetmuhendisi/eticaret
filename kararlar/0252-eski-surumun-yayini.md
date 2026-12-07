@@ -13,16 +13,24 @@
 
 Komutun kendisi, yayın kilitleri, kutu tanımı ve site klasörü ana dalın kaydından gelir. Yayın kaydında `kayit` çekirdeğin kaydıdır; `siteKaydi` site klasörünün ve komutun kaydıdır.
 
-Yayın şu durumlarda sunucuya dokunmadan durur:
+Aşağıdaki kurallar iki yerde ölçülür. Önce güncellemenin önkoşulunda, kimlik gönderilmeden ve hat çalışmadan önce. Sonra yayın komutunda, aynı işlevle (`eskiSurumuOlc`). Komut şu durumlarda sunucuya dokunmadan durur:
 
 - sürüm çekirdekten eski değil;
 - site Örnek Mağaza'nın kendisi;
 - sürüm Örnek Mağaza'da başarıyla yayınlanmamış;
+- çekirdeğin kaydı bu bilgisayarda yok;
 - çekirdeğin kaydı ana dalın geçmişinde değil;
-- kaydın parmak izi Örnek Mağaza'daki yayınınkiyle aynı değil (karar 0205);
+- kaydın parmak izi Örnek Mağaza'daki yayınınkiyle aynı değil (karar 0205), ya da iz başka biçimde olduğu için karşılaştırılamıyor;
 - site klasörü o kayıttakinden farklı (kimlikteki sürüm dışında).
 
-Deneme sitesinin koşulu genelleşir. Hedef sürüm, Örnek Mağaza'nın yayın kayıtlarından okunan son kesintisiz döneminde en az 24 saat (güvenlik sürümünde 1 saat) yayında kalmış olmalıdır. O dönem içinde açılan uyarı, kapanmış olsa bile durdurur. Açık uyarı her zaman durdurur. Dönem sürüyorsa kural bugünküyle aynıdır.
+Deneme sitesinin koşulu genelleşir:
+
+- Hedef sürüm, Örnek Mağaza'nın yayın kayıtlarından okunan son kesintisiz döneminde en az 24 saat (güvenlikte 1 saat) yayında kalmış olmalıdır.
+- Uyarı penceresi, sürümün Örnek Mağaza'da ilk etkin olduğu andan başlar; aynı çekirdeğin önceki dönemleri de sayılır. Pencere, son dönemin bitişinden 15 dakika sonra biter: uyarı art arda iki kırmızı turda açılır. Bu pencerede açılan uyarı, kapanmış olsa bile durdurur. Açık uyarı her zaman durdurur.
+- Pencerenin başı bekçilerin kuruluşundan (2026-12-03) ya da kapanmış uyarıların saklama süresinden (90 gün) eskiyse durulur, çünkü uyarısızlık ölçülemez. Bekçi sorgusu da uyarıları bu süre kadar okur (eskiden 30 gün).
+- Dönem sürüyorsa kural bugünküyle aynıdır.
+
+Yarım ya da geri dönülmüş güncellemenin hedefi korunur. Komutun önerdiği satırla (`--surum`) ya da seçeneksiz yeniden çalıştırılınca aynı hedefle sürer, hedef sessizce çekirdeğin sürümüne kaymaz. Hedef, kimlikteki değil güncellemenin başladığı sürümle denetlenir.
 
 ## Neden
 
@@ -42,6 +50,7 @@ Site klasörü yalnız kimlikteki sürümde ayrışabilir. Başka bir fark (ayar
 
 - Kutu tanımı ana daldandır. Ana dalda eski çekirdeğin beklediği bir ortam değişkeni kalkarsa sağlık kontrolü geçmez. Bu durumda yayın başarısız biter ve eski kutu çalışmaya devam eder. Kutu tanımının eski çekirdekle uyumu ayrıca denetlenmez, yalnız sağlık kontrolüyle yakalanır.
 - Demo paketleri çekirdeğin kaydından gelir. Site klasörü ana dalın doğrulamasından, ana dalın demo paketleriyle geçer. Eski paketlerin bugünkü doğrulamadan geçmesi ayrıca denetlenmez.
-- Yayın, eski çekirdeğin çalışma kopyasını `.claude/worktrees/cekirdek-<sürüm>` altında açar, bağımlılıkları çevrimdışı kurar ve sonunda kopyayı zorlamadan kaldırır. Kaldırılamazsa söylenir.
+- Yayın, eski çekirdeğin çalışma kopyasını `.claude/worktrees/cekirdek-<sürüm>-<süreç>` altında açar. Her çalıştırmanın kendi kopyası vardır, aynı sürüme iki yayın birbirinin kopyasını silmez. Bağımlılıkları çevrimdışı kurar ve sonunda kopyayı zorlamadan kaldırır. Hazırlık yarıda kalırsa kopya hemen kaldırılır, kaldırılamazsa söylenir.
+- Bağımsız kontrolün altı bulgusu düzeltildi (kart 0436).
 - Eski çekirdeğin görüntüsü bilgisayardaki `altyapi-cekirdek:<sürüm>` etiketini o kayda çevirir.
 - Kapsam yalnız deneme sitesinde yayınlanmış sürümdür. Bir sitenin geçmişteki herhangi bir sürüme dönmesi bu karar değildir: o iş `pnpm geri-don`'dadır.

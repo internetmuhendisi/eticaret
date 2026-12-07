@@ -37,6 +37,14 @@
   - 09d27f9d'nin parmak izi sunucudaki kayıtla aynı (v1:10b2be9b9).
   - Toprak Atölye'nin site klasörü 09d27f9d ile ana dalda aynı.
   - Eski çekirdeğin kopyası açıldı, çevrimdışı kuruldu. Görüntü 48 saniyede o kayıttan üretildi, ikinci çağrıda yeniden üretilmedi. Kopya zorlamadan kaldırıldı.
+- Bağımsız kontrolün altı bulgusu düzeldi, her biri bozularak denendi ve kırmızıya düştü:
+  - Kimlik gönderildikten sonra komutun önerdiği `--surum` satırı "yeni değil" diye duruyordu. Geri dönülmüş güncellemenin seçeneksiz yeniden denenmesi hedefi sessizce çekirdeğe kaydırıyordu.
+  - Eski sürümün kuralları ancak yayında ölçülüyordu (kimlik ve ücretli hat boşa gidebilirdi). Artık önkoşulda ölçülüyor.
+  - Uyarı sorgusu 30 günle sınırlıydı. Bekçiden önceki dönem "uyarısız" görünüyordu.
+  - Dönemin son dakikasındaki sorun ve aynı sürümün önceki dönemleri sayılmıyordu.
+  - Hata yolunda eski çekirdeğin kopyası kalıyordu; iki yayın aynı kopyayı paylaşıyordu.
+  - Bilgisayarda olmayan kayıt ve başka biçimdeki iz yanıltıcı hata veriyordu.
+- Ortak ölçüm gerçek kayıtlarla ölçüldü: Toprak Atölye için 0.94.0 temiz. Örnek Mağaza'nın kendisi ve Örnek Mağaza'da yayınlanmamış 0.95.0 reddedildi. Hata yolunda kopya kalmadı.
 - Ölçülmedi: yayın komutunun eski sürüm yolunun sunucuda baştan sona çalışması. Bu ancak gerçek güncellemede ölçülür, ana dal o sırada hedeften yeni olmalıdır.
 
 ## Durum

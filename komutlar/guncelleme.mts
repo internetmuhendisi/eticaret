@@ -7,6 +7,7 @@ import {
   guncellenebilirMi,
 } from "../cekirdek/ayar-semasi/guncelleme-saati.ts";
 import { type AradakiSurumler, surumKarsilastir } from "../cekirdek/surum-notlari/bilgi.ts";
+import { bekciAyari } from "../sahip-paneli/bekci/kontroller.ts";
 import { etkinYigini, type YayinKaydi } from "../sahip-paneli/sunucu-kayitlari.ts";
 
 // --- Süreler (karar 0236) ---
@@ -268,6 +269,10 @@ export type BekciDurumu = z.infer<typeof bekciDurumuSemasi>;
 
 // Bekçiler beş dakikada bir çalışır: üç tur kaçarsa bekçinin raporları bayattır.
 export const bekciBayatlikMs = 15 * 60_000;
+// Uyarı art arda iki kırmızı turda açılır: sorunun başlangıcından en geç bu kadar sonra (iki tur ve bir tur payı).
+export const bekciUyariPayiMs = 15 * 60_000;
+// Bekçilerin sunucuda ilk çalıştığı gün (kart 0400, tarihçe 2026-12-03). Bundan önceki dönemlerin uyarısı yoktur.
+export const bekcilerinKurulusu = "2026-12-03T00:00:00Z";
 
 export type OnkosulGirdisi = {
   kodAdi: string;
@@ -282,6 +287,8 @@ export type OnkosulGirdisi = {
   // Hedef sürümün deneme sitesindeki son dönemi (surumunDonemi) ve deneme sitesinin bekçideki hâli (site deneme
   // sitesinin kendisiyse yok).
   deneme?: { donem: SurumDonemi | undefined; bekci: BekciDurumu };
+  // Hedef çekirdekten eskiyse yayının kuralları (yayin-hazirligi.mts, eskiSurumHatalari): kimlik gönderilmeden ölçülür.
+  eskiSurum?: string[];
   simdi: Date;
 };
 
@@ -290,8 +297,14 @@ const buyuk = (surum: string) => surum.split(".")[0];
 // Bir sürümün bir sitedeki son kesintisiz dönemi (kart 0436): başarılı kayıtlar sırayla yığını kurar, etkin yayının
 // sürümü o yayının kaydındaki sürümdür. Dönem, etkin sürümün bu sürüm olduğu son ardışık kayıtların ilkinin anında
 // başlar, sürüm değiştiren ilk kaydın anında biter (sürüyorsa bitiş yok). yayin, dönemin son etkin yayınının kaydıdır:
-// çekirdeğin hangi git kaydından kurulduğu ondadır. Sürüm o sitede hiç etkin olmadıysa undefined.
-export type SurumDonemi = { baslangic: string; bitis?: string; yayin: YayinKaydi };
+// çekirdeğin hangi git kaydından kurulduğu ondadır. ilkBaslangic, sürümün o sitede ilk etkin olduğu andır: aynı
+// çekirdeğin önceki dönemlerinde açılan uyarı da sayılır (karar 0205). Sürüm o sitede hiç etkin olmadıysa undefined.
+export type SurumDonemi = {
+  baslangic: string;
+  bitis?: string;
+  yayin: YayinKaydi;
+  ilkBaslangic: string;
+};
 export const surumunDonemi = (kayitlar: YayinKaydi[], surum: string): SurumDonemi | undefined => {
   // Başarısız kayıt ayrıca süzülmez: yığın yalnız başarılı kayıtlarla kurulur, her kaydın numarası ayrıdır
   // (yeniNumara), başarısız yayının numarası etkin olmaz.
@@ -302,7 +315,9 @@ export const surumunDonemi = (kayitlar: YayinKaydi[], surum: string): SurumDonem
     const yayin =
       etkin === undefined ? undefined : kayitlar.find((k) => k.tur === "yayin" && k.no === etkin);
     if (yayin !== undefined && yayin.surum === surum) {
-      donem = surerken ? { ...(donem as SurumDonemi), yayin } : { baslangic: kayit.zaman, yayin };
+      donem = surerken
+        ? { ...(donem as SurumDonemi), yayin }
+        : { baslangic: kayit.zaman, yayin, ilkBaslangic: donem?.ilkBaslangic ?? kayit.zaman };
       surerken = true;
     } else if (surerken) {
       donem = { ...(donem as SurumDonemi), bitis: kayit.zaman };
@@ -312,10 +327,11 @@ export const surumunDonemi = (kayitlar: YayinKaydi[], surum: string): SurumDonem
   return donem;
 };
 
-// --surum ile verilen hedef (kart 0436): kimliktekinden yeni, çekirdeğin sürümünden yeni değil, okunur bilgisi var.
+// --surum ile verilen hedef (kart 0436): güncellemenin başladığı sürümden yeni, çekirdeğin sürümünden yeni değil, okunur
+// bilgisi var. Yarım güncellemede başlangıç durum dosyasındaki eski sürümdür, kimlikteki değil (kimlik hedefe geçmiştir).
 export const hedefSurumHatalari = (
   hedef: string,
-  g: { kimlik: string; cekirdek: string; bilinenler: readonly string[] },
+  g: { eski: string; cekirdek: string; bilinenler: readonly string[] },
 ): string[] => {
   if (!/^\d+\.\d+\.\d+$/.test(hedef)) return [`hedef sürüm biçimi geçersiz: ${hedef}`];
   const hatalar: string[] = [];
@@ -323,8 +339,8 @@ export const hedefSurumHatalari = (
     hatalar.push(`hedef ${hedef} bu çekirdekten (${g.cekirdek}) yeni`);
   }
   if (!g.bilinenler.includes(hedef)) hatalar.push(`${hedef} sürümünün notu yok`);
-  if (surumKarsilastir(hedef, g.kimlik) <= 0) {
-    hatalar.push(`hedef ${hedef}, kimlikteki sürümden (${g.kimlik}) yeni değil`);
+  if (surumKarsilastir(hedef, g.eski) <= 0) {
+    hatalar.push(`hedef ${hedef}, sitenin sürümünden (${g.eski}) yeni değil`);
   }
   return hatalar;
 };
@@ -384,17 +400,33 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
           );
         }
       }
-      // Açık uyarı her zaman sayılır; kapanmış uyarı yalnız hedefin dönemi içinde açıldıysa (kapanmış olsa da).
+      // Açık uyarı her zaman sayılır. Kapanmış uyarı, sürümün ilk etkin olduğu andan dönemin bitişinden bekçinin
+      // uyarı payı kadar sonrasına kadar açıldıysa sayılır: uyarı art arda iki kırmızı turda açılır, dönemin son
+      // dakikalarındaki sorun deneme sitesi sonraki sürüme geçtikten sonra görünür.
+      const pencereBasi = Date.parse(donem.ilkBaslangic);
+      const pencereSonu = bitis === undefined ? undefined : bitis + bekciUyariPayiMs;
+      // Pencere bekçi kayıtlarının dışındaysa uyarısızlık ölçülemez: bekçiler kurulmadan önce ya da kapanmış
+      // uyarıların saklama süresinden eski.
+      const kayitBasi = Math.max(
+        Date.parse(bekcilerinKurulusu),
+        g.simdi.getTime() - bekciAyari.uyariSaklamaGun * 86_400_000,
+      );
+      if (pencereBasi < kayitBasi) {
+        hatalar.push(
+          `${g.hedef} deneme sitesinde ${donem.ilkBaslangic} anında yayına girmiş: bekçi uyarı kayıtları o anı kapsamıyor`,
+        );
+      }
       for (const u of bekci.uyarilar.filter(
         (u) =>
           u.kapanma === null ||
-          (Date.parse(u.acilma) >= baslangic &&
-            (bitis === undefined || Date.parse(u.acilma) < bitis)),
+          (Date.parse(u.acilma) >= pencereBasi &&
+            (pencereSonu === undefined || Date.parse(u.acilma) < pencereSonu)),
       )) {
         hatalar.push(`deneme sitesinde bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
       }
     }
   }
+  for (const hata of g.eskiSurum ?? []) hatalar.push(`eski sürümün yayını: ${hata}`);
   return hatalar;
 };
 
@@ -493,7 +525,7 @@ export const bekciDurumuSorgusu = (yer: string): string => {
   return `select json_build_object(
   'raporlar', (select coalesce(json_agg(r), '[]') from (select distinct on (kontrol) kontrol, sonuc, neden from bekci_raporlari where yer = '${yer}' order by kontrol, an desc) r),
   'sonRapor', (select max(an) from bekci_raporlari),
-  'uyarilar', (select coalesce(json_agg(u), '[]') from (select kontrol, ilk_neden, acilma, kapanma from bekci_uyarilari where yer = '${yer}' and (kapanma is null or kapanma > now() - interval '30 days')) u)
+  'uyarilar', (select coalesce(json_agg(u), '[]') from (select kontrol, ilk_neden, acilma, kapanma from bekci_uyarilari where yer = '${yer}' and (kapanma is null or kapanma > now() - interval '${bekciAyari.uyariSaklamaGun} days')) u)
 );`;
 };
 

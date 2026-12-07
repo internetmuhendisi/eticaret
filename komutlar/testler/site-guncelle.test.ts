@@ -6,7 +6,12 @@ import type { GuncellemeSitesi } from "../../cekirdek/ayar-semasi/guncelleme-saa
 import type { AradakiSurumler } from "../../cekirdek/surum-notlari/bilgi.ts";
 import type { YayinKaydi } from "../../sahip-paneli/sunucu-kayitlari.ts";
 import type { BekciDurumu, GuncellemeDurumu, GuncellemeKaydi, OlayOzu } from "../guncelleme.mts";
-import { type GuncellemeAraclari, guncelle, komutunHedefi } from "../site-guncelle.mts";
+import {
+  type GuncellemeAraclari,
+  guncelle,
+  komutunBaslangici,
+  komutunHedefi,
+} from "../site-guncelle.mts";
 
 const aradaki = (ek: Partial<AradakiSurumler> = {}): AradakiSurumler => ({
   surumler: ["0.93.0"],
@@ -58,6 +63,7 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
     olaylar: [] as OlayOzu[],
     etkinYayin: undefined as ((kod: string) => YayinKaydi | undefined) | undefined,
     kayitHatasi: false,
+    eskiSurum: [] as string[],
   };
   const a: GuncellemeAraclari = {
     simdi: () => new Date(saat),
@@ -69,6 +75,10 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
     etkinYayin: (kod) =>
       s.etkinYayin?.(kod) ??
       (kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-03T00:00:00Z") : kaydi(surum, 7)),
+    eskiSurumOlc: (kod, v) => {
+      cagrilar.push(`eski-surum:${kod}:${v}`);
+      return s.eskiSurum;
+    },
     // Deneme sitesinin kayıtları etkin yayından kurulur (dönemi o yayının anında başlar).
     yayinKayitlari: (kod) => {
       const etkin = a.etkinYayin(kod);
@@ -123,7 +133,12 @@ const bas = (): GuncellemeDurumu => ({ eski: "0.92.0", hedef: "0.93.0", yapilan:
 const calistir = (
   d: ReturnType<typeof dunya>,
   durum: GuncellemeDurumu,
-  g: { onaylar?: string[]; aradaki?: AradakiSurumler; site?: GuncellemeSitesi } = {},
+  g: {
+    onaylar?: string[];
+    aradaki?: AradakiSurumler;
+    site?: GuncellemeSitesi;
+    cekirdek?: string;
+  } = {},
 ) =>
   guncelle(
     {
@@ -132,6 +147,7 @@ const calistir = (
       hedef: "0.93.0",
       aradaki: g.aradaki ?? aradaki(),
       onaylar: g.onaylar ?? ["kimlik"],
+      ...(g.cekirdek ? { cekirdek: g.cekirdek } : {}),
     },
     d.a,
     durum,
@@ -354,17 +370,91 @@ describe("site güncelleme akışı", () => {
   });
 });
 
+describe("eski sürüm (kart 0436)", () => {
+  it("hedef çekirdekten eskiyse yayın kuralları önkoşulda ölçülür; tutmazsa kimlik gönderilmeden durur", async () => {
+    const d = dunya();
+    d.s.eskiSurum = ["site klasörü farklı"];
+    const sonuc = await calistir(d, bas(), { cekirdek: "0.95.0" });
+    expect(sonuc).toMatchObject({ tur: "durdu" });
+    expect(sonuc.tur === "durdu" && sonuc.neden).toMatch(
+      /eski sürümün yayını: site klasörü farklı/,
+    );
+    expect(d.cagrilar).toEqual(["eski-surum:deneme-magaza:0.93.0"]);
+  });
+
+  it("hedef çekirdeğin sürümüyse ölçülmez", async () => {
+    const d = dunya();
+    await calistir(d, bas(), { cekirdek: "0.93.0" });
+    expect(d.cagrilar.some((c) => c.startsWith("eski-surum"))).toBe(false);
+  });
+});
+
 describe("komutun hedefi (kart 0436)", () => {
   const yarim: GuncellemeDurumu = { eski: "0.85.0", hedef: "0.96.0", yapilan: ["kimlik"] };
-  it("--surum önce; verilmezse yarım güncellemenin hedefi, o da yoksa çekirdek", () => {
-    expect(komutunHedefi("0.95.0", undefined, "0.97.0")).toBe("0.95.0");
-    expect(komutunHedefi(undefined, undefined, "0.97.0")).toBe("0.97.0");
-    expect(komutunHedefi(undefined, yarim, "0.97.0")).toBe("0.96.0");
-    expect(
-      komutunHedefi(undefined, { ...yarim, sonuc: "tamam", kayitYazildi: false }, "0.97.0"),
-    ).toBe("0.96.0");
-    expect(
-      komutunHedefi(undefined, { ...yarim, sonuc: "tamam", kayitYazildi: true }, "0.97.0"),
-    ).toBe("0.97.0");
+  it("--surum önce; yarım güncellemenin hedefi; geri dönülmüş ya da yayını düşmüş güncellemenin kimlikteki hedefi; yoksa çekirdek", () => {
+    expect(komutunHedefi("0.95.0", undefined, "0.85.0", "0.97.0")).toBe("0.95.0");
+    expect(komutunHedefi(undefined, undefined, "0.85.0", "0.97.0")).toBe("0.97.0");
+    expect(komutunHedefi(undefined, yarim, "0.96.0", "0.97.0")).toBe("0.96.0");
+    const bitti = (sonuc: GuncellemeDurumu["sonuc"], kayitYazildi = true): GuncellemeDurumu => ({
+      ...yarim,
+      sonuc,
+      kayitYazildi,
+    });
+    expect(komutunHedefi(undefined, bitti("tamam", false), "0.96.0", "0.97.0")).toBe("0.96.0");
+    expect(komutunHedefi(undefined, bitti("tamam"), "0.96.0", "0.97.0")).toBe("0.97.0");
+    expect(komutunHedefi(undefined, bitti("geri-donuldu"), "0.96.0", "0.97.0")).toBe("0.96.0");
+    expect(komutunHedefi(undefined, bitti("yayin-basarisiz"), "0.96.0", "0.97.0")).toBe("0.96.0");
+    // Kimlik o hedefte değilse (elle değiştirilmiş) yeniden deneme sayılmaz.
+    expect(komutunHedefi(undefined, bitti("geri-donuldu"), "0.85.0", "0.97.0")).toBe("0.97.0");
+  });
+});
+
+describe("komutun başlangıcı (kart 0436)", () => {
+  const bilinenler = ["0.85.0", "0.94.0", "0.95.0", "0.96.0", "0.97.0"];
+  const bas = (surum: string | undefined, onceki: GuncellemeDurumu | undefined, kimlik: string) =>
+    komutunBaslangici(surum, onceki, kimlik, "0.97.0", bilinenler);
+
+  it("kimlik gönderildikten sonra komutun önerdiği satırla (--surum) ve seçeneksiz sürer", () => {
+    const yarim: GuncellemeDurumu = {
+      eski: "0.85.0",
+      hedef: "0.96.0",
+      yapilan: ["onkosullar", "kimlik"],
+      kayit: "abc",
+    };
+    expect(bas("0.96.0", yarim, "0.96.0")).toEqual(yarim);
+    expect(bas(undefined, yarim, "0.96.0")).toEqual(yarim);
+    expect(bas("0.97.0", yarim, "0.96.0")).toMatchObject({ hata: expect.stringMatching(/yarım/) });
+  });
+
+  it("geri dönülmüş güncellemeyi yeniden dener: hedef korunur, çalışan sürümden başlar", () => {
+    const geri: GuncellemeDurumu = {
+      eski: "0.85.0",
+      hedef: "0.96.0",
+      yapilan: ["onkosullar", "kimlik", "hat", "yedek", "yayin"],
+      sonuc: "geri-donuldu",
+      kayitYazildi: true,
+    };
+    const beklenen = { eski: "0.85.0", hedef: "0.96.0", yapilan: [] };
+    expect(bas(undefined, geri, "0.96.0")).toEqual(beklenen);
+    expect(bas("0.96.0", geri, "0.96.0")).toEqual(beklenen);
+  });
+
+  it("yeni güncellemede hedef denetlenir; çekirdeğe giden güncellemede önkoşula bırakılır", () => {
+    expect(bas("0.96.0", undefined, "0.94.0")).toEqual({
+      eski: "0.94.0",
+      hedef: "0.96.0",
+      yapilan: [],
+    });
+    expect(bas("0.94.0", undefined, "0.94.0")).toMatchObject({
+      hata: expect.stringMatching(/sitenin sürümünden \(0\.94\.0\) yeni değil/),
+    });
+    expect(bas("0.95.5", undefined, "0.94.0")).toMatchObject({
+      hata: expect.stringMatching(/notu yok/),
+    });
+    expect(bas(undefined, undefined, "0.97.0")).toEqual({
+      eski: "0.97.0",
+      hedef: "0.97.0",
+      yapilan: [],
+    });
   });
 });
