@@ -9,6 +9,7 @@ import {
   hatayiKaydet,
   type IzlenenHata,
   surecHatalariniBagla,
+  tekrarPenceresi,
 } from "../hata-katmani.ts";
 import { gizliIsareti, kartIsareti } from "../maskele.ts";
 
@@ -184,6 +185,78 @@ describe("hata katmanı", () => {
     } finally {
       for (const dinleyici of eklenen) process.off("uncaughtExceptionMonitor", dinleyici);
     }
+  });
+
+  // Kart 0050, karar 0255: kesintide aynı hata araca pencerede bir kez gider; ilki her zaman gider.
+  describe("tekrar penceresi", () => {
+    afterEach(() => vi.useRealTimers());
+    const araciBagla = () => {
+      const kayitlar: IzlenenHata[] = [];
+      hataIzlemeAraciniBagla((kayit) => kayitlar.push(kayit));
+      return kayitlar;
+    };
+    const kesinti = (ileti = "connect ECONNREFUSED 10.0.0.5:5432") =>
+      Object.assign(new Error(ileti), { code: "ECONNREFUSED" });
+
+    it("aynı hatanın ilki araca gider, pencere içindeki tekrarı yalnız günlüğe yazılır; pencere dolunca yine gider", () => {
+      vi.useFakeTimers({ now: new Date("2026-12-07T10:00:00Z") });
+      const { satirlar } = surecCiktisiniYakala();
+      const kayitlar = araciBagla();
+      for (let i = 0; i < 120; i++) {
+        hatayiKaydet(kesinti(), { kaynak: "saglik" });
+        vi.advanceTimersByTime(5_000);
+      }
+      // 120 × 5 sn = 10 dakika: ilk ve pencere dolduktan sonraki ilk tekrar.
+      expect(kayitlar).toHaveLength(1);
+      hatayiKaydet(kesinti(), { kaynak: "saglik" });
+      expect(kayitlar).toHaveLength(2);
+      expect(satirlar).toHaveLength(121);
+      expect(
+        satirlar.filter(
+          (s) =>
+            (s["alanlar"] as { izlemeAraci?: unknown } | undefined)?.izlemeAraci ===
+            "tekrar, gönderilmedi",
+        ),
+      ).toHaveLength(119);
+      vi.advanceTimersByTime(tekrarPenceresi - 1);
+      hatayiKaydet(kesinti(), { kaynak: "saglik" });
+      expect(kayitlar).toHaveLength(2);
+    });
+
+    it("istek yolu imzaya girmez; kod nedenlerden de okunur; kaynak, kod, tür ve seviye ayrı imzadır", () => {
+      surecCiktisiniYakala();
+      const kayitlar = araciBagla();
+      // Kesintide her sayfanın sorgusu farklı iletiyle düşer, nedeni aynı koddur (Drizzle'ın sarması).
+      for (const yol of ["/urun/a", "/urun/b", "/kapi/sepet"])
+        hatayiKaydet(new Error(`Failed query: select ${yol}`, { cause: kesinti() }), {
+          yontem: "GET",
+          yol,
+        });
+      expect(kayitlar).toHaveLength(1);
+      hatayiKaydet(kesinti(), { kaynak: "saglik" });
+      hatayiKaydet(Object.assign(new Error("x"), { code: "57P01" }), { kaynak: "saglik" });
+      hatayiKaydet(new TypeError("connect ECONNREFUSED"), { kaynak: "saglik" });
+      hatayiKaydet(kesinti(), { kaynak: "saglik" }, "olumcul");
+      // Kodsuz hata iletinin ilk satırıyla ayrılır.
+      hatayiKaydet(new Error("sepette tutar hatası\nayrıntı 1"), { yol: "/sepet" });
+      hatayiKaydet(new Error("sepette tutar hatası\nayrıntı 2"), { yol: "/sepet" });
+      hatayiKaydet(new Error("ödeme düştü"), { yol: "/sepet" });
+      expect(kayitlar).toHaveLength(7);
+    });
+
+    it("istenmeyen gönderim yine gitmez; tutulan imzalar sınırlıdır, en eskisi düşer", () => {
+      surecCiktisiniYakala();
+      const kayitlar = araciBagla();
+      hatayiKaydet(new Error("havuz"), { kaynak: "veritabani-havuzu" }, "hata", {
+        izlemeAracina: false,
+      });
+      expect(kayitlar).toHaveLength(0);
+      hatayiKaydet(new Error("ilk"));
+      for (let i = 0; i < 1_000; i++) hatayiKaydet(new Error(`hata ${i}`));
+      expect(kayitlar).toHaveLength(1_001);
+      hatayiKaydet(new Error("ilk"));
+      expect(kayitlar).toHaveLength(1_002);
+    });
   });
 
   it("hata izleme aracı bozulsa da hatayı kaydeder ve uyarı yazar", () => {

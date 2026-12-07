@@ -15,6 +15,8 @@ export default defineConfig({
     // Tarayıcı testleri (uctan-uca/) ve hız ölçümü (hiz/) Playwright'ındır.
     exclude: [...configDefaults.exclude, "**/uctan-uca/**", "**/hiz/**", ".claude/**"],
     passWithNoTests: false,
+    // Hata katmanının tekrar penceresi her testten önce boşalır (kart 0050).
+    setupFiles: ["cekirdek/testler/vitest-hazirlik.ts"],
     // Kart 0133: Vitest'in varsayılanı 5 saniyedir. Deneme sitesi açan testlerin süresi işten
     // gelir, kilit beklemesinden değil: bir deneme sitesi yüksüz makinede ~0,5 sn (veritabanı
     // 0,13, değişiklikler 0,38). Kontrol hattının olağan çalışmalarında süre ayarı olmayan

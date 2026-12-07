@@ -103,6 +103,16 @@ const gizliKlasoru = (ortam: Ortam): string =>
 export const yoneticiAdi = `yonetici@${altyapiAlanAdi}`;
 // Bir sitenin projesinin tuttuğu en çok olay (Bugsink'in varsayılanı 10.000).
 const projeBasinaOlay = 10_000;
+// Olay sınırları (kart 0050, karar 0255). Bugsink sınırı aşan olayı sessizce atar (gönderen 429 alır) ve kurulumun
+// sınırı bütün sitelerindir; varsayılanda proje ve kurulum sınırı eşittir (5 dakikada 1000, saatte 5000): bir sitenin
+// seli kendi ve öteki sitelerin yeni hatalarını pencere boyunca düşürür (ölçüldü). Bir sitenin sınırı kurulumunkinin
+// beşte biridir: tek site öteki siteleri düşüremez. Kesintideki tekrarı çekirdeğin hata katmanı zaten keser.
+export const olaySinirlari = {
+  MAX_EVENTS_PER_PROJECT_PER_5_MINUTES: 200,
+  MAX_EVENTS_PER_PROJECT_PER_HOUR: 1_000,
+  MAX_EVENTS_PER_5_MINUTES: 1_000,
+  MAX_EVENTS_PER_HOUR: 5_000,
+} as const;
 
 const kutuGizlileri = ["gizli_anahtar", "yonetici_sifresi"] as const;
 
@@ -147,6 +157,9 @@ export const hataIzlemeTanimi = (ortam: Ortam) => {
           PHONEHOME: "false",
           MINIMIZE_INFORMATION_EXPOSURE: "true",
           MAX_RETENTION_PER_PROJECT_EVENT_COUNT: String(projeBasinaOlay),
+          ...Object.fromEntries(
+            Object.entries(olaySinirlari).map(([ad, deger]) => [ad, String(deger)]),
+          ),
         },
         secrets: kutuGizlileri.map((ad) => ({ source: ad, target: ad })),
         cap_drop: ["ALL"],
