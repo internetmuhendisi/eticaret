@@ -19,18 +19,21 @@ Ana sunucu (`altyapi-1`, cx33, Falkenstein) diskiyle birlikte kayboldu. Elde kal
 | Prova sunucusu | Açma anahtarlarının kopyası, ikinci kopyayı okuyan anahtar | `altyapi-prova-1`, Nürnberg |
 | Dış hizmetler | Resend, iyzico, Trendyol hesapları ve anahtarları | Kendi panellerinde |
 
-**Yalnız sunucuda olan ve kaybolanlar** (kart 0444'te tek tek ölçülür ve kapatılır):
+**Yalnız sunucuda olan bilgiler** (kart 0444, karar 0259). Tam liste ve her birinin kaynağı `komutlar/sunucudaki-bilgiler.mts`'tedir; özeti:
 
-| Bilgi | Felakette bugünkü durumu | Sonuç |
+| Bilgi | Felakette nereden gelir | Sonuç |
 |---|---|---|
-| Sitelerin gizli bilgileri (veritabanı şifresi, oturum anahtarları) | Yeniden üretilir (karar 0031) | Açık oturumlar düşer; kabul edilebilir |
-| İki aşamalı giriş anahtarı | Yeniden üretilirse kurulu yöneticilerin gizlisi açılmaz | Yöneticiler giremez (kart 0054) |
-| Dışarıdan gelen anahtarlar (e-posta, ödeme, Trendyol) | Sunucuda tek kopya | Dış hizmetin panelinden yeniden alınır; bazısı mağaza sahibinden istenir |
-| Sitenin durum anahtarı | Sahip panelinin ana anahtarından türer | Ana anahtar kaybolursa hepsi yeniden kurulur |
-| Yayın kayıtları (`kayit.jsonl`) | Sunucuda tek kopya | Hangi sitenin hangi çekirdek kaydıyla çalıştığı bilinmez |
+| Sitelerin ve sahip panelinin veritabanı şifresi | Yeniden üretilir | Açık bağlantılar düşer; kabul edilebilir |
+| İki aşamalı giriş anahtarı, sahip panelinin ana anahtarı | Gizli kopya | Kurulu yöneticiler kendi kodlarıyla girer |
+| Dışarıdan gelen anahtarlar (e-posta, ödeme, Trendyol, denetim) | Gizli kopya (ayrıca bilgisayarın `.env`'i) | Provada kurulmaz |
+| Sitenin durum anahtarı | Ana anahtardan türetilir | Kayıp yok |
+| Yayın kayıtları (`kayit.jsonl`, `etkin`), güncelleme kaydı | Gizli kopya | Son gecenin hâli; geceyle felaket arasındaki yayın kaybolur |
 | Hata izleme verisi | Yedeklenmiyor | Geçmiş hatalar kaybolur |
+| Yedek kaydı, bakım kaydı | Yedeklenmiyor | Geçmiş sonuçlar kaybolur; yedeklerin kendisi depoda |
 | Ön kapının sertifikaları | Yeniden alınır | Kayıp yok |
-| Zamanlayıcılar, ön kapı satırları, ağlar | Depodan yeniden kurulur | Kayıp yok |
+| Zamanlayıcılar, ön kapı satırları, ağlar, betikler | Depodan yeniden kurulur | Kayıp yok |
+
+Gizli kopya her gece ortam başına tek pakettir. Kendi anahtarıyla şifrelenir, asıl depoya ve ikinci kopyaya gider. Açma anahtarı yalnız altyapı sahibinin bilgisayarında (`~/.altyapi/yedek-anahtarlari/gizli-kopya.txt`) ve şifre yöneticisindedir.
 
 ## Hedefler
 
@@ -50,16 +53,16 @@ Sıra gerçek felakette ve provada aynıdır. Yalnız 4. ve 8. adımlar ayrılı
 2. **Temel kurulum.** Docker, duvar, güvenlik güncellemeleri, `yonetici` kullanıcısı.
 3. **Veritabanı ortamları ve sahip paneli.**
    - Sahip panelinin veritabanı gece yedeğinden gelir.
-   - Sahip panelinin gizli bilgileri sunucu dışındaki kopyadan gelir (kart 0444).
+   - Sahip panelinin gizli bilgileri gizli kopyadan gelir (kart 0444, karar 0259).
 4. **Gizli bilgiler.**
    - Yeniden üretilebilenler üretilir.
-   - Üretilemeyenler sunucu dışındaki kopyadan gelir (kart 0444).
+   - Üretilemeyenler gizli kopyadan gelir (kart 0444, karar 0259).
    - **Provada fark:** dış hizmet anahtarları kurulmaz (aşağıda, "Canlıya dokunmama").
 5. **Her site için:**
    - en yeni sağlam yedek seçilir (asıl depo, olmazsa ikinci kopya);
    - veritabanı ve dosyalar geri yüklenir;
    - yedeğin anının özetiyle karşılaştırılır (karar 0240).
-6. **Her sitenin çekirdeği.** Sitenin yayın kaydındaki çekirdek kaydından görüntü üretilir ve yayınlanır. Bu, eski sürümün yayın yoludur (karar 0252). Kayıt sunucu dışındaki kopyadan okunur (kart 0444).
+6. **Her sitenin çekirdeği.** Sitenin yayın kaydındaki çekirdek kaydından görüntü üretilir ve yayınlanır. Bu, eski sürümün yayın yoludur (karar 0252). Kayıt gizli kopyadan okunur (kart 0444, karar 0259).
 7. **Hata izleme.** Boş kurulur. Siteler yeni gönderim adresini alır.
 8. **Ön kapı ve adresler.**
    - Gerçek felakette asıl adresler ve deneme adresleri yeni sunucuya çevrilir (`pnpm alan-adi --onayli`, onayla). Toprak Atölye'nin asıl adresi altyapının alan adındadır (`seramik.eticaretmagazasi.com`), çevirmesi bizim elimizdedir. Kendi alan adı olan mağazada kaydı mağaza sahibi değiştirir.

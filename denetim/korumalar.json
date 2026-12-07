@@ -339,6 +339,47 @@
         "ad": "girişsiz müşteri hesabına girmek isteyince girişe gider"
       },
       "agirlik": "tarayici"
+    },
+    {
+      "kod": "gizli-kopya-bag",
+      "kart": "0444",
+      "alan": "gizli-bilgi",
+      "kural": "Gizli kopya bağı izlemez: listedeki bir yolda duran bağ pakete başka bir dosyayı sokamaz.",
+      "dosya": "sunucu/yedek/gece.sh",
+      "bul": "if [ -f \"$yol\" ] && [ ! -L \"$yol\" ]; then",
+      "yerine": "if [ -f \"$yol\" ]; then",
+      "test": {
+        "dosya": "komutlar/testler/yedek.test.ts",
+        "ad": "bağ izlenmez, listede olmayan dosya girmez"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "gizli-kopya-iki-asama",
+      "kart": "0444",
+      "alan": "gizli-bilgi",
+      "kural": "İki aşamalı giriş anahtarı gizli kopyaya girer: yeniden üretilirse kurulu yöneticiler giremez.",
+      "dosya": "komutlar/sunucudaki-bilgiler.mts",
+      "bul": "    ne: \"iki aşamalı giriş anahtarı (site ve sahip paneli)\",\n    kaynak: \"gizli-kopya\",",
+      "yerine": "    ne: \"iki aşamalı giriş anahtarı (site ve sahip paneli)\",\n    kaynak: \"yeniden-uretilir\",",
+      "test": {
+        "dosya": "komutlar/testler/sunucudaki-bilgiler.test.ts"
+      },
+      "agirlik": "hafif"
+    },
+    {
+      "kod": "gizli-kopya-gece",
+      "kart": "0444",
+      "alan": "yedek",
+      "kural": "Siteleri olan her ortamın gizli kopyası gece işinde alınır.",
+      "dosya": "sunucu/yedek/gece.sh",
+      "bul": "  if [ \"$bilinen\" != \" \" ]; then",
+      "yerine": "  if false; then",
+      "test": {
+        "dosya": "komutlar/testler/yedek.test.ts",
+        "ad": "başarılı gecede listedeki dosyalar paketlenir, kilitle yüklenir, temizlenir ve ikinci depoya gider"
+      },
+      "agirlik": "hafif"
     }
   ]
 }

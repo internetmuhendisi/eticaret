@@ -1,5 +1,7 @@
 # 0031 · Gizli bilgiler sunucuda sitenin kendi dosyasında, Docker gizli bilgisiyle
 
+Bu kararın gizli bilgilerin gece yedeğine girmediği ve sunucu kaybolursa yeniden üretildiği maddesinin yerine 0259 numaralı karar geçti.
+
 ## Tarih
 
 2026-11-05

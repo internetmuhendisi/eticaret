@@ -31,6 +31,13 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 bitmi
 - [ ] Karar kaydı yazıldı (karar 0031'e "yerine geçti" notu).
 - [ ] Kontrol tablosu güncellendi.
 
+## Ölçümler
+
+- Sunucuda 2026-12-08'de `/srv/altyapi` ve zamanlayıcılar adlarıyla listelendi (değer okunmadan). Gizli bilgiler `deneme` ortamında; `canli` altında yalnız eski bir Örnek Mağaza klasörü var (iki dosya, yedek ayarı yok). Ölçülen her yol listede bir satıra düşer (testte).
+- Kullanıcı kararı (2026-12-08): yeniden üretilemeyen bilgiler şifreli olarak yedek depolarına gider, açma anahtarı bilgisayarda ve şifre yöneticisinde (karar 0259). Yayın kayıtları gizli kopyanın içinde gider (teknik karar: depoya yazılan kayıt her yayında değişirdi).
+- Liste `komutlar/sunucudaki-bilgiler.mts`, gece betiğinin adımı `gizli_kopyala`, denetim `gizliKopyaKayitHatalari` ve `gizliKopyaAnahtarHatalari`. Testler: liste 13, gece yedeği 138 (14'ü yeni), ilgili kümeler 1410/1410 yeşil. On bozma ayrı ayrı denendi, her biri kırmızıya düştü (kontrol tablosunda). Üçü `denetim/korumalar.json`'a yazıldı.
+- Gizli kopyanın açma anahtarı bu bilgisayarda üretildi (`~/.altyapi/yedek-anahtarlari/gizli-kopya.txt`, 0600); açık anahtarı `sunucu/yedek/ayar.json`'da.
+
 ## Durum
 
-yapılacak
+çalışılıyor
