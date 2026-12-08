@@ -130,7 +130,7 @@ const yeniAdres = () =>
   `2001:db8:${randomBytes(2).toString("hex")}:${randomBytes(2).toString("hex")}::1`;
 
 let sayac = 0;
-const hesapAcVeRolVer = async (vt: Veritabani, kisi: Kisi): Promise<string | null> => {
+export const hesapAcVeRolVer = async (vt: Veritabani, kisi: Kisi): Promise<string | null> => {
   if (kisi.tur === "girissiz" || kisi.tur === "sahip") return null;
   sayac += 1;
   const { hesapKimligi } = await hesapAc(vt, kisi.tur, {

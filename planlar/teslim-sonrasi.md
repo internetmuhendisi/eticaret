@@ -43,15 +43,15 @@ Mağaza sahibi kendi mağazasında her şeyi yönetir (tam yetkili rol). Göreme
 
 | Sınır | Nasıl korunur | Nerede ölçülür |
 |---|---|---|
-| Sahip paneli | Ayrı uygulama ve veritabanı, ayrı hesap (karar 0237); mağaza hesabıyla girilmez | Mağaza sahibinin şifresi ve oturum çereziyle sahip paneline giriş ve uçları reddedilir |
-| Öteki siteler | Her sitenin ayrı veritabanı ve kullanıcısı (karar 0003, 0023); çerez sitenin adresine bağlı | Başka sitenin adresine bu sitenin oturumuyla istek: panel girişe yönlenir, uçlar `oturum-yok` |
-| Sahip girişinin uçları (`/kapi/sahip/`: durum, olay haberi) | Yalnız sahip anahtarı; izinleri hiçbir yönetici rolüne verilmez (karar 0239) | Mağaza sahibinin oturumuyla istek reddedilir, hiçbir şey yazılmaz |
-| Yayın, güncelleme, geri dönüş | Bilgisayardaki komutlar; panelde böyle bir iş yok | Panelin her sayfası gezilir: yayın ve sürüm değiştiren düğme ve uç yok |
-| Altyapının ayarları (kimlik, çekirdek sürümü, satışa açılış, asıl adres, arama motorları, eklentilerin açıklığı, e-posta hizmeti) | Site klasöründe durur, yalnız yayınla değişir (karar 0055); panelin ayar uçları yalnız mağaza ayarlarını yazar | Panelde görünmez; mağaza ayarı uçlarına altyapı ayarının adıyla istek reddedilir |
-| Sunucu, yedekler, hata izleme, bekçiler | Panelden hiçbir yol yok | Panelde görünmez |
-| Altyapı adı | Yalnız giriş sayfasında ve alt köşede (karar 0004) | Panelin her sayfasında |
+| Sahip paneli | Ayrı uygulama ve veritabanı, ayrı hesap (karar 0237); mağaza hesabıyla girilmez | Mağaza sahibinin şifresiyle giriş reddedilir (`sahip-paneli/kapi/testler/giris.test.ts`); oturumu, sitenin ve sahip panelinin çerez adlarıyla, panelin her sayfasında girişe yönlenir, her ucunda reddedilir, hiçbir satır yazılmaz (`sahip-paneli/kapi/testler/magaza-sahibi.test.ts`) |
+| Öteki siteler | Her sitenin ayrı veritabanı ve kullanıcısı (karar 0003, 0023); çerez sitenin adresine bağlı | Başka sitenin mağaza sahibinin geçerli oturumu bu sitenin her yönetici ucunda `oturum-yok`, hiçbir şey yazılmaz (`cekirdek/kapi/testler/magaza-sahibinin-sinirlari.test.ts`); sitenin kullanıcısının başka sitenin veritabanına girememesi `cekirdek/testler/veri-ayrimi.test.ts` |
+| Sahip girişinin uçları (`/kapi/sahip/`: durum, olay haberi) | Yalnız sahip anahtarı; izinleri hiçbir yönetici rolüne verilmez (karar 0239) | Mağaza sahibi rolü her `/kapi/sahip/` ucunda reddedilir (`cekirdek/kapi/testler/rol-uc-erisimi.test.ts`); canlıda anahtarsız ve uydurma anahtarla 401 (bir kez okuyarak, 2026-12-09) |
+| Yayın, güncelleme, geri dönüş | Bilgisayardaki komutlar; panelde böyle bir iş yok | Panelin her sayfası ve ayrıntı ekranı mağaza sahibiyle gezilir: çekirdek sürümü ve altyapı sözcükleri yok (`cekirdek/testler/uctan-uca/magaza-sahibinin-sinirlari.test.ts`); yayın ve güncelleme ucu yok (uç listesi rol erişim testinde belgeyle birebir) |
+| Altyapının ayarları (kimlik, çekirdek sürümü, satışa açılış, asıl adres, arama motorları, eklentilerin açıklığı, e-posta hizmeti) | Site klasöründe durur, yalnız yayınla değişir (karar 0055); panelin ayar uçları yalnız mağaza ayarlarını yazar | Mağaza ayarı şeması altyapı ayarlarıyla ve kimlikle ayrık, servis altyapı ayarının adını reddeder, mağaza sahibinin her yazan uca altyapı ayarlarıyla isteği site klasörünü, mağaza ayarlarını ve değişiklik kaydını değiştirmez, çalışırken dosya yazan kod bilinen iki yer (`cekirdek/kapi/testler/magaza-sahibinin-sinirlari.test.ts`); panelde altyapı ayarının adını taşıyan form alanı yok (tarayıcı testi) |
+| Sunucu, yedekler, hata izleme, bekçiler | Panelden hiçbir yol yok | Panelde altyapının araçlarının adı (sunucu, hata izleme, yedek deposu, bekçi) ve sitenin kendisi ile tema demosu dışına bağlantı yok (tarayıcı testi) |
+| Altyapı adı | Yalnız giriş sayfasında ve alt köşede (karar 0004) | Panelin her sayfasında yalnız menünün alt köşesinde (tarayıcı testi) |
 
-Ölçüm mağaza sahibinin rolüyle geçici deneme sitesinde ve Örnek Mağaza'da yapılır, kontrol hattında kalan bir test olur. Bulunan açık hemen kapatılır.
+Ölçüm mağaza sahibinin rolüyle yapılır, kontrol hattında kalan testlerdir: uçlarda geçici deneme sitelerinde (iki site, gerçek veritabanı), ekranda Örnek Mağaza'nın tarayıcı testlerindeki veritabanında. İlk ölçümde açık bulunmadı (2026-12-09); her korumanın bozması kırmızıya düştü, ikisi `denetim/korumalar.json`'da. Bulunan açık hemen kapatılır.
 
 ## 3. Destek erişimi (kart 0461)
 

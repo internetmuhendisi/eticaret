@@ -380,6 +380,32 @@
         "ad": "başarılı gecede listedeki dosyalar paketlenir, kilitle yüklenir, temizlenir ve ikinci depoya gider"
       },
       "agirlik": "hafif"
+    },
+    {
+      "kod": "sahip-paneli-uc-oturumu",
+      "kart": "0460",
+      "alan": "yetki",
+      "kural": "Sahip panelinin uçları oturumu sahip panelinin veritabanında sorar; bir sitenin mağaza sahibinin oturumu hiçbir ucu açmaz.",
+      "dosya": "sahip-paneli/kapi/oturum-denetimi.ts",
+      "bul": "  if (hesapKimligi === null) throw new BilinenHata(\"oturum-yok\");\n",
+      "yerine": "  if (hesapKimligi === null) return \"00000000-0000-4000-8000-000000000000\";\n",
+      "test": {
+        "dosya": "sahip-paneli/kapi/testler/magaza-sahibi.test.ts"
+      },
+      "agirlik": "veritabani"
+    },
+    {
+      "kod": "magaza-ayari-altyapi-adi",
+      "kart": "0460",
+      "alan": "oteki",
+      "kural": "Mağaza ayarı servisi şemasında olmayan (altyapıya ait) ayarın adını reddeder.",
+      "dosya": "cekirdek/moduller/magaza-ayarlari/servis.ts",
+      "bul": "        if (alan === undefined) throw new Error(`Bilinmeyen mağaza ayarı: ${anahtar}.`);\n",
+      "yerine": "        if (alan === undefined) { degerler.set(anahtar, ham); continue; }\n",
+      "test": {
+        "dosya": "cekirdek/kapi/testler/magaza-sahibinin-sinirlari.test.ts"
+      },
+      "agirlik": "veritabani"
     }
   ]
 }
