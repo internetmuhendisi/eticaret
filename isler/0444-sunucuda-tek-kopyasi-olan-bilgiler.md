@@ -45,4 +45,4 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 bitmi
 
 ## Durum
 
-çalışılıyor
+bitti
