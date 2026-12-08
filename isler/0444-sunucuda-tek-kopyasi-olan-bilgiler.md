@@ -41,6 +41,7 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Önce 0439 bitmi
 - Paket bir kez indirilip bu bilgisayarda açma anahtarıyla, geçici kutuda açıldı; yalnız adlar sayıldı (değer okunmadı): iki sitenin ve sahip panelinin iki aşamalı giriş anahtarı, sahip panelinin ana anahtarı, sahip panelinin ve bir sitenin e-posta anahtarı, sahip panelinin e-posta olay ve denetim anahtarı, iki sitenin ve sahip panelinin yayın kaydı ve `etkin`'i, Örnek Mağaza'nın güncelleme kaydı. Veritabanı adresi ve hata izleme anahtarları pakette yok.
 - `ortak.sh` değiştiği için prova sunucusunun betikleri yenilendi (`pnpm prova-sunucusu-kur --betikler`); ardından `pnpm sunucu-denetle --hizli` yeşil.
 - Gece işinin ilk gizli kopyası ve paketin geri yüklenmesi felaket provasında (kart 0446) ölçülür.
+- Gizli kopyanın açma anahtarı: kopya ayrı yerde (kullanıcı, 2026-12-08).
 
 ## Durum
 
