@@ -46,4 +46,4 @@ Bölüm: Teslim (yirmi ikinci bölüm). Bölümün ilk işi.
 
 ## Durum
 
-çalışılıyor
+bitti
