@@ -6,6 +6,8 @@
 
 Önce e-posta gönderimi (kart 0032) bitmiş olmalı.
 
+Bölüm: Teslim (yirmi ikinci bölüm; 2026-12-08'de bu bölüme alındı). Teslimden sonra şifresi sızan mağaza sahibinin ve destek hesabının (kart 0461) işareti görünmeli.
+
 ## Olmazsa olmazlar
 
 - Şifresi doğru, kodu yanlış denemeler yöneticiye bildirilir: şifrenin ele geçtiğini gösterir.
