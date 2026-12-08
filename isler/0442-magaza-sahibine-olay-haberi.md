@@ -40,4 +40,4 @@ Kural karar 0253'tedir: yalnız satıştaki mağazada; kritikte 30 dakika içind
 
 ## Durum
 
-çalışılıyor
+bitti
