@@ -25,7 +25,7 @@ Kural karar 0253'tedir: yalnız satıştaki mağazada; kritikte 30 dakika içind
 ## Bitti sayılır
 
 - [x] Uç, ekran ve e-posta var; testleri yeşil, anahtar ve tekrar kuralları bozularak kırmızı.
-- [ ] Deneme sitesinde gerçek bir haber zile ve e-postaya ulaştı, teslim ölçüldü (bir kez).
+- [x] Deneme sitesinde gerçek bir haber zile ve e-postaya ulaştı, teslim ölçüldü (bir kez).
 - [x] Rol erişim testi, uç belgesi, kontrol tablosu güncellendi.
 
 ## Ölçümler
@@ -35,6 +35,8 @@ Kural karar 0253'tedir: yalnız satıştaki mağazada; kritikte 30 dakika içind
 - On bozma kırmızıya düştü: sahip anahtarı, tekrarın sayımı, e-posta istenmedi, şablon yeri, demo site, bekleyen haberin e-postasızlığı, göndericisi yok yolu, kişisel veri, alıcıların saklanması, tekrar kilidi (sırayı kuran testle üç kez; ilk yarış testi kilitsiz üçte bir kırmızıydı). Anahtar denetiminin bozması `denetim/korumalar.json`'daki `sahip-anahtari` korumasıyla aynı satırdır, yeni kayıt yazılmadı.
 - Taslaktaki yanıt adresi (e-postaya yanıtın altyapı sahibine gitmesi) yapılmadı: sahip panelinin e-postası "Bu e-postayı yanıtlayın" der, yanıt gönderen adresine gider.
 - Bekleyen: deneme sitesinde gerçek haberin zile ve e-postaya ulaşması. Demo sitelere haber verilmez (karar 0253), tek gerçek site Toprak Atölye. Kullanıcı kararıyla (2026-12-07) sunucuda kısa süreli, satıştaki gerçek türde bir deneme sitesiyle ölçülür; müşteriye bir şey gitmez. Yeni çekirdek (0.101.0) ve sahip panelinin yayınını bekler. Ölçüm `pnpm olay-haberi-denemesi` ile: geçici site yayınlanır, sahip panelinin hesabının e-postasıyla tam yetkili yöneticisi açılır, yoklama siteyi satışta görünce sahip panelinin kutusundaki araç (`sahip/sunucuda.mjs olay-haberi-denemesi`) olayı açar, haberi gönderir, olayı deneme notuyla kapatır; site bekçinin ikinci kırmızı turundan önce kaldırılır. Kullanıcı kararıyla e-postayı sahip panelinin göndericisi gönderir (deneme sitesine anahtar konmaz), teslimi kullanıcı Resend'de kontrol eder.
+- **2026-12-08, sunucuda (sahip paneli 0.101.1, yayın 15; site çekirdeği 0.101.1):** `pnpm olay-haberi-denemesi` yeşil. Geçici site `haber-deneme` yayınlandı, yoklama onu 274 sn sonra satışta gördü; haber (b83d4334) sitenin zilinde bir panel satırı olarak yazıldı, e-posta sahip panelinin göndericisinden bir alıcıya 01:32:46,8 UTC'de gönderildi ve Resend'in bildirimiyle 01:32:48,0'da teslim edildi (`sahip_epostalari`, `teslim-edildi`). Deneme olayı (a8efb768) notuyla kapandı, site kaldırıldı ve kayıtlarının kalmadığı ölçüldü. Kullanıcı teslimi Resend'de ayrıca kontrol eder.
+- Aynı gün gerçek bir olayda (373a0f46, Toprak Atölye, 0.85.0) haber gidemedi: satış durumu durum ucundan okunamayan mağaza kuralla reddediliyor; yedek yol kart 0457'de.
 
 ## Durum
 

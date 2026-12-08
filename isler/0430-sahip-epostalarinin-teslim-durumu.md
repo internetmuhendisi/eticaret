@@ -28,7 +28,7 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bekçi uyarısı
 - Gerçek veritabanıyla: teslim edildi, geri döndü, gecikti ve şikâyet olayı kayda doğru yazılıyor; imzasız, yanlış imzalı ve tanınmayan ileti için olay kabul edilmiyor ya da hiçbir şey yazılmıyor; aynı olay ikinci kez yazılmıyor.
 - Geri dönmede panelde uyarı açılıyor ve e-posta gönderilmiyor; sonraki teslim edilen e-postayla kapanıyor.
 - Resend'in deneme adresleriyle (teslim edilen ve geri dönen) gerçek gönderimde durum bir kez ölçüldü.
-- Altyapı sahibi adresi düzelttikten sonra gerçek bir bekçi ya da denetim e-postası "teslim edildi" olarak ölçüldü ve gelen kutusunda görüldü (kart 0425'ten kalan madde).
+- Altyapı sahibi adresi düzelttikten sonra gerçek bir bekçi ya da denetim e-postası "teslim edildi" olarak ölçüldü ve gelen kutusunda görüldü (kart 0425'ten kalan madde). Bitti (2026-12-08, ölçümler aşağıda).
 - Denetim ve Uyarılar ekranı tarayıcıda iki renkte ve üç genişlikte taramadan geçiyor.
 - Bozmalar kırmızıya düştü; kontrol tablosu ve uç belgesi güncellendi.
 
@@ -38,7 +38,9 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Bekçi uyarısı
 - "Gerçek bir e-postanın teslim edildiği" maddesi bu kartın kodu yazıldıktan sonra kodun kendi ölçümüyle yeniden yapılır; gelen kutusunda görülmesi altyapı sahibinin gözüyle.
 - **2026-12-07, olayın yolu (karar 0254):** sahip panelinin anahtarıyla Resend'in SMTP'si üzerinden `delivered@resend.dev`'e gerçek bir e-posta gönderildi; kabul cevabı `250 01a2502e-c904-7106-bb68-88a4590babd3` (ileti kimliği cevaptadır, gönderici artık onu döndürür). Bu yüzden imzalı bildirim seçildi, tam yetkili anahtar gerekmez.
 - **2026-12-07, kodun ölçümleri:** gerçek veritabanıyla teslim, bekçi ve denetim testleri; 19 bozma kırmızıya düştü (liste kontrol tablosunda); sahip panelinin tarayıcı takımı 15/15, Uyarılar ve Denetim ekranı iki renkte ve üç genişlikte tarandı.
-- **Kalan (altyapı sahibinin adımıyla):** Resend'de bildirimin açılması ve imza anahtarının kurulması, sahip panelinin yayını, deneme adresleriyle (teslim ve geri dönen) gerçek bildirimin ölçümü, gerçek bir bekçi ya da denetim e-postasının "teslim edildi" görülmesi.
+- **2026-12-07, kodun ölçümüyle bekçi e-postaları:** kart 0440'ın ve 0443'ün olaylarında bekçinin açılış ve kapanış e-postaları Resend'in imzalı bildirimiyle `sahip_epostalari`'nda `teslim-edildi` oldu (örneğin "Hata artışı" açılışı 17:41:16,6'da gönderildi, 17:41:18,0'da teslim edildi; gönderimden teslime 1,4–1,6 sn).
+- **2026-12-08, Resend ile karşılaştırma:** kart 0442'nin sunucudaki denemesinde olay haberi e-postası sahip panelinin göndericisinden 01:32:46,8 UTC'de gönderildi, tablo 01:32:48,0'da `teslim-edildi` yazdı; altyapı sahibi Resend'de aynı e-postayı 04:32 (Türkiye saati) "teslim edildi" gördü. Tablonun teslim durumu Resend'inkiyle aynı. Haber e-postası bekçi ve denetim e-postalarıyla aynı göndericiden ve aynı teslim kaydından geçer. Gelen kutusunda görülmesi altyapı sahibinin gözüyle (2026-12-06, hafta 49 raporu).
+- **Kalan:** Resend'in deneme adresleriyle (teslim ve geri dönen) gerçek bildirimin ölçümü (yukarıdaki üçüncü madde) yapılmadı: panel yalnız hesabın adresine gönderir, deneme adreslerine e-posta atan araç yok; nasıl ölçüleceği altyapı sahibiyle konuşulacak.
 
 ## Durum
 
