@@ -30,6 +30,7 @@ Bölüm: Olay anı ve felaket provası (yirmi birinci bölüm). Felaket provası
 - Bozmalar: eski sağlık ucu 4 testte, denetimin çağrılmaması ve kurulu girişte durmama ayrı ayrı kırmızı. komutlar, sahip-paneli ve izleme testleri 1651/1651 yeşil.
 - Anahtarın güvenli yedeği: karar 0259 (kullanıcı kararı, kart 0444).
 - Kalan: sunucuda ölçüm (anahtar silinince yayının durması ve denetimin kırmızısı). Yeni sağlık ucu yalnız yeni çekirdekte vardır; felaket provasının geçici sunucusunda ölçülür (kart 0446).
+- Felaket provasında (kart 0446, 2026-12-08) ölçülemedi: siteler felaketten önceki çekirdekleriyle (0.85.0, 0.96.0) kuruldu, sağlık ucu alanı söylemiyor. Ölçülen: gizli kopyadan gelen dört anahtarın SHA-256 özeti canlıdakiyle aynı. Kalan ölçüm, 0.101.0 ve sonrasını taşıyan ilk sitede (Örnek Mağaza'nın güncellemesi) yapılır: anahtar geçici olarak başka adla taşınır, sağlık ucu `kapali` ve yayın durur, anahtar geri konur.
 
 ## Durum
 
