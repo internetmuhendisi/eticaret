@@ -44,6 +44,7 @@ export function EkipListesi({
               {satir.ad ?? satir.eposta}
             </Baglanti>
             {satir.kendi ? <Rozet tur="cerceveli">{metin("yonetim.ekip.sen")}</Rozet> : null}
+            {satir.destek ? <Rozet tur="cerceveli">{metin("yonetim.ekip.destek")}</Rozet> : null}
             <Roller roller={satir.roller} />
           </span>
           <span className="-mt-2 pb-1 text-kucuk text-soluk-yazi wrap-anywhere">

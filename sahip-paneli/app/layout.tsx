@@ -7,6 +7,7 @@ import { varsayilanTemaDegerleri } from "../../bilesenler/tasarim-degerleri/dege
 import { hataIzlemeBilgisi } from "../../cekirdek/izleme/hata-izleme-baglantisi";
 import { HataIzlemeBaglantisi } from "../../cekirdek/izleme/istemci-hata-izleme";
 import { MetinSaglayici } from "../../cekirdek/metinler/istemci-metni";
+import { SahipPanelSozlugu } from "../../cekirdek/metinler/sahip-sozlugu";
 import { sahipPaneliAdi } from "../ad";
 import { metin, sahipDili } from "../metin";
 import "../stil.css";
@@ -28,7 +29,9 @@ export default function KokDuzen({ children }: { children: ReactNode }) {
       </head>
       <body>
         {hataIzleme === undefined ? null : <HataIzlemeBaglantisi bilgi={hataIzleme} />}
-        <MetinSaglayici dil={sahipDili}>{children}</MetinSaglayici>
+        <MetinSaglayici dil={sahipDili}>
+          <SahipPanelSozlugu>{children}</SahipPanelSozlugu>
+        </MetinSaglayici>
       </body>
     </html>
   );

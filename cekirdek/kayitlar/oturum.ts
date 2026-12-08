@@ -3,6 +3,23 @@
 export const hesapTurleri = ["yonetici", "musteri"] as const;
 export type HesapTuru = (typeof hesapTurleri)[number];
 
+// Yönetici hesabının nasıl açıldığı (kart 0461, karar 0261). davet: davetle gelen kişi (karar 0179). destek:
+// altyapının destek hesabı; şifreyle girilmez, şifre sıfırlama bağlantısı almaz, yalnız destek yoluyla girilir.
+// sunucu: sunucu aracının ya da yerel komutun açtığı hesap (panel denemesinin geçici hesabı, kart 0375); gerçek
+// mağazada açık kalmaz (açılış kontrolü). Veritabanının denetimi (yoneticiler_acilis_yolu) bu listeyle aynıdır.
+export const yoneticiAcilisYollari = ["davet", "destek", "sunucu"] as const;
+export type YoneticiAcilisYolu = (typeof yoneticiAcilisYollari)[number];
+
+// Destek girişi (kart 0461, karar 0261). Sahip panelinin istediği tek kullanımlık giriş anahtarı kısa ömürlüdür; destek
+// oturumu en çok bir saat sürer (hareketsizlik sınırı da geçerlidir). Neden zorunludur, mağaza sahibi görür.
+export const destekAyari = {
+  girisAnahtariSaniye: 2 * 60,
+  oturumEnCokSaniye: 60 * 60,
+  nedenEnCok: 300,
+  // Mağaza sahibinin ekranında gösterilen son girişler.
+  listeEnCok: 50,
+} as const;
+
 // Kısa ömürlü anahtarın süresi.
 export const kisaAnahtarSuresiSaniye = 15 * 60;
 

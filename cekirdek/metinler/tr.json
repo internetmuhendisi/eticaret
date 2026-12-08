@@ -170,6 +170,7 @@
       "iadeTalebiSuresi": "Müşteri teslimden sonra kaç gün içinde iade talebi açabilir.",
       "iadeKargosu": "İade kargosunu kim öder: mağaza ya da müşteri. İade talebi formunda müşteriye söylenir.",
       "fisteFiyatlar": "Sipariş fişinde fiyatlar ve toplam görünsün mü. Kapalıyken fişte yalnız ürün, stok kodu ve adet yazar (ör. hediye siparişi).",
+      "destekErisimi": "Altyapının desteği yardım istediğinizde ya da bir sorun olduğunda panelinize girebilsin mi. Her girişte size e-posta gelir ve giriş kaydedilir.",
       "yoneticiBildirimAlicilari": "Yönetici bildirimlerinin gideceği e-posta adresleri, en çok 5. Boşsa bildirimler mağaza sahibi rolündeki yöneticilere gider.",
       "kapaliYoneticiBildirimleri": "Kapatılan yönetici bildirimleri. Listede olmayan her bildirim açıktır.",
       "blogAcik": "Açıksa blog yazıları vitrinde /blog adresinde ve ana sayfanın blog bölümünde görünür.",
@@ -425,6 +426,10 @@
       "trendyolAyarlari": {
         "ad": "Trendyol ayarları",
         "aciklama": "Trendyol'a gönderimin ayarları."
+      },
+      "destekErisimi": {
+        "ad": "Destek erişimi",
+        "aciklama": "Altyapının desteğinin panelinize girmesi."
       }
     },
     "eylem": {
@@ -3212,7 +3217,8 @@
         "rol-ata": "Rol verir ve alır",
         "hesap-kapat": "Hesap kapatır",
         "iki-asama-sifirla": "İki aşamalı girişi sıfırlar",
-        "davet-et": "Ekibe davet eder"
+        "davet-et": "Ekibe davet eder",
+        "destek-erisimi": "Destek erişimini açar ve kapatır"
       },
       "kupon": {
         "gor": "Kuponları görür",
@@ -3274,6 +3280,7 @@
       "sonGiris": "son giriş {zaman}",
       "hicGirmedi": "henüz giriş yapmadı",
       "sen": "Siz",
+      "destek": "Destek",
       "duzenle": "Düzenle: {eposta}",
       "rolTablosu": "Rollerin izinleri",
       "izin": "İzin",
@@ -3311,10 +3318,12 @@
       },
       "kapatildi": "Hesap kapatıldı.",
       "kendiHesabi": "Kendi hesabınızın rollerini değiştiremez, hesabınızı kapatamaz ve iki aşamalı girişinizi buradan sıfırlayamazsınız.",
+      "destekHesabi": "Bu, sitenizi işleten altyapının destek hesabıdır. Rolleri ve hesabı buradan değiştirilmez; desteğin girişini Destek erişimi sayfasından kapatabilirsiniz.",
       "sonSahip": "Mağazanın son sahibi: mağaza sahibi rolü alınamaz ve hesabı kapatılamaz. Önce başka bir kullanıcıya mağaza sahibi rolü verin.",
       "hata": {
         "son-sahip": "Mağazanın son sahibinin mağaza sahibi rolü alınamaz ve hesabı kapatılamaz.",
         "kendi-hesabi": "Kendi hesabınızda bu işlemi yapamazsınız.",
+        "destek-hesabi": "Destek hesabı buradan değiştirilmez. Desteğin girişini Destek erişimi sayfasından kapatabilirsiniz.",
         "rol-gerekli": "En az bir rol seçin. Kullanıcı artık çalışmayacaksa hesabını kapatın.",
         "rol-yok": "Seçilen rol bulunamadı; sayfayı yenileyin.",
         "kurulu-degil": "Bu kullanıcının iki aşamalı girişi kurulu değil; bir sonraki girişinde kendisi kurar.",
@@ -4812,6 +4821,47 @@
         "stokDustu": "Siparişin ürünleri stoktan düştü.",
         "stokYetmediKargoda": "Sipariş satış kanalında kargoya verildi. Ürünü gönderdiyseniz stoğu düzeltip stoktan düşün."
       }
+    },
+    "destekErisimi": {
+      "baslik": "Destek erişimi",
+      "acik": "Açık",
+      "kapali": "Kapalı",
+      "acikAciklama": "Açıkken altyapının desteği, yardım istediğinizde ya da bir sorun olduğunda panelinize girebilir. Her girişte size e-posta gelir; destekle yapılan her değişiklik kayıtta destek hesabıyla görünür.",
+      "kapaliAciklama": "Kapalıyken destek panelinize giremez. Bir sorun olduğunda size e-postayla haber verilir ve erişimi açmanız istenir.",
+      "oturumAcik": "Destek şu anda panelinizde. Erişimi kapatırsanız destek oturumu hemen kapanır.",
+      "sunucuIsleri": "Erişim kapalı da olsa sitenizin yedeği, güncellemesi ve bir sorunda önceki sürüme dönüşü sunucudan yapılır; bunlar panelinize girmeyi gerektirmez.",
+      "girisler": "Destek girişleri",
+      "girisYok": "Destek henüz panelinize girmedi.",
+      "okunamadi": "Destek girişleri okunamadı. Sayfayı yenileyin; düzelmezse altyapıya yazın.",
+      "neZaman": "Ne zaman",
+      "sure": "Süre",
+      "neden": "Neden",
+      "degisiklik": "Değişiklik",
+      "suruyor": "Sürüyor",
+      "degisiklikYok": "Yok",
+      "kapatSoru": "Destek erişimi kapatılsın mı?",
+      "kapatAciklama": "Destek panelinize giremez. Şu an açık bir destek oturumu varsa hemen kapanır. İstediğiniz an yeniden açabilirsiniz.",
+      "kapat": "Kapat",
+      "vazgec": "Vazgeç",
+      "acildi": "Destek erişimi açıldı.",
+      "kapatildi": "Destek erişimi kapatıldı.",
+      "hata": {
+        "yetki": "Destek erişimini değiştirme izniniz yok.",
+        "genel": "Destek erişimi değiştirilemedi. Sayfayı yenileyip yeniden deneyin."
+      },
+      "serit": {
+        "baslik": "Destek şu an panelinizde.",
+        "metin": "Altyapının desteği panelde (giriş: {zaman}); yaptığı her değişiklik kayda girer."
+      }
+    },
+    "destekGirisi": {
+      "baslik": "Destek girişi",
+      "giriliyor": "Panele giriliyor",
+      "gecersiz": "Bu giriş bağlantısı geçerli değil: kullanılmış ya da süresi dolmuş. Sahip panelinden yeni bir giriş isteyin.",
+      "kapali": "Mağaza sahibi destek erişimini kapatmış. Panele girilemez.",
+      "sinir": "Çok fazla deneme yapıldı. Biraz bekleyip sahip panelinden yeni bir giriş isteyin.",
+      "hata": "Panele girilemedi. Biraz sonra sahip panelinden yeniden deneyin.",
+      "girise": "Giriş sayfasına git"
     }
   },
   "vitrin": {
@@ -6101,6 +6151,14 @@
         "ustEtiketi": "Altyapıdan haber",
         "dugme": "Paneli aç",
         "altBilgi": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın."
+      },
+      "destekGirisi": {
+        "ustEtiketi": "Destek erişimi",
+        "konu": "Destek panelinize girdi",
+        "ne": "{zaman} · Neden: {neden}",
+        "kayit": "Destek oturumu açık kaldıkça yaptığı her değişiklik panelinizin Destek erişimi sayfasında görünür.",
+        "istemediyseniz": "Bu girişi siz istemediyseniz destek erişimini panelden kapatabilirsiniz.",
+        "dugme": "Destek erişimini aç"
       }
     },
     "yoneticiDaveti": {
@@ -7590,6 +7648,34 @@
         },
         "epostaAlt": "Bu e-posta sitenizi işleten altyapıdan gelir. Sorunuz varsa bu e-postayı yanıtlayın.",
         "yalnizSatistaki": "Haber yalnız olayın etkilediği, satıştaki mağazalara verilir; bu olayda öyle bir mağaza yok."
+      }
+    },
+    "destek": {
+      "bolum": "Destek erişimi",
+      "acik": "Açık",
+      "kapali": "Kapalı",
+      "bilinmiyor": "Bilinmiyor (site bu bilgiyi vermiyor)",
+      "durum": "Erişim",
+      "panelde": "Destek şu an panelde",
+      "dugme": "Panele gir",
+      "pencereBaslik": "Mağaza paneline destek girişi",
+      "aciklama": "Neden girdiğinizi yazın. Neden mağaza sahibinin Destek erişimi sayfasında ve e-postasında görünür; oturum en çok bir saat sürer.",
+      "neden": "Neden",
+      "nedenAciklama": "Örnek: kargo ücretinin vitrinde yanlış görünmesi.",
+      "gir": "Giriş bağlantısı al",
+      "hazir": "Giriş bağlantısı hazır",
+      "hazirAciklama": "Bağlantı iki dakika geçerlidir ve bir kez kullanılır. Panel yeni sekmede açılır; mağaza sahibine e-posta gider.",
+      "paneliAc": "Mağaza panelini aç",
+      "hata": {
+        "nedenGerekli": "Nedeni yazın.",
+        "uzun": "Neden çok uzun; kısaltın.",
+        "kapali": "Mağaza sahibi destek erişimini kapatmış. Panele girilemez; olay anındaysa olay haberiyle erişimi açmasını isteyin.",
+        "siteKapali": "Site şu an cevap vermiyor; destek girişi istenemez.",
+        "adresYok": "Sitenin adresi bilinmiyor; destek girişi istenemez.",
+        "epostaKullanimda": "Hesabınızın e-postası bu sitede olağan bir yöneticinin. Destek hesabı açılamaz; sunucu aracıyla bakın.",
+        "ucYok": "Sitenin çekirdeği destek girişini bilmiyor. Önce siteyi güncelleyin.",
+        "bulunamadi": "Site sunucuda yok.",
+        "genel": "Destek girişi istenemedi. Biraz sonra yeniden deneyin."
       }
     }
   }

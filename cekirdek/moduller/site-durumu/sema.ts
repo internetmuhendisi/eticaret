@@ -6,7 +6,8 @@
 import { z } from "zod";
 
 // Bu çekirdeğin yazdığı biçim. Okuyan, kendisinden yeni biçimi de okur (bilmediği alanları atar).
-export const durumBicimi = 1;
+// 2 (kart 0461): destek erişimi.
+export const durumBicimi = 2;
 
 const sayi = z.number().int().nonnegative();
 const an = z.iso.datetime({ offset: true });
@@ -40,5 +41,7 @@ export const siteDurumuSemasi = z.looseObject({
   // Açılış kontrolünün sitedeki ölçümü (kart 0374, AcilisOlcumu): kararı okuyan verir (komutlar/acilis-kurallari.mts).
   // Okunamazsa null.
   acilis: z.unknown(),
+  // Destek erişimi (kart 0461, karar 0261; biçim 2): açık mı, destek şu an panelde mi. Eski site göndermez.
+  destek: z.looseObject({ acik: z.boolean(), oturumAcik: z.boolean() }).optional(),
 });
 export type SiteDurumu = z.infer<typeof siteDurumuSemasi>;

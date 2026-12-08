@@ -13,10 +13,12 @@ import { altyapiAdi } from "../../../../kayitlar/altyapi";
 import { panelAramaTurKodlari, panelAramaTurleri } from "../../../../kayitlar/panel-arama";
 import { doldur } from "../../../../metinler/doldur";
 import { bicim, metin } from "../../../../metinler/site-metni";
+import { acikDestekOturumuBaslangici } from "../../../../moduller/ekip/destek";
 import { logonunYolu, magazaLogosu } from "../../../../moduller/magaza-ayarlari/logo";
 import { magazaninAdi } from "../../../../moduller/magaza-ayarlari/servis";
 import { okunmamisSayisi } from "../../../../moduller/yonetici-bildirimi/panel";
 import { siteninVeritabani } from "../../../../veritabani/baglanti";
+import { DestekSeridi } from "../../../../yonetim-paneli/destek-erisimi/serit";
 import { menuAyariAcikMi } from "../../../../yonetim-paneli/menu-ayarlari";
 import { menuSayaciTanimlari, menuSayilariniOku } from "../../../../yonetim-paneli/menu-sayaclari";
 import { PanelCercevesi } from "../../../../yonetim-paneli/panel-cercevesi";
@@ -39,7 +41,7 @@ export default async function PanelDuzeni({ children }: { children: ReactNode })
   );
   // Bildirim zili (kart 0280): yöneticinin kendi hesabını görme izniyle; okunmamış sayısı okunamazsa panel düşmez.
   const zilVar = yetkili("ekip.kendi-hesabi.gor");
-  const [ad, logo, sayilar, bildirimSayisi] = await Promise.all([
+  const [ad, logo, sayilar, bildirimSayisi, destekBaslangici] = await Promise.all([
     magazaninAdi(vt),
     magazaLogosu(vt),
     menuSayilariniOku(
@@ -52,6 +54,11 @@ export default async function PanelDuzeni({ children }: { children: ReactNode })
           return 0;
         })
       : 0,
+    // Destek şeridi (kart 0461): okunamazsa panel düşmez, şerit çizilmez.
+    acikDestekOturumuBaslangici(vt).catch((hata: unknown) => {
+      hatayiKaydet(hata, { ekran: "destek-seridi" });
+      return null;
+    }),
   ]);
   const ayarlar = sayfaTanimi(panelSayfalari, "siparis-ayarlari");
   const gruplar = menu.map(({ grup, sayfalar }) => ({
@@ -99,6 +106,15 @@ export default async function PanelDuzeni({ children }: { children: ReactNode })
           : null
       }
     >
+      {/* Şeridin yeri her çizimde aynıdır: şerit gelip gidince sayfa baştan kurulmaz, açık pencere ve yazılan form
+          kaybolmaz (kart 0461; destek girişi mağaza sahibinin kaydından sonraki yenilemeye denk gelince "Davet hazır"
+          kapanıyordu). */}
+      {destekBaslangici === null ? null : (
+        <DestekSeridi
+          baslangic={bicim().tarihSaat(destekBaslangici)}
+          baglanti={yetkili("ekip.gor")}
+        />
+      )}
       {children}
     </PanelCercevesi>
   );

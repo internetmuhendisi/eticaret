@@ -26,10 +26,10 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: erişimin ku
 
 ## Bitti sayılır
 
-- [ ] Destek yolu, mağaza sahibinin ekranı ve kaydı var; testleri yeşil, kapalılık ve kayıt kuralları bozularak kırmızı.
-- [ ] Kurulum komutu kullanılmayan tam yetkili bir altyapı hesabı bırakmıyor (açmıyor ya da kurulum bitince kapatıyor); kurulumun son ölçümü ve açılış kontrolü bunu ölçüyor, bozularak kırmızı.
-- [ ] Uç belgesi, rol erişim testi, kontrol tablosu ve yardım içeriği güncellendi.
+- [x] Destek yolu, mağaza sahibinin ekranı ve kaydı var; testleri yeşil, kapalılık ve kayıt kuralları bozularak kırmızı. (2026-12-08, çekirdek 0.102.0: sahip panelinin site ayrıntısında "Panele gir" → sitenin sahip ucu → `/yonetim/giris/destek`; değişiklik 0091 ve sahip panelinde 0010; Ayarlar > Destek erişimi, şerit, ekipte "Destek"; on bir bozma kırmızı. "Ne değiştirdi" bugün girişin değişiklik sayısıdır; okunur ayrıntı kart 0466. Sahip panelinin giriş sayfası kod ölçümünde 321 KB'ı buldu; kullanıcı kararıyla kart 0413 bu kartla yapıldı, 237 KB.)
+- [x] Kurulum komutu kullanılmayan tam yetkili bir altyapı hesabı bırakmıyor (açmıyor ya da kurulum bitince kapatıyor); kurulumun son ölçümü ve açılış kontrolü bunu ölçüyor, bozularak kırmızı. (2026-12-08, çekirdek 0.102.0: kurulumun hesabı `pnpm sunucu-destek-hesabi-ac` ile şifresiz destek hesabı; hesabın açılış yolu `yoneticiler.acilis_yolu`, değişiklik 0090; açılış kontrolünün "altyapı hesabı" maddesi ve kurulumun denetim adımı aynı kuralla; on bir bozma kırmızı, kilit üç kez. Destek hesabına giriş yolu bu kartın ilk maddesiyle gelir: o güne kadar destek hesabıyla panele girilmez.)
+- [x] Uç belgesi, rol erişim testi, kontrol tablosu ve yardım içeriği güncellendi. (İki uç belgesi, izin belgesi, kontrol tablosunun Testler satırı, kural dosyaları; panelde ayrı yardım modülü yok, sayfa ve kart açıklamaları yazıldı.)
 
 ## Durum
 
-yapılacak
+çalışılıyor

@@ -224,6 +224,24 @@ const adimiKapatipOturumAc = async (
   return oturumAc(islem, "yonetici", hesapKimligi, sureSaniye);
 };
 
+// Destek oturumu (kart 0461, karar 0261): destek girişinin tek kullanımlık anahtarı kullanılınca açılır. Altyapı sahibinin
+// kimliği ve iki aşamalı girişi sahip panelinde doğrulanmıştır; destek hesabının kendi şifresi ve kodu yoktur. Oturumun
+// kesin son anı vardır. Yalnız destek servisi çağırır (cekirdek/moduller/ekip/destek.ts), aynı işlemde girişin satırıyla.
+export const destekOturumuAc = async (
+  islem: VeritabaniIslemi,
+  hesapKimligi: string,
+  sureSaniye: number,
+  enGec: Date,
+): Promise<{ anahtarlar: Anahtarlar; oturumKimligi: string }> => {
+  const anahtarlar = await oturumAc(islem, "yonetici", hesapKimligi, sureSaniye, enGec);
+  const [acilan] = await islem
+    .select({ kimlik: yoneticiOturumlari.kimlik })
+    .from(yoneticiOturumlari)
+    .where(eq(yoneticiOturumlari.kisa_anahtar_ozeti, anahtarOzeti(anahtarlar.kisaAnahtar)));
+  if (acilan === undefined) throw new Error("Destek oturumu açılamadı.");
+  return { anahtarlar, oturumKimligi: acilan.kimlik };
+};
+
 // Kod ekranının işi: zamanlı kod ya da yedek kod doğruysa oturum açar. Her şey tek işlemdedir: kod
 // tükendiyse oturum da açılmıştır, biri olmadan öteki olmaz.
 export const kodlaGirisiBitir = async (

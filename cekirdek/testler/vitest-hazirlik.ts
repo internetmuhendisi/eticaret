@@ -3,6 +3,11 @@
 // bağlı olmasın.
 import { beforeEach } from "vitest";
 import { tekrarlariUnut } from "../izleme/hata-katmani.ts";
+import { sozlukler } from "../metinler/metin.ts";
+import { testPanelSozlukleriniKoy } from "../metinler/panel-metni.tsx";
+
+// Ekran bileşenlerinin testleri düzensiz çizer: panelin okuyucusu bütün metin dosyasını okur (kart 0413).
+testPanelSozlukleriniKoy(sozlukler);
 
 beforeEach(() => {
   tekrarlariUnut();

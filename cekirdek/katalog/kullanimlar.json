@@ -169,6 +169,7 @@
     "cekirdek/vitrin/cerez-ayarlari-penceresi.tsx",
     "cekirdek/yonetim-paneli/blog/blog-ayari.tsx",
     "cekirdek/yonetim-paneli/demolar/ekran.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/ekran.tsx",
     "cekirdek/yonetim-paneli/kuponlar/kupon-formu.tsx",
     "cekirdek/yonetim-paneli/odeme-yontemleri/ekran.tsx",
     "cekirdek/yonetim-paneli/ozellikler/ekran.tsx",
@@ -235,6 +236,8 @@
     "cekirdek/yonetim-paneli/cerezler/ekran.tsx",
     "cekirdek/yonetim-paneli/davet-kabul-formu.tsx",
     "cekirdek/yonetim-paneli/demolar/ekran.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/serit.tsx",
+    "cekirdek/yonetim-paneli/destek-girisi.tsx",
     "cekirdek/yonetim-paneli/ekip/liste.tsx",
     "cekirdek/yonetim-paneli/epostalar/ekran.tsx",
     "cekirdek/yonetim-paneli/eylem-dugmesi.tsx",
@@ -267,6 +270,7 @@
     "sahip-paneli/app/(panel)/denetim/[kimlik]/page.tsx",
     "sahip-paneli/app/(panel)/olaylar/[kimlik]/page.tsx",
     "sahip-paneli/app/(panel)/site/[ortam]/[kodAdi]/page.tsx",
+    "sahip-paneli/destek/istemci.tsx",
     "sahip-paneli/olaylar/ekranlar.tsx"
   ],
   "bilesenler/parcalar/bicimli-metin-alani.tsx": [
@@ -429,6 +433,7 @@
     "cekirdek/yonetim-paneli/yasal-metinler/ekran.tsx",
     "cekirdek/yonetim-paneli/yasal-metinler/gecmis.tsx",
     "cekirdek/yonetim-paneli/yorumlar/liste.tsx",
+    "sahip-paneli/destek/istemci.tsx",
     "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/etiket.tsx": [
@@ -541,6 +546,7 @@
     "cekirdek/yonetim-paneli/blog/yazi-ekrani.tsx",
     "cekirdek/yonetim-paneli/cerezler/ekran.tsx",
     "cekirdek/yonetim-paneli/demolar/ekran.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/ekran.tsx",
     "cekirdek/yonetim-paneli/ekip/kisi.tsx",
     "cekirdek/yonetim-paneli/epostalar/ekran.tsx",
     "cekirdek/yonetim-paneli/epostalar/metin-ekrani.tsx",
@@ -606,6 +612,7 @@
     "cekirdek/yonetim-paneli/blog/kategoriler.tsx",
     "cekirdek/yonetim-paneli/blog/yazi-ekrani.tsx",
     "cekirdek/yonetim-paneli/demolar/ekran.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/ekran.tsx",
     "cekirdek/yonetim-paneli/ekip/davet.tsx",
     "cekirdek/yonetim-paneli/ekip/kisi.tsx",
     "cekirdek/yonetim-paneli/epostalar/metin-ekrani.tsx",
@@ -836,6 +843,7 @@
     "cekirdek/eklentiler/kartla-odeme/taksit-satiri.tsx",
     "cekirdek/vitrin/odeme/odeme-formu.tsx",
     "cekirdek/vitrin/urun-sayfasi/sayfa.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/ekran.tsx",
     "cekirdek/yonetim-paneli/ekip/roller.tsx",
     "cekirdek/yonetim-paneli/kuponlar/kupon-sayfasi.tsx",
     "cekirdek/yonetim-paneli/liste/liste.tsx",
@@ -900,6 +908,9 @@
     "cekirdek/yonetim-paneli/cikis-dugmesi.tsx",
     "cekirdek/yonetim-paneli/davet-kabul-formu.tsx",
     "cekirdek/yonetim-paneli/demolar/ekran.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/ekran.tsx",
+    "cekirdek/yonetim-paneli/destek-erisimi/serit.tsx",
+    "cekirdek/yonetim-paneli/destek-girisi.tsx",
     "cekirdek/yonetim-paneli/ekip/davet.tsx",
     "cekirdek/yonetim-paneli/ekip/kisi.tsx",
     "cekirdek/yonetim-paneli/epostalar/ekran.tsx",
@@ -940,6 +951,7 @@
     "sahip-paneli/app/(panel)/denetim/page.tsx",
     "sahip-paneli/bekci/uyarilar-ekrani.tsx",
     "sahip-paneli/denetim/rapor-ekrani.tsx",
+    "sahip-paneli/destek/istemci.tsx",
     "sahip-paneli/olaylar/ekranlar.tsx",
     "sahip-paneli/siteler/ayrinti-ekrani.tsx",
     "sahip-paneli/surumler/ekranlar.tsx"
@@ -966,6 +978,7 @@
     "cekirdek/yonetim-paneli/urunler/fiyat-stok-bolumleri.tsx",
     "cekirdek/yonetim-paneli/urunler/toplu-duzenleme.tsx",
     "cekirdek/yonetim-paneli/urunler/urun-ekrani.tsx",
+    "sahip-paneli/destek/istemci.tsx",
     "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/yan-pencere.tsx": [
@@ -999,6 +1012,7 @@
     "cekirdek/yonetim-paneli/vergi/fiyat-girisi.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",
     "cekirdek/yonetim-paneli/vitrin-bolumleri/ekran.tsx",
+    "sahip-paneli/destek/istemci.tsx",
     "sahip-paneli/olaylar/istemci.tsx"
   ],
   "bilesenler/parcalar/yukleniyor.tsx": [
@@ -1007,6 +1021,7 @@
     "cekirdek/eklentiler/trendyol-baglantisi/panel/urun-listesi.tsx",
     "cekirdek/yonetim-paneli/bildirimler/zil.tsx",
     "cekirdek/yonetim-paneli/davet-kabul-formu.tsx",
+    "cekirdek/yonetim-paneli/destek-girisi.tsx",
     "cekirdek/yonetim-paneli/epostalar/metin-ekrani.tsx",
     "cekirdek/yonetim-paneli/vergi/fiyat-girisi.tsx",
     "cekirdek/yonetim-paneli/vergi/siniflar.tsx",

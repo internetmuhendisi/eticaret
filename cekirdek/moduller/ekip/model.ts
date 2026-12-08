@@ -16,9 +16,11 @@
 // - yonetici_davetleri.bitis: bekleyenler listelenirken ve saklama süresi dolanlar silinirken, indeksli.
 // - yonetici_davetleri.davet_eden: daveti gönderenin hesabı kapanınca bekleyenleri düşerken, indeksli.
 // - yonetici_davet_rolleri: davetle, birincil anahtar indeksiyle.
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   index,
   pgTable,
   primaryKey,
@@ -30,7 +32,14 @@ import { kimlik, zaman } from "../../veritabani/turler.ts";
 import { hesapTablosu, oturumTablosu, sifreSifirlamaTablosu } from "../oturum/model.ts";
 
 // ad: davetle gelen yöneticinin kendi yazdığı adı (kart 0275); sunucudan açılan hesapta boştur.
-export const yoneticiler = hesapTablosu("yoneticiler", { ad: text() });
+// acilis_yolu: hesabın nasıl açıldığı (kart 0461, kayıt cekirdek/kayitlar/oturum.ts); denetimi kayıtla aynıdır.
+export const yoneticiler = hesapTablosu(
+  "yoneticiler",
+  { ad: text(), acilis_yolu: text().notNull().default("sunucu") },
+  (tablo) => [
+    check("yoneticiler_acilis_yolu", sql`${tablo.acilis_yolu} in ('davet', 'destek', 'sunucu')`),
+  ],
+);
 export const yoneticiOturumlari = oturumTablosu("yonetici_oturumlari", () => yoneticiler.kimlik);
 export const yoneticiSifreSifirlamalari = sifreSifirlamaTablosu(
   "yonetici_sifre_sifirlamalari",
@@ -170,4 +179,37 @@ export const yoneticiDavetRolleri = pgTable(
       .references(() => roller.kimlik),
   },
   (tablo) => [primaryKey({ columns: [tablo.davet_kimligi, tablo.rol_kimligi] })],
+);
+
+// Destek girişleri (kart 0461, karar 0261). Sahip paneli istediğinde tek kullanımlık giriş anahtarı yazılır (yalnız özeti);
+// anahtar kullanılınca destek oturumu açılır, satıra oturum ve oturumun kesin son anı yazılır. Mağaza sahibi listeyi
+// görür: ne zaman, ne kadar, neden, kaç değişiklik. Satır silinmez.
+// Aranan alanlar:
+// - anahtar_ozeti: anahtar kullanılırken, benzersiz indeksli.
+// - giris_zamani: mağaza sahibinin listesi en yeni önce, indeksli.
+// - oturum_kimligi: destek oturumu açık mı sorulurken (çerçevenin şeridi), oturumla birlikte.
+export const destekGirisleri = pgTable(
+  "destek_girisleri",
+  {
+    kimlik: kimlik(),
+    yonetici_kimligi: uuid()
+      .notNull()
+      .references(() => yoneticiler.kimlik),
+    neden: text().notNull(),
+    anahtar_ozeti: text().notNull(),
+    anahtar_bitis: zaman().notNull(),
+    olusturulma_zamani: zaman().notNull().defaultNow(),
+    giris_zamani: zaman(),
+    oturum_kimligi: uuid().references(() => yoneticiOturumlari.kimlik),
+    bitis: zaman(),
+  },
+  (tablo) => [
+    uniqueIndex("destek_girisleri_anahtar").on(tablo.anahtar_ozeti),
+    index("destek_girisleri_giris").on(tablo.giris_zamani),
+    index("destek_girisleri_oturum").on(tablo.oturum_kimligi),
+    check(
+      "destek_girisleri_kullanim",
+      sql`(${tablo.giris_zamani} is null) = (${tablo.oturum_kimligi} is null) and (${tablo.giris_zamani} is null) = (${tablo.bitis} is null)`,
+    ),
+  ],
 );

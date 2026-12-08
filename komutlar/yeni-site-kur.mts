@@ -25,7 +25,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as bekle } from "node:timers/promises";
 import { siteKlasorunuDogrula } from "../cekirdek/ayar-semasi/site-klasoru.ts";
@@ -33,6 +32,7 @@ import { disaridanEnvAdi } from "../cekirdek/kayitlar/disaridan-gizli-bilgiler.t
 import { eklentiKodlari } from "../cekirdek/kayitlar/eklentiler.ts";
 import { takvimGunu } from "../cekirdek/metinler/bicimleyici.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import { altyapiHesabiSorunlari } from "./acilis-kurallari.mts";
 import {
   anaTemiz,
   calistir,
@@ -47,6 +47,7 @@ import { type AdimKodu, kurulusAdimlari, projedekiKodAdlari } from "./kurulus-ta
 import { denemeAdresi, postaAlanAdi, yayinOrtami } from "./on-kapi.mts";
 import { kayitlariOku, kok, provaKayitDosyasi, sshKomutu } from "./sunucu.mts";
 import {
+  acilisOlcumuIste,
   davetKlasoru,
   demoIceAktarmaDurumu,
   demoIceAktarmaIste,
@@ -84,11 +85,15 @@ export const siteTestleri = [
   "komutlar/testler/gizli-bilgi.test.ts",
 ] as const;
 
-// İlk yöneticinin şifresi ekrana değil buraya yazılır (yalnız bu kullanıcı okur): komutu Claude çalıştırdığında
-// şifre onun çıktısına düşmesin diye (bağımsız kontrolün bulgusu).
-export const sifreKlasoru = join(homedir(), ".altyapi", "ilk-yonetici");
-
 // Demo içe aktarmanın beklenmesi: en çok 10 dakika, 5 saniyede bir sorulur (demo2 yerelde ~30 sn, kart 0347).
+// Kurulumun hesap ölçümü (kart 0461, karar 0261): açılış kontrolünün kuralıyla, sitenin kutusundaki ölçümden.
+export const kurulumunHesapSorunlari = (sonuc: { olcum: unknown } | { hata: string }): string[] => {
+  if ("hata" in sonuc) return [`ölçülemedi: ${sonuc.hata}`];
+  const sahipler = (sonuc.olcum as { magazaSahipleri?: unknown }).magazaSahipleri;
+  if (!Array.isArray(sahipler)) return ["ölçülemedi: ölçümde hesaplar yok"];
+  return altyapiHesabiSorunlari(sahipler as { davetle: boolean; acilisYolu?: string }[]);
+};
+
 const demoBeklemeMs = 5000;
 const demoBeklemeDenemesi = 120;
 
@@ -234,14 +239,14 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     calistir("pnpm", ["yayinla", siteYolu(b), yayinOrtami]);
     return bitti;
   },
+  // Kurulumun hesabı destek hesabıdır (kart 0461, karar 0261): şifresi yoktur, kullanılmayan tam yetkili bir hesap açık
+  // kalmaz. Adımın kodu eski durum dosyalarıyla uyumlu kalsın diye "ilk-yonetici"dir.
   "ilk-yonetici": (b) => {
-    const dosya = join(sifreKlasoru, `${b.kodAdi}-${Date.now()}.txt`);
     calistir("pnpm", [
-      "sunucu-yonetici-ac",
+      "sunucu-destek-hesabi-ac",
       siteYolu(b),
       yayinOrtami,
       b.cevap.yoneticiEpostasi,
-      `--sifre-dosyasi=${dosya}`,
     ]);
     return bitti;
   },
@@ -311,9 +316,13 @@ export const yurutuculer: Record<AdimKodu, (b: Baglam) => Promise<Sonuc> | Sonuc
     calistir("pnpm", ["hata-izleme-denemesi", siteYolu(b)]);
     return bitti;
   },
+  // Kurulumun son ölçümü (kart 0461): panel denemesinin geçici hesabı da kapandıktan sonra sitede destek hesabı
+  // dışında açık tam yetkili altyapı hesabı yok.
   denetim: (b) => {
     calistir("pnpm", ["sunucu-denetle"]);
     calistir("pnpm", ["panel-denemesi", siteYolu(b)]);
+    const sorunlar = kurulumunHesapSorunlari(acilisOlcumuIste(join(kok, siteYolu(b))));
+    if (sorunlar.length > 0) throw new Error(`Kurulumun hesapları: ${sorunlar.join("; ")}`);
     return bitti;
   },
   "yedek-prova": (b) => {

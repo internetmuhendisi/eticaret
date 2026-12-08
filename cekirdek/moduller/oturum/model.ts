@@ -17,6 +17,7 @@ import {
   type AnyPgColumn,
   index,
   type PgColumnBuilderBase,
+  type PgTableExtraConfigValue,
   pgTable,
   text,
   uniqueIndex,
@@ -25,10 +26,11 @@ import {
 import { sql } from "drizzle-orm/sql";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
 
-// ek: yalnız o hesap türünün alanları (yöneticinin adı, kart 0275).
+// ek: yalnız o hesap türünün alanları (yöneticinin adı, kart 0275); kisitlar: o alanların denetimleri (kart 0461).
 export const hesapTablosu = <Ek extends Record<string, PgColumnBuilderBase>>(
   ad: string,
   ek: Ek = {} as Ek,
+  kisitlar: (tablo: { [K in keyof Ek]: AnyPgColumn }) => PgTableExtraConfigValue[] = () => [],
 ) =>
   pgTable(
     ad,
@@ -46,6 +48,7 @@ export const hesapTablosu = <Ek extends Record<string, PgColumnBuilderBase>>(
       uniqueIndex(`${ad}_eposta_benzersiz`)
         .on(tablo.eposta)
         .where(sql`${tablo.silinme_zamani} is null`),
+      ...kisitlar(tablo as unknown as { [K in keyof Ek]: AnyPgColumn }),
     ],
   );
 
@@ -63,6 +66,8 @@ export const oturumTablosu = (ad: string, hesap: () => AnyPgColumn) =>
       yenileme_zamani: zaman(),
       // Hareketsizlik sınırı: her yenilemede ileri alınır.
       oturum_bitis: zaman().notNull(),
+      // Oturumun kesin son anı (kart 0461, destek oturumu): hareketsizlik sınırı bunu hiçbir zaman geçmez. Boşsa yok.
+      en_gec_bitis: zaman(),
       kapanma_zamani: zaman(),
       // Yönetici oturumu ancak iki aşamadan geçince sayılır, boş olan reddedilir (karar 0044). Eski
       // sürümün yalnız şifreyle açtığı oturum bu alanı doldurmaz. Müşteride kullanılmaz, boş kalır.

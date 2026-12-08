@@ -21,6 +21,8 @@ const yasaklar = [
   "cekirdek/metinler/metin.ts",
   "cekirdek/metinler/tr.json",
   "cekirdek/metinler/panel-metni.tsx",
+  "cekirdek/metinler/panel-sozlugu.tsx",
+  "cekirdek/metinler/sahip-sozlugu.tsx",
 ];
 // Bütün dosyayı okuyabilen taraflar: panel, eklentilerin panel ekranları (cekirdek/eklentiler/<kod>/panel/, kart 0258)
 // ve bileşen kataloğu (yalnız geliştirmede ve deneme ortamında açılır). Zincir izleme ortak yardımcıdadır (kart 0295).

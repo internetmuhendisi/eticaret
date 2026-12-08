@@ -648,6 +648,12 @@ export const magazaAyarSemasi = z.strictObject({
     z.boolean().default(true),
     magazaSahibinin("ayar.aciklama.fisteFiyatlar", { kendiIsleviyle: true }),
   ),
+  // Destek erişimi (kart 0461, karar 0261): açıkken altyapının desteği panele destek yoluyla girebilir. Teslimde açık
+  // başlar, mağaza sahibi kapatır ve açar. Yalnız destek erişimi işleviyle değişir: kapatınca açık destek oturumu kapanır.
+  destekErisimi: ayar(
+    z.boolean().default(true),
+    magazaSahibinin("ayar.aciklama.destekErisimi", { kendiIsleviyle: true }),
+  ),
   // Yönetici bildirimleri (kart 0241, karar 0154; cekirdek/kayitlar/yonetici-bildirimi.ts). Alıcılar boşsa tam yetkili
   // rolün yöneticileri; e-posta adresidir, değeri değişiklik kaydına yazılmaz. Kapalı bildirimler listesi boş başlar:
   // hepsi açık. İkisi yalnız sipariş ayarları işleviyle değişir.

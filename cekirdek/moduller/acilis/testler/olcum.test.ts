@@ -104,7 +104,7 @@ beforeAll(async () => {
   // Davetle açılmış, iki aşamalı girişi kurulu mağaza sahibi ve davetsiz, kurulumsuz altyapı sahibi.
   const sahip = await tamYetkiliYoneticiAc(
     vt,
-    { eposta: "sahip@deneme.test", sifre: "x".repeat(24) },
+    { eposta: "sahip@deneme.test", sifre: "x".repeat(24), acilisYolu: "davet" },
     yonetici(),
   );
   await tamYetkiliYoneticiAc(
@@ -181,8 +181,16 @@ describe("açılış ölçümü", () => {
     expect(olcum.girilenKargoAyarlari).toEqual(["kargoUcreti", "kargoyaVermeSuresi"]);
     expect(olcum.sonGonderilenEposta).toBe("2026-11-30T09:00:00.000Z");
     expect(olcum.magazaSahipleri).toHaveLength(2);
-    expect(olcum.magazaSahipleri).toContainEqual({ davetle: true, ikiAsama: true });
-    expect(olcum.magazaSahipleri).toContainEqual({ davetle: false, ikiAsama: false });
+    expect(olcum.magazaSahipleri).toContainEqual({
+      davetle: true,
+      ikiAsama: true,
+      acilisYolu: "davet",
+    });
+    expect(olcum.magazaSahipleri).toContainEqual({
+      davetle: false,
+      ikiAsama: false,
+      acilisYolu: "sunucu",
+    });
     // Kart 0383: metinler bugünkü şablondan, alıcılar tam yetkili yöneticiler (ayar boş).
     expect(olcum.yasalMetinler.every((m) => m.sonKaynak === "sablon")).toBe(true);
     expect(olcum.yasalMetinler.every((m) => m.sablonunYeniSurumuVar === false)).toBe(true);

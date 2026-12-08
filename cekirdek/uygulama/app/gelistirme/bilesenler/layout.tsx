@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { calisanSite } from "../../../../ayar-semasi/calisan-site";
 import { katalogKapisi } from "../../../../katalog/kapi";
 import { KatalogBildirimAlani } from "../../../../katalog/ornekler/bildirim";
+import { TamPanelSozlugu } from "../../../../metinler/panel-sozlugu";
 import { katalogTasarimCss } from "../../../../temalar/birlesim";
 import { siteninVeritabani } from "../../../../veritabani/baglanti";
 import { vitrinTemasi } from "../../../../vitrin/tema-secimi";
@@ -20,8 +21,10 @@ export default async function KatalogDuzeni({ children }: { children: ReactNode 
       <style>
         {await katalogTasarimCss(() => vitrinTemasi(siteninVeritabani(), calisanSite()))}
       </style>
-      <KatalogBildirimAlani />
-      {children}
+      <TamPanelSozlugu>
+        <KatalogBildirimAlani />
+        {children}
+      </TamPanelSozlugu>
     </>
   );
 }

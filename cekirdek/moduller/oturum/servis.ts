@@ -3,7 +3,7 @@
 // Anahtarlar rastgele üretilir, veritabanında yalnız özetleri durur. Her site kendi veritabanını
 // kullandığı için bir sitenin anahtarı başka sitede bulunamaz.
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNotNull, isNull, or, type SQL } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, ne, or, type SQL } from "drizzle-orm";
 import { gunluk } from "../../izleme/gunluk.ts";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import {
@@ -27,6 +27,11 @@ const tablolar = {
 const gecerliOturumSarti = (tur: HesapTuru): SQL | undefined =>
   tur === "yonetici" ? isNotNull(yoneticiOturumlari.iki_asama_zamani) : undefined;
 
+// Şifreyle giriş ve şifre sıfırlama destek hesabına kapalıdır (kart 0461, karar 0261): o hesaba yalnız destek
+// yoluyla girilir. Hesap bulunamamış gibi davranılır, cevap ve süre kayıtlı olmayan e-postayla aynıdır.
+export const sifreyleGirisSarti = (tur: HesapTuru): SQL | undefined =>
+  tur === "yonetici" ? ne(yoneticiler.acilis_yolu, "destek") : undefined;
+
 export type Anahtarlar = { kisaAnahtar: string; yenilemeAnahtari: string };
 export type DogrulananSifre = { hesapKimligi: string; sifreOzeti: string };
 
@@ -45,8 +50,9 @@ export const anahtarOzeti = (anahtar: string): string =>
 const sonra = (saniye: number, baslangic = new Date()): Date =>
   new Date(baslangic.getTime() + saniye * 1000);
 
-const yeniAnahtarlar = (sureSaniye: number) => {
+const yeniAnahtarlar = (sureSaniye: number, enGec: Date | null = null) => {
   const simdi = new Date();
+  const bitis = sonra(sureSaniye, simdi);
   const kisaAnahtar = anahtarUret();
   const yenilemeAnahtari = anahtarUret();
   return {
@@ -55,7 +61,7 @@ const yeniAnahtarlar = (sureSaniye: number) => {
       kisa_anahtar_ozeti: anahtarOzeti(kisaAnahtar),
       kisa_anahtar_bitis: sonra(kisaAnahtarSuresiSaniye, simdi),
       yenileme_anahtari_ozeti: anahtarOzeti(yenilemeAnahtari),
-      oturum_bitis: sonra(sureSaniye, simdi),
+      oturum_bitis: enGec !== null && enGec < bitis ? enGec : bitis,
     },
   };
 };
@@ -96,7 +102,9 @@ export const hesapSifresiniDogrula = async (
     ? await vt
         .select({ kimlik: hesap.kimlik, sifre_ozeti: hesap.sifre_ozeti })
         .from(hesap)
-        .where(and(eq(hesap.eposta, eposta.data), isNull(hesap.silinme_zamani)))
+        .where(
+          and(eq(hesap.eposta, eposta.data), isNull(hesap.silinme_zamani), sifreyleGirisSarti(tur)),
+        )
     : [];
   if (bulunan === undefined) {
     await sahteDogrulama(girdi.sifre);
@@ -144,16 +152,19 @@ export const sifreDegismediyse = <Sonuc>(
 
 // Oturum açar. Şifreden geçmiş kimlikle çağrılır. Yönetici için yalnız iki aşamalı giriş çağırır
 // (iki-asamali-giris.ts, cekirdek/kapi/testler/iki-asamali-giris.test.ts denetler).
+// enGec (kart 0461): oturumun kesin son anı; hareketsizlik sınırı onu geçmez (destek oturumu).
 export const oturumAc = async (
   vt: Pick<Veritabani, "insert">,
   tur: HesapTuru,
   hesapKimligi: string,
   sureSaniye: number,
+  enGec: Date | null = null,
 ): Promise<Anahtarlar> => {
   const { oturum } = tablolar[tur];
-  const { anahtarlar, alanlar } = yeniAnahtarlar(sureSaniye);
+  const { anahtarlar, alanlar } = yeniAnahtarlar(sureSaniye, enGec);
   await vt.insert(oturum).values({
     hesap_kimligi: hesapKimligi,
+    en_gec_bitis: enGec,
     ...alanlar,
     ...(tur === "yonetici" ? { iki_asama_zamani: new Date() } : {}),
   });
@@ -216,6 +227,7 @@ export const oturumuYenile = async (
         yenilemeOzeti: oturum.yenileme_anahtari_ozeti,
         yenilemeZamani: oturum.yenileme_zamani,
         oturumBitis: oturum.oturum_bitis,
+        enGecBitis: oturum.en_gec_bitis,
         kapanmaZamani: oturum.kapanma_zamani,
         silinmeZamani: hesap.silinme_zamani,
       })
@@ -257,7 +269,7 @@ export const oturumuYenile = async (
       return { durum: "yeniden-kullanim" };
     }
 
-    const { anahtarlar, alanlar } = yeniAnahtarlar(sureSaniye);
+    const { anahtarlar, alanlar } = yeniAnahtarlar(sureSaniye, bulunan.enGecBitis);
     await islem
       .update(oturum)
       .set({ ...alanlar, onceki_yenileme_ozeti: ozet, yenileme_zamani: simdi })

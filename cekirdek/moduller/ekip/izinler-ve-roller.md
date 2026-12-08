@@ -20,6 +20,7 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `ekip.iki-asama-sifirla` | yonetici | tumu | Telefonunu ve yedek kodlarını kaybeden yöneticinin iki aşamalı girişini sıfırlar; yönetici bir sonraki girişte yeniden kurar (kartlar 0274, 0053). Kendisininkini sıfırlayamaz. |
 | `ekip.kendi-hesabi.degistir` | yonetici | kendi | Yönetici kendi yedek kodlarını, telefonundaki kodu girerek yeniler (kart 0053); kendi panel bildirimlerini okundu yapar (kart 0280). |
 | `ekip.davet-et` | yonetici | tumu | Ekibe davet gönderir (e-posta ve mağaza sahibi dışındaki roller) ve bekleyen daveti geri alır (kart 0275). |
+| `ekip.destek-erisimi` | yonetici | tumu | Destek erişimini açar ve kapatır; kapatınca açık destek oturumu kapanır (kart 0461, karar 0261). |
 | `etiket.gor` | yonetici | tumu | Etiketleri ve ürünlerini görür. |
 | `etiket.degistir` | yonetici | tumu | Etiket ekler ve değiştirir. |
 | `etiket.sil` | yonetici | tumu | Etiket siler: ürünlerden kalkar. |
@@ -69,6 +70,7 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `siparis.elden-tahsil` | yonetici | tumu | Elle siparişi "ödeme alındı" (elden) ile açar (kart 0236; görevlide yok, kullanıcı kararı: para işidir). |
 | `site-durumu.gor` | sahip | tumu | Sahip paneli sitenin durumunu (sürüm, işler, satış özeti, açılış ölçümü) sorar; yalnız sayı ve tutar (kart 0399). Yönetici rolü değildir: istek sahip panelinin bu siteye özel anahtarıyla gelir. |
 | `site-durumu.olay-haberi` | sahip | tumu | Sahip paneli altyapı sahibinin onayladığı olay haberini mağaza sahibine yazar ve haberin alıcılarını (tam yetkili yöneticilerin e-postası) okur (kart 0442, karar 0253, 0258). Yönetici rolü değildir: istek sahip panelinin bu siteye özel anahtarıyla gelir. |
+| `site-durumu.destek-girisi` | sahip | tumu | Sahip paneli altyapı sahibinin destek girişi için tek kullanımlık giriş adresi ister; erişim kapalıysa hiçbir şey yazılmaz (kart 0461, karar 0261). Yönetici rolü değildir: istek sahip panelinin bu siteye özel anahtarıyla gelir. |
 | `stok.gor` | yonetici | tumu | Satılabilir birimlerin stoğunu ve stok geçmişini görür. |
 | `stok.duzelt` | yonetici | tumu | Stoğu sebebiyle elle düzeltir. |
 | `stok-bildirimi.kendi.iste` | musteri | kendi | Giriş yapmış müşteri tükenmiş birim için kendi hesabının e-postasıyla "stoğa gelince haber ver" talebi bırakır (eklenti, kart 0144). |

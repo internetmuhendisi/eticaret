@@ -11,6 +11,7 @@ import {
   blogKategorileriAdresi,
   cerezlerAdresi,
   demolarAdresi,
+  destekErisimiAdresi,
   ekipAdresi,
   ekipRolleriAdresi,
   epostalarAdresi,
@@ -640,6 +641,16 @@ export const panelSayfalari = [
     izin: "ekip.gor",
     grup: "ayarlar",
     ust: "ekip",
+  },
+  // Destek erişimi (kart 0461, karar 0261): görmek ekibi görenin, açıp kapatmak ekip.destek-erisimi.
+  {
+    kod: "destek-erisimi",
+    adres: destekErisimiAdresi,
+    ad: "yonetim.sayfa.destekErisimi.ad",
+    aciklama: "yonetim.sayfa.destekErisimi.aciklama",
+    ikon: "guvenlik",
+    izin: "ekip.gor",
+    grup: "ayarlar",
   },
   // Hatalı arka plan işleri (kart 0059, karar 0228): yalnız mağaza sahibinin izni (hatali-is.gor).
   {

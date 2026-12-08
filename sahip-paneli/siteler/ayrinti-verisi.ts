@@ -61,6 +61,8 @@ export type SiteAyrintisi = {
   cevap: {
     an: string;
     eklentiler: string[];
+    // Destek erişimi (kart 0461): biçim 1'deki eski site göndermez, o zaman null.
+    destek: { acik: boolean; oturumAcik: boolean } | null;
     satista: boolean;
     siparisAliyor: boolean;
     hataliTurler: { tur: string; sayi: string }[];
@@ -195,6 +197,7 @@ export const siteAyrintisiVerisi = async (
         : {
             an: an(cevap.an),
             eklentiler: cevap.eklentiler,
+            destek: cevap.destek ?? null,
             satista: cevap.satis.satista,
             siparisAliyor: cevap.satis.siparisAliyor,
             hataliTurler: Object.entries(cevap.isler.hatali.turler).map(([tur, adet]) => ({

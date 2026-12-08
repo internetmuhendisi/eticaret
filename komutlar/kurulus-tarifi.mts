@@ -456,10 +456,11 @@ export const kurulusAdimlari: readonly Adim[] = [
       "yeni kutu ve yayın silinir; gizli bilgi, veritabanı, ağ ve dosya klasörü kalır; teslim edilmemiş site bütünüyle pnpm site-kaldir ile kaldırılır",
   },
   {
+    // Kodu eski durum dosyalarıyla uyumlu kalsın diye "ilk-yonetici"dir (kart 0461).
     kod: "ilk-yonetici",
-    ad: "Altyapı sahibinin tam yetkili yönetici hesabı açılır",
-    komut: "pnpm sunucu-yonetici-ac siteler/<kod adı> deneme <e-posta>",
-    elle: "şifre yalnız altyapı sahibinin okuyabildiği dosyaya yazılır, şifre yöneticisine konur; mağaza sahibi davetle gelir (karar 0212)",
+    ad: "Sitenin destek hesabı açılır (tam yetkili, şifresiz; yalnız destek yoluyla girilir)",
+    komut: "pnpm sunucu-destek-hesabi-ac siteler/<kod adı> deneme <e-posta>",
+    elle: "şifre üretilmez, dosyaya yazılmaz; demo içe aktarmasını bu hesap ister, mağaza sahibinin davetini bu hesap gönderir; mağaza sahibi davetle gelir (karar 0212, 0261)",
     yer: "sunucu",
     geriAlinamaz: false,
     oncekiler: ["yayin"],

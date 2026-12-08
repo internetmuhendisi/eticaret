@@ -21,7 +21,7 @@ import { epostaGonder } from "../eposta/servis.ts";
 import { musteriler, musteriOturumlari, musteriSifreSifirlamalari } from "../musteri/model.ts";
 import { denemeyiAyir } from "./deneme-siniri.ts";
 import { epostaSemasi } from "./semalar.ts";
-import { anahtarOzeti } from "./servis.ts";
+import { anahtarOzeti, sifreyleGirisSarti } from "./servis.ts";
 import { anahtarParametresi } from "./sifirlama-adresleri.ts";
 import { sifreOzetle } from "./sifre.ts";
 
@@ -62,7 +62,7 @@ export const sifreSifirlamaIste = async (
   const [bulunan] = await vt
     .select({ kimlik: hesap.kimlik })
     .from(hesap)
-    .where(and(eq(hesap.eposta, eposta), isNull(hesap.silinme_zamani)));
+    .where(and(eq(hesap.eposta, eposta), isNull(hesap.silinme_zamani), sifreyleGirisSarti(tur)));
   if (bulunan === undefined) return "hesap-yok";
 
   const adres = siteAdresi(calisanSite().kimlik);

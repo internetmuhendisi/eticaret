@@ -18,6 +18,8 @@ export type EkipSatiri = {
   // Biçimlenmiş; hiç girmediyse null.
   sonGiris: string | null;
   kendi: boolean;
+  // Altyapının destek hesabı (kart 0461): rolü, hesabı ve iki aşamalı girişi panelden değiştirilmez.
+  destek: boolean;
 };
 
 export type EkipKisisi = EkipSatiri & {
@@ -34,7 +36,10 @@ const okuVeKur = async (oturumKimligi: string) => {
   const vt = siteninVeritabani();
   const [uyeler, roller] = await Promise.all([ekibiOku(vt), rolleriOku(vt)]);
   const tamYetkili = new Set(roller.filter((rol) => rol.tamYetki).map((rol) => rol.kod));
-  const sahipler = uyeler.filter((uye) => uye.roller.some((kod) => tamYetkili.has(kod)));
+  // Destek hesabı son sahip kuralında sayılmaz (servisle aynı, destekDegil).
+  const sahipler = uyeler.filter(
+    (uye) => !uye.destek && uye.roller.some((kod) => tamYetkili.has(kod)),
+  );
   const b = bicim();
   const satirlar = uyeler.map((uye) => ({
     kimlik: uye.kimlik,
@@ -44,6 +49,7 @@ const okuVeKur = async (oturumKimligi: string) => {
     ikiAsamaKurulu: uye.ikiAsamaKurulu,
     sonGiris: uye.sonGiris === null ? null : b.tarihSaat(uye.sonGiris),
     kendi: uye.kimlik === oturumKimligi,
+    destek: uye.destek,
     olusturulma: b.uzunTarih(uye.olusturulma),
     sonSahip: sahipler.length === 1 && sahipler[0]?.kimlik === uye.kimlik,
   }));

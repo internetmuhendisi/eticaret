@@ -38,8 +38,8 @@ const olcum: AcilisOlcumu = {
   ],
   bildirimAlicilariOzeti: bildirimAlicilariOzeti(["deniz@posta.ornek.net", "Satis@magaza.com.tr"]),
   magazaSahipleri: [
-    { davetle: true, ikiAsama: true },
-    { davetle: false, ikiAsama: false },
+    { davetle: true, ikiAsama: true, acilisYolu: "davet" },
+    { davetle: false, ikiAsama: false, acilisYolu: "destek" },
   ],
 };
 
@@ -100,7 +100,7 @@ describe("açılış kuralları", () => {
     const maddeler = acilisMaddeleri(tamam);
     expect(maddeler.filter((m) => !m.gecti)).toEqual([]);
     expect(new Set(maddeler.map((m) => m.kod)).size).toBe(maddeler.length);
-    expect(maddeler.length).toBe(15);
+    expect(maddeler.length).toBe(16);
   });
 
   // Her bozuk örnek: [beklenen kırmızı madde, girdi, nedende geçen yazı].
@@ -144,13 +144,45 @@ describe("açılış kuralları", () => {
     ["ornek-urun", olcumle({ ornekUrunSayisi: 2 }), /2 örnek ürün/],
     [
       "sahip-hesabi",
-      olcumle({ magazaSahipleri: [{ davetle: false, ikiAsama: true }] }),
+      olcumle({ magazaSahipleri: [{ davetle: false, ikiAsama: true, acilisYolu: "destek" }] }),
       /davetle açılmış mağaza sahibi hesabı yok/,
     ],
     [
       "sahip-hesabi",
       olcumle({ magazaSahipleri: [{ davetle: true, ikiAsama: false }] }),
       /iki aşamalı/,
+    ],
+    // Kart 0461: sunucunun açtığı hesap açık kalmaz, destek hesabı tektir; açılış yolunu bilmeyen eski çekirdekte
+    // davetle gelmemiş hesap altyapıya aittir.
+    [
+      "altyapi-hesabi",
+      olcumle({
+        magazaSahipleri: [
+          ...olcum.magazaSahipleri,
+          { davetle: false, ikiAsama: true, acilisYolu: "sunucu" },
+        ],
+      }),
+      /1 altyapı hesabı açık/,
+    ],
+    [
+      "altyapi-hesabi",
+      olcumle({
+        magazaSahipleri: [
+          ...olcum.magazaSahipleri,
+          { davetle: false, ikiAsama: false, acilisYolu: "destek" },
+        ],
+      }),
+      /2 destek hesabı açık/,
+    ],
+    [
+      "altyapi-hesabi",
+      olcumle({
+        magazaSahipleri: [
+          { davetle: true, ikiAsama: true },
+          { davetle: false, ikiAsama: false },
+        ],
+      }),
+      /1 altyapı hesabı açık/,
     ],
     ["eposta", { ...tamam, site: { ...tamam.site, epostaGonderenAdresi: undefined } }, /gönderen/],
     // Kart 0060: hizmeti olmayan mağazanın e-postası gitmez.
@@ -355,7 +387,7 @@ describe("açılış kuralları", () => {
     expect(kirmizilar(sinirda)).toEqual([]);
   });
 
-  it("kutu ölçemeyince kutunun yedi maddesi ve e-posta nedeniyle kırmızı", () => {
+  it("kutu ölçemeyince kutunun sekiz maddesi ve e-posta nedeniyle kırmızı", () => {
     const girdi = { ...tamam, olcum: { hata: "site açılışını bitirmemiş" } };
     expect(kirmizilar(girdi)).toEqual([
       "magaza-bilgileri",
@@ -365,6 +397,7 @@ describe("açılış kuralları", () => {
       "odeme-ve-kargo",
       "ornek-urun",
       "sahip-hesabi",
+      "altyapi-hesabi",
       "yasal-sablon",
       "bildirim-alicilari",
       "eposta",

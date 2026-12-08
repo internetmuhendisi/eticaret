@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { kurulusAdimlari } from "../kurulus-tarifi.mts";
 import { kok } from "../sunucu.mts";
-import { siteTestleri, yurutuculer } from "../yeni-site-kur.mts";
+import { kurulumunHesapSorunlari, siteTestleri, yurutuculer } from "../yeni-site-kur.mts";
 
 describe("yeni site kur", () => {
   it("tarifin her adımının yürütücüsü var, tarifte olmayan yürütücü yok", () => {
@@ -29,5 +29,32 @@ describe("yeni site kur", () => {
     const ortak = readFileSync(join(import.meta.dirname, "..", "git-kaydi.mts"), "utf8");
     const kaydet = ortak.slice(ortak.indexOf('if (islem === "kaydet")'));
     expect(kaydet.indexOf('"biome", "format"')).toBeLessThan(kaydet.indexOf('"commit"'));
+  });
+});
+
+// Kart 0461 (karar 0261): kurulumun son ölçümü açılış kontrolünün kuralıyla, sitenin kutusundaki ölçümden.
+describe("kurulumun hesap ölçümü", () => {
+  const sahip = { davetle: true, ikiAsama: true, acilisYolu: "davet" };
+  const destek = { davetle: false, ikiAsama: false, acilisYolu: "destek" };
+  it("destek hesabı ve davetle gelen sahip temiz", () => {
+    expect(kurulumunHesapSorunlari({ olcum: { magazaSahipleri: [sahip, destek] } })).toEqual([]);
+  });
+  it("sunucunun açtığı hesap ve ikinci destek hesabı sorun", () => {
+    expect(
+      kurulumunHesapSorunlari({
+        olcum: {
+          magazaSahipleri: [destek, { davetle: false, ikiAsama: false, acilisYolu: "sunucu" }],
+        },
+      }),
+    ).toEqual([expect.stringMatching(/1 altyapı hesabı açık/)]);
+    expect(kurulumunHesapSorunlari({ olcum: { magazaSahipleri: [destek, destek] } })).toEqual([
+      expect.stringMatching(/2 destek hesabı açık/),
+    ]);
+  });
+  it("ölçülemeyen ya da hesapları olmayan ölçüm sorun", () => {
+    expect(kurulumunHesapSorunlari({ hata: "kutu açılmadı" })).toEqual([
+      "ölçülemedi: kutu açılmadı",
+    ]);
+    expect(kurulumunHesapSorunlari({ olcum: {} })).toEqual(["ölçülemedi: ölçümde hesaplar yok"]);
   });
 });

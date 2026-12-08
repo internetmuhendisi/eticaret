@@ -850,5 +850,15 @@
     "magazaSahibineGorunur": false,
     "degisiklikler": [],
     "istekler": []
+  },
+  "0.102.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Ayarlar'da yeni Destek erişimi sayfası: altyapı desteğinin panelinize girmesini açıp kapatır, her girişi nedeni ve süresiyle görürsünüz.",
+      "Destek panelinize her girdiğinde size e-posta gelir."
+    ],
+    "degisiklikler": ["0090_yonetici-acilis-yolu", "0091_destek-girisleri"],
+    "istekler": []
   }
 }

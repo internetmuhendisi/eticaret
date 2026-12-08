@@ -103,6 +103,7 @@ const olcumMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
     "odeme-ve-kargo": "kullanılabilir ödeme yöntemi var, kargo ayarları panelden girildi",
     "ornek-urun": "örnek ürün kalmadı",
     "sahip-hesabi": "mağaza sahibinin hesabı davetle açıldı, iki aşamalı girişi kurulu",
+    "altyapi-hesabi": "altyapıya ait açık tam yetkili hesap yalnız tek destek hesabı",
   } as const;
   if ("hata" in olcum) {
     return Object.entries(adlar).map(([kod, ad]) => madde(kod, ad, [`ölçülemedi: ${olcum.hata}`]));
@@ -161,6 +162,25 @@ const olcumMaddeleri = (girdi: AcilisGirdisi): AcilisMaddesi[] => {
           ? ["davetle açılan mağaza sahibinin iki aşamalı girişi kurulu değil"]
           : ["davetle açılmış mağaza sahibi hesabı yok"],
     ),
+    madde("altyapi-hesabi", adlar["altyapi-hesabi"], altyapiHesabiSorunlari(sahipler)),
+  ];
+};
+
+// Kart 0461 (karar 0261): kullanılmayan tam yetkili altyapı hesabı açık kalmaz. Davetle gelmeyen ve destek hesabı
+// olmayan açık tam yetkili hesap altyapıya aittir (sunucu aracının açtığı, panel denemesinin geçici hesabı). Açılış
+// yolunu bilmeyen eski çekirdekte davetle gelmemiş her hesap altyapıya ait sayılır. Destek hesabı en çok bir tanedir.
+export const altyapiHesabiSorunlari = (
+  sahipler: readonly { davetle: boolean; acilisYolu?: string }[],
+): string[] => {
+  const altyapi = sahipler.filter((sahip) =>
+    sahip.acilisYolu === undefined ? !sahip.davetle : sahip.acilisYolu === "sunucu",
+  ).length;
+  const destek = sahipler.filter((sahip) => sahip.acilisYolu === "destek").length;
+  return [
+    ...(altyapi === 0
+      ? []
+      : [`${altyapi} altyapı hesabı açık (pnpm sunucu-yonetici-kapat ile kapatılır)`]),
+    ...(destek > 1 ? [`${destek} destek hesabı açık, en çok bir olmalı`] : []),
   ];
 };
 

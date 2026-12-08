@@ -52,7 +52,7 @@ Kapıdaki her uç burada yazar (`.claude/rules/sunucu-arayuzu.md`). Yeni ya da d
 | `bildirim` | 60 saniyede 600 istek (ödeme kuruluşunun bildirimi ve dönüşü: sıradan sınırdan muaf, bol sınır yalnız taşkını durdurur) |
 | `yukleme` | 60 saniyede 30 istek (dosya yükleme: her yükleme görseli yeniden kodlar) |
 
-**İzin.** Herkese açık girişteki uçların izni `herkese-acik`tır. Öteki girişlerdeki uçlar yalnız o girişin iznini ister (`cekirdek/kayitlar/izinler.ts`, liste `cekirdek/moduller/ekip/izinler-ve-roller.md`). Kapı her istekte sırayla sahte isteğe, istek sınırına, oturuma, izne ve girdiye bakar: yetkisiz istek girdi hatası görmez. Uç, hesabın kimliğini ve iznin kapsamını kapıdan alır, girdiden almaz (karar 0040). Sahip girişinin izinleri yalnız sahip panelinin uçlarınındır (`site-durumu.gor`, `site-durumu.olay-haberi`); hiçbir yönetici rolüne verilmez.
+**İzin.** Herkese açık girişteki uçların izni `herkese-acik`tır. Öteki girişlerdeki uçlar yalnız o girişin iznini ister (`cekirdek/kayitlar/izinler.ts`, liste `cekirdek/moduller/ekip/izinler-ve-roller.md`). Kapı her istekte sırayla sahte isteğe, istek sınırına, oturuma, izne ve girdiye bakar: yetkisiz istek girdi hatası görmez. Uç, hesabın kimliğini ve iznin kapsamını kapıdan alır, girdiden almaz (karar 0040). Sahip girişinin izinleri yalnız sahip panelinin uçlarınındır (`site-durumu.gor`, `site-durumu.olay-haberi`, `site-durumu.destek-girisi`); hiçbir yönetici rolüne verilmez.
 
 **Sahte istek.** Veri değiştiren her istekte (`GET`, `HEAD` ve `OPTIONS` dışında) kapı `Sec-Fetch-Site` ve `Origin` başlıklarını isteğin adresi ve şemasıyla karşılaştırır, tutmayana istek sınırını saymadan `yetki` döner. İki başlık da yoksa istek tarayıcıdan gelmemiştir ve geçer (karar 0039).
 
@@ -175,6 +175,16 @@ Girişin ikinci aşaması: zamanlı kod ya da yedek kod doğruysa oturum açar, 
 - Servis: `cekirdek/moduller/oturum/iki-asamali-giris.ts`.
 - Başarılı (200): `{ "basarili": true, "veri": {} }`, iki oturum çerezi ve ara adım çerezini silen başlık.
 - Hatalar: `giris-hatasi` (yanlış ya da kullanılmış kod), `oturum-yok` (ara adım yok ya da süresi dolmuş), `is-kurali` (kurulum bitmemiş), `istek-siniri` (`Retry-After` ile), `dogrulama`, `yetki` (sahte istek).
+
+### POST /kapi/herkese-acik/destek-girisi
+
+Destek girişi sayfasının isteği (kart 0461, karar 0261): sahip panelinin verdiği tek kullanımlık anahtar geçerliyse ve erişim açıksa destek oturumu açar. Oturum iki aşamadan geçmiş sayılır (kimlik ve iki aşamalı giriş sahip panelinde), kesin son anı en çok bir saattir (`destekAyari.oturumEnCokSaniye`); yenileme onu geçmez. Giriş değişiklik kaydına girer (`destek-girisi.acildi`) ve tam yetkili yöneticilere (destek hesabı hariç, bildirim ayarına bakmadan) e-posta gider (`yonetici-destek-girisi`). Tema demosunda kapalıdır.
+
+- İzin: `herkese-acik`. Sınır: `siki`.
+- Girdi: `{ "anahtar" }`.
+- Servis: `cekirdek/moduller/ekip/destek.ts` (`destekGirisiniKullan`).
+- Başarılı (200): `{ "basarili": true, "veri": {} }` ve iki oturum çerezi.
+- Hatalar: `is-kurali` (ayrıntısız: geçersiz, kullanılmış ya da süresi dolmuş anahtar; `destek-kapali`: erişim kapalı), `istek-siniri`, `dogrulama`, `yetki` (sahte istek), `bulunamadi` (tema demosu).
 
 ### POST /kapi/herkese-acik/yonetici-kurulum-onay
 
@@ -1104,6 +1114,26 @@ Yasal metnin bir sürümü, sitenin bugünkü bilgileriyle dolu, geçerli olduğ
 - Girdi (sorgu): `kod`, `kimlik` (`yasalSurumOkumaSemasi`).
 - Başarılı (200): `{ "basarili": true, "veri": { "sira", "html", "baslangic", "bitis" } }` (`bitis` sonraki sürümün zamanı, son sürümde null).
 - Hatalar: `dogrulama`, `bulunamadi` (başka metnin ya da olmayan sürüm), `oturum-yok`, `yetki`.
+
+### GET /kapi/yonetici/destek-erisimi
+
+Destek erişiminin durumu ve destek girişleri (kart 0461, karar 0261): kullanılmış girişler en yeni önce, en çok 50; her birinde giriş ve bitiş anı, açık mı, neden ve destek hesabının oturum süresince yazdığı değişiklik sayısı.
+
+- İzin: `ekip.gor`. Sınır: `genel`.
+- Girdi: yok.
+- Servis: `cekirdek/moduller/ekip/destek.ts` (`destekDurumu`, `destekGirisListesi`).
+- Başarılı (200): `{ "basarili": true, "veri": { "acik", "oturumAcik", "girisler": [{ "kimlik", "giris", "bitis", "acik", "neden", "degisiklik" }] } }`.
+- Hatalar: `oturum-yok`, `yetki`.
+
+### POST /kapi/yonetici/destek-erisimi
+
+Destek erişimini açar ya da kapatır (kart 0461, karar 0261). Kapatınca açık destek oturumları kapanır, kullanılmamış giriş anahtarları geçmez. Ayar değişiklik kaydına girer (`magaza-ayari.degisti`).
+
+- İzin: `ekip.destek-erisimi`. Sınır: `genel`.
+- Girdi: `{ "acik": boolean }` (`destekErisimiSemasi`, `cekirdek/moduller/ekip/destek-semalari.ts`).
+- Servis: `cekirdek/moduller/ekip/destek.ts` (`destekErisiminiDegistir`).
+- Başarılı (200): GET ile aynı veri, değişiklikten sonraki hâl.
+- Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
 
 ### POST /kapi/yonetici/kargo-ayarlari
 
@@ -2288,7 +2318,7 @@ Sitenin durumu: çekirdeğin sürümü ve parmak izi, açık eklentiler, satış
 - İzin: `site-durumu.gor` (sahip girişi). Sınır: `genel`.
 - Girdi: yok. Adres parametresi verilirse `dogrulama`.
 - Servis: `cekirdek/moduller/site-durumu/servis.ts` (`siteDurumu`). Biçim: `siteDurumuSemasi` (`cekirdek/moduller/site-durumu/sema.ts`). Alan eklenebilir, kaldırılamaz; eklenince `bicim` artar.
-- Başarılı (200): `{ "basarili": true, "veri": { "bicim": 1, "an", "cekirdek": { "surum", "iz" }, "eklentiler": [], "satis": { "satista", "siparisAliyor" }, "isler": { "hatali": { "toplam", "turler" }, "bekleyen": { "toplam", "enEskiSaniye" } }, "siparisler": { "paraBirimi", "bugun": { "ciro", "siparis" }, "yediGun": { "ciro", "siparis" }, "odemeBekleyen", "bakilacak", "iade" }, "acilis": { … } | null } }`. Tutarlar sitenin para biriminde, en küçük birimde.
+- Başarılı (200): `{ "basarili": true, "veri": { "bicim": 1, "an", "cekirdek": { "surum", "iz" }, "eklentiler": [], "satis": { "satista", "siparisAliyor" }, "isler": { "hatali": { "toplam", "turler" }, "bekleyen": { "toplam", "enEskiSaniye" } }, "siparisler": { "paraBirimi", "bugun": { "ciro", "siparis" }, "yediGun": { "ciro", "siparis" }, "odemeBekleyen", "bakilacak", "iade" }, "acilis": { … } | null, "destek": { "acik", "oturumAcik" } } }` (`bicim` 2; `destek` kart 0461'den, eski site göndermez). Tutarlar sitenin para biriminde, en küçük birimde.
 - Hatalar: `dogrulama`, `oturum-yok`, `istek-siniri`.
 
 ### POST /kapi/sahip/olay-haberi
@@ -2300,6 +2330,16 @@ Altyapı sahibinin onayladığı olay haberini mağaza sahibine yazar (kart 0442
 - Servis: `cekirdek/moduller/yonetici-bildirimi/olay-haberi.ts` (`olayHaberiYaz`).
 - Başarılı (200): `{ "basarili": true, "veri": { "panel": "yazildi" | "zaten-yazildi" | "alici-yok", "eposta": "kuyrukta" | "gidemez" | "istenmedi", "alicilar": ["…"] } }`. `gidemez`: sitenin göndericisi ya da gönderen adresi yok, e-postayı sahip paneli gönderir. `alicilar` tam yetkili yöneticilerin e-postalarıdır (karar 0258: sahip paneli saklar).
 - Hatalar: `dogrulama`, `oturum-yok`, `is-kurali` (`demo-site`: demo sitede haber yazılmaz; `satista-degil`: satışa açılmamış gerçek mağazada, karar 0253), `istek-siniri`.
+
+### POST /kapi/sahip/destek-girisi
+
+Altyapının desteği için tek kullanımlık mağaza paneli girişi hazırlar (kart 0461, karar 0261). Erişim açıksa (`destekErisimi` ayarı) destek hesabı yoksa altyapı sahibinin e-postasıyla açılır (şifresi kimsenin bilmediği rastgele değer, `acilis_yolu` `destek`), anahtarın özeti ve neden yazılır. Anahtar iki dakika geçerlidir (`destekAyari.girisAnahtariSaniye`), yalnız adresin `#` sonrasındadır.
+
+- İzin: `site-durumu.destek-girisi` (sahip girişi). Sınır: `genel`.
+- Girdi: `{ neden, eposta }`; `neden` boş olmayan, en çok 300 harf düz metin, `eposta` altyapı sahibinin hesabınınki.
+- Servis: `cekirdek/moduller/ekip/destek.ts` (`destekGirisiHazirla`).
+- Başarılı (200): `{ "basarili": true, "veri": { "adres": "<site>/yonetim/giris/destek#anahtar=…", "bitis" } }`.
+- Hatalar: `dogrulama`, `oturum-yok`, `is-kurali` (`destek-kapali`: mağaza sahibi erişimi kapatmış, hiçbir şey yazılmaz; `adres-yok`: sitenin adresi bilinmiyor; `eposta-kullanimda`: e-posta sitede olağan bir yöneticinin), `istek-siniri`.
 
 ### GET /kapi/sahip/olay-haberi-alicilari
 

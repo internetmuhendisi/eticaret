@@ -3,7 +3,7 @@
 //
 //   pnpm sunucu-sahip-daveti <site klasörü> deneme <gönderen e-posta> <mağaza sahibinin e-postası> --ad=<ad>
 //
-// Gönderen, sitede açık bir tam yetkili yöneticidir (altyapı sahibi, pnpm sunucu-yonetici-ac). Bağlantı ekrana değil,
+// Gönderen, sitede açık bir tam yetkili yöneticidir (sitenin destek hesabı, pnpm sunucu-destek-hesabi-ac; kart 0461). Bağlantı ekrana değil,
 // yalnız bu kullanıcının okuyabildiği (0600) yeni bir dosyaya yazılır (~/.altyapi/davet/). Davetin e-postası da kuyruğa
 // girer; gerçek e-posta gönderimi bağlanınca (kart 0060) kendiliğinden gider.
 import { join } from "node:path";

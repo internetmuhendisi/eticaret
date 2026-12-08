@@ -158,3 +158,6 @@ export const ekipRolleriAdresi = `${ekipAdresi}/roller`;
 export const ekipKisiAdresi = (kimlik: string): string =>
   `${ekipAdresi}/kisi?kimlik=${encodeURIComponent(kimlik)}`;
 export const hesabimAdresi = `${panelAdresi}/hesabim`;
+// Destek erişimi (kart 0461, karar 0261): mağaza sahibinin sayfası ve destek girişinin anahtarını kullanan giriş sayfası.
+export const destekErisimiAdresi = `${panelAdresi}/destek-erisimi`;
+export const destekGirisiAdresi = `${girisAdresi}/destek`;

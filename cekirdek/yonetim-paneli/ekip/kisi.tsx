@@ -30,6 +30,7 @@ import type { EkipKisisi, RolSecenegi } from "./veri";
 export const ekipHataMetinleri = {
   "son-sahip": "yonetim.ekip.hata.son-sahip",
   "kendi-hesabi": "yonetim.ekip.hata.kendi-hesabi",
+  "destek-hesabi": "yonetim.ekip.hata.destek-hesabi",
   "rol-gerekli": "yonetim.ekip.hata.rol-gerekli",
   "rol-yok": "yonetim.ekip.hata.rol-yok",
   "kurulu-degil": "yonetim.ekip.hata.kurulu-degil",
@@ -50,7 +51,9 @@ export function EkipKisisiEkrani({
   const metin = usePanelMetni();
   const router = useRouter();
   const islem = usePanelIslemi(hataMetni);
-  const rolDegisir = izinler.rolAta && !kisi.kendi;
+  // Destek hesabı (kart 0461) kendi hesabı gibi panelden değiştirilmez.
+  const degismez = kisi.kendi || kisi.destek;
+  const rolDegisir = izinler.rolAta && !degismez;
   // Sunucunun verisi nesneyle tanınır (useSunucuFormu): her çizimde yeni nesne sonsuz yeniden çizim verir.
   const rollerAnahtari = kisi.roller.join(",");
   const sunucudaki = useMemo<RolFormu>(
@@ -125,6 +128,7 @@ export function EkipKisisiEkrani({
         {metin("yonetim.ekip.bolum.roller")}
       </h2>
       {kisi.kendi ? <Uyari tur="bilgi">{metin("yonetim.ekip.kendiHesabi")}</Uyari> : null}
+      {kisi.destek ? <Uyari tur="bilgi">{metin("yonetim.ekip.destekHesabi")}</Uyari> : null}
       {kisi.sonSahip ? <Uyari tur="bilgi">{metin("yonetim.ekip.sonSahip")}</Uyari> : null}
       <AlanKabi ad="roller" etiket={metin("yonetim.ekip.bolum.roller")}>
         <fieldset
@@ -185,7 +189,7 @@ export function EkipKisisiEkrani({
         <dt className="text-soluk-yazi">{metin("yonetim.ekip.sonGirisBaslik")}</dt>
         <dd className="m-0">{kisi.sonGiris ?? metin("yonetim.ekip.hicGirmedi")}</dd>
       </dl>
-      {izinler.ikiAsamaSifirla && !kisi.kendi && kisi.ikiAsamaKurulu ? (
+      {izinler.ikiAsamaSifirla && !degismez && kisi.ikiAsamaKurulu ? (
         <>
           <Dugme tur="cerceveli" className="self-start" onClick={() => setPencere("sifirla")}>
             <Ikon ad="yenile" />
@@ -200,7 +204,7 @@ export function EkipKisisiEkrani({
   );
 
   const hesapKapatma =
-    !izinler.hesapKapat || kisi.kendi ? null : (
+    !izinler.hesapKapat || degismez ? null : (
       <Kart
         role="region"
         aria-labelledby="ekip-kapat-baslik"

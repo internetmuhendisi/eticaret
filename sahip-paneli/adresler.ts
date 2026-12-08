@@ -50,6 +50,8 @@ export const olayAdresi = (kimlik: string): string =>
   `${olaylarAdresi}/${encodeURIComponent(kimlik)}`;
 export const olayKapanisAdresi = (kimlik: string): string => `${olayAdresi(kimlik)}/kapanis`;
 export const olayAcUcu = "/kapi/herkese-acik/olay-ac";
+// Destek girişi (kart 0461).
+export const destekGirisiUcu = "/kapi/herkese-acik/destek-girisi";
 export const olayDegistirUcu = "/kapi/herkese-acik/olay-degistir";
 export const olayKapatUcu = "/kapi/herkese-acik/olay-kapat";
 // Mağaza sahibine olay haberi (kart 0442).

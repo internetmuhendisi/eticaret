@@ -2,6 +2,7 @@
 // olarak durur (/uygulama/yonetici/yonetici.mjs). Komut sitenin kutu kullanıcısıyla, sitenin ağında ve gizli
 // bilgi dosyasıyla, günlüğü kapalı geçici kutuda çalıştırır (komutlar/sunucu-yonetici.mts):
 //   node yonetici/yonetici.mjs <kod adı> ac <e-posta>
+//   node yonetici/yonetici.mjs <kod adı> destek-ac <e-posta>
 //   node yonetici/yonetici.mjs <kod adı> kapat <e-posta>
 //   node yonetici/yonetici.mjs <kod adı> sahip-sayisi
 //   node yonetici/yonetici.mjs <kod adı> iki-asama-sifirla <e-posta>
@@ -24,6 +25,9 @@
 // yayının demo paketlerini salt okunur bağlar. sahip-davet mağaza sahibinin davetini hazırlar ya da yeniler, bağlantıyı
 // bir kez yazar. demo-iste Demolar ekranının içe aktarmasını ister (işi sitenin arka plan kutusu yapar), demo-durum onu
 // sorar. Ad kabuğa base64url gider: tırnak ve boşluk taşıyabilir.
+// destek-ac (kart 0461, karar 0261): sitenin destek hesabını açar; tam yetkilidir, şifresi hiçbir yere yazılmaz, şifreyle
+// girilmez ("destek <kimlik>" yazar). Sitede açık bir destek hesabı varsa açmaz. Kurulumun hesabıdır: demo içe
+// aktarmasını o ister, mağaza sahibinin davetini o gönderir.
 // iki-asama-sifirla (kart 0053, karar 0178): telefonunu ve yedek kodlarını kaybeden yöneticinin iki aşamalı girişini
 // altyapı sahibi sıfırlar; kimliği önce elle doğrulanır (karar 0178). Panelde bunu mağaza sahibi yapar; komut son
 // mağaza sahibi kendi telefonunu kaybedince gerekir.
@@ -44,6 +48,7 @@ import { diskiKarsilastir, kayitsizlariBilinenYap } from "../dosya/temizlik.ts";
 import { epostaSemasi } from "../oturum/semalar.ts";
 import { surumBildirimiYaz } from "../yonetici-bildirimi/surum.ts";
 import { magazaSahibiDavetiHazirla } from "./davet.ts";
+import { destekErisimiKayitli } from "./destek.ts";
 import { roller, yoneticiler, yoneticiRolleri } from "./model.ts";
 import { ikiAsamaliGirisiSifirla, tamYetkiliYoneticiAc, yoneticiHesabiKapat } from "./servis.ts";
 
@@ -67,6 +72,7 @@ const hataMesajlari: Record<string, string> = {
   cakisma: "Bu e-postayla bir yönetici zaten var.",
   bulunamadi: "Tam yetkili rol yok, önce veritabanı güncellenmeli.",
   "son-sahip": "Son tam yetkili yönetici kapatılamaz.",
+  "destek-var": "Sitede açık bir destek hesabı var, ikincisi açılmaz.",
   "kurulu-degil": "Bu yöneticinin iki aşamalı girişi kurulu değil, sıfırlanacak bir şey yok.",
   ekipte: "Bu e-postayla açık bir yönetici var: davet kabul edilmiş, yenilenmez.",
   "ad-gecersiz": "Ad geçersiz.",
@@ -92,6 +98,7 @@ const acikYonetici = async (
 };
 
 const yeniIslemler = [
+  "destek-ac",
   "sahip-davet",
   "demo-iste",
   "demo-durum",
@@ -123,7 +130,7 @@ if (
     !yeniIslem)
 ) {
   hata(
-    "Kullanım: yonetici.mjs <kod adı> ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu, surum-bildirimi <eski sürüm>, kayitsiz-durum, kayitsiz-bilinen <sayı> <neden> ya da sahip-sayisi",
+    "Kullanım: yonetici.mjs <kod adı> ac|destek-ac|kapat|iki-asama-sifirla <e-posta>, sahip-davet, demo-iste, demo-durum, acilis-durumu, surum-bildirimi <eski sürüm>, kayitsiz-durum, kayitsiz-bilinen <sayı> <neden> ya da sahip-sayisi",
   );
 } else if (
   islem !== "sahip-sayisi" &&
@@ -217,6 +224,16 @@ if (
           yaz(`ice-aktarma ${iceAktarma}`);
         }
       }
+    } else if (islem === "destek-ac") {
+      const { hesapKimligi } = await tamYetkiliYoneticiAc(
+        veritabani,
+        { eposta: eposta.data, sifre: randomBytes(32).toString("base64url"), acilisYolu: "destek" },
+        kim,
+      );
+      yaz(`destek ${hesapKimligi}`);
+    } else if (islem === "ac" && !(await destekErisimiKayitli(veritabani))) {
+      // Kart 0461 (karar 0261): destek erişimi kapalıyken altyapı yeni tam yetkili hesap açamaz.
+      hata("Destek erişimi kapalı: mağaza sahibi açmadan hesap açılmaz.");
     } else if (islem === "ac") {
       const sifre = randomBytes(24).toString("base64url");
       await tamYetkiliYoneticiAc(veritabani, { eposta: eposta.data, sifre }, kim);

@@ -16,8 +16,12 @@ Sahip panelinin tarayıcı kodu metin dosyasının tamamını (`cekirdek/metinle
 
 ## Bitti sayılır
 
-- Sahip panelinin giriş sayfasının kodu ölçüldü, yeni sınır testte.
-- Bozuk örnek (sahip panelinin tarayıcı dosyasında başka bölümün anahtarı) kırmızı.
+- [x] Sahip panelinin giriş sayfasının kodu ölçüldü, yeni sınır testte. (2026-12-08: 321 KB'tan 237 KB'a; `sahipPaneliKodu` 250. Kart 0461 içinde yapıldı, kullanıcı kararıyla.)
+- [x] Bozuk örnek (sahip panelinin tarayıcı dosyasında başka bölümün anahtarı) kırmızı. (`cekirdek/metinler/testler/sahip-metinleri.test.ts`: yeni anahtar üretilen dosyayı ayırır; sözlükten anahtar silmek, sahip düzeninden sağlayıcıyı kaldırmak ve sahip istemcisinden `metin.ts`'i içe aktarmak ayrı ayrı kırmızı.)
+
+## Sonuç
+
+Next.js 16.4'te Turbopack'in `resolveAlias`'ı `#` adlı içe aktarmayı, göreli isteği ve mutlak dosya yolunu çevirmedi (dört derlemede ölçüldü); yol düzenden verilen sözlüğe çevrildi. `usePanelMetni` sözlüğü `PanelSozluguSaglayici`'dan okur: mağaza panelinin dış düzeni ve kataloğun düzeni `TamPanelSozlugu` (bütün dosya), sahip panelinin kök düzeni `SahipPanelSozlugu` (`sahip-metinleri.json`, `pnpm vitrin-metinleri` üretir: sahip panelinin tarayıcı zincirinde yazılı anahtarlar ve şablonların sabit başları). Birim testleri sözlüğü hazırlıktan alır. Değişkenden kurulan anahtar üreticiden kaçar; sahip panelinin tarayıcı testlerinde "Metin bulunamadı" olarak görünür (yalnız disiplin). Mağaza panelinin metin yolu (bütün dosya) değişmedi.
 
 ## Durum
 

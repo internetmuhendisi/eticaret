@@ -7,6 +7,7 @@ import { adresYazisi } from "../../bolgeler/adres-yazisi.ts";
 import type { EpostaSablonu } from "../../kayitlar/eposta.ts";
 import type { MetinAnahtari } from "../../metinler/metin.ts";
 import {
+  destekErisimiAdresi,
   hataliIslerAdresi,
   panelAdresi,
   siparisAyrintisiAdresi,
@@ -349,6 +350,29 @@ const olayHaberi: IcerikUretici = (veri, b) => {
   };
 };
 
+// Destek girişi (kart 0461, karar 0261): ne zaman ve neden; düğme destek erişimi sayfasına gider.
+const destekGirisi: IcerikUretici = (veri, b) => {
+  const v = verisi<{ zaman: string; neden: string }>(veri, "neden");
+  return {
+    konu: b.satir("eposta.yonetici.destekGirisi.konu"),
+    baslik: b.satir("eposta.yonetici.destekGirisi.konu"),
+    bloklar: [
+      {
+        tur: "paragraf" as const,
+        metin: b.satir("eposta.yonetici.destekGirisi.ne", {
+          zaman: b.bicim.tarihSaat(new Date(v.zaman)),
+          neden: v.neden,
+        }),
+      },
+      { tur: "paragraf" as const, metin: b.satir("eposta.yonetici.destekGirisi.kayit") },
+      { tur: "paragraf" as const, metin: b.satir("eposta.yonetici.destekGirisi.istemediyseniz") },
+      ...panelDugmesi(b, "eposta.yonetici.destekGirisi.dugme", destekErisimiAdresi),
+    ],
+    altBilgi: [b.satir("eposta.yonetici.olayHaberi.altBilgi")],
+    ustEtiketi: b.satir("eposta.yonetici.destekGirisi.ustEtiketi"),
+  };
+};
+
 export const yoneticiEpostaIcerikleri = {
   "yonetici-yeni-siparis": yeniSiparis,
   "yonetici-havale-bildirimi": havaleBildirimi,
@@ -360,4 +384,5 @@ export const yoneticiEpostaIcerikleri = {
   "yonetici-bekleyen-iade": bekleyenIade,
   "yonetici-hatali-is": hataliIs,
   "yonetici-olay-haberi": olayHaberi,
+  "yonetici-destek-girisi": destekGirisi,
 } as const satisfies Partial<Record<EpostaSablonu, IcerikUretici>>;

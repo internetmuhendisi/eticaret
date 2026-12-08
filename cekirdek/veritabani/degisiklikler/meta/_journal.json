@@ -631,6 +631,20 @@
       "when": 1796665972014,
       "tag": "0089_olay-haberi",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796755126519,
+      "tag": "0090_yonetici-acilis-yolu",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796756162798,
+      "tag": "0091_destek-girisleri",
+      "breakpoints": true
     }
   ]
 }

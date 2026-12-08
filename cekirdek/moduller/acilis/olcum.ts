@@ -7,6 +7,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull } from "drizzle-o
 import type { Site } from "../../ayar-semasi/site-klasoru.ts";
 import { ulkeCaymaSuresi } from "../../bolgeler/bolgeler.ts";
 import { metniMaskele } from "../../izleme/maskele.ts";
+import type { YoneticiAcilisYolu } from "../../kayitlar/oturum.ts";
 import {
   type YasalBilgi,
   type YasalMetinKodu,
@@ -67,7 +68,9 @@ export type AcilisOlcumu = {
   bildirimAlicilari: { kisaltilmis: string; alanAdi: string }[];
   bildirimAlicilariOzeti: string;
   // Açık tam yetkili yöneticiler: davetle mi açıldı, iki aşamalı girişi kurulu mu.
-  magazaSahipleri: { davetle: boolean; ikiAsama: boolean }[];
+  // Açık tam yetkili hesaplar. acilisYolu (kart 0461): hesabın nasıl açıldığı (cekirdek/kayitlar/oturum.ts); bu alanı
+  // bilmeyen eski çekirdeğin ölçümünde yoktur.
+  magazaSahipleri: { davetle: boolean; ikiAsama: boolean; acilisYolu?: YoneticiAcilisYolu }[];
 };
 
 const dallarinAdresleri = (dallar: readonly MenuDali[], kok: string | undefined): string[] =>
@@ -178,7 +181,7 @@ export const acilisOlcumu = async (vt: Veritabani, site: Site): Promise<AcilisOl
     .where(and(isNotNull(urunler.ice_aktarma_kimligi), isNull(urunler.silinme_zamani)));
 
   const sahipler = await vt
-    .selectDistinct({ kimlik: yoneticiler.kimlik })
+    .selectDistinct({ kimlik: yoneticiler.kimlik, acilisYolu: yoneticiler.acilis_yolu })
     .from(yoneticiler)
     .innerJoin(yoneticiRolleri, eq(yoneticiRolleri.yonetici_kimligi, yoneticiler.kimlik))
     .innerJoin(roller, eq(roller.kimlik, yoneticiRolleri.rol_kimligi))
@@ -220,9 +223,10 @@ export const acilisOlcumu = async (vt: Veritabani, site: Site): Promise<AcilisOl
       alanAdi: alici.slice(alici.lastIndexOf("@") + 1),
     })),
     bildirimAlicilariOzeti: bildirimAlicilariOzeti(alicilar),
-    magazaSahipleri: kimlikler.map((kimlik) => ({
+    magazaSahipleri: sahipler.map(({ kimlik, acilisYolu }) => ({
       davetle: davetliler.some((d) => d.kimlik === kimlik),
       ikiAsama: ikiAsamalilar.some((i) => i.kimlik === kimlik),
+      acilisYolu: acilisYolu as YoneticiAcilisYolu,
     })),
   };
 };

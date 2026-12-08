@@ -47,6 +47,7 @@
     "sahip-gelistir": "pnpm --filter ./sahip-paneli gelistir",
     "yonetici-ac": "node --env-file=.env komutlar/yonetici-ac.mts",
     "sunucu-yonetici-ac": "node komutlar/sunucu-yonetici-ac.mts",
+    "sunucu-destek-hesabi-ac": "node komutlar/sunucu-destek-hesabi-ac.mts",
     "sunucu-sahip-daveti": "node komutlar/sunucu-sahip-daveti.mts",
     "acilis-kontrolu": "node komutlar/acilis-kontrolu.mts",
     "sunucu-yonetici-kapat": "node komutlar/sunucu-yonetici-kapat.mts",

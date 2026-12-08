@@ -176,6 +176,8 @@ export const degisiklikIslemleri = [
   "yonetici-daveti.gonderildi",
   "yonetici-daveti.geri-alindi",
   "yonetici-daveti.kabul-edildi",
+  // Kart 0461 (karar 0261): altyapının desteği panele girdi (kayıt destek girişinin satırıdır).
+  "destek-girisi.acildi",
   // Kart 0059: mağaza sahibi hatalı arka plan işini yeniden kuyruğa aldı ya da sildi. Değerlerde işin türü ve deneme
   // sayısı yazar; işin girdisi kayda girmez (kişisel bilgi taşıyabilir).
   "arka-plan-isi.yeniden-kuyruga-alindi",
@@ -239,6 +241,7 @@ export const degisiklikKayitTurleri = [
   "sabit-sayfa",
   // Kart 0275: ekibe davet.
   "yonetici-daveti",
+  "destek-girisi",
   // Kart 0312: kupon.
   "kupon",
   // Kart 0316: siparişlerin dışa aktarması (kayıt kimliği dışa aktarmanın kimliğidir).

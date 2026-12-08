@@ -62,6 +62,8 @@ describe("tema demosunda kapı", () => {
         // Kart 0275: davetin kabulü yönetici hesabı doğurur, okuması davetin e-postasını gösterir.
         "POST /kapi/herkese-acik/yonetici-davet-oku",
         "POST /kapi/herkese-acik/yonetici-davet-kabul",
+        // Kart 0461: destek girişi oturum açar ve mağaza sahibine e-posta doğurur.
+        "POST /kapi/herkese-acik/destek-girisi",
       ].toSorted(),
     );
     // Panel ve sahip girişleri açıktır: demonun paneli altyapı sahibinindir.

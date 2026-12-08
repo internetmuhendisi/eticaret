@@ -52,6 +52,8 @@ export const epostaSablonlari = [
   "yonetici-hatali-is",
   // Kart 0442 (karar 0253): altyapı sahibinin onayladığı olay haberi, tam yetkili yöneticilere.
   "yonetici-olay-haberi",
+  // Kart 0461 (karar 0261): altyapının desteği panele girdi, tam yetkili yöneticilere (destek hesabı hariç).
+  "yonetici-destek-girisi",
 ] as const;
 export type EpostaSablonu = (typeof epostaSablonlari)[number];
 

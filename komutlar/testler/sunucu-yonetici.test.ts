@@ -9,6 +9,7 @@ import {
   bilinenSonucunuOku,
   davetBaglantisiniOku,
   demoDurumunuOku,
+  destekKimliginiOku,
   iceAktarmaKimliginiOku,
   kayitsizDurumunuOku,
   sahipSayisiniOku,
@@ -48,6 +49,25 @@ describe("sunucuda yönetici betiği", () => {
     expect(sifreyiOku("sifre abc\n")).toBe("abc");
     expect(sifreyiOku("hata var\n")).toBeNull();
     expect(sifreyiOku("")).toBeNull();
+  });
+
+  it("destek hesabının betiği e-postayı denetler, çıktıdan yalnız kimlik okunur (kart 0461)", () => {
+    const metin = yoneticiBetigi(
+      "destek-ac",
+      "deneme",
+      "ornek-magaza",
+      3,
+      "etiket:1",
+      "destek@ornek.test",
+    );
+    expect(metin.trim().endsWith("ornek-magaza destek-ac destek@ornek.test")).toBe(true);
+    expect(() =>
+      yoneticiBetigi("destek-ac", "deneme", "ornek-magaza", 3, "etiket:1", "a;b@ornek.test"),
+    ).toThrow();
+    const kimlik = "0b1e8a52-0d3f-4f43-9c3a-2b1a5e1d9c7f";
+    expect(destekKimliginiOku(`destek ${kimlik}\n`)).toBe(kimlik);
+    expect(destekKimliginiOku("sifre abc\n")).toBeNull();
+    expect(destekKimliginiOku("destek x\n")).toBeNull();
   });
 
   it("sahip sayısı e-posta istemez, sayı yalnız kendi satırından okunur", () => {

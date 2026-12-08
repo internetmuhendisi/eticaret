@@ -18,7 +18,7 @@ const kabukEpostasi = (eposta: string): string => {
 
 // Girdi kabuğa gitmeden denetlenir. eposta verilmezse işlem e-posta istemez (sahip-sayisi).
 export const yoneticiBetigi = (
-  islem: "ac" | "kapat" | "sahip-sayisi" | "iki-asama-sifirla",
+  islem: "ac" | "destek-ac" | "kapat" | "sahip-sayisi" | "iki-asama-sifirla",
   ortam: Ortam,
   kodAdi: string,
   siteNumarasi: number,
@@ -34,6 +34,10 @@ export const yoneticiBetigi = (
 docker run --rm --log-driver none --network ${siteAgi(ortam, kodAdi)} --user ${kullanici}:${kullanici} --read-only --cap-drop ALL --security-opt no-new-privileges:true -v ${dosya}:${ic}:ro -e VERITABANI_ADRESI_DOSYASI=${ic} ${etiket} node yonetici/yonetici.mjs ${kodAdi} ${islem}${adres}
 `;
 };
+
+// Destek hesabının kimliği (kart 0461): çıktıda şifre yoktur.
+export const destekKimliginiOku = (cikti: string): string | null =>
+  /^destek ([0-9a-f-]{36})$/m.exec(cikti)?.[1] ?? null;
 
 // Kutunun çıktısından şifreyi alır. Başka bir şey bulunursa çıktı kimseye gösterilmez.
 export const sifreyiOku = (cikti: string): string | null =>

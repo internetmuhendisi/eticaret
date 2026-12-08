@@ -98,6 +98,32 @@ describe(
       expect(JSON.stringify(kayit)).not.toContain(sifre);
     });
 
+    it("destek erişimi kapalıyken hesap açılmaz, açılınca açılır (kart 0461)", async () => {
+      const eposta = "kapali@ornek.test";
+      const site = siteKlasorunuOku(siteKlasoru);
+      const sahip = { tur: "sistem" as const, ad: "deneme" };
+      await siteninServisi(site).degistir(
+        vt,
+        sahip,
+        { destekErisimi: false },
+        { kendiIslevi: true },
+      );
+      const kapali = calistir(kodAdi, "ac", eposta);
+      expect(kapali.status).toBe(1);
+      expect(kapali.stderr).toContain("Destek erişimi kapalı");
+      expect(kapali.stdout).not.toContain("sifre");
+      expect(await vt.select().from(yoneticiler).where(eq(yoneticiler.eposta, eposta))).toEqual([]);
+      await siteninServisi(site).degistir(
+        vt,
+        sahip,
+        { destekErisimi: true },
+        { kendiIslevi: true },
+      );
+      expect(calistir(kodAdi, "ac", eposta).status).toBe(0);
+      // Sonraki testin "son tam yetkili" kuralı için hesap kapatılır.
+      expect(calistir(kodAdi, "kapat", eposta).status).toBe(0);
+    });
+
     it("aynı e-posta ikinci kez açılmaz, şifre üretilmez", () => {
       const sonuc = calistir(kodAdi, "ac", "ilk@ornek.test");
       expect(sonuc.status).toBe(1);
@@ -251,6 +277,28 @@ describe(
       const yok = siteli("sahip-davet", "yok@ornek.test", sahip, ad64("Ayşe"));
       expect(yok.status).toBe(1);
       expect(yok.stdout).not.toContain("baglanti");
+    });
+
+    it("destek hesabını açar: şifre yazılmaz, şifreyle girilmez, ikincisi açılmaz, davetini gönderir (kart 0461)", async () => {
+      const eposta = "destek@ornek.test";
+      const sonuc = calistir(kodAdi, "destek-ac", eposta);
+      expect(sonuc.status).toBe(0);
+      expect(sonuc.stderr).toBe("");
+      expect(sonuc.stdout).not.toMatch(/sifre/);
+      const kimlik = /^destek ([0-9a-f-]{36})$/m.exec(sonuc.stdout)?.[1];
+      const [satir] = await vt
+        .select({ kimlik: yoneticiler.kimlik, yol: yoneticiler.acilis_yolu })
+        .from(yoneticiler)
+        .where(eq(yoneticiler.eposta, eposta));
+      expect(satir).toEqual({ kimlik, yol: "destek" });
+      expect(await yoneticininIzniVarMi(vt, kimlik ?? "", "ekip.davet-et")).toBe(true);
+      const ikinci = calistir(kodAdi, "destek-ac", "ikinci-destek@ornek.test");
+      expect(ikinci.status).toBe(1);
+      expect(ikinci.stderr).toContain("destek hesabı var");
+      // Kurulumun yolu: mağaza sahibinin davetini destek hesabı gönderir.
+      const davet = siteli("sahip-davet", eposta, "kurulum-sahibi@ornek.test", ad64("Deniz"));
+      expect(davet.status).toBe(0);
+      expect(davet.stdout).toMatch(/^davet hazir$/m);
     });
 
     it("açılış durumunu tek satır JSON olarak yazar, e-posta istemez, salt okunurdur (kart 0374)", async () => {

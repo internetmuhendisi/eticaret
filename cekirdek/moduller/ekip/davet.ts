@@ -353,7 +353,7 @@ export const davetiKabulEt = async (
     if (davet === undefined) throw new BilinenHata("is-kurali");
     const [acilan] = await islem
       .insert(yoneticiler)
-      .values({ eposta: davet.eposta, ad: girdi.ad, sifre_ozeti: sifreOzeti })
+      .values({ eposta: davet.eposta, ad: girdi.ad, sifre_ozeti: sifreOzeti, acilis_yolu: "davet" })
       .onConflictDoNothing()
       .returning({ kimlik: yoneticiler.kimlik });
     if (acilan === undefined) throw isKurali("eposta", "hesap-var");

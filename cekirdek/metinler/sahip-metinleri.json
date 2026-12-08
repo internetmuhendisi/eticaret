@@ -1,0 +1,589 @@
+{
+  "tr": {
+    "ortak": {
+      "form": {
+        "kodGerekli": "Bu formun çalışması için tarayıcınızda JavaScript açık olmalı.",
+        "yukleniyor": "Sayfa yükleniyor. Uzun sürerse sayfayı yenileyin."
+      },
+      "islem": {
+        "vazgec": "Vazgeç"
+      },
+      "parca": {
+        "atlananSayfalar": "…",
+        "bildirimiKapat": "Bildirimi kapat",
+        "bildirimler": "Bildirimler",
+        "kapat": "Kapat",
+        "oncekiSayfa": "Önceki sayfa",
+        "sayfaAdi": "{sira}. sayfa",
+        "sayfalar": "Sayfalar",
+        "sonrakiSayfa": "Sonraki sayfa"
+      },
+      "sifirlama": {
+        "baglanti": "Şifremi unuttum"
+      }
+    },
+    "sahip": {
+      "bekci": {
+        "kontrol": {
+          "site-acik": "Site açık",
+          "sertifika": "Sertifika",
+          "yedek": "Yedek",
+          "prova": "Geri yükleme provası",
+          "kuyruk": "Arka plan kuyruğu",
+          "hatali-isler": "Hatalı işler",
+          "eposta": "E-posta",
+          "hata-artisi": "Hata artışı",
+          "kutular": "Kutular",
+          "tarif": "Sunucunun tarifi",
+          "disk": "Disk",
+          "bellek": "Bellek",
+          "islemci": "İşlemci",
+          "zamanlayicilar": "Gece yedeğinin zamanlayıcısı",
+          "bekciler": "Bekçilerin kendisi",
+          "denetim": "Haftalık denetim",
+          "eposta-teslimi": "E-posta teslimi"
+        }
+      },
+      "denetim": {
+        "liste": {
+          "ad": "Hafta {hafta} · {tarih}",
+          "bos": {
+            "aciklama": "İlk denetim pazar 03.00'te çalışacak. Rapor geldiğinde burada görünür, özeti e-postayla gelir.",
+            "baslik": "Henüz rapor yok"
+          },
+          "calisamadi": "Çalışamadı: hiçbir bakış yapılmadı",
+          "diger": "{sayi} diğer",
+          "eposta": {
+            "bekliyor": "E-posta bekliyor",
+            "gidemedi": "E-posta gidemedi",
+            "gonderildi": "E-posta gönderildi",
+            "gecikti": "E-posta gecikti",
+            "teslim-edildi": "E-posta teslim edildi",
+            "basarisiz": "E-posta gönderilemedi",
+            "engellendi": "E-posta engellendi",
+            "geri-dondu": "E-posta geri döndü",
+            "sikayet": "E-posta şikâyet edildi"
+          },
+          "gelmedi": "Rapor gelmedi",
+          "kritik": "{sayi} kritik",
+          "listeAdi": "Denetim raporları",
+          "ozet": "{bozma} koruma bozuldu, {hat} hat incelendi · {sure} dk",
+          "siralama": "En yeni önce",
+          "sutun": {
+            "bulgular": "Bulgular",
+            "ozet": "Özet",
+            "rapor": "Rapor"
+          },
+          "yarida": "Yarıda kaldı: {sayi} parça yapılmadı · {sure} dk",
+          "yuksek": "{sayi} yüksek"
+        },
+        "sonuc": {
+          "calisamadi": "Çalışamadı",
+          "gelmedi": "Gelmedi",
+          "temiz": "Temiz",
+          "yarida-kaldi": "Yarıda kaldı"
+        }
+      },
+      "destek": {
+        "aciklama": "Neden girdiğinizi yazın. Neden mağaza sahibinin Destek erişimi sayfasında ve e-postasında görünür; oturum en çok bir saat sürer.",
+        "dugme": "Panele gir",
+        "gir": "Giriş bağlantısı al",
+        "hata": {
+          "adresYok": "Sitenin adresi bilinmiyor; destek girişi istenemez.",
+          "bulunamadi": "Site sunucuda yok.",
+          "epostaKullanimda": "Hesabınızın e-postası bu sitede olağan bir yöneticinin. Destek hesabı açılamaz; sunucu aracıyla bakın.",
+          "kapali": "Mağaza sahibi destek erişimini kapatmış. Panele girilemez; olay anındaysa olay haberiyle erişimi açmasını isteyin.",
+          "nedenGerekli": "Nedeni yazın.",
+          "siteKapali": "Site şu an cevap vermiyor; destek girişi istenemez.",
+          "ucYok": "Sitenin çekirdeği destek girişini bilmiyor. Önce siteyi güncelleyin.",
+          "uzun": "Neden çok uzun; kısaltın."
+        },
+        "hazir": "Giriş bağlantısı hazır",
+        "hazirAciklama": "Bağlantı iki dakika geçerlidir ve bir kez kullanılır. Panel yeni sekmede açılır; mağaza sahibine e-posta gider.",
+        "neden": "Neden",
+        "nedenAciklama": "Örnek: kargo ücretinin vitrinde yanlış görünmesi.",
+        "paneliAc": "Mağaza panelini aç",
+        "pencereBaslik": "Mağaza paneline destek girişi"
+      },
+      "hesabim": {
+        "degisti": "Şifreniz değişti. Öteki cihazlardaki oturumlar kapatıldı.",
+        "degistir": "Şifreyi değiştir",
+        "eposta": "E-posta",
+        "hata": {
+          "kodGerekli": "Telefonunuzdaki 6 haneli kodu yazın.",
+          "kodYanlis": "Kod doğru değil. Telefonunuzdaki güncel kodu yazın.",
+          "mevcutGerekli": "Şu anki şifrenizi yazın.",
+          "sifreSiniri": "Yeni şifre en az {enKisa}, en çok {enUzun} karakter olmalı.",
+          "sifreYanlis": "Şu anki şifreniz yanlış. Kontrol edip yeniden deneyin.",
+          "sinir": "Çok fazla deneme yaptınız. Biraz bekleyip yeniden deneyin."
+        },
+        "hesapBaslik": "Hesap",
+        "kod": "Telefonunuzdaki 6 haneli kod",
+        "kodAciklamasi": "Doğrulama uygulamasındaki güncel kod.",
+        "mevcutSifre": "Şu anki şifre",
+        "sifreAciklamasi": "Şu anki şifreniz ve telefonunuzdaki kodla değişir. Öteki cihazlardaki oturumlar kapanır, bu cihazda oturumunuz açık kalır.",
+        "sifreBaslik": "Şifreyi değiştir",
+        "yeniSifre": "Yeni şifre",
+        "yeniSifreAciklamasi": "En az {enKisa} karakter."
+      },
+      "olay": {
+        "acmaPenceresi": {
+          "ac": "Olayı aç",
+          "aciklama": "Gizli bilgi ve kişisel veri olayları ve bekçinin görmediği her şey için. Olay notları silinmez.",
+          "baslik": "Olay aç"
+        },
+        "alan": {
+          "baslik": "Başlık",
+          "tur": "Tür",
+          "onem": "Önem",
+          "siteler": "Etkilenen yerler",
+          "sitelerAciklama": "Virgülle ayırın: ortam/kod adı (deneme/…) ya da sunucu.",
+          "baslangic": "Başladığı an",
+          "baslangicAciklama": "Biliniyorsa: ilk hata ya da bekçinin ilk kırmızısı.",
+          "durma": "Kanamanın durduğu an",
+          "neOldu": "Ne oldu",
+          "neden": "Neden",
+          "nedenAciklama": "Ölçülerek bulunduysa öyle yazın; bulunamadıysa \"Bulunamadı\".",
+          "yapilanlar": "Ne yapıldı",
+          "yapilanlarAciklama": "Adımlar ve çalışan komutlar.",
+          "etkisi": "Etkisi",
+          "etkisiAciklama": "Sayıyla yazın. Müşteri adı, e-posta, adres ve sipariş içeriği yazılmaz.",
+          "acilanKartlar": "Açılan kartlar",
+          "acilanKartlarAciklama": "Kart numaraları (0450, 0451) ya da neden kart gerekmediği."
+        },
+        "duzenlemePenceresi": {
+          "baslik": "Kapsamı düzenle",
+          "kaydet": "Kaydet"
+        },
+        "ekran": {
+          "bulunamadi": "Olay bulunamadı.",
+          "degisti": "Olay bu arada değişti; sayfa yenilendi, yeniden deneyin.",
+          "duzenle": "Kapsamı düzenle",
+          "haberTur": {
+            "acilis": "Açılış",
+            "guncelleme": "Güncelleme",
+            "kapanis": "Kapanış"
+          },
+          "isaretiKaldir": "{adim}: işareti kaldır",
+          "isaretle": "{adim}: yapıldı olarak işaretle",
+          "kaydedildi": "Olay güncellendi."
+        },
+        "haber": {
+          "aciklama": "Haber yalnız onayınızla gider. Konu ve metni mağaza sahibine yazın: ne etkileniyor, müşteri ne görüyor, onun yapması gereken bir şey var mı, bir sonraki haber ne zaman. İç ayrıntı, başka mağazanın adı ve kişisel veri yazmayın.",
+          "alici": "Alıcı",
+          "aliciKayit": "Tam yetkili yöneticiler ({sayi}), son okunan liste ({an})",
+          "aliciSite": "Tam yetkili yöneticiler ({sayi}), siteden okundu",
+          "aliciYok": "Alıcılar bilinmiyor: site kapalı ve daha önce okunmadı. Haber gönderilemez.",
+          "dugme": "Mağaza sahibine haber",
+          "gidince": "Site açıksa haber panelin bildirimlerine ve e-postaya gider. Site kapalıysa yalnız e-posta, sahip panelinin göndericisinden gider; site açılınca panele de yazılır, e-posta ikinci kez gitmez.",
+          "gonder": "Onayla ve gönder",
+          "gonderildi": "Haber gönderildi.",
+          "konu": "Konu",
+          "metin": "Metin",
+          "metinIpucu": "Şablondan geldi. Köşeli parantezli yerleri doldurun; boş satır yeni paragraf olur.",
+          "pencereAlt": "{site} · {onem} olay",
+          "pencereBaslik": "Mağaza sahibine haber",
+          "sablon": {
+            "acilis": {
+              "konu": "{site}: sitenizde bir sorun var",
+              "metin": "Sitenizde bir sorun fark ettik: [ne etkileniyor: vitrin, ödeme, panel]. Müşterileriniz [müşterinin gördüğü].\n\nSorunu düzeltmek için çalışıyoruz. [Sizin yapmanız gereken bir şey yok.]\n\nBir sonraki bilgi en geç [saat]'te gelecek."
+            },
+            "guncelleme": {
+              "konu": "{site}: sorun sürüyor",
+              "metin": "[Ne etkileniyor] sorunu sürüyor. [Şu an ne yapıyoruz ve ne zaman düzelmesini bekliyoruz.]\n\nMüşterileriniz bu sırada [müşterinin gördüğü]. [Sizin yapmanız gereken bir şey yok.]\n\nBir sonraki bilgi en geç [saat]'te gelecek."
+            },
+            "kapanis": {
+              "konu": "{site}: sorun giderildi",
+              "metin": "[Ne etkileniyordu] sorunu [saat]'te giderildi. Siteniz olağan çalışıyor.\n\n[Etkisi: kesinti süresi, etkilenen sipariş var mı.] [Sizin yapmanız gereken bir şey yok.]"
+            }
+          },
+          "site": "Site",
+          "tur": "Haberin türü"
+        },
+        "hata": {
+          "aliciBilinmiyor": "Alıcılar bilinmiyor: site kapalı ve daha önce okunmadı.",
+          "demoSite": "Demo sitelere haber verilmez.",
+          "epostaGidemedi": "E-posta hiçbir alıcıya gidemedi; yeniden deneyin.",
+          "epostaGidemez": "Sahip panelinin e-posta göndericisi yok; haber gönderilemedi.",
+          "gelecekte": "Gelecekteki bir an olamaz.",
+          "gerekli": "Bu alanı yazın.",
+          "kapandi": "Olay kapanmış; değişmez.",
+          "kapanisNotuyla": "Kapat adımı kapanış notuyla işaretlenir.",
+          "kisiselVeri": "E-posta adresi ya da telefon numarası yazılmaz; kaldırın.",
+          "olayinSitesiDegil": "Bu site olayın etkilediği yerlerde değil.",
+          "satistaDegil": "Haber yalnız satıştaki mağazaya verilir; bu mağaza satışta değil.",
+          "uzun": "Çok uzun; kısaltın.",
+          "yerTutucu": "Köşeli parantezli yerleri doldurun.",
+          "zamanGecersiz": "Geçerli bir tarih ve saat seçin."
+        },
+        "kapanis": {
+          "kapandi": "Olay kapandı.",
+          "kaydet": "Kaydet ve olayı kapat",
+          "kisiselUyari": "Not kişisel veri taşımaz: e-posta ve telefon numarası benzeri yazı kaydedilmez."
+        },
+        "olayAc": "Olay aç",
+        "onem": {
+          "kritik": "Kritik",
+          "yuksek": "Yüksek",
+          "dusuk": "Düşük"
+        },
+        "onemAciklamasi": {
+          "kritik": "Satıştaki mağaza satış yapamıyor ya da veri açığa çıktı. Mağaza sahibine 30 dakika içinde haber, sonra 2 saatte bir güncelleme, kapanınca kısa bilgi.",
+          "yuksek": "Bir koruma kayboldu ya da demo siteler erişilemiyor. Mağaza sahibine yalnız 2 saatten uzun sürerse ya da bir şey yapması gerekiyorsa haber.",
+          "dusuk": "Yalnız demo sitede, satışı ve veriyi etkilemeyen sorun. Mağaza sahibine haber yok."
+        },
+        "tur": {
+          "site-erisilemez": "Site erişilemez ya da yavaş",
+          "yedek-prova": "Yedek ya da prova bozuk",
+          "hata-artisi": "Ani hata artışı",
+          "satis-durdu": "Satış durdu",
+          "sunucu-kaynagi": "Sunucu kaynağı doldu",
+          "koruma": "Bir koruma çalışmıyor",
+          "gizli-bilgi": "Gizli bilgi ya da kişisel veri",
+          "ana-sunucu": "Ana sunucu kayboldu"
+        }
+      },
+      "siteler": {
+        "acilis": {
+          "uygulanmaz": "Demo, uygulanmaz",
+          "calistirilmadi": "Çalıştırılmadı",
+          "gecti": "Geçti",
+          "kirmizi": "{sayi} madde kırmızı",
+          "an": "Son çalıştırma {an}"
+        },
+        "ad": "Siteler",
+        "arama": {
+          "etiket": "Sitelerde ara",
+          "yerTutucu": "Site adı ya da kod adı"
+        },
+        "bekci": {
+          "gecen": "{gecen}/{toplam} yeşil",
+          "raporYok": "Henüz rapor yok",
+          "sorun": "{kontrol}: {neden}"
+        },
+        "bos": {
+          "aciklama": "Yayınlanan siteler burada görünür. Yeni site bilgisayardaki komutla kurulur (pnpm yeni-site-kur).",
+          "baslik": "Sunucuda site yok"
+        },
+        "canli": {
+          "tamam": "Açık",
+          "durum-ucu-yok": "Açık",
+          "reddedildi": "Anahtar reddedildi",
+          "bakimda": "Bakımda",
+          "ulasilamadi": "Cevap yok",
+          "gecersiz-cevap": "Geçersiz cevap",
+          "sorulmadi": "Henüz sorulmadı",
+          "sonCevap": "Son cevap {an}",
+          "deneme": "Son deneme {an}",
+          "sonBilinen": "Son bilinen durum"
+        },
+        "hatali": {
+          "bilinmiyor": "Bilinmiyor",
+          "var": "{sayi} hatalı iş",
+          "yok": "Yok"
+        },
+        "kart": {
+          "alt": "{teslim} · {surum}",
+          "canli": "{durum} · {zaman}",
+          "eski": "{teslim} · {surum} · durum ucu yok"
+        },
+        "siralama": {
+          "sorunlu-once": "Sorunlular önce",
+          "ad": "Ada göre"
+        },
+        "surum": {
+          "ayni": "Çalışan aynı",
+          "bilinmiyor": "Bilinmiyor",
+          "durumUcuYok": "Durum ucu yok (eski sürüm)",
+          "farkli": "Çalışan: {surum}",
+          "guncel": "Güncel",
+          "guncelleme": "Güncelleme bekliyor",
+          "guvenlik": "Güvenlik güncellemesi: {surumler}"
+        },
+        "sutun": {
+          "acilis": "Açılış kontrolü",
+          "bekci": "Bekçiler",
+          "canli": "Canlı mı",
+          "hatali": "Hatalı işler",
+          "site": "Site",
+          "surum": "Çekirdek sürümü",
+          "yedek": "Son yedek"
+        },
+        "suzgec": {
+          "durum": {
+            "ad": "Durum",
+            "sorunlu": "Sorunlu",
+            "sorunsuz": "Sorunsuz"
+          },
+          "tur": {
+            "ad": "Tür",
+            "gercek": "Gerçek mağaza",
+            "demo": "Demo"
+          },
+          "surum": {
+            "ad": "Sürüm",
+            "guncelleme-bekliyor": "Güncelleme bekleyen",
+            "guncel": "Güncel",
+            "farkli": "Çalışan sürüm farklı"
+          }
+        },
+        "teslim": {
+          "demo": "Demo",
+          "teslim-bekliyor": "Kuruldu, teslim bekliyor",
+          "teslim-edildi": "Teslim edildi",
+          "satista": "Satışta",
+          "bilinmiyor": "Kimlik okunamadı"
+        },
+        "yedek": {
+          "bilinmiyor": "Yedek kaydı okunamadı",
+          "gece": "Gece yedeği {an}",
+          "sorun": "Yedekte sorun",
+          "yok": "Gece yedeği yok"
+        }
+      },
+      "surumler": {
+        "ad": "Çekirdek sürümleri",
+        "bos": {
+          "aciklama": "Güvenlik açığı kapatan sürüm yok. Süzgeci kaldırınca bütün sürümler görünür.",
+          "baslik": "Sürüm yok"
+        },
+        "guvenlikRozeti": "Güvenlik",
+        "guvenlikYok": "Yok",
+        "kartAlt": "{tarih} · {baslica}",
+        "siralama": {
+          "yeni-once": "En yeni önce"
+        },
+        "siteSayisi": "{sayi} site",
+        "siteYok": "Site yok",
+        "sutun": {
+          "baslica": "Başlıca değişiklik",
+          "guvenlik": "Güvenlik",
+          "siteler": "Bu sürümdeki site",
+          "surum": "Sürüm",
+          "tarih": "Tarih"
+        },
+        "suzgec": {
+          "guvenlik": {
+            "ad": "Güvenlik",
+            "guvenlik": "Güvenlik açığı kapatan"
+          }
+        }
+      }
+    },
+    "yonetim": {
+      "arama": {
+        "ac": "Panelde ara",
+        "aciklama": "Yazdıkça sonuçlar gelir; ok tuşlarıyla gezin, Enter ile açın.",
+        "aranabilenler": "Şunlarla arayabilirsiniz:",
+        "aranan": {
+          "siparis": "Siparişin numarası, müşterinin adı ya da e-postası",
+          "urun": "Ürünün adı, stok kodu ya da barkodu",
+          "musteri": "Müşterinin adı ya da e-postası"
+        },
+        "butunUrunler": "Bütün ürünlerde ara",
+        "dahaFazla": "Daha fazla sonuç var, aramayı daraltın.",
+        "etiket": "Panelde ara: sipariş, ürün, stok kodu, barkod, müşteri",
+        "grup": {
+          "siparis": "Siparişler",
+          "urun": "Ürünler",
+          "musteri": "Müşteriler"
+        },
+        "hata": "{grup} alınamadı. Biraz sonra yeniden deneyin.",
+        "kapat": "Aramayı kapat",
+        "kisa": "Aramak için en az {sayi} harf yazın.",
+        "kisayol": "Ctrl K",
+        "kisayolAciklama": "Kısayol: {kisayol}.",
+        "kisayolMac": "⌘ K",
+        "klavye": "Ok tuşlarıyla gezin, Enter ile açın.",
+        "sinir": "Çok sık arama yapıldı. Bir dakika bekleyip yeniden deneyin.",
+        "sonucSayisi": "{sayi} sonuç bulundu.",
+        "sonucSayisiFazla": "{sayi} sonuç gösteriliyor, daha fazlası var.",
+        "sonucYok": "\"{aranan}\" için sonuç bulunamadı.",
+        "sonuclar": "Arama sonuçları",
+        "yerTutucu": "Sipariş, ürün, stok kodu, müşteri…",
+        "yukleniyor": "Aranıyor…"
+      },
+      "bildirimler": {
+        "ayarlar": "Bildirim ayarları",
+        "bos": "Bildirim yok. Yeni sipariş, havale bildirimi, iade talebi, stok uyarısı ve onay bekleyen yorum burada görünür.",
+        "hata": "Bildirimler yüklenemedi. Paneli kapatıp yeniden açın.",
+        "hepsiniOku": "Hepsini okundu yap",
+        "okunduHatasi": "Bildirimler okundu yapılamadı. Yeniden deneyin.",
+        "okunmamis": ", okunmamış",
+        "panelBasligi": "Bildirimler",
+        "rozetFazla": "{sayi}+",
+        "saklama": "Okunan bildirim {gun} gün sonra silinir.",
+        "yukleniyor": "Bildirimler yükleniyor",
+        "zil": "Bildirimler",
+        "zilCokOkunmamis": "Bildirimler, {sayi}'dan fazla okunmamış",
+        "zilOkunmamis": "Bildirimler, {sayi} okunmamış"
+      },
+      "bolumFormu": {
+        "hata": {
+          "gecersiz": "Bu alanın değeri geçerli değil.",
+          "uzun": "Bu alan izin verilenden uzun ya da fazla.",
+          "zorunlu": "Bu alanı doldurun."
+        }
+      },
+      "bolumler": {
+        "form": {
+          "birak": "Değişiklikleri bırak",
+          "don": "Düzenlemeye dön",
+          "kaydedilmedi": "Kaydedilmemiş değişiklikler var. Pencereyi kapatırsanız kaybolur."
+        }
+      },
+      "cerceve": {
+        "menu": "Panel menüsü",
+        "menuyuAc": "Panel menüsünü aç",
+        "menuyuKapat": "Panel menüsünü kapat"
+      },
+      "cikis": {
+        "dugme": "Çıkış yap",
+        "hata": "Çıkış yapılamadı. Sayfayı yenileyip yeniden deneyin."
+      },
+      "eylem": {
+        "blogKategorileri": "Blog kategorileri",
+        "davetEt": "Davet et",
+        "disaAktar": "Dışa aktar",
+        "duzenle": "Düzenle",
+        "ekle": "{ne} ekle",
+        "elleSiparis": "Elle sipariş",
+        "fisYazdir": "Fiş yazdır",
+        "havaleOnayla": "Havaleyi onayla",
+        "hazirlamayaAl": "Hazırlamaya al",
+        "iadeYap": "İade yap",
+        "kargoDuzelt": "Kargo bilgisini düzelt",
+        "kargoyaVer": "Kargoya ver",
+        "kuponAc": "Kuponu aç",
+        "kuponEkle": "Kupon ekle",
+        "kuponKapat": "Kuponu kapat",
+        "oncekiHaleDon": "Önceki hâline dön",
+        "sayfaEkle": "Sayfa ekle",
+        "sifreSifirlamaGonder": "Şifre sıfırlama bağlantısı gönder",
+        "siparisIptal": "İptal et",
+        "surumGecmisi": "Sürüm geçmişi",
+        "temaAyarlari": "Tema ayarları",
+        "temaDegistir": "Tema değiştir",
+        "teslimEdildi": "Teslim edildi",
+        "urunEkle": "Ürün ekle",
+        "urunKopyala": "Kopyala",
+        "urunlerExcel": "Excel",
+        "vitrindeGor": "Vitrinde gör",
+        "vitrineGit": "Vitrine git",
+        "vitrineGitYeniSekme": "Vitrine git (yeni sekmede açılır)",
+        "yazdir": "Yazdır",
+        "yaziEkle": "Yazı ekle"
+      },
+      "form": {
+        "cikis": {
+          "aciklama": "Bu sayfada kaydetmediğiniz değişiklikler var. Kaydetmeden çıkarsanız kaybolur.",
+          "baslik": "Değişiklikler kaydedilmedi",
+          "kal": "Sayfada kal",
+          "kaydet": "Kaydet ve çık",
+          "kaydetmeden": "Kaydetmeden çık"
+        },
+        "degisiklikVar": "Kaydedilmemiş değişiklik var",
+        "degisiklikYok": "Değişiklik yok",
+        "govdeCokBuyuk": "Gönderdiğiniz bilgiler sınırı aştığı için kaydedilmedi; hiçbir şey değişmedi. Uzun metni ya da listeyi kısaltıp yeniden deneyin.",
+        "istegeBagli": "(isteğe bağlı)",
+        "ozet": {
+          "alanlar": "Kaydetmek için {sayi} alanı düzeltin",
+          "kaydedilemedi": "Kaydedilemedi",
+          "satir": "{etiket}: {hata}"
+        },
+        "zorunluIsareti": "*"
+      },
+      "giris": {
+        "eposta": "E-posta",
+        "gonder": "Giriş yap",
+        "hataBilgi": "E-posta ya da şifre yanlış. Kontrol edip yeniden deneyin.",
+        "hataGenel": "Giriş şu an yapılamıyor. Biraz sonra yeniden deneyin.",
+        "hataSinir": "Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.",
+        "sifre": "Şifre"
+      },
+      "katalogEkrani": {
+        "hata": {
+          "ag": "Sunucuya ulaşılamadı. Bağlantınızı denetleyip yeniden deneyin.",
+          "bulunamadi": "Bu kayıt artık yok: silinmiş olabilir. Sayfa yenilendi.",
+          "form": "Kaydedilemedi: işaretli alanları düzeltin.",
+          "genel": "Kaydedilemedi. Biraz sonra yeniden deneyin.",
+          "oturum": "Oturumunuz kapanmış. Yeniden giriş yapın.",
+          "yetki": "Bu işlem için yetkiniz yok."
+        }
+      },
+      "kod": {
+        "alan": "Doğrulama ya da yedek kodu",
+        "gonder": "Doğrula",
+        "hataKod": "Kod yanlış. Uygulamadaki güncel kodu girip yeniden deneyin."
+      },
+      "kurulum": {
+        "adim3": "Uygulamada görünen 6 haneli kodu girin.",
+        "alan": "Doğrulama kodu",
+        "devam": "Kodları kaydettim, panele geç",
+        "gonder": "Onayla",
+        "yedekAciklama": "Telefonunuza ulaşamazsanız bu kodlarla girersiniz. Her kod bir kez geçer. Bir daha gösterilmezler: şimdi yazın ya da güvenli bir yere kaydedin.",
+        "yedekBaslik": "Yedek kodlarınız"
+      },
+      "liste": {
+        "ara": "Ara",
+        "aralik": "{bas}–{son} / {toplam}",
+        "aramaSonucsuz": {
+          "baslik": "\"{aranan}\" ile eşleşen kayıt yok",
+          "metin": "Yazdığınızı kontrol edin ya da aramayı temizleyip bütün listeye dönün."
+        },
+        "aramaSonucu": "\"{aranan}\" için {sayi} kayıt bulundu.",
+        "aramayiTemizle": "Aramayı temizle",
+        "bilinmeyenKayit": "silinmiş kayıt",
+        "hata": {
+          "baslik": "Liste okunamadı",
+          "metin": "Bağlantınızı kontrol edip yeniden deneyin. Sorun sürerse sayfayı yenileyin.",
+          "yenidenDene": "Yeniden dene"
+        },
+        "satiriSec": "Seç: {ad}",
+        "sayfaBasina": "Sayfa başına {sayi}",
+        "sayfayiSec": "Bu sayfadaki bütün satırları seç",
+        "seciliSayisi": "{sayi} seçili",
+        "seciliSuzgecler": "Seçili süzgeçler",
+        "secimiKaldir": "Seçimi kaldır",
+        "siralama": "Sıralama: {ad}",
+        "sonuc": {
+          "hata": "İşlem yapılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+          "islenemedi": "{sayi} kayıt işlenemedi:",
+          "satir": "{ad}: {neden}",
+          "yetki": "Bu işlemi yapma izniniz yok."
+        },
+        "sonucsuz": {
+          "baslik": "Seçili süzgeçlerle eşleşen kayıt yok",
+          "metin": "Süzgeçleri kaldırarak bütün listeye dönün."
+        },
+        "suzgeciKaldir": "Süzgeci kaldır: {ad}",
+        "suzgecleriTemizle": "Süzgeçleri temizle",
+        "tarih": {
+          "aciklama": "Mağazanın saatiyle, iki gün de dahil.",
+          "araligi": "{bas} – {son}",
+          "aralik": "Tarih aralığı",
+          "baslangic": "Başlangıç",
+          "baslangictan": "{bas} ve sonrası",
+          "bitis": "Bitiş",
+          "bitiseKadar": "{son} ve öncesi",
+          "hata": {
+            "bos": "Başlangıç ya da bitiş gününü seçin.",
+            "gecersiz": "Gün tam değil. Günü, ayı ve yılı seçin.",
+            "sira": "Bitiş günü başlangıç gününden önce olamaz. Günleri düzeltip yeniden uygulayın."
+          },
+          "hazir": {
+            "bugun": "Bugün",
+            "son-7-gun": "Son 7 gün",
+            "son-30-gun": "Son 30 gün"
+          },
+          "ozel": "Tarih seç",
+          "temizle": "Temizle",
+          "uygula": "Uygula"
+        },
+        "topluIslem": "Toplu işlem",
+        "tumu": "Tümü",
+        "yukleniyor": "{ad}, yükleniyor"
+      }
+    }
+  }
+}

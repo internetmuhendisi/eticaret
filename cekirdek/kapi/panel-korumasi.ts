@@ -8,6 +8,7 @@ import { siteninVeritabani } from "../veritabani/baglanti.ts";
 import {
   adimAdresi,
   davetKabulAdresi,
+  destekGirisiAdresi,
   donusParametresi,
   girisAdresi,
   guvenliDonus,
@@ -38,12 +39,14 @@ export const panelYoklamasi = async (
     istek,
     oturumSuresiSaniye("yonetici", calisanSite().ayarlar),
   );
-  // Şifre sıfırlama ve davet kabul sayfaları hesap ve adım gözetmeden açılır (kartlar 0034, 0275): yönlendirme
+  // Şifre sıfırlama, davet kabul ve destek girişi sayfaları hesap ve adım gözetmeden açılır (kartlar 0034, 0275): yönlendirme
   // bağlantıdaki anahtarı kaybederdi, sayfaların kendisi panele girmez.
   if (
     pathname === sifremiUnuttumAdresi ||
     pathname === sifreYenileAdresi ||
-    pathname === davetKabulAdresi
+    pathname === davetKabulAdresi ||
+    // Destek girişi (kart 0461): anahtar # sonrasındadır; sayfa yalnız kapıya gönderip panele geçer.
+    pathname === destekGirisiAdresi
   ) {
     return { yonlendir: null, cerezler };
   }

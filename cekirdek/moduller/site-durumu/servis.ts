@@ -12,6 +12,7 @@ import { gunEkle, takvimGunu } from "../../metinler/bicimleyici.ts";
 import { cekirdekSurumu } from "../../surum.ts";
 import type { Veritabani } from "../../veritabani/baglanti.ts";
 import { acilisOlcumu } from "../acilis/olcum.ts";
+import { destekDurumu } from "../ekip/destek.ts";
 import { satisRaporu } from "../rapor/satis.ts";
 import { siparisler } from "../siparis/model.ts";
 import { siparisYonetimi } from "../siparis/yonetim.ts";
@@ -29,7 +30,7 @@ export const siteDurumu = async (
   const bugun = takvimGunu(simdi, saatDilimi);
   const rapor = satisRaporu(site);
 
-  const [hatalilar, bekleyen, bugunOzeti, yediGunOzeti, sayilar, odemeBekleyen, acilis] =
+  const [hatalilar, bekleyen, bugunOzeti, yediGunOzeti, sayilar, odemeBekleyen, acilis, destek] =
     await Promise.all([
       vt
         .select({ tur: arkaPlanIsleri.tur, adet: count() })
@@ -52,6 +53,7 @@ export const siteDurumu = async (
         hatayiKaydet(hata, { islem: "site-durumu-acilis" }, "hata", { izlemeAracina: false });
         return null;
       }),
+      destekDurumu(vt, site),
     ]);
 
   const enEski = bekleyen[0]?.enEski ?? null;
@@ -83,5 +85,6 @@ export const siteDurumu = async (
       iade: sayilar.iade.adet,
     },
     acilis,
+    destek,
   };
 };

@@ -1,10 +1,11 @@
 // Yöneticilerin rolleri ve izin sorusu (kart 0026, karar 0040). Kod rol adına bakmaz: tek soru
 // "bu yöneticide bu izin var mı" sorusudur. Bu servisi çağıran uç, izni kapıda beyan eder.
 import { randomBytes } from "node:crypto";
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, max, or } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, max, ne, or } from "drizzle-orm";
 import { BilinenHata } from "../../kapi/zarf.ts";
 import type { DegisikligiYapan } from "../../kayitlar/degisiklik-islemleri.ts";
 import type { GirisIzni } from "../../kayitlar/izinler.ts";
+import type { YoneticiAcilisYolu } from "../../kayitlar/oturum.ts";
 import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { hesapAc } from "../oturum/servis.ts";
@@ -49,8 +50,12 @@ export const yoneticininIzniVarMi = async (
   return bulunan !== undefined;
 };
 
+// Destek hesabı dışındaki yöneticiler (kart 0461, karar 0261): mağazanın alıcıları ve sahipleri sayılırken.
+export const destekDegil = ne(yoneticiler.acilis_yolu, "destek");
+
 // Bir izne sahip silinmemiş yöneticilerin kimlikleri (kart 0280): panel bildiriminin alıcıları. Kural
 // yoneticininIzniVarMi ile aynıdır: tam yetkili rol her izni verir. İkisinin aynı cevabı verdiği testte ölçülür.
+// Destek hesabı (kart 0461, karar 0261) mağazanın bildirimlerini almaz.
 export const izniOlanYoneticiler = async (
   vt: Veritabani | VeritabaniIslemi,
   izin: GirisIzni<"yonetici">,
@@ -67,6 +72,7 @@ export const izniOlanYoneticiler = async (
     .where(
       and(
         isNull(yoneticiler.silinme_zamani),
+        destekDegil,
         or(eq(roller.tam_yetki, true), isNotNull(rolIzinleri.izin)),
       ),
     )
@@ -157,19 +163,20 @@ export const tamYetkiliYoneticiEpostalari = async (
     .from(yoneticiRolleri)
     .innerJoin(roller, eq(roller.kimlik, yoneticiRolleri.rol_kimligi))
     .innerJoin(yoneticiler, eq(yoneticiler.kimlik, yoneticiRolleri.yonetici_kimligi))
-    .where(and(eq(roller.tam_yetki, true), isNull(yoneticiler.silinme_zamani)))
+    .where(and(eq(roller.tam_yetki, true), isNull(yoneticiler.silinme_zamani), destekDegil))
     .orderBy(yoneticiler.eposta);
   return satirlar.map((satir) => satir.eposta);
 };
 
-// Hata fırlarsa işlem geri alınır, yapılan değişiklik yerine döner.
+// Hata fırlarsa işlem geri alınır, yapılan değişiklik yerine döner. Destek hesabı mağazanın sahibi sayılmaz (kart 0461):
+// mağazayı yönetecek kişi kalmalıdır.
 const sonSahipKontrolu = async (islem: VeritabaniIslemi): Promise<void> => {
   const [kalan] = await islem
     .select({ sayi: count() })
     .from(yoneticiRolleri)
     .innerJoin(roller, eq(roller.kimlik, yoneticiRolleri.rol_kimligi))
     .innerJoin(yoneticiler, eq(yoneticiler.kimlik, yoneticiRolleri.yonetici_kimligi))
-    .where(and(eq(roller.tam_yetki, true), isNull(yoneticiler.silinme_zamani)));
+    .where(and(eq(roller.tam_yetki, true), isNull(yoneticiler.silinme_zamani), destekDegil));
   if ((kalan?.sayi ?? 0) === 0) {
     throw new BilinenHata("is-kurali", [{ alan: "yonetici", kod: "son-sahip" }]);
   }
@@ -217,6 +224,23 @@ export const rolAl = async (
 const kendiHesabiDegil = (kim: DegisikligiYapan, yoneticiKimligi: string) => {
   if (kim.tur === "yonetici" && kim.kimlik === yoneticiKimligi) {
     throw new BilinenHata("is-kurali", [{ alan: "yonetici", kod: "kendi-hesabi" }]);
+  }
+};
+
+// Destek hesabı (kart 0461, karar 0261) panelden değiştirilmez: rolü, hesabı ve iki aşamalı girişi altyapınındır. Mağaza
+// sahibi desteği destek erişimini kapatarak durdurur. Sunucu komutu (sistem) bu kurala bağlı değildir.
+const destekHesabiDegil = async (
+  islem: VeritabaniIslemi,
+  kim: DegisikligiYapan,
+  yoneticiKimligi: string,
+) => {
+  if (kim.tur !== "yonetici") return;
+  const [hesap] = await islem
+    .select({ yol: yoneticiler.acilis_yolu })
+    .from(yoneticiler)
+    .where(eq(yoneticiler.kimlik, yoneticiKimligi));
+  if (hesap?.yol === "destek") {
+    throw new BilinenHata("is-kurali", [{ alan: "yonetici", kod: "destek-hesabi" }]);
   }
 };
 
@@ -284,6 +308,7 @@ export const yoneticiHesabiKapat = async (
   await vt.transaction(async (islem) => {
     await tamYetkiliRolleriKilitle(islem);
     await izniniDenetle(islem, kim, "ekip.hesap-kapat");
+    await destekHesabiDegil(islem, kim, girdi.yoneticiKimligi);
     const simdi = new Date();
     const [kapanan] = await islem
       .update(yoneticiler)
@@ -325,12 +350,24 @@ export const yoneticiHesabiKapat = async (
 // Yeni yöneticiyi tam yetkili rolle açar (kart 0027). Rolsüz yönetici her izinli uçta yetki hatası
 // alır ve rol ucu olmadığı için bunu düzeltecek yol kalmaz (karar 0040); bu yüzden hesap ve rol tek
 // işlemdedir, rol verilemezse hesap da açılmaz.
+// acilisYolu (kart 0461): verilmezse "sunucu" (veritabanının varsayılanı). Destek hesabı (karar 0261) sitede tektir:
+// açık bir destek hesabı varken ikincisi açılmaz (destek-var); tam yetkili rollerin kilidi aynı anda iki açmayı sıralar.
 export const tamYetkiliYoneticiAc = (
   vt: Veritabani,
-  girdi: { eposta: string; sifre: string },
+  girdi: { eposta: string; sifre: string; acilisYolu?: YoneticiAcilisYolu },
   kim: DegisikligiYapan,
 ): Promise<{ hesapKimligi: string }> =>
   vt.transaction(async (islem) => {
+    if (girdi.acilisYolu === "destek") {
+      await tamYetkiliRolleriKilitle(islem);
+      const [acik] = await islem
+        .select({ kimlik: yoneticiler.kimlik })
+        .from(yoneticiler)
+        .where(and(eq(yoneticiler.acilis_yolu, "destek"), isNull(yoneticiler.silinme_zamani)));
+      if (acik !== undefined) {
+        throw new BilinenHata("is-kurali", [{ alan: "eposta", kod: "destek-var" }]);
+      }
+    }
     const [rol] = await islem
       .select({ kod: roller.kod })
       .from(roller)
@@ -339,6 +376,12 @@ export const tamYetkiliYoneticiAc = (
       .limit(1);
     if (rol === undefined) throw new BilinenHata("bulunamadi");
     const { hesapKimligi } = await hesapAc(islem, "yonetici", girdi);
+    if (girdi.acilisYolu !== undefined && girdi.acilisYolu !== "sunucu") {
+      await islem
+        .update(yoneticiler)
+        .set({ acilis_yolu: girdi.acilisYolu })
+        .where(eq(yoneticiler.kimlik, hesapKimligi));
+    }
     await rolVer(islem, { yoneticiKimligi: hesapKimligi, rolKodu: rol.kod }, kim);
     return { hesapKimligi };
   });
@@ -360,6 +403,7 @@ export const rolleriAyarla = async (
   await vt.transaction(async (islem) => {
     await tamYetkiliRolleriKilitle(islem);
     await izniniDenetle(islem, kim, "ekip.rol-ata");
+    await destekHesabiDegil(islem, kim, girdi.yoneticiKimligi);
     const [yonetici] = await islem
       .select({ kimlik: yoneticiler.kimlik })
       .from(yoneticiler)
@@ -440,6 +484,7 @@ export const ikiAsamaliGirisiSifirla = async (
   await vt.transaction(async (islem) => {
     await tamYetkiliRolleriKilitle(islem);
     await izniniDenetle(islem, kim, "ekip.iki-asama-sifirla");
+    await destekHesabiDegil(islem, kim, girdi.yoneticiKimligi);
     const [yonetici] = await islem
       .select({ kimlik: yoneticiler.kimlik })
       .from(yoneticiler)
@@ -497,6 +542,8 @@ export type EkipUyesi = {
   ikiAsamaKurulu: boolean;
   sonGiris: Date | null;
   olusturulma: Date;
+  // Altyapının destek hesabı (kart 0461, karar 0261): panelden değiştirilmez, mağazanın sahibi sayılmaz.
+  destek: boolean;
 };
 
 export const ekibiOku = async (
@@ -509,6 +556,7 @@ export const ekibiOku = async (
       eposta: yoneticiler.eposta,
       ad: yoneticiler.ad,
       olusturulma: yoneticiler.olusturulma_zamani,
+      acilisYolu: yoneticiler.acilis_yolu,
       ikiAsama: yoneticiIkiAsama.yonetici_kimligi,
     })
     .from(yoneticiler)
@@ -552,6 +600,7 @@ export const ekibiOku = async (
     ikiAsamaKurulu: uye.ikiAsama !== null,
     sonGiris: sonGirisi.get(uye.kimlik) ?? null,
     olusturulma: uye.olusturulma,
+    destek: uye.acilisYolu === "destek",
   }));
 };
 

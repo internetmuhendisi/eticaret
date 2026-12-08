@@ -21,6 +21,7 @@ import { Bilgi, Bolum, Satir } from "../../cekirdek/yonetim-paneli/ayrinti-parca
 import { isTuruAdi } from "../../cekirdek/yonetim-paneli/hatali-isler/is-turu";
 import { aradakiSurumlerAdresi } from "../adresler";
 import type { KontrolSonucu } from "../bekci/kurallar";
+import { DestekGirisi } from "../destek/istemci";
 import { metin } from "../metin";
 import type { SiteAyrintisi } from "./ayrinti-verisi";
 
@@ -308,6 +309,32 @@ function SiteBilgisi({ veri }: { veri: SiteAyrintisi }) {
   );
 }
 
+// Destek erişimi (kart 0461): durum yoklamanın son cevabından; giriş isteği siteye ayrıca sorar.
+function DestekErisimi({ veri }: { veri: SiteAyrintisi }) {
+  const destek = veri.cevap?.destek ?? null;
+  return (
+    <Bolum
+      baslik={metin("sahip.destek.bolum")}
+      kimlik="site-destek"
+      ek={<SonBilinen veri={veri} />}
+    >
+      <dl className="flex flex-col gap-2">
+        <Satir ad={metin("sahip.destek.durum")}>
+          {destek === null
+            ? metin("sahip.destek.bilinmiyor")
+            : metin(destek.acik ? "sahip.destek.acik" : "sahip.destek.kapali")}
+        </Satir>
+      </dl>
+      {destek?.oturumAcik === true ? (
+        <Rozet tur="uyari">{metin("sahip.destek.panelde")}</Rozet>
+      ) : null}
+      <div>
+        <DestekGirisi yer={`${veri.satir.ortam}/${veri.satir.kodAdi}`} />
+      </div>
+    </Bolum>
+  );
+}
+
 function SonBilinen({ veri }: { veri: SiteAyrintisi }) {
   return veri.sonBilinen ? (
     <Rozet tur="uyari">{metin("sahip.siteler.canli.sonBilinen")}</Rozet>
@@ -455,6 +482,7 @@ export function SiteAyrintisiEkrani({ veri }: { veri: SiteAyrintisi }) {
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <SiteBilgisi veri={veri} />
+          <DestekErisimi veri={veri} />
           <SatisOzeti veri={veri} />
           <Isler veri={veri} />
           <AcilisKontrolu veri={veri} />

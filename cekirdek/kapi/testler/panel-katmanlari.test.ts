@@ -142,9 +142,13 @@ describe("ikinci katman", () => {
   });
 
   // Düzen içeriği panelin çerçevesine koyar (kart 0141).
-  const icerigi = async () =>
-    ((await PanelDuzeni({ children: "icerik" })) as ReactElement<{ children: unknown }>).props
-      .children;
+  // Çerçevenin çocukları [destek şeridi ya da null, sayfa]'dır (kart 0461: şeridin yeri sabit).
+  const icerigi = async () => {
+    const cocuklar = (
+      (await PanelDuzeni({ children: "icerik" })) as ReactElement<{ children: unknown[] }>
+    ).props.children;
+    return cocuklar.at(-1);
+  };
 
   it("açık oturumda içeriği çizer, yalnız yenileme anahtarı da yeter", async () => {
     const { kisaAnahtar, yenilemeAnahtari } = await anahtarlarAl();
@@ -165,7 +169,7 @@ describe("panel dosyalarının yeri", () => {
     });
   const sayfalar = dosyalar(appKlasoru).map((yol) => relative(appKlasoru, yol));
 
-  it("girişli düzenin dışında yalnız giriş, kod, kurulum, şifre sıfırlama ve davet kabul sayfaları var", () => {
+  it("girişli düzenin dışında yalnız giriş, kod, kurulum, şifre sıfırlama, davet kabul ve destek girişi sayfaları var", () => {
     const disarida = sayfalar.filter(
       (yol) =>
         yol.startsWith(`yonetim${"/"}`) &&
@@ -174,6 +178,7 @@ describe("panel dosyalarının yeri", () => {
     );
     expect(disarida.sort()).toEqual([
       "yonetim/giris/davet/page.tsx",
+      "yonetim/giris/destek/page.tsx",
       "yonetim/giris/kod/page.tsx",
       "yonetim/giris/kurulum/page.tsx",
       "yonetim/giris/page.tsx",
