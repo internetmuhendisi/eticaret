@@ -25,4 +25,4 @@ Next.js 16.4'te Turbopack'in `resolveAlias`'ı `#` adlı içe aktarmayı, görel
 
 ## Durum
 
-yapılacak
+bitti
