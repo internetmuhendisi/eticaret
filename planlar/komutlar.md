@@ -147,6 +147,8 @@ Geri dönüş: Gözlemde site bozulursa komut yalnız bu siteyi `geriDon` ile ö
 
 Demo sitede kullanılmaz, Örnek Mağaza teslim edilmez. Teslimde mağaza sahibine panel ve kendi hesabı verilir, kod ve sunucu verilmez (karar 0014).
 
+Teslimden sonrası (ilk giriş, sınırlar, destek erişimi, yenilikler, kendi alan adına geçiş, ayrılan mağaza): `planlar/teslim-sonrasi.md` (karar 0261).
+
 ### Sorduğu sorular
 
 1. **Hangi site?** Yalnız "teslim edilmedi" durumundaki gerçek mağazalar listelenir.
