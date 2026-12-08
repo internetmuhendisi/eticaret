@@ -6,11 +6,12 @@ Altyapı sahibi bugün mağaza paneline iki yoldan girer: kurulumun ilk yönetic
 
 Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: erişimin kuralları kararlardan gelir.
 
-**Öncelikli (kullanıcı, 2026-12-08):** Toprak Atölye'de açık kalan kurulum yöneticisinin ne olacağı bu kartta ilk karar olarak verilir. O güne kadar hesaba dokunulmaz (satıştaki mağazaya yazılmaz). 0458'den sonra bölümün ilk iş kartı olarak bu kart öne alınabilir.
+**Öncelikli (kullanıcı, 2026-12-08):** Kullanılmayan tam yetkili hesap açık kalmaz. Toprak Atölye'deki kurulum yöneticisi (af6b720a) 2026-12-08 18:14 UTC'de sitenin kendi kapatma yoluyla (`pnpm sunucu-yonetici-kapat`, servis; satır silinmedi, `yonetici.kapatildi` kaydı) devre dışı bırakıldı; yayın yapılmadı (etkin yayın 4, sağlık 0.85.0), açık tam yetkili hesap yalnız mağaza sahibi. Kurulum komutunun kuralı (aşağıda) 0458'den sonra bölümün ilk iş kartı olarak öne alınır.
 
 ## Olmazsa olmazlar
 
-- **Tek yol.** Altyapı sahibinin mağaza paneline girişi tek bir destek yolundan olur. Kurulumun ilk yöneticisi teslimde kalmaz; nasıl kapanacağı ya da destek yoluna nasıl çevrileceği tarifte.
+- **Tek yol.** Altyapı sahibinin mağaza paneline girişi tek bir destek yolundan olur.
+- **Kurulum komutu (öncelikli, kullanıcı kararı 2026-12-08).** `pnpm yeni-site-kur` bundan sonra kullanılmayan tam yetkili bir altyapı hesabı bırakmaz: ilk yöneticiyi ya hiç açmaz (işini destek yolu ya da geçici yönetici yapar) ya da kurulum bitince sitenin kapatma yoluyla kapatır, şifre dosyasını siler. Hangisi olduğu tarifte; ikisinde de kurulumun son ölçümü sitede altyapıya ait açık hesap kalmadığını ölçer, bozularak kırmızı. Mağaza sahibinin daveti ilk yöneticiye bağlıysa (karar 0212) davetin göndereni yeniden düşünülür.
 - **Mağaza sahibine görünür.** Panelde destek erişiminin durumu (açık, kapalı) ve kaydı: kim, ne zaman girdi, ne kadar kaldı, ne değiştirdi (değişiklik kaydıyla bağlı). Destek hesabı ekip listesinde ayrı işaretlenir.
 - **Kapatılabilir.** Mağaza sahibi erişimi kapatır ve açar; kapalıyken destek yoluyla girilemez (uçta ve sunucu aracında). Kapatma ve açma kayda girer. Kapalıyken olay anında ne yapılacağı tarifte.
 - **Güvenlik.** Destek girişi altyapı sahibinin kendi kimliğine bağlıdır, iki aşamalı giriş zorunludur, oturum kısa sürer. Kararlarda e-posta seçildiyse her girişte mağaza sahibine bildirim gider.
@@ -20,13 +21,13 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: erişimin ku
 
 ## Sınırlar
 
-- Toprak Atölye'deki ilk yönetici bu kartta kapatılmaz: o hesabın ne olacağı kullanıcıya sorulur, satıştaki mağazaya yazmak kart 0465'in işidir.
+- Toprak Atölye'deki ilk yönetici 2026-12-08'de kapatıldı (yukarıda); bu kart ona yeniden dokunmaz.
 - Sunucudan veritabanına doğrudan erişim (sunucu araçları, yedek, prova) bu erişimin dışındadır; tarif bunu mağaza sahibine söyler.
 
 ## Bitti sayılır
 
 - [ ] Destek yolu, mağaza sahibinin ekranı ve kaydı var; testleri yeşil, kapalılık ve kayıt kuralları bozularak kırmızı.
-- [ ] Kurulum komutu teslimden sonra açık kalan bir altyapı hesabı bırakmıyor; açılış kontrolü ya da sunucu denetimi bunu ölçüyor.
+- [ ] Kurulum komutu kullanılmayan tam yetkili bir altyapı hesabı bırakmıyor (açmıyor ya da kurulum bitince kapatıyor); kurulumun son ölçümü ve açılış kontrolü bunu ölçüyor, bozularak kırmızı.
 - [ ] Uç belgesi, rol erişim testi, kontrol tablosu ve yardım içeriği güncellendi.
 
 ## Durum

@@ -29,7 +29,7 @@ Bölüm: Teslim (yirmi ikinci bölüm). Bölümün ilk işi.
   - "Neler yeni" yalnız panel bildirimi mi kalır (karar 0236), yoksa ayrıca bir sayfası olur mu.
   - Alan adını kim satın alır ve kimin adına kayıtlı olur (karar 0202'de açık).
   - Ayrılan mağaza: veri paketi mi, bütün sitenin devri mi (karar 0014), ikisi birlikte mi? Paket kendi kendine mi hazırlanır (panelden istek), yoksa altyapı sahibi mi hazırlar? Kapattıktan sonra veri ne kadar saklanır?
-- **Toprak Atölye'de bulunan (2026-12-08, yalnız okunarak):** Mağaza sahibinin hesabı 2026-12-01'de davetle açıldı ve iki aşamalı giriş kurulu. Kurulumun ilk yöneticisi hâlâ açık: tam yetkili, iki aşamalı girişi yok, hiç giriş yapılmamış. Tarif bu hesabın teslimde ne olacağını söyler.
+- **Toprak Atölye'de bulunan (2026-12-08, yalnız okunarak):** Mağaza sahibinin hesabı 2026-12-01'de davetle açıldı ve iki aşamalı giriş kurulu. Kurulumun ilk yöneticisi açık kalmıştı (tam yetkili, iki aşamalı girişi yok, hiç giriş yapılmamış); kullanıcı kararıyla aynı gün sitenin kapatma yoluyla kapatıldı. Tarif kurulumun bundan sonra böyle bir hesap bırakmamasını yazar (kart 0461).
 
 ## Sınırlar
 

@@ -9,7 +9,7 @@ Bölüm: Teslim (yirmi ikinci bölüm). Bölümün son işi. Önce bu bölümün
 ## Olmazsa olmazlar
 
 - **Güncelleme.** Bölümün sürümü önce Örnek Mağaza'ya, sonra güncelleme saatinde (02.00–05.00) Toprak Atölye'ye `pnpm site-guncelle` ile; güncellemeden hemen önce kullanıcıdan ayrıca onay alınır.
-- **Açık hesap.** Kurulumun ilk yöneticisi kart 0461'in yoluyla kapanır ya da destek hesabına çevrilir; kullanıcının onayıyla. Mağaza sahibinin hesabına dokunulmaz.
+- **Açık hesap.** Kurulumun ilk yöneticisi 2026-12-08'de kapatıldı (kart 0461). Güncellemeden sonra sitede altyapıya ait açık hesap kalmadığı yeniden ölçülür. Mağaza sahibinin hesabına dokunulmaz.
 - **Mağaza sahibinin gözünden.** Panelde destek erişiminin ekranı ve "neler yeni" görünür. Karşılama mağaza sahibinin bir sonraki girişinde görünür; bunu mağaza sahibinin hesabıyla biz ölçmeyiz, kullanıcıya söylenir.
 - **Sınırlar.** Kart 0460'ın ölçümünden gerçek mağazada yapılabilenler yalnız okuyarak (sahip panelinin ve öteki sitenin uçları mağazanın oturumu olmadan, kapının reddi).
 - Sahip panelinde sitenin satırı ve destek erişiminin durumu doğru; `pnpm acilis-kontrolu` ve `pnpm sunucu-denetle --hizli` yeşil.
@@ -22,7 +22,7 @@ Bölüm: Teslim (yirmi ikinci bölüm). Bölümün son işi. Önce bu bölümün
 ## Bitti sayılır
 
 - [ ] Toprak Atölye bölümün sürümünde, gözlem temiz.
-- [ ] Kurulumdan kalan altyapı hesabı kapandı ya da destek yoluna çevrildi; ölçüldü.
+- [ ] Sitede altyapıya ait açık hesap kalmadığı güncellemeden sonra ölçüldü.
 - [ ] Destek erişiminin ekranı ve "neler yeni" gerçek mağazada görüldü; sınırların ölçümü yeşil.
 
 ## Durum
