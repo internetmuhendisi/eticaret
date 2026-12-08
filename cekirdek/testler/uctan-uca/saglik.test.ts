@@ -8,6 +8,7 @@ test("sağlık ucu uygulamanın ve veritabanının ayakta olduğunu söyler", as
   expect(yanit.status()).toBe(200);
   expect(await yanit.json()).toEqual({
     basarili: true,
-    veri: { uygulama: "ayakta", veritabani: "ayakta", cekirdekSurumu },
+    // Kart 0054: uygulamanın kendi anahtarı kurulu girişleri açar (giriş yoksa da ayakta).
+    veri: { uygulama: "ayakta", veritabani: "ayakta", ikiAsamaAnahtari: "ayakta", cekirdekSurumu },
   });
 });

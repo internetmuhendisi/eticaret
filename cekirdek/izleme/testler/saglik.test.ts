@@ -1,6 +1,6 @@
 // Sağlık ucu gerçek veritabanıyla (kart 0013). Yerel veritabanı kutusu açık olmalı.
 import { randomBytes, randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { saglikHatasi } from "../../../sahip-paneli/bekci/sunucu-kurallari.ts";
 import { kimlikSemasi } from "../../ayar-semasi/kimlik.ts";
@@ -18,14 +18,17 @@ const ulasilamayanAdres = "postgres://yok@127.0.0.1:1/yok";
 const saglikIstegi = () => new Request("http://yerel/kapi/herkese-acik/saglik");
 
 // O anki anahtarla kurulu bir iki aşamalı giriş yazar (en yeni satır): ortak veritabanında öteki testlerin satırları
-// başka anahtarlarla yazılmış olabilir.
+// başka anahtarlarla yazılmış olabilir. Hesaplar test bitince silinir: hatta tarayıcı testleri aynı veritabanını kullanır,
+// kalan hesaplar panelin ekip listesinde görünür (hat 47941555370'te 375 px'te taşıyordu).
+const yazilanlar: string[] = [];
 const kuruluGirisYaz = async (): Promise<string> => {
   const vt = siteninVeritabani();
   const [hesap] = await vt
     .insert(yoneticiler)
-    .values({ eposta: `saglik-${randomUUID()}@ornek.test`, sifre_ozeti: "x" })
+    .values({ eposta: `sg-${randomUUID().slice(0, 8)}@ornek.test`, sifre_ozeti: "x" })
     .returning({ kimlik: yoneticiler.kimlik });
   if (!hesap) throw new Error("yönetici yazılamadı");
+  yazilanlar.push(hesap.kimlik);
   await vt.insert(yoneticiIkiAsama).values({
     yonetici_kimligi: hesap.kimlik,
     sifreli_gizli: gizliyiSifrele("JBSWY3DPEHPK3PXP", hesap.kimlik),
@@ -37,7 +40,16 @@ const kuruluGirisYaz = async (): Promise<string> => {
 
 describe("sağlık ucu", () => {
   afterEach(() => vi.restoreAllMocks());
-  afterAll(baglantiyiKapat);
+  afterAll(async () => {
+    if (yazilanlar.length > 0) {
+      const vt = siteninVeritabani();
+      await vt
+        .delete(yoneticiIkiAsama)
+        .where(inArray(yoneticiIkiAsama.yonetici_kimligi, yazilanlar));
+      await vt.delete(yoneticiler).where(inArray(yoneticiler.kimlik, yazilanlar));
+    }
+    await baglantiyiKapat();
+  });
 
   it("veritabanı ayaktayken zarfla, durumu ve sürümüyle cevap verir", async () => {
     await kuruluGirisYaz();
