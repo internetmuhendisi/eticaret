@@ -32,4 +32,4 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: erişimin ku
 
 ## Durum
 
-çalışılıyor
+bitti
