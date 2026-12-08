@@ -8,9 +8,9 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: karşılaman
 
 ## Olmazsa olmazlar
 
-- **Davetin yenilenmesi.** Süresi dolmuş, geri alınmış ya da hiç kullanılmamış davet komutla yenilenir, eski bağlantı geçmez, kayda girer. Hesap zaten açıksa davet yenilenmez ve bunu söyler (`hesap-var`). Teslim tarifine adım olarak yazılır.
+- **Davetin yenilenmesi.** Komut var (`pnpm sunucu-sahip-daveti`, karar 0212): süresi dolmuş ya da hiç kullanılmamış davet yenilenir, eski bağlantı geçmez, kayda girer; davetin göndereni destek hesabıdır (karar 0261), ölçülür. Hesap zaten açıksa davet yenilenmez ve bunu söyler (`hesap-var`). Teslim tarifine adım olarak yazılır.
 - **İlk giriş.** Davet kabulü, şifre ve iki aşamalı giriş (doğrulama uygulaması ve yedek kodlar) baştan sona.
-- **Karşılama.** Yalnız ilk girişte, kararlarda seçilen biçimde: panelin ne olduğu, ilk yapılacaklar, yayını ve güncellemeleri bizim yaptığımız, destek erişimi (kart 0461), yardım. Görüldüğü hesap başına kaydedilir; kapatılınca bir daha açılmaz, kararda yazıyorsa sonradan yeniden açılır.
+- **Karşılama (karar 0261).** Tek kart, 3–4 madde: panelin ne işe yaradığı, ilk yapılacaklar, yayını ve güncellemeleri bizim yaptığımız, destek erişimi (kart 0461). Hesap başına bir kez kendiliğinden görünür, kapatılabilir, Yardım'dan yeniden açılır.
 - **Ölçüm.** Geçici bir deneme sitesinde (satıştaki gerçek türde) mağaza sahibi gibi baştan sona gerçek tarayıcıyla: davet e-postasındaki bağlantı, kabul, kurulum, ilk giriş, karşılama, ikinci girişte karşılamanın olmaması. Telefon ve bilgisayarda, iki renkte tarama, klavyeyle.
 - Gerçek veritabanıyla testler: davet yenileme kuralları, karşılamanın hesap başına bir kez görünmesi.
 - Uç belgesi, kontrol tablosu ve yardım içeriği güncellenir.

@@ -4,7 +4,7 @@ Altyapının üç komutunun tarifi: yeni site kurmak, bir siteyi güncellemek, b
 
 Durum: 2026-10-28 tarihinde taslak olarak yazıldı; yeni site kurmanın adımları 2026-11-28'de kart 0343 ile tarife çevrildi (`komutlar/kurulus-tarifi.mts`). Komutlar henüz yazılmaz. Her iş önce birer kez bu tarife göre elle yapılır, elle yaparken öğrenilenler buraya eklenir, komut ondan sonra yazılır. Yeni site kurma 2026-11-05'te Örnek Mağaza'da, o güne kadar yapılabilen adımlarıyla bir kez elle izlendi (kart 0023, aşağıda "Elle yaparken"). Klasör ve dosya adları karar 0015 ile kesinleşti (`.claude/rules/klasor-duzeni.md`).
 
-**Teslim**, mağaza sahibine yönetim panelini ve kendi hesabını vermektir, kodu ya da sunucuyu vermek değildir. **Devir** başka bir iştir: ayrılmak isteyen mağazanın sitesini bütünüyle onun seçtiği sunucuya vermektir. Devir bu üç komutun dışındadır (karar 0014).
+**Teslim**, mağaza sahibine yönetim panelini ve kendi hesabını vermektir, kodu ya da sunucuyu vermek değildir. Site ve yazılım devredilmez: ayrılan mağazaya verisi paket olarak verilir ve mağazası kapatılır; ikisi bu üç komutun dışındadır (karar 0261).
 
 ## Üç komutun ortak kuralları
 
@@ -356,4 +356,4 @@ Komut soruları bir cevap dosyasından okur (`sunucu/olusan/yeni-site/<kod>.ceva
 - Klasör adları karar 0015 ile, gizli bilgilerin sunucuda saklanması karar 0031 ile, deneme adresinin biçimi (`<kod-adi>.deneme.eticaretmagazasi.com`) karar 0032 ile kapandı.
 - Alan adını kimin satın alıp kimin adına kaydettireceği. Kayıtları mağaza sahibinin açtığı ve asıl adresin www'suz olduğu karar 0202'dedir; satın alma ve kimin adına kayıtlı olduğu teslimde konuşulur.
 - Teslim edilmiş bir sitenin sahibi değişirse ya da bir site kapatılırsa ne yapılacağı. Bunlar bu üç komutun dışındadır, gerekince ayrı tarif yazılır.
-- Ayrılan mağazaya siteyi devretmenin tarifi (0014): ilk devir istendiğinde yazılır. Kodun başka yerde kullanılması ve devredilen siteyi kimin güncelleyeceği de o zaman konuşulur.
+- Devir yok (karar 0261). Ayrılan mağazanın veri paketi ve kapatılmasının tarifi kart 0458'de, komutları kart 0464'te.

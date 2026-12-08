@@ -8,7 +8,7 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: yeri ve biç
 
 ## Olmazsa olmazlar
 
-- Kararda seçilen yer (bildirim, panelde bir sayfa ya da ikisi): yalnız mağaza sahibine görünen değişiklikler, mağaza sahibinin dilinde, iki sürüm arasının özeti tek kaynaktan (`aradakiSurumler`, karar 0243).
+- Bildirim kalır, panelde ayrıca "Yenilikler" sayfası olur (karar 0261): yalnız mağaza sahibine görünen değişiklikler, mağaza sahibinin dilinde, iki sürüm arasının özeti tek kaynaktan (`aradakiSurumler`, karar 0243).
 - Notun içeriği sürüm notunun okunur bilgisinden gelir, elle kopyalanmaz. Altyapıya ait değişiklikler (veritabanı, güvenlik ayrıntısı, komutlar) görünmez.
 - Birden çok sürümü birden atlayan güncellemede aradaki bütün görünür değişiklikler bir arada.
 - Ölçüm Örnek Mağaza'da bir güncellemeyle (`pnpm site-guncelle`), mağaza sahibinin gözünden tarayıcıda.
@@ -21,7 +21,7 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: yeri ve biç
 
 ## Bitti sayılır
 
-- [ ] "Neler yeni" kararda seçilen yerde; testleri yeşil, görünmeyen değişikliğin süzgeci bozularak kırmızı.
+- [ ] "Yenilikler" sayfası var, bildirim ondan beslenir; testleri yeşil, görünmeyen değişikliğin süzgeci bozularak kırmızı.
 - [ ] Örnek Mağaza'da gerçek bir güncellemeden sonra tarayıcıda görüldü.
 - [ ] Yardım içeriği ve kontrol tablosu güncellendi.
 

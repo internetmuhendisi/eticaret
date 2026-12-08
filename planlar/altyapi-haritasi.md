@@ -101,7 +101,7 @@ Bütün siteler, verileri ve yedekleri Almanya'daki sunucularda durur. Yedekler 
 
 ## Teknoloji
 
-Karar 0013 ile verildi: TypeScript, React ve Next.js, PostgreSQL, Docker, önde Caddy, sunucu Hetzner (Almanya). Başta bütün siteler ve sahip paneli tek sunucuyu paylaşır. Her site kendi kutusunda, kendi çekirdek sürümüyle, kendi veritabanı ve veritabanı kullanıcısıyla çalışır. Ayrılmak isteyen mağazanın sitesi bütünüyle devredilebilir (0014). Klasör düzeni: 0015.
+Karar 0013 ile verildi: TypeScript, React ve Next.js, PostgreSQL, Docker, önde Caddy, sunucu Hetzner (Almanya). Başta bütün siteler ve sahip paneli tek sunucuyu paylaşır. Her site kendi kutusunda, kendi çekirdek sürümüyle, kendi veritabanı ve veritabanı kullanıcısıyla çalışır. Site ve yazılım devredilmez; ayrılan mağazaya verisi paket olarak verilir, mağazası kapatılır (0261). Klasör düzeni: 0015.
 
 ## Teknik ayrıntı
 

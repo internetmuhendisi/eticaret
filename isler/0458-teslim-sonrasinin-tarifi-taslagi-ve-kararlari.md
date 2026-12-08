@@ -41,9 +41,9 @@ Bölüm: Teslim (yirmi ikinci bölüm). Bölümün ilk işi.
 
 - [ ] Tarif `planlar/` altında yazılı, kullanıcı onayladı.
 - [ ] Taslak çizildi, kullanıcı onayladı.
-- [ ] Kararlar kullanıcıya soruldu, karar kaydına yazıldı (karar 0014'ün değişen yerine "yerine geçti" notu).
+- [x] Kararlar kullanıcıya soruldu, karar kaydına yazıldı (karar 0261; 0014'ün devir maddesine "yerine geçti" notu, 2026-12-08).
 - [ ] Bölümün kartları tarifle tutarlı.
 
 ## Durum
 
-yapılacak
+çalışılıyor

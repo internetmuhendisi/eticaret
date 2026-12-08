@@ -10,11 +10,11 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: erişimin ku
 
 ## Olmazsa olmazlar
 
-- **Tek yol.** Altyapı sahibinin mağaza paneline girişi tek bir destek yolundan olur.
-- **Kurulum komutu (öncelikli, kullanıcı kararı 2026-12-08).** `pnpm yeni-site-kur` bundan sonra kullanılmayan tam yetkili bir altyapı hesabı bırakmaz: ilk yöneticiyi ya hiç açmaz (işini destek yolu ya da geçici yönetici yapar) ya da kurulum bitince sitenin kapatma yoluyla kapatır, şifre dosyasını siler. Hangisi olduğu tarifte; ikisinde de kurulumun son ölçümü sitede altyapıya ait açık hesap kalmadığını ölçer, bozularak kırmızı. Mağaza sahibinin daveti ilk yöneticiye bağlıysa (karar 0212) davetin göndereni yeniden düşünülür.
+- **Tek yol.** Altyapı sahibinin mağaza paneline girişi tek bir destek yolundan olur. Kurallar karar 0261'de: teslimde açık başlar, destek hesabı her şeyi yapabilir ve her işlemi kayıtta "destek" diye işaretlenir, her girişte panelde kayıt ve mağaza sahibine e-posta, kapalıyken olay anında girilmez (olay haberiyle açılması istenir).
+- **Kurulum komutu (öncelikli, kullanıcı kararı 2026-12-08).** `pnpm yeni-site-kur` bundan sonra kullanılmayan tam yetkili bir altyapı hesabı bırakmaz. Teknik karar (0261): kurulumun hesabı destek hesabı olarak açılır, yalnız destek yoluyla girilir, iki aşamalı girişi zorunludur, şifre dosyası kalmaz; mağaza sahibinin davetini o gönderir (kapatmak bekleyen daveti düşürürdü, karar 0179). Kurulumun son ölçümü sitede destek hesabı dışında altyapıya ait açık hesap kalmadığını ölçer, bozularak kırmızı.
 - **Mağaza sahibine görünür.** Panelde destek erişiminin durumu (açık, kapalı) ve kaydı: kim, ne zaman girdi, ne kadar kaldı, ne değiştirdi (değişiklik kaydıyla bağlı). Destek hesabı ekip listesinde ayrı işaretlenir.
 - **Kapatılabilir.** Mağaza sahibi erişimi kapatır ve açar; kapalıyken destek yoluyla girilemez (uçta ve sunucu aracında). Kapatma ve açma kayda girer. Kapalıyken olay anında ne yapılacağı tarifte.
-- **Güvenlik.** Destek girişi altyapı sahibinin kendi kimliğine bağlıdır, iki aşamalı giriş zorunludur, oturum kısa sürer. Kararlarda e-posta seçildiyse her girişte mağaza sahibine bildirim gider.
+- **Güvenlik.** Destek girişi altyapı sahibinin kendi kimliğine bağlıdır, iki aşamalı giriş zorunludur, oturum kısa sürer. Her girişte mağaza sahibine e-posta gider (karar 0261).
 - **Sahip panelinden.** Sahip panelinin site ayrıntısında destek erişiminin durumu görünür; giriş oradan başlar.
 - Gerçek veritabanıyla testler: kapalıyken giriş reddi, kayıt, iki site arasında geçmeme; tarayıcıda mağaza sahibinin ekranı iki renkte ve üç genişlikte, klavyeyle.
 - Ölçüm geçici deneme sitesinde ve Örnek Mağaza'da. Uç belgesi, rol erişim testi, kontrol tablosu ve yardım içeriği güncellenir.

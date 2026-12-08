@@ -1,5 +1,7 @@
 # 0014 · Siteleri biz barındırırız, ayrılan mağazanın sitesi devredilebilir
 
+Bu kararın çıkış yolu (sitenin bütünüyle devri) maddesinin yerine 0261 numaralı karar geçti.
+
 ## Tarih
 
 2026-10-28

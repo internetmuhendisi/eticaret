@@ -8,7 +8,7 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: adımlar ve 
 
 ## Olmazsa olmazlar
 
-- **Adımlar.** Tarifte sırasıyla: mağaza sahibinin yaptıkları (alan adını almak, kayıtları açmak ya da bize yetki vermek) ve bizim yaptıklarımız (kimlikte asıl adres, ön kapı, sertifika, eski adresin yeni adrese kalıcı yönlenmesi, site haritası ve arama motorları, e-posta göndericisinin alan adı ve doğrulaması, yasal metinlerdeki adres), her adımın kesintisi ve geri dönüşü.
+- **Adımlar.** Tarifte sırasıyla: mağaza sahibinin yaptıkları (alan adını kendi adına almak ve kayıtları kendisi açmak; anahtarı bizde durmaz, karar 0261) ve bizim yaptıklarımız (kimlikte asıl adres, ön kapı, sertifika, eski adresin yeni adrese kalıcı yönlenmesi, site haritası ve arama motorları, e-postanın altyapının gönderen alan adından gitmeye devam etmesi (karar 0225), yasal metinlerdeki adres), her adımın kesintisi ve geri dönüşü.
 - **Eski bağlantılar.** Eski adresteki her yol (vitrin, panel, sipariş takibi, şifre sıfırlama ve davet bağlantıları, görseller) yeni adrese yolu ve sorgusu korunarak gider; panel oturumu ve sepet kaybolmuyorsa bunun nasıl sağlandığı, kayboluyorsa mağaza sahibine söylenecek olan.
 - **Ölçüm.** Geçici bir deneme sitesi önce alt adreste satışa açık hâlde kurulur, sonra altyapının ayrı bir deneme alan adına (ya da karar 0202'nin kendi alan adı yoluyla) geçirilir; geçişten önce ve sonra sipariş, giriş, e-posta bağlantıları ve yönlenme ölçülür. Ücret doğuran bir alan adı gerekiyorsa kullanıcıya sorulur.
 - Komut gerekiyorsa adımlar `pnpm alan-adi-denemesi` ve kurulum tarifinin parçalarıyla kurulur; testleri ve bozmaları kırmızı.
