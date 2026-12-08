@@ -39,10 +39,10 @@ Bölüm: Teslim (yirmi ikinci bölüm). Bölümün ilk işi.
 
 ## Bitti sayılır
 
-- [ ] Tarif `planlar/` altında yazılı, kullanıcı onayladı.
-- [ ] Taslak çizildi, kullanıcı onayladı. Taslak `planlar/tasarim-yonu/teslim.html` (2026-12-08): altı ekran (pano, destek erişimi, ekip, yenilikler, e-postalar, kapanış sayfası), on beş hâl, dört seçim; Biome temiz; her ekran × hâl × seçim iki tema ve iki genişlikte (390, 1280) 480 ölçümde sayfa hatası, yana kayma, axe ihlali ve 40 px'ten küçük düğme yok (ilk ölçümde koyu temada iki bağlantının kontrastı düzeldi); görüntülere bakıldı, karşılamanın kapat düğmesi telefonda köşeye alındı.
+- [x] Tarif `planlar/` altında yazılı, kullanıcı onayladı (`planlar/teslim-sonrasi.md`, 2026-12-08).
+- [x] Taslak çizildi, kullanıcı onayladı (2026-12-08; dört seçimde önerilen ilk seçenekler: destek erişimi Ayarlar'da ayrı sayfa, destek içerideyken şerit, Yenilikler menüde, kapanış sayfasında yalnız mesaj). Taslak `planlar/tasarim-yonu/teslim.html` (2026-12-08): altı ekran (pano, destek erişimi, ekip, yenilikler, e-postalar, kapanış sayfası), on beş hâl, dört seçim; Biome temiz; her ekran × hâl × seçim iki tema ve iki genişlikte (390, 1280) 480 ölçümde sayfa hatası, yana kayma, axe ihlali ve 40 px'ten küçük düğme yok (ilk ölçümde koyu temada iki bağlantının kontrastı düzeldi); görüntülere bakıldı, karşılamanın kapat düğmesi telefonda köşeye alındı.
 - [x] Kararlar kullanıcıya soruldu, karar kaydına yazıldı (karar 0261; 0014'ün devir maddesine "yerine geçti" notu, 2026-12-08).
-- [ ] Bölümün kartları tarifle tutarlı.
+- [x] Bölümün kartları tarifle tutarlı (sıra ve bitti listeleri tarifin tablosuyla karşılaştırıldı; 0464'teki devir ifadesi düzeltildi).
 
 ## Durum
 

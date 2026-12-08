@@ -4,7 +4,7 @@
 
 Ayrılmak isteyen mağaza verisini götürebilmeli, verisi bize kilitli kalmamalı. Site ve yazılım devredilmez: ayrılan mağazaya verisi paket olarak verilir, mağazası kapatılır (karar 0261, 0014'ün devir yolunun yerine). Bugün ne verinin paketi ne mağazanın kapatılması var; teslim edilmiş site `pnpm site-kaldir` ile kaldırılmaz (kart 0382).
 
-Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: paketin biçimi, devirle ilişkisi ve saklama süreleri kararlardan gelir.
+Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: paketin içeriği, verilme yolu ve kapatmada silinenler kararlardan gelir (karar 0261).
 
 ## Olmazsa olmazlar
 
