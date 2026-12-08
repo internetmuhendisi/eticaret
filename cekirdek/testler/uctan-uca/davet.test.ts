@@ -3,6 +3,8 @@
 //   boşlukla seçer, Enter'la gönderir. "Davet hazır" penceresinde odak bağlantıda, "Kopyala" panoya yazar, "Tamam"
 //   kapatır ve odak "Davet et"e döner. Listede "Davet bekliyor" ve son geçerli an.
 // - İkinci davet onayla geri alınır; satır kalkar, odak "Davet et"e geçer.
+// - Kurulumdan sonra panoda karşılama (kart 0459): taranır, klavyeyle kapanır, yenilemede yoktur, Yardım menüsünden
+//   yeniden açılır.
 // - Davet edilen kişi kendi tarayıcısında bağlantıyı açar: e-posta yazılı ve değiştirilemez; boş adla gönderimde adın
 //   hatası ve odak; adını ve şifresini koyar, kurulum ekranında telefonunu bağlar, panele girer. Sipariş görevlisi
 //   olarak Ekip'i göremez.
@@ -15,6 +17,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { doldur } from "../../metinler/doldur";
 import { metin } from "../../metinler/site-metni";
 import { ekipAdresi } from "../../yonetim-paneli/adresler";
+import { panoIcerigiKimligi } from "../../yonetim-paneli/pano/karsilama-tanim";
 import { konsoluDinle } from "./konsol";
 import { sayfaHazir } from "./sayfa-hazir";
 import { tara } from "./tarama";
@@ -177,9 +180,37 @@ test("ekibe davet: gönderme, kopyalama, geri alma, kabul ve kurulum; klavye ve 
     .fill("uzun-bir-deneme-sifresi");
   await devam.focus();
   await kisi.keyboard.press("Enter");
+  const goruldu = kisi.waitForResponse((yanit) => yanit.url().includes("/karsilama-goruldu"));
   await kurulumuBitir(kisi);
   await expect(kisi).toHaveURL(/\/yonetim$/);
   await sayfaHazir(kisi);
+
+  // İlk girişte karşılama (kart 0459): panonun başında, "görüldü" bir kez yazılır; klavyeyle kapanır, odak panoda.
+  const karsilama = kisi.getByRole("region", { name: metin("yonetim.karsilama.baslik") });
+  await expect(karsilama).toBeVisible();
+  expect((await goruldu).status()).toBe(200);
+  await ikiRenkUcGenislik(kisi, "karşılama");
+  await karsilama.getByRole("button", { name: metin("yonetim.karsilama.kapat") }).focus();
+  await kisi.keyboard.press("Enter");
+  await expect(karsilama).toHaveCount(0);
+  await expect(kisi.locator(`#${panoIcerigiKimligi}`)).toBeFocused();
+  // Görülmüş karşılama bir daha kendiliğinden gelmez.
+  await kisi.reload();
+  await sayfaHazir(kisi);
+  await expect(karsilama).toHaveCount(0);
+  // Yardım menüsünden klavyeyle yeniden açılır; kapatınca adres temizlenir.
+  await kisi.getByRole("button", { name: metin("yonetim.yardim.menu") }).focus();
+  await kisi.keyboard.press("Enter");
+  const yeniden = kisi.getByRole("menuitem", { name: metin("yonetim.yardim.karsilama") });
+  await expect(yeniden).toBeFocused();
+  await tara(kisi, "yardım menüsü");
+  await kisi.keyboard.press("Enter");
+  await expect(kisi).toHaveURL(/\/yonetim\?karsilama=ac$/);
+  await sayfaHazir(kisi);
+  await expect(karsilama).toBeVisible();
+  await karsilama.getByRole("button", { name: metin("yonetim.karsilama.kapat") }).click();
+  await expect(kisi).toHaveURL(/\/yonetim$/);
+  await expect(karsilama).toHaveCount(0);
   const kisiMenusu = kisi.getByRole("navigation", { name: metin("yonetim.cerceve.menu") });
   await expect(
     kisiMenusu.getByRole("link", { name: metin("yonetim.sayfa.siparisler.ad") }),

@@ -28,6 +28,12 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: karşılaman
 - [ ] Geçici deneme sitesinde mağaza sahibinin ilk girişi baştan sona ölçüldü, site kaldırıldı ve kayıtlarının kalmadığı ölçüldü.
 - [ ] Kontrol tablosu ve yardım içeriği güncellendi.
 
+## Ölçümler
+
+- Kullanıcı kararları (2026-12-08, karar 0262): karşılamayı yeniden açmanın yeri üstteki Yardım menüsü (tek öğesi "Karşılamayı yeniden aç"); karşılama ilk gösterildiğinde "görüldü" sayılır; "güncellemeleri biz yaparız" maddesi yeniliklerin panelde bildirimle söylendiğini yazar (Yenilikler sayfası kart 0462).
+- Davet yenileme: komut (`pnpm sunucu-sahip-daveti`) ve teslim tarifindeki adımı (`planlar/komutlar.md`, teslim 4. adım; `planlar/teslim-sonrasi.md` 1. bölüm) zaten vardı (karar 0212). Göndereni destek hesabı olan davet kart 0461'in testinde (`sunucuda-yonetici.test.ts`); bekleyen davetin yenilenmesi, ekipteki e-postanın (`ekipte`) yenilenmemesi kart 0350'nin testlerinde. Bu kart süresi dolmuş davetin yenilenmesini ekledi (`davet.test.ts`).
+- Sunucudaki ölçüm (kullanıcı kararları, 2026-12-08): geçici gerçek mağazanın kod adı `ilk-giris-denemesi`; kullanıcı ona ayrı Resend anahtarı açar (`.env`'de `EPOSTA_ANAHTARI_ILK_GIRIS_DENEMESI`), Toprak Atölye'nin anahtarına dokunulmaz. Davet bağlantısı tarayıcıya sunucu aracının davet dosyasından verilir (`~/.altyapi/davet/`); e-postanın kuyruğa girip gönderildiği sitenin kaydından ölçülür. Ölçüm 2026-12-09 gündüz, Toprak Atölye'nin gece güncellemesinden sonra; önce 0.103.0'ın hattı yeşil geçer.
+
 ## Durum
 
 yapılacak

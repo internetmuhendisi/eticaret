@@ -33,9 +33,14 @@ import { hesapTablosu, oturumTablosu, sifreSifirlamaTablosu } from "../oturum/mo
 
 // ad: davetle gelen yöneticinin kendi yazdığı adı (kart 0275); sunucudan açılan hesapta boştur.
 // acilis_yolu: hesabın nasıl açıldığı (kart 0461, kayıt cekirdek/kayitlar/oturum.ts); denetimi kayıtla aynıdır.
+// karsilama_goruldu: panelin karşılaması bu hesaba ilk gösterildiği an (kart 0459, karar 0262); boşsa bir kez gösterilir.
 export const yoneticiler = hesapTablosu(
   "yoneticiler",
-  { ad: text(), acilis_yolu: text().notNull().default("sunucu") },
+  {
+    ad: text(),
+    acilis_yolu: text().notNull().default("sunucu"),
+    karsilama_goruldu: zaman(),
+  },
   (tablo) => [
     check("yoneticiler_acilis_yolu", sql`${tablo.acilis_yolu} in ('davet', 'destek', 'sunucu')`),
   ],

@@ -13,6 +13,7 @@ import {
   BoxIcon,
   CalendarIcon,
   ChartColumnIcon,
+  CircleHelpIcon,
   CircleXIcon,
   CookieIcon,
   EllipsisIcon,
@@ -94,6 +95,8 @@ export const panelIkonlari = {
   davet: UserPlusIcon,
   // Panelin bildirimleri (kart 0280): üst şeritteki zil ve boş hâli.
   bildirim: BellIcon,
+  // Yardım menüsü ve karşılamanın Yardım maddesi (kart 0459).
+  yardim: CircleHelpIcon,
   // Sabit sayfalar (kart 0273): menüdeki sayfa ve boş hâli.
   sayfa: FileIcon,
   // Yasal metinler ve sürüm geçmişi (kart 0368).

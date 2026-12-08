@@ -1135,6 +1135,16 @@ Destek erişimini açar ya da kapatır (kart 0461, karar 0261). Kapatınca açı
 - Başarılı (200): GET ile aynı veri, değişiklikten sonraki hâl.
 - Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
 
+### POST /kapi/yonetici/karsilama-goruldu
+
+Panelin karşılaması bu hesaba gösterildi (kart 0459, karar 0262): ilk gösterimin anı bir kez yazılır, karşılama bir daha kendiliğinden görünmez. Destek hesabına ve daha önce görmüş hesaba hiçbir şey yazılmaz. Değişiklik kaydına girmez (hesabın kendi işaretidir).
+
+- İzin: `ekip.kendi-hesabi.degistir`. Sınır: `genel`.
+- Girdi: `{}`.
+- Servis: `cekirdek/moduller/ekip/karsilama.ts` (`karsilamaGoruldu`).
+- Başarılı (200): `{ "basarili": true, "veri": { "yazildi": boolean } }`.
+- Hatalar: `dogrulama`, `oturum-yok`, `yetki`.
+
 ### POST /kapi/yonetici/kargo-ayarlari
 
 Kargo ayarlarını birlikte değiştirir (kart 0212, karar 0135). Tutarlar sitenin para biçimiyle yazılı gelir, sunucuda kuruşa çevrilir. Değişen her ayar değişiklik kaydına girer (`magaza-ayari.degisti`); aynı kalan girmez.

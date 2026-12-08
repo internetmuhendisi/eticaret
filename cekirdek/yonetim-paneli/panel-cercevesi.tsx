@@ -24,6 +24,7 @@ import type { CikisYolu } from "./cikis-dugmesi";
 import { CikisKorumasi } from "./form/cikis-korumasi";
 import { type MagazaGorunumu, MagazaIsareti, MenuIcerigi } from "./menu-icerigi";
 import type { CizilenMenuGrubu } from "./panel-menusu";
+import { YardimMenusu, type YardimMenusuVerisi } from "./yardim-menusu";
 
 export function PanelCercevesi({
   magaza,
@@ -32,6 +33,7 @@ export function PanelCercevesi({
   altyapiAdi,
   aramaTurleri,
   bildirimler,
+  yardim = null,
   cikis,
   vitrineGit = true,
   children,
@@ -47,6 +49,8 @@ export function PanelCercevesi({
   aramaTurleri: readonly PanelAramaTuru[];
   // Bildirim zili (kart 0280); izni olmayana yoktur.
   bildirimler: { ilkSayi: number; saklamaGun: string; ayarlarAdresi: string | null } | null;
+  // Yardım menüsü (kart 0459); sahip panelinde yoktur.
+  yardim?: YardimMenusuVerisi | null;
   children: ReactNode;
 }) {
   const metin = usePanelMetni();
@@ -95,6 +99,7 @@ export function PanelCercevesi({
         ayarlarAdresi={bildirimler.ayarlarAdresi}
       />
     );
+  const yardimMenusu = yardim === null ? null : <YardimMenusu veri={yardim} />;
   return (
     // Kaydedilmemiş değişiklikle panelin başka bir sayfasına geçerken sorulur (kart 0259).
     <CikisKorumasi>
@@ -144,18 +149,20 @@ export function PanelCercevesi({
                       onClick={telefondaAc}
                     />
                   )}
+                  {yardimMenusu}
                   {zil}
                 </span>
               </>
             )}
           </div>
-          {aramaTurleri.length === 0 && bildirimler === null ? null : (
+          {aramaTurleri.length === 0 && bildirimler === null && yardim === null ? null : (
             <div className="hidden items-center justify-end gap-2 border-b border-kenar bg-zemin px-6 py-2 masaustu:flex print:hidden">
               {aramaTurleri.length === 0 ? null : (
                 <div className="w-full max-w-form">
                   <PanelAramaKutusu turler={aramaTurleri} kutuRef={seritKutusu} kisayolGoster />
                 </div>
               )}
+              {yardimMenusu}
               {zil}
             </div>
           )}

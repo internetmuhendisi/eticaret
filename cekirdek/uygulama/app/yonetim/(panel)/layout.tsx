@@ -18,6 +18,7 @@ import { logonunYolu, magazaLogosu } from "../../../../moduller/magaza-ayarlari/
 import { magazaninAdi } from "../../../../moduller/magaza-ayarlari/servis";
 import { okunmamisSayisi } from "../../../../moduller/yonetici-bildirimi/panel";
 import { siteninVeritabani } from "../../../../veritabani/baglanti";
+import { karsilamaAdresi } from "../../../../yonetim-paneli/adresler";
 import { DestekSeridi } from "../../../../yonetim-paneli/destek-erisimi/serit";
 import { menuAyariAcikMi } from "../../../../yonetim-paneli/menu-ayarlari";
 import { menuSayaciTanimlari, menuSayilariniOku } from "../../../../yonetim-paneli/menu-sayaclari";
@@ -92,6 +93,7 @@ export default async function PanelDuzeni({ children }: { children: ReactNode })
       altyapiAdi={altyapiAdi}
       // Panelin araması (kart 0321): yalnız izni olan türler; ekran ötekilerin isteğini göndermez.
       aramaTurleri={panelAramaTurKodlari.filter((tur) => yetkili(panelAramaTurleri[tur].izin))}
+      yardim={{ karsilamaAdresi }}
       bildirimler={
         zilVar
           ? {

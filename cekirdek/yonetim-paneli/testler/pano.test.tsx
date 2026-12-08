@@ -110,7 +110,7 @@ const bolumYok = (ad: string) => expect(screen.queryByRole("heading", { name: ad
 const ciz = (v: PanoVerisi) =>
   render(
     <MetinSaglayici dil="tr">
-      <Pano veri={v} />
+      <Pano veri={v} karsilama={null} />
     </MetinSaglayici>,
   );
 

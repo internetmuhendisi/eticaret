@@ -14,6 +14,8 @@ import { EylemBaglantisi } from "../eylem-dugmesi";
 import { PanelIkon } from "../panel-ikon";
 import { SeriGrafigi } from "../raporlar/seri-grafigi";
 import { SayiKutusu } from "../sayi-kutusu";
+import { Karsilama, type KarsilamaVerisi } from "./karsilama";
+import { panoIcerigiKimligi } from "./karsilama-tanim";
 import type { PanoSatiri, PanoVerisi } from "./veri";
 
 function Hata({ eksik = false }: { eksik?: boolean }) {
@@ -67,11 +69,17 @@ function Satir({ satir, tamam = false }: { satir: PanoSatiri; tamam?: boolean })
   );
 }
 
-export function Pano({ veri }: { veri: PanoVerisi }) {
+// Karşılama (kart 0459) sol sütunun başındadır; kapatılınca odak panonun içeriğine geçer.
+export function Pano({ veri, karsilama }: { veri: PanoVerisi; karsilama: KarsilamaVerisi | null }) {
   const { adimlar, bakilacaklar, satis, sayilar, kisayollar } = veri;
   return (
-    <div className="grid grid-cols-1 gap-4 masaustu:grid-cols-3">
+    <div
+      id={panoIcerigiKimligi}
+      tabIndex={-1}
+      className="grid grid-cols-1 gap-4 outline-none masaustu:grid-cols-3"
+    >
       <div className="flex min-w-0 flex-col gap-4 masaustu:col-span-2">
+        {karsilama === null ? null : <Karsilama veri={karsilama} />}
         {adimlar === null ? null : (
           <Bolum
             baslik={metin("yonetim.pano.adimlar")}

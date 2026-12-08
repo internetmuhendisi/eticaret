@@ -564,6 +564,31 @@ describe("mağaza sahibinin daveti (karar 0212)", () => {
     ]);
   });
 
+  it("süresi dolmuş davet yenilenir: eskisi geçmez, yenisi açar (kart 0459)", async () => {
+    const vt = await siteAc();
+    const altyapi = await yonetici(vt, ["magaza-sahibi"]);
+    const adres = eposta();
+    const ilk = await magazaSahibiDavetiHazirla(
+      vt,
+      { eposta: adres, ad: "Ayşe", yenilemeYolu: yol },
+      altyapi.kim,
+    );
+    await vt
+      .update(yoneticiDavetleri)
+      .set({ bitis: new Date(Date.now() - 1000) })
+      .where(eq(yoneticiDavetleri.kimlik, ilk.kimlik));
+    const ikinci = await magazaSahibiDavetiHazirla(
+      vt,
+      { eposta: adres, ad: "Ayşe", yenilemeYolu: yol },
+      altyapi.kim,
+    );
+    // Süresi dolmuş davet bekleyen sayılmaz: geri alınacak bir şey yoktur, yeni davet açılır.
+    expect(ikinci.yenilendi).toBe(false);
+    expect(await hatasi(davetiOku(vt, anahtari(ilk.baglanti)))).toMatchObject({ kod: "is-kurali" });
+    expect(await davetiOku(vt, anahtari(ikinci.baglanti))).toMatchObject({ eposta: adres });
+    expect((await bekleyenDavetler(vt)).map((d) => d.kimlik)).toEqual([ikinci.kimlik]);
+  });
+
   it("ekipteki e-posta yenilenmez; izni olmayan, geçersiz ad ve e-posta hiçbir şey yazmaz", async () => {
     const vt = await siteAc();
     const altyapi = await yonetici(vt, ["magaza-sahibi"]);

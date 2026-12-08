@@ -1,4 +1,5 @@
 // Panelin giriş adresleri ve girişten sonra dönülecek adresin denetimi (kart 0027, karar 0042).
+import { karsilamaParametresi } from "./pano/karsilama-tanim.ts";
 export const panelAdresi = "/yonetim";
 export const girisAdresi = `${panelAdresi}/giris`;
 export const kodAdresi = `${girisAdresi}/kod`;
@@ -160,4 +161,6 @@ export const ekipKisiAdresi = (kimlik: string): string =>
 export const hesabimAdresi = `${panelAdresi}/hesabim`;
 // Destek erişimi (kart 0461, karar 0261): mağaza sahibinin sayfası ve destek girişinin anahtarını kullanan giriş sayfası.
 export const destekErisimiAdresi = `${panelAdresi}/destek-erisimi`;
+// Karşılamayı Yardım menüsünden yeniden açan adres (kart 0459): panonun başında kart görünür, bir şey yazılmaz.
+export const karsilamaAdresi = `${panelAdresi}?${karsilamaParametresi}=ac`;
 export const destekGirisiAdresi = `${girisAdresi}/destek`;

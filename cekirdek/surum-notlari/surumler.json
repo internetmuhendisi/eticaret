@@ -860,5 +860,14 @@
     ],
     "degisiklikler": ["0090_yonetici-acilis-yolu", "0091_destek-girisleri"],
     "istekler": []
+  },
+  "0.103.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Panele ilk girişinizde sizi kısa bir karşılama kartı karşılar; üstteki Yardım menüsünden yeniden açabilirsiniz."
+    ],
+    "degisiklikler": ["0092_karsilama"],
+    "istekler": []
   }
 }

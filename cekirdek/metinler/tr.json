@@ -4862,6 +4862,29 @@
       "sinir": "Çok fazla deneme yapıldı. Biraz bekleyip sahip panelinden yeni bir giriş isteyin.",
       "hata": "Panele girilemedi. Biraz sonra sahip panelinden yeniden deneyin.",
       "girise": "Giriş sayfasına git"
+    },
+    "karsilama": {
+      "baslik": "Mağazanıza hoş geldiniz",
+      "giris": "Bu panelden mağazanızı yönetirsiniz; gördükleriniz rolünüze göredir. Birkaç şeyi bilmeniz yeter:",
+      "magazaBaslik": "İlk iş: mağaza bilgileri",
+      "magazaMetin": "Unvan, adres ve iletişim bilgileriniz vitrinde, e-postalarda ve yasal metinlerde görünür. Aşağıdaki adımlar size yol gösterir.",
+      "guncellemeBaslik": "Güncellemeleri biz yaparız",
+      "guncellemeMetin": "Siteniz bizim sunucumuzda çalışır. Yenilikleri gece güncelleme saatinde getiririz; görünür bir yenilik olunca panelde bildirim çıkar.",
+      "destekAcikBaslik": "Destek erişimi açık",
+      "destekAcikMetin": "Yardım istediğinizde panelinize girebilmemiz için. Her girişimiz e-postayla bildirilir ve kaydı tutulur.",
+      "destekKapaliBaslik": "Destek erişimi kapalı",
+      "destekKapaliMetin": "Kapalıyken panelinize giremeyiz; bir sorun olunca e-postayla haber verir, erişimin açılmasını isteriz.",
+      "yardimBaslik": "Yardım",
+      "yardimMetin": "Bu kartı üstteki Yardım menüsünden yeniden açabilirsiniz.",
+      "magazaBilgileri": "Mağaza bilgilerini doldur",
+      "destekErisimi": "Destek erişimini gör",
+      "kapat": "Karşılamayı kapat",
+      "destekAcikEk": "Ayarlar'daki Destek erişimi'nden kapatabilirsiniz.",
+      "destekKapaliEk": "Ayarlar'daki Destek erişimi'nden açabilirsiniz."
+    },
+    "yardim": {
+      "menu": "Yardım",
+      "karsilama": "Karşılamayı yeniden aç"
     }
   },
   "vitrin": {
