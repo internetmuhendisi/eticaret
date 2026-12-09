@@ -8,9 +8,9 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0469 bitmiş olmalı: 
 
 ## Olmazsa olmazlar
 
-- 0469'un seçtiği her kayıtta arama motoru başlığı ve açıklaması alanı (veri modeli, servis, uç, panel ekranı). Boşken bugünkü şablon kuralı aynen çalışır.
+- Ürün, kategori, marka, etiket, blog yazısı, sabit sayfa ve ana sayfada (Mağaza bilgileri) arama başlığı ve arama açıklaması alanı (karar 0266): veri modeli, servis, uç, panel ekranı. Boşken bugünkü şablon kuralı aynen çalışır. Sabit sayfanın bugünkü `aciklama` alanı arama açıklamasına dönüşür.
 - Kural tek yerde (`sayfa-bilgisi.ts`): sekme başlığı kalıbı, açıklamanın kısaltılması, mağaza adı. Vitrin, site haritası ve yapılandırılmış veri aynı değeri okur.
-- Panelde arama sonucunun önizlemesi ve uzunluk göstergesi. Sınırı aşan değer alanın hatasıyla döner.
+- Panelde arama sonucunun önizlemesi ve uzunluk göstergesi. 60 ve 160 harf uyarıdır; 120 ve 320 harfi aşan değer alanın hatasıyla döner (karar 0266).
 - Değişiklik kaydına girer. Kayda uygun olmayan metin (gizli bilgiye benzeyen, denetim karakterli) reddedilir.
 - Gerçek veritabanıyla testler: dolu ve boş alan, değişiklik, silinen kayıt, iki site. Rol erişim testi ve uç belgesi. Tarayıcıda klavyeyle düzenleme ve vitrinde sonuç, iki renkte ve üç genişlikte tarama.
 - Taslakla karşılaştırma, yardım içeriği ve kontrol tablosu.

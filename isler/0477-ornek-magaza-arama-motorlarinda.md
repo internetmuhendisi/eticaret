@@ -8,9 +8,11 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0469, 0470, 0379 ve 04
 
 ## Olmazsa olmazlar
 
-- Asıl adres 0469'un kararıyla, kart 0344'ün yoluyla açılır: Cloudflare kaydı, ön kapı, sertifika, deneme adresinin yönlenmesi. Her biri önce ne değişeceğini söyler, onayla yazılır.
-- `aramaMotorlarinaAcik` ayarı Örnek Mağaza'da onaylı ayrı adımla açılır. Örnek ürünlerin site haritasına ve dizine girip girmediği 0469'un kararıyla (karar 0222: demodan aktarılmış örnek girmez).
-- Search Console ve Bing hesaplarını kullanıcı açar. Doğrulama kaydını (TXT) Claude alan adı aracıyla ekler; araç bu türü yazamıyorsa aracın kuralıyla (yalnız kendi kaydı, önce plan, onay) genişletilir ve testlenir. Site haritası iki araca gönderilir.
+- Asıl adres `demo1.eticaretmagazasi.com` (karar 0266: demolar `demo<n>` alt adreslerinde), kart 0344'ün yoluyla açılır: Cloudflare kaydı, ön kapı, sertifika, deneme adresinin yönlenmesi. Her biri önce ne değişeceğini söyler, onayla yazılır.
+- Cloudflare'de bu adda iki eski kayıt var (A `37.27.145.173`, AAAA `2a01:4f9:c01d:32c9::1`, 2026-10-21, açıklaması "eticaret altyapısı, sunucu/ad-kaydi.sh"), aynı sunucuyu gösteren `tema-deneme.eticaretmagazasi.com` de (2026-10-24). İşe başlarken yeniden okunur; eski kayıtların kaldırılması kullanıcıya ayrıca sorulur, `tema-deneme` dahil.
+- "Bu bir örnek mağazadır" şeridi: site ayarı `ornekMagazaSeridi` (demo sitede varsayılan açık, gerçek mağazada şema reddeder), vitrinin ve ödeme sayfasının en üstünde; testli, iki renkte ve üç genişlikte taranmış.
+- `aramaMotorlarinaAcik` ayarı Örnek Mağaza'da onaylı ayrı adımla açılır. Örnek Mağaza'nın kendi ürünleri onun kataloğudur, site haritasına ve dizine girer; fiyat, stok ve puan gider. "Örnek verileri de aktar" ile başka siteye kopyalanan örnekler kapalı kalır (karar 0222, 0266).
+- Search Console'da alan adı mülkünü (`eticaretmagazasi.com`) ve Bing'i kullanıcı kendi iş Google hesabıyla açar; hesabın adresi dosyalara yazılmaz. Claude sırası gelince alan adını, doğrulama yöntemini (kökte TXT) ve gereken değerleri söyler. TXT kaydını Claude alan adı aracıyla ekler: araç bugün yalnız A ve AAAA yazar, aracın kuralıyla (yalnız kendi açıklamalı kaydı, önce plan, onay) genişletilir ve testlenir. Bing Search Console'dan içe aktarılır. Site haritası `https://demo1.eticaretmagazasi.com/sitemap.xml` adres mülkünden gönderilir.
 - Ölçüm: sunucu denetimi asıl adresi ölçer (robots.txt, site haritası, sertifika). Search Console'da harita okundu, ilk sayfalar tarandı. Toprak Atölye'nin bütün adreslerinde kapalılık 0473'ün bekçisiyle yeşil.
 - Tarihçe ve `planlar/gorunurluk.md`'ye yapılanlar ve hesapların yeri yazılır, anahtar ya da şifre yazılmaz.
 
