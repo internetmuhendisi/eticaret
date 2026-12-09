@@ -1,6 +1,6 @@
 # Görünürlük
 
-Mağazayı arama motorlarında bulunur yapmak ve kimin nereden gelip ne aldığını ölçmek: sayfa başlığı ve açıklaması, yapılandırılmış veri, paylaşım önizlemesi, yönlendirmeler, arama motorlarına açıklık, Search Console ve Bing, satış ölçümü, siparişin kanalı ve kanal raporu. Bölüm: Görünürlük (yirmi üçüncü bölüm), kartlar 0469–0478, 0379.
+Mağazayı arama motorlarında bulunur yapmak ve kimin nereden gelip ne aldığını ölçmek: sayfa başlığı ve açıklaması, yapılandırılmış veri, paylaşım önizlemesi, yönlendirmeler, arama motorlarına açıklık, Search Console ve Bing, satış ölçümü, siparişin kanalı ve kanal raporu. Bölüm: Görünürlük (yirmi üçüncü bölüm), kartlar 0469–0478, 0379, 0481.
 
 Bu dosya tariftir, kod yazılmadan önce yazıldı (kart 0469). Taslak `planlar/tasarim-yonu/gorunurluk.html`'dedir. Kararları karar 0266'dadır.
 
@@ -198,12 +198,13 @@ Teknik kararlar da karar 0266'dadır:
 | 3 | 0471 | Paylaşım önizlemesi |
 | 4 | 0379 | Yapılandırılmış veri |
 | 5 | 0472 | Yönlendirmeler ve kaldırılan ürünün sayfası |
-| 6 | 0473 | Kapalı site kapalı kalır (uygulamanın `noindex`'i, bekçi) |
-| 7 | 0474 | Google Analytics'e satış olayları |
-| 8 | 0475 | Siparişin kanalı |
-| 9 | 0476 | Kanal raporu |
-| 10 | 0477 | Örnek Mağaza arama motorlarında (adres, şerit, Search Console, Bing) |
-| 11 | 0478 | Örnek Mağaza'da gerçek hesapla ölçüm |
+| 6 | 0481 | Blog yazısının ve sabit sayfanın yapılandırılmış verisi |
+| 7 | 0473 | Kapalı site kapalı kalır (uygulamanın `noindex`'i, bekçi) |
+| 8 | 0474 | Google Analytics'e satış olayları |
+| 9 | 0475 | Siparişin kanalı |
+| 10 | 0476 | Kanal raporu |
+| 11 | 0477 | Örnek Mağaza arama motorlarında (adres, şerit, Search Console, Bing) |
+| 12 | 0478 | Örnek Mağaza'da gerçek hesapla ölçüm |
 
 Bölüm dışı: kart 0479 (satış olaylarının Meta'ya da gitmesi), bir mağaza Meta reklamı verdiğinde.
 
