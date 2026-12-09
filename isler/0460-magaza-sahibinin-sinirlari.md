@@ -37,4 +37,4 @@ Bölüm: Teslim (yirmi ikinci bölüm). Önce 0458 bitmiş olmalı: sınırları
 
 ## Durum
 
-yapılacak
+bitti
