@@ -21,9 +21,9 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0469 bitmiş olmalı: 
 
 ## Bitti sayılır
 
-- [ ] Elle yönlendirme, zincir ve döngü kuralları testte, her biri bozulunca kırmızı.
-- [ ] Silinen ürünün adresi kararla aynı, testte.
-- [ ] Ekran taslakla karşılaştırıldı; yardım içeriği ve kontrol tablosu güncellendi.
+- [x] Elle yönlendirme, zincir ve döngü kuralları testte, her biri bozulunca kırmızı.
+- [x] Silinen ürünün adresi kararla aynı, testte.
+- [x] Ekran taslakla karşılaştırıldı; yardım içeriği ve kontrol tablosu güncellendi.
 
 ## Durum
 

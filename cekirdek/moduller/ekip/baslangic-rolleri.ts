@@ -47,6 +47,8 @@ export const baslangicRolleri = {
       "kupon.gor",
       // Demolar ekranını görür, içe aktaramaz (kart 0348, karar 0204).
       "demo.gor",
+      // Yönlendirmeleri görür, değiştiremez (kart 0472, karar 0269).
+      "yonlendirme.gor",
     ],
   },
   // Kart 0274 (karar 0157, 0178): siparişleri görür ve yönetir, havaleyi onaylar, müşterileri görür; iade yapamaz,
@@ -86,6 +88,9 @@ export const baslangicRolleri = {
       "urun.gor",
       // Demolar ekranını görür (kart 0348, karar 0204).
       "demo.gor",
+      // Yönlendirmeleri görür ve değiştirir (kart 0472, kullanıcı kararı).
+      "yonlendirme.gor",
+      "yonlendirme.degistir",
     ],
   },
 } as const satisfies Record<

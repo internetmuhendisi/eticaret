@@ -46,6 +46,7 @@ import {
   UploadIcon,
   UserPlusIcon,
   UsersIcon,
+  WaypointsIcon,
 } from "lucide-react";
 import type { IkonAdi } from "./sozluk.ts";
 
@@ -73,6 +74,8 @@ export const panelIkonlari = {
   slider: GalleryHorizontalIcon,
   bolumler: PanelsTopLeftIcon,
   menuler: ListTreeIcon,
+  // Yönlendirmeler (kart 0472).
+  yonlendirme: WaypointsIcon,
   // Demolar (kart 0348): ekranın menü sayfası, boş hâli ve bildirimi.
   demolar: LayoutTemplateIcon,
   kategoriler: FolderTreeIcon,

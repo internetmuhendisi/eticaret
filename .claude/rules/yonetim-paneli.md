@@ -218,6 +218,11 @@ paths:
 
 - Destek erişimi (kart 0461, karar 0261) Ayarlar'da Ekip'ten sonra ayrı sayfadır (`destek-erisimi/ekran.tsx`): `Anahtar` hemen kaydeder (`destek-erisimi` ucu, `ekip.destek-erisimi`; kapatmak onay penceresiyle), altında destek girişleri (ne zaman, süre, neden, değişiklik sayısı). Görmek `ekip.gor`. Kurallar `cekirdek/moduller/ekip/destek.ts`'tedir. Destek oturumu açıkken panelin her sayfasında şerit (`destek-erisimi/serit.tsx`, düzen çizer). Destek hesabı ekipte "Destek" işaretlidir; rolü, hesabı ve iki aşamalı girişi panelden değiştirilmez (`destek-hesabi`, servis denetler, ekran düğmeleri göstermez). Giriş sayfası `/yonetim/giris/destek` anahtarı `#` sonrasından okur, ara katman yönlendirmez (`panel-korumasi.ts`).
 
+## Yönlendirmeler (karar 0269)
+
+- Ekran `cekirdek/yonetim-paneli/yonlendirmeler/` klasöründe, menüde "Vitrin" altında Menüler'den sonradır (kart 0472). Görmek `yonlendirme.gor` (görevli de), eklemek, değiştirmek ve kaldırmak `yonlendirme.degistir` (mağaza sahibi ve içerik editörü).
+- Liste motoruyla: elle eklenenler ve ad değişince oluşan eski adresler (`yonlenenEskiAdresler`) tek listede, en yeni önce; satırın uyarısı (hedef kaldırıldı, kaynakta bugün bir kayıt açılıyor) sunucuda tür başına tek sorguyla kurulur (`yonlendirmeListesiVerisi`). Ad değişince oluşan satır kaldırılamaz. Kurallar servistedir; ekran kodun metnini alanın altında söyler.
+
 ## Demolar (karar 0209)
 
 - Ekran `cekirdek/yonetim-paneli/demolar/` klasöründe, menüde "Vitrin" grubunun sonundadır (kart 0348). Görmek `demo.gor` (her rol), içe aktarmak ve önceki hâline dönmek `demo.ice-aktar` (yalnız mağaza sahibi). Demolar ekranı site ayarı kapalıyken sayfa menüde yoktur (ağacın `menuAyari` alanı, okunuşu `menu-ayarlari.ts`); adresle gelen kapalı hâli görür.

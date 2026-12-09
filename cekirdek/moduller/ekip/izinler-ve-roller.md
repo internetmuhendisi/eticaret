@@ -86,6 +86,8 @@ Kuralları `.claude/rules/yetki.md`, gerekçeleri karar 0040'tadır. Yeni izin y
 | `vergi.degistir` | yonetici | tumu | Vergi sınıflarını ve oranlarını ekler, değiştirir ve siler. |
 | `yasal-metin.gor` | yonetici | tumu | Yasal metinleri, mağaza bilgilerinden dolan alanları ve sürüm geçmişini görür (kart 0368; yalnız mağaza sahibinde, kullanıcı kararı). |
 | `yasal-metin.degistir` | yonetici | tumu | Yasal metni değiştirip yeni sürüm yayınlar ya da şablona döner (kart 0368). |
+| `yonlendirme.gor` | yonetici | tumu | Elle yönlendirmeleri ve ad değişince oluşan yönlendirmeleri görür (kart 0472; görevli ve içerik editörü de). |
+| `yonlendirme.degistir` | yonetici | tumu | Elle yönlendirme ekler, değiştirir ve kaldırır (kart 0472; mağaza sahibi ve içerik editörü, kullanıcı kararı). |
 | `yorum.kendi.yaz` | musteri | kendi | Müşteri kendi adına ürüne yorum yazar, yazıp yazamayacağını sorar. |
 | `yorum.gor` | yonetici | tumu | Ürün yorumlarını, onay bekleyen ve reddedilenler dahil, görür. |
 | `yorum.onayla` | yonetici | tumu | Yorumu yayınlar ya da reddeder, ana sayfada gösterilmesini işaretler. |
@@ -99,8 +101,8 @@ Her sitede hazır gelir. Ekranda görünen adları metin dosyasındadır (`yonet
 | Kod | Görünen ad | İzinler |
 |---|---|---|
 | `magaza-sahibi` | Mağaza sahibi | bütün yönetici izinleri |
-| `gorevli` | Görevli | ekip.kendi-hesabi.gor, urun.gor, urun.degistir, kategori.gor, kategori.degistir, marka.gor, marka.degistir, etiket.gor, etiket.degistir, fiyat.gor, stok.gor, stok.duzelt, ozellik.gor, ozellik.degistir, yorum.gor, yorum.onayla, odeme-yontemi.gor, siparis.gor, siparis.yonet, dosya.gor, ekip.kendi-hesabi.degistir, kupon.gor, demo.gor |
+| `gorevli` | Görevli | ekip.kendi-hesabi.gor, urun.gor, urun.degistir, kategori.gor, kategori.degistir, marka.gor, marka.degistir, etiket.gor, etiket.degistir, fiyat.gor, stok.gor, stok.duzelt, ozellik.gor, ozellik.degistir, yorum.gor, yorum.onayla, odeme-yontemi.gor, siparis.gor, siparis.yonet, dosya.gor, ekip.kendi-hesabi.degistir, kupon.gor, demo.gor, yonlendirme.gor |
 | `siparis-gorevlisi` | Sipariş görevlisi | ekip.kendi-hesabi.gor, ekip.kendi-hesabi.degistir, siparis.gor, siparis.yonet, siparis.havale-onayla, musteri.gor, odeme-yontemi.gor, dosya.gor, kupon.gor, demo.gor |
-| `icerik-editoru` | İçerik editörü | ekip.kendi-hesabi.gor, ekip.kendi-hesabi.degistir, icerik.gor, icerik.degistir, icerik.sil, duzen.gor, duzen.degistir, menu.gor, menu.degistir, dosya.gor, urun.gor, demo.gor |
+| `icerik-editoru` | İçerik editörü | ekip.kendi-hesabi.gor, ekip.kendi-hesabi.degistir, icerik.gor, icerik.degistir, icerik.sil, duzen.gor, duzen.degistir, menu.gor, menu.degistir, dosya.gor, urun.gor, demo.gor, yonlendirme.gor, yonlendirme.degistir |
 
 Tam yetkili son yöneticinin rolü alınamaz. Görevlinin izinleri ürün ve sipariş gibi modüller geldikçe artar.

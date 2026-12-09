@@ -73,6 +73,12 @@ import {
   YapilandirilmisVeri,
   yapilandirilmisVeriKoku,
 } from "../yapilandirilmis-veri";
+import { bolumBasligiSiniflari } from "./basliklar";
+import {
+  KaldirilanUrunSayfasi,
+  kaldirilanUrunSayfaBilgisi,
+  kaldirilanUrunuOku,
+} from "./kaldirilan";
 import { adrestekiSecim, ilkSecim } from "./secim";
 import { type DegisenBilgiler, UrunUstKismi } from "./urun-ust";
 import { type StokGosterimiVerisi, type UrunSayfasiVerisi, urunSayfasiVerisi } from "./veri";
@@ -97,6 +103,9 @@ export const urunSayfasininBilgisi = async (
   parametreler: AdresParametreleri,
   sorgu: SorguParametreleri,
 ): Promise<Metadata> => {
+  // Kaldırılan ürün (kart 0472): ara katman 410 ile geçirdi.
+  const kaldirilan = await kaldirilanUrunuOku((await parametreler).adresAdi);
+  if (kaldirilan !== null) return kaldirilanUrunSayfaBilgisi(kaldirilan.ad);
   const bilgi = await kayitSayfasininBilgisi("urun", parametreler, sorgu);
   const dizinde = await urunDizindeMi((await parametreler).adresAdi);
   // Ürün yoksa bilgi "bulunamadı"nındır (eski adres yukarıda yönlenmiştir); kanonik adres verilmez.
@@ -146,9 +155,6 @@ async function UrunYapilandirilmisVerisi({
     </>
   );
 }
-
-const bolumBasligiSiniflari =
-  "min-w-0 font-baslik text-baslik-3 font-baslik-kalinligi wrap-anywhere tablet:text-baslik-2";
 
 // Stok yazısı: renk yalnız destekler, durum yazıyla verilir (.claude/rules/erisilebilirlik.md).
 const stokSiniflari: Record<StokGosterimiVerisi["tur"], string> = {
@@ -345,6 +351,8 @@ export async function UrunSayfasi({
   parametreler: AdresParametreleri;
   sorgu: SorguParametreleri;
 }) {
+  const kaldirilan = await kaldirilanUrunuOku((await parametreler).adresAdi);
+  if (kaldirilan !== null) return <KaldirilanUrunSayfasi urun={kaldirilan} />;
   const kayit = await sayfaninKaydi("urun", parametreler, sorgu);
   const sorguDegerleri = await sorgu;
   const yorumSayfasi = Number(ilkDeger(sorguDegerleri[yorumSayfasiParametresi]) ?? 1);

@@ -51,6 +51,8 @@ export const panelEylemleri = {
   "kupon-duzenle": { ikon: "duzenle", ad: "yonetim.eylem.duzenle" },
   "kupon-kapat": { ikon: "iptal", ad: "yonetim.eylem.kuponKapat" },
   "kupon-ac": { ikon: "basari", ad: "yonetim.eylem.kuponAc" },
+  // Yönlendirmeler (kart 0472): listenin "Yönlendirme ekle"si.
+  "yonlendirme-ekle": { ikon: "ekle", ad: "yonetim.eylem.yonlendirmeEkle" },
 } as const satisfies Record<string, { ikon: PanelIkonAdi; ad: MetinAnahtari }>;
 
 export type PanelEylemi = keyof typeof panelEylemleri;
