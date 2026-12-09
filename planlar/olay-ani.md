@@ -146,4 +146,4 @@ Olay notu kişisel veri taşımaz: müşteri adı, e-posta, adres, sipariş içe
 
 ## Provası
 
-Kart 0443: Örnek Mağaza'da üç olay bilerek çıkarılır, tarif baştan sona uygulanır, süreler ölçülür.
+Kart 0443: Örnek Mağaza'da üç olay bilerek çıkarılır, tarif baştan sona uygulanır, süreler ölçülür. Bilerek çıkarılan olay açıkken "bilerek yapılan deneme" diye işaretlenir; işaretlenmezse uyarıları sürümün güncellemesini durdurur (kart 0467, karar 0263).

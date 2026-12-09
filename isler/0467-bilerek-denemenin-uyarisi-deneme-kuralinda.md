@@ -26,12 +26,17 @@ Güncelleme komutunun deneme kuralı (kart 0403, 0436; `onkosulHatalari`, `komut
 
 ## Bitti sayılır
 
-- [ ] Teknik karar (işaret mi, not metni mi; açık olay) karar kaydında.
-- [ ] Önkoşul işaretli olayın uyarısını saymıyor ve çıktıda "sayılmadı" diye nedeniyle yazıyor.
-- [ ] Bozuk örnekli testler `komutlar/testler/guncelleme.test.ts`'te; bozmalar kırmızı.
+- [x] Teknik karar (işaret mi, not metni mi; açık olay) karar kaydında (karar 0263: olayın alanı, açık uyarı sayılır).
+- [x] Önkoşul işaretli olayın uyarısını saymıyor ve çıktıda "sayılmadı" diye nedeniyle yazıyor.
+- [x] Bozuk örnekli testler `komutlar/testler/guncelleme.test.ts`'te; bozmalar kırmızı (yedi bozma; sorgu gerçek veritabanıyla `guncelleme-bekci-sorgusu.test.ts`).
 - [ ] Olay işaretinin verildiği yer (panel ve sunucu aracı) testli; `kurallari-koruyan-kontroller.md` tablosu güncel.
 - [ ] Kural sunucuda gerçek kayıtlarla bir kez ölçüldü: 7–9 Aralık prova uyarıları işaretli olaylarla sayılmıyor.
 
+## Notlar
+
+- 2026-12-09: Kural ve sorgu ana dala ayrı alındı. Sahip paneli ve metin dosyası çekirdeğin parmak izine girer: Toprak Atölye'nin 0.103.0 yayını (bu gece) bitmeden ana dala giremez (karar 0205). Sorgu alanı taşımayan sahip paneliyle de çalışır (sunucuda bir kez yalnız okuyarak ölçüldü: Örnek Mağaza'nın 7 uyarısı, işaretli 0).
+- Kalan: alanın değişiklik dosyası (sahip paneli 0012, `kart-0467-sahip` dalında), servis, sunucu aracı ve paneldeki düğme 0.104.0 ile; sahip panelinin yayını; sunucuda gerçek kayıtlarla ölçüm. 7–9 Aralık provalarının olayları kapalı olduğu için işaretlenemez (karar 0263, "Sonuçları").
+
 ## Durum
 
-yapılacak
+çalışılıyor

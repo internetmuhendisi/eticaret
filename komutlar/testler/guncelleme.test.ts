@@ -22,6 +22,7 @@ import {
   type OnkosulGirdisi,
   olayOzu,
   onkosulHatalari,
+  sayilmayanUyariSatirlari,
   siradakiGuncellemeAdimi,
   surumunDonemi,
 } from "../guncelleme.mts";
@@ -201,6 +202,62 @@ describe("önkoşullar", () => {
         }),
       ),
     ).toEqual([]);
+  });
+
+  it("bilerek yapılan denemenin uyarısı (kart 0467): işaretli olayın kapanmış uyarısı sayılmaz ve nedeniyle yazılır; açık uyarı, işaretsiz olayın ve olaya bağlı olmayan uyarı sayılır", () => {
+    const olay = "4f1c2b9e-0000-4000-8000-000000000001";
+    const u = (kontrol: string, kapanma: string | null, deneme_olayi?: string | null) => ({
+      kontrol,
+      ilk_neden: `${kontrol} kırmızı`,
+      acilma: "2026-12-04T06:00:00Z",
+      kapanma,
+      ...(deneme_olayi === undefined ? {} : { deneme_olayi }),
+    });
+    const g = (...uyarilar: BekciDurumu["uyarilar"]): OnkosulGirdisi =>
+      girdi({
+        deneme: {
+          donem: {
+            baslangic: "2026-12-04T00:00:00Z",
+            ilkBaslangic: "2026-12-04T00:00:00Z",
+            yayin: yayin("0.93.0", "2026-12-04T00:00:00Z"),
+          },
+          bekci: { sonRapor: null, raporlar: [], uyarilar },
+        },
+      });
+    // İşaretli olayın kapanmış uyarısı: sayılmaz, çıktıda "sayılmadı" diye olayla yazılır.
+    const isaretli = g(u("hata-artisi", "2026-12-04T07:00:00Z", olay));
+    expect(onkosulHatalari(isaretli)).toEqual([]);
+    expect(sayilmayanUyariSatirlari(isaretli)).toEqual([
+      `sayılmadı: deneme sitesinde bekçi uyarısı hata-artisi: hata-artisi kırmızı (bilerek yapılan deneme, olay ${olay})`,
+    ]);
+    // İşaretli olayın açık uyarısı sayılır: site şu an sorunlu (güvenli yön).
+    expect(onkosulHatalari(g(u("site-acik", null, olay))).join()).toMatch(
+      /deneme sitesinde bekçi uyarısı site-acik/,
+    );
+    expect(sayilmayanUyariSatirlari(g(u("site-acik", null, olay)))).toEqual([]);
+    // İşaretsiz olayın (sorgu null döner) ve eski sahip panelinin (alan yok) uyarısı sayılır.
+    for (const uyari of [
+      u("prova", "2026-12-04T07:00:00Z", null),
+      u("prova", "2026-12-04T07:00:00Z"),
+    ]) {
+      expect(onkosulHatalari(g(uyari)).join()).toMatch(/deneme sitesinde bekçi uyarısı prova/);
+      expect(sayilmayanUyariSatirlari(g(uyari))).toEqual([]);
+    }
+    // İşaret yalnız kendi uyarısını kapsar: aynı pencerede işaretsiz uyarı yine sayılır.
+    const karisik = g(
+      u("hata-artisi", "2026-12-04T07:00:00Z", olay),
+      u("site-acik", "2026-12-04T08:00:00Z", null),
+    );
+    expect(onkosulHatalari(karisik)).toEqual([
+      "deneme sitesinde bekçi uyarısı site-acik: site-acik kırmızı",
+    ]);
+    expect(sayilmayanUyariSatirlari(karisik)).toHaveLength(1);
+    // Pencerenin dışındaki işaretli uyarı sayılmayanlarda da yazılmaz.
+    const disarida = g({
+      ...u("prova", "2026-12-03T07:00:00Z", olay),
+      acilma: "2026-12-03T06:00:00Z",
+    });
+    expect(sayilmayanUyariSatirlari(disarida)).toEqual([]);
   });
 
   it("deneme sitesi sonraki sürüme geçmişse (kart 0436): hedefin dönemi bekleme süresini doldurmuş olmalı, dönemindeki uyarı sayılır, sonrakiler sayılmaz, açık uyarı her zaman sayılır", () => {

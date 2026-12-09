@@ -55,6 +55,7 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
   let surum = "0.92.0";
   const saglik = [...(ek.saglik ?? [])];
   const durumlar: GuncellemeDurumu[] = [];
+  const yazilanlar: string[] = [];
   const s = {
     hat: { tur: "bitti", kayit: "abc123" } as ReturnType<GuncellemeAraclari["hat"]>,
     yayinHatasi: undefined as string | undefined,
@@ -71,7 +72,9 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
       cagrilar.push(`bekle:${ms / 60_000}`);
       saat += ms;
     },
-    yaz: () => {},
+    yaz: (satir) => {
+      yazilanlar.push(satir);
+    },
     etkinYayin: (kod) =>
       s.etkinYayin?.(kod) ??
       (kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-03T00:00:00Z") : kaydi(surum, 7)),
@@ -126,7 +129,15 @@ const dunya = (ek: { saglik?: (string | undefined)[]; baslangic?: string } = {})
       kayitlar.push(k);
     },
   };
-  return { a, s, cagrilar, kayitlar, durumlar, saatiIlerlet: (ms: number) => (saat += ms) };
+  return {
+    a,
+    s,
+    cagrilar,
+    kayitlar,
+    durumlar,
+    yazilanlar,
+    saatiIlerlet: (ms: number) => (saat += ms),
+  };
 };
 
 const bas = (): GuncellemeDurumu => ({ eski: "0.92.0", hedef: "0.93.0", yapilan: [] });
@@ -292,6 +303,39 @@ describe("site güncelleme akışı", () => {
     const sonuc = await calistir(d, son(d), { onaylar: [] });
     expect(sonuc.tur === "durdu" && sonuc.neden).toContain("açık bekçi uyarısı site-acik");
     expect(d.cagrilar).toEqual(["kimlik", "hat", "hat"]);
+  });
+
+  it("bilerek yapılan denemenin kapanmış uyarısı (kart 0467) güncellemeyi durdurmaz, önkoşullarda nedeniyle yazılır", async () => {
+    const d = dunya();
+    d.s.bekci = {
+      sonRapor: null,
+      raporlar: [],
+      uyarilar: [
+        {
+          kontrol: "hata-artisi",
+          ilk_neden: "85 olay",
+          acilma: "2026-12-04T11:00:00Z",
+          kapanma: "2026-12-04T12:00:00Z",
+          deneme_olayi: "olay-1",
+        },
+      ],
+    };
+    const sonuc = await calistir(d, bas());
+    expect(sonuc).toEqual({ tur: "bitti", sonuc: "tamam" });
+    expect(d.yazilanlar).toContain(
+      "sayılmadı: deneme sitesinde bekçi uyarısı hata-artisi: 85 olay (bilerek yapılan deneme, olay olay-1)",
+    );
+    // İşaretsiz aynı uyarı durdurur.
+    const d2 = dunya();
+    d2.s.bekci = {
+      ...d.s.bekci,
+      uyarilar: d.s.bekci.uyarilar.map((u) => ({ ...u, deneme_olayi: null })),
+    };
+    const sonuc2 = await calistir(d2, bas());
+    expect(sonuc2.tur === "durdu" && sonuc2.neden).toContain(
+      "deneme sitesinde bekçi uyarısı hata-artisi",
+    );
+    expect(d2.cagrilar).toEqual([]);
   });
 
   it("yedekten sonra güncelleme saati geçtiyse yedek saatinde yeniden alınır", async () => {

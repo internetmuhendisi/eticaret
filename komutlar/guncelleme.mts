@@ -262,6 +262,8 @@ export const bekciDurumuSemasi = z.object({
       ilk_neden: z.string(),
       acilma: z.string(),
       kapanma: z.string().nullable(),
+      // Uyarının bağlı olduğu, bilerek yapılan deneme diye işaretlenmiş olay (kart 0467, karar 0263); yoksa null.
+      deneme_olayi: z.string().nullable().optional(),
     }),
   ),
 });
@@ -377,7 +379,7 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
     hatalar.push(`açık bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
   }
   if (g.deneme !== undefined) {
-    const { donem, bekci } = g.deneme;
+    const { donem } = g.deneme;
     if (donem === undefined) {
       hatalar.push(`${g.hedef} deneme sitesinde (${denemeSitesiKodu}) hiç yayında olmadı`);
     } else {
@@ -400,11 +402,7 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
           );
         }
       }
-      // Açık uyarı her zaman sayılır. Kapanmış uyarı, sürümün ilk etkin olduğu andan dönemin bitişinden bekçinin
-      // uyarı payı kadar sonrasına kadar açıldıysa sayılır: uyarı art arda iki kırmızı turda açılır, dönemin son
-      // dakikalarındaki sorun deneme sitesi sonraki sürüme geçtikten sonra görünür.
       const pencereBasi = Date.parse(donem.ilkBaslangic);
-      const pencereSonu = bitis === undefined ? undefined : bitis + bekciUyariPayiMs;
       // Pencere bekçi kayıtlarının dışındaysa uyarısızlık ölçülemez: bekçiler kurulmadan önce ya da kapanmış
       // uyarıların saklama süresinden eski.
       const kayitBasi = Math.max(
@@ -416,12 +414,7 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
           `${g.hedef} deneme sitesinde ${donem.ilkBaslangic} anında yayına girmiş: bekçi uyarı kayıtları o anı kapsamıyor`,
         );
       }
-      for (const u of bekci.uyarilar.filter(
-        (u) =>
-          u.kapanma === null ||
-          (Date.parse(u.acilma) >= pencereBasi &&
-            (pencereSonu === undefined || Date.parse(u.acilma) < pencereSonu)),
-      )) {
+      for (const u of denemeUyarilari(g).sayilan) {
         hatalar.push(`deneme sitesinde bekçi uyarısı ${u.kontrol}: ${u.ilk_neden}`);
       }
     }
@@ -429,6 +422,43 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
   for (const hata of g.eskiSurum ?? []) hatalar.push(`eski sürümün yayını: ${hata}`);
   return hatalar;
 };
+
+type BekciUyarisi = BekciDurumu["uyarilar"][number];
+
+// Deneme sitesinde hedef sürümün penceresindeki uyarılar (onkosulHatalari). Açık uyarı her zaman pencerededir.
+// Kapanmış uyarı, sürümün ilk etkin olduğu andan dönemin bitişinden bekçinin uyarı payı kadar sonrasına kadar
+// açıldıysa pencerededir: uyarı art arda iki kırmızı turda açılır, dönemin son dakikalarındaki sorun deneme sitesi
+// sonraki sürüme geçtikten sonra görünür.
+// Pencerenin kapanmış uyarısı, bağlı olduğu olay bilerek yapılan deneme diye işaretliyse sayılmaz (kart 0467, karar
+// 0263): sürümün değil denemenin sonucudur. Açık uyarı işaretli olayda da sayılır (site şu an sorunlu); işaretsiz
+// olayın ve olaya bağlı olmayan uyarı sayılır. İşaret yalnız o olayın uyarılarını kapsar.
+export const denemeUyarilari = (
+  g: OnkosulGirdisi,
+): { sayilan: BekciUyarisi[]; sayilmayan: BekciUyarisi[] } => {
+  const sonuc = { sayilan: [] as BekciUyarisi[], sayilmayan: [] as BekciUyarisi[] };
+  const donem = g.deneme?.donem;
+  if (g.deneme === undefined || donem === undefined) return sonuc;
+  const pencereBasi = Date.parse(donem.ilkBaslangic);
+  const pencereSonu =
+    donem.bitis === undefined ? undefined : Date.parse(donem.bitis) + bekciUyariPayiMs;
+  for (const u of g.deneme.bekci.uyarilar) {
+    const acilma = Date.parse(u.acilma);
+    const pencerede =
+      u.kapanma === null ||
+      (acilma >= pencereBasi && (pencereSonu === undefined || acilma < pencereSonu));
+    if (!pencerede) continue;
+    if (u.kapanma !== null && (u.deneme_olayi ?? null) !== null) sonuc.sayilmayan.push(u);
+    else sonuc.sayilan.push(u);
+  }
+  return sonuc;
+};
+
+// Önkoşulların çıktısına yazılan, sayılmayan uyarılar: kayıtta görünmeye devam eder, nedeniyle söylenir.
+export const sayilmayanUyariSatirlari = (g: OnkosulGirdisi): string[] =>
+  denemeUyarilari(g).sayilmayan.map(
+    (u) =>
+      `sayılmadı: deneme sitesinde bekçi uyarısı ${u.kontrol}: ${u.ilk_neden} (bilerek yapılan deneme, olay ${u.deneme_olayi})`,
+  );
 
 // Yayından hemen önce: satıştaki mağaza yalnız güncelleme saatinde (karar 0236). Değilse bekleme nedeni.
 export const yayinSaatiBekletir = (site: GuncellemeSitesi, simdi: Date): string | undefined => {
@@ -525,7 +555,7 @@ export const bekciDurumuSorgusu = (yer: string): string => {
   return `select json_build_object(
   'raporlar', (select coalesce(json_agg(r), '[]') from (select distinct on (kontrol) kontrol, sonuc, neden from bekci_raporlari where yer = '${yer}' order by kontrol, an desc) r),
   'sonRapor', (select max(an) from bekci_raporlari),
-  'uyarilar', (select coalesce(json_agg(u), '[]') from (select kontrol, ilk_neden, acilma, kapanma from bekci_uyarilari where yer = '${yer}' and (kapanma is null or kapanma > now() - interval '${bekciAyari.uyariSaklamaGun} days')) u)
+  'uyarilar', (select coalesce(json_agg(u), '[]') from (select b.kontrol, b.ilk_neden, b.acilma, b.kapanma, (select o.kimlik from olay_uyarilari ou join olaylar o on o.kimlik = ou.olay where ou.uyari = b.kimlik and coalesce((to_jsonb(o) ->> 'bilerek_deneme')::boolean, false) limit 1) as deneme_olayi from bekci_uyarilari b where b.yer = '${yer}' and (b.kapanma is null or b.kapanma > now() - interval '${bekciAyari.uyariSaklamaGun} days')) u)
 );`;
 };
 

@@ -55,8 +55,10 @@ import {
   hedefSurumHatalari,
   kayitEklemeBetigi,
   type OlayOzu,
+  type OnkosulGirdisi,
   olayOzu,
   onkosulHatalari,
+  sayilmayanUyariSatirlari,
   siradakiGuncellemeAdimi,
   surumunDonemi,
   tarihceSatiri,
@@ -155,7 +157,7 @@ const sonucuYaz = (b: Baglam, sonuc: GuncellemeSonucu, neden?: string): void => 
 // Sitenin ve deneme sitesinin hâli (önkoşullar): ilk adımda ve yedekten hemen önce yeniden.
 const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
   const saglik = await a.saglik(g.kodAdi);
-  return onkosulHatalari({
+  const girdi: OnkosulGirdisi = {
     kodAdi: g.kodAdi,
     eski: durum.eski,
     hedef: g.hedef,
@@ -176,7 +178,9 @@ const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
       ? { eskiSurum: a.eskiSurumOlc(g.kodAdi, g.hedef) }
       : {}),
     simdi: a.simdi(),
-  });
+  };
+  for (const satir of sayilmayanUyariSatirlari(girdi)) a.yaz(satir);
+  return onkosulHatalari(girdi);
 };
 const onkosulBeklemesi = (hatalar: string[]): AdimSonucu | undefined =>
   hatalar.length > 0

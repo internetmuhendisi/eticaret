@@ -100,6 +100,7 @@ Yalnız site klasörü değiştiğinde (örneğin altyapı sahibinin bir ayarı)
 
 - Sürüm Örnek Mağaza'da en az 24 saat (güvenlik sürümünde 1 saat) kesintisiz yayında kalmıştır.
 - Sürüm Örnek Mağaza'da ilk yayına girdiğinden son döneminin bitişinden 15 dakika sonrasına kadar bekçi uyarısı açılmamıştır. Açık uyarı her zaman durdurur.
+  Bilerek yapılan bir denemenin (prova, bozma) olayına bağlı kapanmış uyarı sayılmaz: olay açıkken "bilerek yapılan deneme" diye işaretlenir (panelde ya da sunucu aracıyla), komut sayılmayan uyarıyı nedeniyle yazar (kart 0467, karar 0263). İşaret yalnız o olayın uyarılarını kapsar.
 - Bu pencere bekçi uyarı kayıtlarının içindedir.
 
 Komut bunu Örnek Mağaza'nın yayın kayıtlarından ölçer. Örnek Mağaza o arada daha yeni bir sürüme geçmiş olabilir (kart 0436, karar 0252).
