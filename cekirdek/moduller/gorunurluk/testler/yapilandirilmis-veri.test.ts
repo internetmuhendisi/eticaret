@@ -102,7 +102,7 @@ describe("ürün", () => {
         indirimBitisi: new Date("2026-12-20T21:00:00Z"),
       },
     });
-    expect(istanbul?.offers).toMatchObject({ priceValidUntil: "2026-12-20" });
+    expect(istanbul?.["offers"]).toMatchObject({ priceValidUntil: "2026-12-20" });
     // Aynı an New York'ta 20 Aralık 16.00: o gün de geçerlidir.
     const newYork = urunVerisi({
       ...temel,
@@ -115,7 +115,7 @@ describe("ürün", () => {
         indirimBitisi: new Date("2026-12-20T21:00:00Z"),
       },
     });
-    expect(newYork?.offers).toMatchObject({ priceValidUntil: "2026-12-20" });
+    expect(newYork?.["offers"]).toMatchObject({ priceValidUntil: "2026-12-20" });
     // New York'ta gece yarısı biten indirim: son gün bir önceki gün.
     const geceYarisi = urunVerisi({
       ...temel,
@@ -128,7 +128,7 @@ describe("ürün", () => {
         indirimBitisi: new Date("2026-12-21T05:00:00Z"),
       },
     });
-    expect(geceYarisi?.offers).toMatchObject({ priceValidUntil: "2026-12-20" });
+    expect(geceYarisi?.["offers"]).toMatchObject({ priceValidUntil: "2026-12-20" });
     expect(googleUrunSemasi.safeParse(istanbul).success).toBe(true);
   });
 
@@ -160,7 +160,7 @@ describe("ürün", () => {
         stok: { tur: "son-adet", satilabilir: true },
       },
     });
-    expect(veri?.offers).toEqual({
+    expect(veri?.["offers"]).toEqual({
       "@type": "AggregateOffer",
       lowPrice: "299.90",
       highPrice: "329.90",
@@ -173,7 +173,7 @@ describe("ürün", () => {
 
   it("puan yalnız yorum varken; fiyat ve puan yoksa nesne yok", () => {
     const puanli = urunVerisi({ ...temel, puan: { ortalama: 4.333_333, sayi: 3 } });
-    expect(puanli?.aggregateRating).toEqual({
+    expect(puanli?.["aggregateRating"]).toEqual({
       "@type": "AggregateRating",
       ratingValue: 4.3,
       reviewCount: 3,
@@ -210,7 +210,7 @@ describe("ürün", () => {
         stok: { tur: "stokta", satilabilir: true },
       },
     });
-    expect(veri?.offers).toMatchObject({ price: "1234" });
+    expect(veri?.["offers"]).toMatchObject({ price: "1234" });
   });
 
   it("barkod yalnız GTIN olarak; görselsiz ürün görsel alanı taşımaz", () => {
@@ -239,10 +239,10 @@ describe("ürün", () => {
       },
     });
     const bozuklar = [
-      { ...iyi, offers: { ...(iyi?.offers as object), price: "1.234,56" } },
-      { ...iyi, offers: { ...(iyi?.offers as object), price: 1234.56 } },
+      { ...iyi, offers: { ...(iyi?.["offers"] as object), price: "1.234,56" } },
+      { ...iyi, offers: { ...(iyi?.["offers"] as object), price: 1234.56 } },
       { ...iyi, url: "/urun/kupa" },
-      { ...iyi, offers: { ...(iyi?.offers as object), availability: "stokta" } },
+      { ...iyi, offers: { ...(iyi?.["offers"] as object), availability: "stokta" } },
       { ...iyi, offers: undefined },
     ];
     for (const bozuk of bozuklar) expect(googleUrunSemasi.safeParse(bozuk).success).toBe(false);
@@ -256,7 +256,7 @@ describe("sayfa yolu ve mağaza", () => {
       { ad: "Kupalar", adres: "/kategori/kupalar" },
       { ad: "Kupa", adres: "/urun/kupa" },
     ]);
-    expect(veri.itemListElement).toEqual([
+    expect(veri["itemListElement"]).toEqual([
       { "@type": "ListItem", position: 1, name: "Ana sayfa", item: "https://magaza.example/" },
       {
         "@type": "ListItem",
