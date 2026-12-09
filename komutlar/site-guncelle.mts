@@ -41,6 +41,7 @@ import {
   baslangicDurumu,
   bekciDurumuSemasi,
   bekciDurumuSorgusu,
+  denemeBeklemesi,
   denemeSitesiKodu,
   type GuncellemeAdimKodu,
   type GuncellemeDurumu,
@@ -155,7 +156,11 @@ const sonucuYaz = (b: Baglam, sonuc: GuncellemeSonucu, neden?: string): void => 
 };
 
 // Sitenin ve deneme sitesinin hâli (önkoşullar): ilk adımda ve yedekten hemen önce yeniden.
-const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
+const onkosullariOlc = async ({
+  g,
+  a,
+  durum,
+}: Baglam): Promise<{ hatalar: string[]; bekleme: string | undefined }> => {
   const saglik = await a.saglik(g.kodAdi);
   const girdi: OnkosulGirdisi = {
     kodAdi: g.kodAdi,
@@ -180,7 +185,7 @@ const onkosullariOlc = async ({ g, a, durum }: Baglam): Promise<string[]> => {
     simdi: a.simdi(),
   };
   for (const satir of sayilmayanUyariSatirlari(girdi)) a.yaz(satir);
-  return onkosulHatalari(girdi);
+  return { hatalar: onkosulHatalari(girdi), bekleme: denemeBeklemesi(girdi) };
 };
 const onkosulBeklemesi = (hatalar: string[]): AdimSonucu | undefined =>
   hatalar.length > 0
@@ -188,7 +193,17 @@ const onkosulBeklemesi = (hatalar: string[]): AdimSonucu | undefined =>
     : undefined;
 
 const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu> | AdimSonucu> = {
-  onkosullar: async (b) => onkosulBeklemesi(await onkosullariOlc(b)) ?? bitti,
+  // Deneme sitesinin beklemesi (yalnız zamanla geçer) ilk adımda kimliği ve hattı durdurmaz: hat gündüz koşar, yayın
+  // bekleme dolunca güncelleme saatinde yapılır (kart 0468, karar 0264). Yedek adımı önkoşulları beklemeyle birlikte
+  // yeniden ölçer. Başka her önkoşul hatası burada durdurur.
+  onkosullar: async (b) => {
+    const { hatalar, bekleme } = await onkosullariOlc(b);
+    if (hatalar.some((h) => h !== bekleme)) return onkosulBeklemesi(hatalar) ?? bitti;
+    if (bekleme !== undefined) {
+      b.a.yaz(`bekleme     ${bekleme}; kimlik ve hat şimdi, yayın bekleme dolunca`);
+    }
+    return bitti;
+  },
   // Onayla gelir: altyapı sahibi istekleri yaptı.
   istekler: () => bitti,
   kimlik: (b) => {
@@ -212,7 +227,7 @@ const yurutuculer: Record<GuncellemeAdimKodu, (b: Baglam) => Promise<AdimSonucu>
   yedek: async (b) => {
     const saat = yayinSaatiBekletir(b.g.site, b.a.simdi());
     if (saat !== undefined) return { tur: "bekle", neden: saat };
-    const bekleme = onkosulBeklemesi(await onkosullariOlc(b));
+    const bekleme = onkosulBeklemesi((await onkosullariOlc(b)).hatalar);
     if (bekleme !== undefined) return bekleme;
     b.a.yedekAl(b.g.kodAdi);
     return bitti;

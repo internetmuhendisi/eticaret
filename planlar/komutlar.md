@@ -115,7 +115,7 @@ Satıştaki mağaza yalnız güncelleme saatinde yayınlanır (site ayarı `gunc
 
 | Sıra | Adım | Ne yapar | Onay |
 |---|---|---|---|
-| 1 | `onkosullar` | Hedef sürüm kimliktekinden yeni, çekirdekten yeni değil ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, bekçi son 15 dakikada rapor yazmış, son raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur | Yok |
+| 1 | `onkosullar` | Hedef sürüm kimliktekinden yeni, çekirdekten yeni değil ve büyük sürüm aynı; site açık, çalışan sürüm ve etkin yayın kimliktekiyle aynı, bekçi son 15 dakikada rapor yazmış, son raporlarında sorun ve açık uyarı yok; Örnek Mağaza koşulu. Tutmazsa hiçbir şeye dokunmadan durur. Yalnız Örnek Mağaza'daki 24 saatlik (güvenlikte 1 saatlik) bekleme sürüyorsa durmaz: kimlik ve hat şimdi yapılır, bekleme `yedek` adımında ölçülür (kart 0468, karar 0264) | Yok |
 | 2 | `istekler` | Aradaki sürümlerin siteden istedikleri (site klasörü, ayar, gizli bilgi) varsa altyapı sahibi yapar | Her zaman |
 | 3 | `kimlik` | Kimlikteki sürümü yazar, kaydeder, ana dala alır ve gönderir. Yayın komutu kimlikteki sürümün kayıttaki çekirdekle aynı olmasını ister (kart 0041) | Her zaman |
 | 4 | `hat` | Kontrol hattı yeşil: site klasörü hedef şemadan, çekirdeğin ve sitenin testlerinden geçer. Hat sürerken komut durur | Yok |

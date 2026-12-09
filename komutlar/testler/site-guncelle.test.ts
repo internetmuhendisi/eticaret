@@ -338,6 +338,48 @@ describe("site güncelleme akışı", () => {
     expect(d2.cagrilar).toEqual([]);
   });
 
+  it("deneme sitesinin beklemesi sürerken (kart 0468) kimlik ve hat yapılır, yedekten önce durur; bekleme dolunca sürer", async () => {
+    const d = dunya();
+    // Örnek Mağaza 0.93.0'a 6 saat önce geçti: 18 saat bekleme kaldı.
+    d.s.etkinYayin = (kod) =>
+      kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-05T06:00:00Z") : undefined;
+    const ilk = await calistir(d, bas());
+    expect(ilk.tur === "durdu" && ilk.neden).toMatch(
+      /yedek: önkoşullar tutmuyor:\n {2}deneme sitesinde bekleme sürüyor \(24 saat\): 1080 dakika kaldı/,
+    );
+    expect(d.cagrilar).toEqual(["kimlik", "hat"]);
+    expect(d.yazilanlar).toContain(
+      "bekleme     deneme sitesinde bekleme sürüyor (24 saat): 1080 dakika kaldı; kimlik ve hat şimdi, yayın bekleme dolunca",
+    );
+    expect(son(d).yapilan).toEqual(["onkosullar", "kimlik", "hat"]);
+    // Bir dakika eksik: yine durur, yedek alınmaz.
+    d.saatiIlerlet(1079 * 60_000);
+    const ikinci = await calistir(d, son(d), { onaylar: [] });
+    expect(ikinci.tur === "durdu" && ikinci.neden).toMatch(/1 dakika kaldı/);
+    expect(d.cagrilar).toEqual(["kimlik", "hat"]);
+    // Bekleme doldu: yedek, yayın ve gözlem; kimlik yeniden gönderilmez.
+    d.saatiIlerlet(60_000);
+    d.s.etkinYayin = undefined;
+    const ucuncu = await calistir(d, son(d), { onaylar: [] });
+    expect(ucuncu).toEqual({ tur: "bitti", sonuc: "tamam" });
+    expect(d.cagrilar.slice(0, 4)).toEqual(["kimlik", "hat", "yedek", "yayinla"]);
+  });
+
+  it("bekleme sürerken başka bir önkoşul tutmazsa (kart 0468) hiçbir şey gönderilmez", async () => {
+    const d = dunya();
+    d.s.etkinYayin = (kod) =>
+      kod === "ornek-magaza" ? kaydi("0.93.0", 30, "2026-12-05T06:00:00Z") : undefined;
+    d.s.bekci = {
+      sonRapor: null,
+      raporlar: [{ kontrol: "yedek", sonuc: "sorun", neden: "eski" }],
+      uyarilar: [],
+    };
+    const sonuc = await calistir(d, bas());
+    expect(sonuc.tur === "durdu" && sonuc.neden).toContain("bekçi yedek: eski");
+    expect(sonuc.tur === "durdu" && sonuc.neden).toContain("bekleme sürüyor");
+    expect(d.cagrilar).toEqual([]);
+  });
+
   it("yedekten sonra güncelleme saati geçtiyse yedek saatinde yeniden alınır", async () => {
     // İstanbul 04.55: yedek alınır, yayından önce komut yarıda kalır.
     const d = dunya({ baslangic: "2026-12-05T01:55:00Z" });

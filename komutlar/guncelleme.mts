@@ -394,13 +394,9 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
         hatalar.push(
           `${g.hedef} deneme sitesinde yalnız ${Math.floor((bitis - baslangic) / 60_000)} dakika yayında kaldı (${sureAdi} gerekir)`,
         );
-      } else if (bitis === undefined) {
-        const kalan = baslangic + bekleme - g.simdi.getTime();
-        if (kalan > 0) {
-          hatalar.push(
-            `deneme sitesinde bekleme sürüyor (${sureAdi}): ${Math.ceil(kalan / 60_000)} dakika kaldı`,
-          );
-        }
+      } else {
+        const sure = denemeBeklemesi(g);
+        if (sure !== undefined) hatalar.push(sure);
       }
       const pencereBasi = Date.parse(donem.ilkBaslangic);
       // Pencere bekçi kayıtlarının dışındaysa uyarısızlık ölçülemez: bekçiler kurulmadan önce ya da kapanmış
@@ -421,6 +417,22 @@ export const onkosulHatalari = (g: OnkosulGirdisi): string[] => {
   }
   for (const hata of g.eskiSurum ?? []) hatalar.push(`eski sürümün yayını: ${hata}`);
   return hatalar;
+};
+
+// Deneme sitesinde hedef sürümün süren döneminin dolmamış beklemesi (24 saat, güvenlik sürümünde 1 saat); dolmuşsa,
+// dönem bitmişse ya da yoksa undefined. Önkoşulların yalnız zamanla geçen tek hatasıdır: ilk adımda kimliği ve hattı
+// durdurmaz, yedek adımı (yayından hemen önce) durdurur (kart 0468, karar 0264).
+export const denemeBeklemesi = (g: OnkosulGirdisi): string | undefined => {
+  const donem = g.deneme?.donem;
+  if (donem === undefined || donem.bitis !== undefined) return undefined;
+  const guvenlik = g.aradaki.guvenlik.length > 0;
+  const bekleme = guvenlik
+    ? guncellemeSureleri.guvenlikBeklemesiMs
+    : guncellemeSureleri.denemeBeklemesiMs;
+  const kalan = Date.parse(donem.baslangic) + bekleme - g.simdi.getTime();
+  if (kalan <= 0) return undefined;
+  const sureAdi = guvenlik ? "güvenlik sürümü, 1 saat" : "24 saat";
+  return `deneme sitesinde bekleme sürüyor (${sureAdi}): ${Math.ceil(kalan / 60_000)} dakika kaldı`;
 };
 
 type BekciUyarisi = BekciDurumu["uyarilar"][number];
