@@ -13,6 +13,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { ayarSemasi } from "../cekirdek/ayar-semasi/ayarlar.ts";
+import {
+  type GuncellemeSaati,
+  saatAraligindaMi,
+} from "../cekirdek/ayar-semasi/guncelleme-saati.ts";
 import { kimlikSemasi } from "../cekirdek/ayar-semasi/kimlik.ts";
 import { satistaMi } from "../cekirdek/ayar-semasi/satis.ts";
 import { satisaAcilisSemasi } from "../cekirdek/ayar-semasi/satis-semasi.ts";
@@ -20,6 +25,7 @@ import { disaridanGizliBilgiler } from "../cekirdek/kayitlar/disaridan-gizli-bil
 import { dosyaSinirlari } from "../cekirdek/kayitlar/dosya.ts";
 import { epostaHizmetiDegiskeni, epostaHizmetleri } from "../cekirdek/kayitlar/eposta.ts";
 import { govdeSinirlari, type HataKodu } from "../cekirdek/kayitlar/kapi.ts";
+import { yerelSaat } from "../cekirdek/metinler/bicimleyici.ts";
 import { type Dil, diller, metinOkuyucu } from "../cekirdek/metinler/metin.ts";
 import {
   hataIzlemeAgi,
@@ -298,6 +304,9 @@ export type BakimBilgisi = {
   // Gerçek mağaza ve e-posta hizmeti (kart 0060): gerçek mağazanın e-postası gitmeli (sunucu denetimi).
   gercek?: boolean | undefined;
   epostaHizmeti?: string | undefined;
+  // Güncelleme saati ve saat dilimi (kart 0419): ön kapı yeniden kurulacaksa satıştaki mağaza yalnız bu saatte kesilir.
+  guncellemeSaati?: GuncellemeSaati | undefined;
+  saatDilimi?: string | undefined;
 };
 
 // Gerçek mağazanın göndericisi bağlı mı (kart 0060, karar 0225). Girdi: ayardaki hizmet ve gönderen adresi, kutunun
@@ -746,6 +755,43 @@ fi
 `;
 };
 
+// Ön kapı yeniden kurulacaksa (kutu var, etiketi ağsız tanımın özetiyle aynı değil) bütün siteler birkaç saniye kesilir
+// (kart 0419). Satıştaki mağaza yalnız kendi güncelleme saatinde kesilir (karar 0236'nın kuralı); saati okunamayan
+// satıştaki mağaza da saat dışında sayılır. etiket null: kutu yok, kurulum kimseyi kesmez.
+export const onKapiKesintiEngeli = (
+  etiket: string | null,
+  bilgiler: Record<string, BakimBilgisi>,
+  an: Date,
+): string | undefined => {
+  if (etiket === null || etiket === onKapiTanimOzeti()) return undefined;
+  const kesilenler = Object.entries(bilgiler).flatMap(([kodAdi, b]) => {
+    if (b.satista !== true) return [];
+    const { guncellemeSaati: saat, saatDilimi } = b;
+    if (saat === undefined || saatDilimi === undefined)
+      return [`${kodAdi} (güncelleme saati okunamadı)`];
+    return saatAraligindaMi(yerelSaat(an, saatDilimi), saat)
+      ? []
+      : [`${kodAdi} (${saat.baslangic}.00–${saat.bitis}.00, ${saatDilimi})`];
+  });
+  return kesilenler.length === 0
+    ? undefined
+    : `Ön kapı yeniden kurulacak (ağlar dışındaki tanımı değişti ya da etiketi yok): bütün siteler birkaç saniye kesilir. Satıştaki mağaza yalnız güncelleme saatinde kesilir: ${kesilenler.join(", ")}. Komutu o saatte yeniden çalıştırın.`;
+};
+
+// Ön kapı kutusunun etiketi; kutu yoksa null. Etiketsiz kutu boş yazı döner (yeniden kurulur).
+const onKapiEtiketiniOku = (ipv4: string): string | null => {
+  const sonuc = sshKomutu(
+    ipv4,
+    `if docker inspect ${onKapiKutusu} >/dev/null 2>&1; then echo "etiket=$(docker inspect -f '{{index .Config.Labels "${onKapiTanimEtiketi}"}}' ${onKapiKutusu})"; else echo yok; fi`,
+  );
+  const satir = sonuc.stdout.trim();
+  if (sonuc.status !== 0 || (satir !== "yok" && !satir.startsWith("etiket=")))
+    throw new Error(`Ön kapının etiketi okunamadı: ${sonuc.stderr.trim()}`);
+  if (satir === "yok") return null;
+  const etiket = satir.slice("etiket=".length);
+  return etiket === "<no value>" ? "" : etiket;
+};
+
 // Sunucuda çalışan betik. Dosyalar girdiden yazılır; komut tekrar çalıştırılabilir.
 // Caddy zaten açıksa ayarı yeniden okur (bağlantılar kesilmez).
 // Site satırlarının adı sitenin kod adıdır (ya da yoklama adı); dosya adı ve betik bundan kurulur.
@@ -985,6 +1031,8 @@ export const bakimBilgisiCoz = (
     satisaAcilis,
     epostaGonderenAdresi,
     epostaHizmeti,
+    guncellemeSaati,
+    saatDilimi,
   } = nesne(ayarMetni);
   // Geçersiz asıl adres yok sayılır (site deneme adresinde kalır); yayın komutu ve birim testindeki kimlik denetimi
   // (kimlikAdresiHatasi) onu yayından önce durdurur.
@@ -1013,6 +1061,9 @@ export const bakimBilgisiCoz = (
     gonderenVar: yazi(epostaGonderenAdresi) !== undefined,
     gercek: tur === "gercek",
     epostaHizmeti: yazi(epostaHizmeti),
+    // Ayar yazılmamışsa şemanın varsayılanı; okunamayan değer yok sayılır (kesinti engeli onu güncelleme saati dışı sayar).
+    guncellemeSaati: ayarSemasi.shape.guncellemeSaati.safeParse(guncellemeSaati).data,
+    saatDilimi: ayarSemasi.shape.saatDilimi.safeParse(saatDilimi).data,
   };
 };
 
@@ -1150,6 +1201,8 @@ export const onKapiyiKur = (
   const bilgiler = Object.fromEntries(
     Object.entries(siteler).map(([kodAdi, no]) => [kodAdi, bakimBilgisiOku(ipv4, kodAdi, no)]),
   );
+  const kesinti = onKapiKesintiEngeli(onKapiEtiketiniOku(ipv4), bilgiler, new Date());
+  if (kesinti) throw new Error(kesinti);
   const sonuc = sshKomutu(ipv4, "bash -s", {
     girdi: kurmaBetigi(
       {

@@ -32,6 +32,7 @@ import {
   kodAdiGecerli,
   kurmaBetigi,
   kutuKisitHatalari,
+  onKapiKesintiEngeli,
   onKapiTanimEtiketi,
   onKapiTanimi,
   onKapiTanimOzeti,
@@ -252,6 +253,8 @@ describe("bakım sayfası", () => {
       gonderenVar: false,
       gercek: false,
       epostaHizmeti: undefined,
+      guncellemeSaati: { baslangic: 2, bitis: 5 },
+      saatDilimi: "Europe/Istanbul",
     });
     expect(bakimBilgisiCoz("x", "", "").ad).toBe("x");
     // Kart 0060: gerçek mağaza ve e-posta hizmeti ayardan okunur.
@@ -738,5 +741,79 @@ esac
 
   it("geçersiz kod adı betiğe girmez", () => {
     expect(() => onKapiyiAcmaBetigi({ "kotu;rm": 1 }, undefined, "x")).toThrow();
+  });
+});
+
+// Satıştaki mağaza varken ön kapının yeniden kurulması (kart 0419): yalnız mağazanın güncelleme saatinde.
+describe("ön kapının yeniden kurulmasında kesinti engeli", () => {
+  const ozet = onKapiTanimOzeti();
+  const satista = (degisiklik: object = {}) => ({
+    ad: "M",
+    satista: true,
+    guncellemeSaati: { baslangic: 2, bitis: 5 },
+    saatDilimi: "Europe/Istanbul",
+    ...degisiklik,
+  });
+  // İstanbul UTC+3: 23.00 UTC yerelde 02.00.
+  const an = (utc: string) => new Date(`2026-12-09T${utc}Z`);
+
+  it("etiket tutmazsa satıştaki mağaza güncelleme saati dışında kesilmez, nedeni söylenir", () => {
+    for (const etiket of ["", "baska"]) {
+      const engel = onKapiKesintiEngeli(etiket, { magaza: satista() }, an("21:00:00"));
+      expect(engel).toContain("magaza (2.00–5.00, Europe/Istanbul)");
+      expect(engel).toContain("yeniden kurulacak");
+    }
+  });
+
+  it("güncelleme saatinin içinde geçer; başlangıç dahil, bitiş hariç", () => {
+    expect(onKapiKesintiEngeli("", { magaza: satista() }, an("23:00:00"))).toBeUndefined();
+    expect(onKapiKesintiEngeli("", { magaza: satista() }, an("01:59:59"))).toBeUndefined();
+    expect(onKapiKesintiEngeli("", { magaza: satista() }, an("22:59:59"))).toBeDefined();
+    expect(onKapiKesintiEngeli("", { magaza: satista() }, an("02:00:00"))).toBeDefined();
+  });
+
+  it("saat sitenin saat dilimiyle okunur", () => {
+    const ny = satista({ saatDilimi: "America/New_York" });
+    expect(onKapiKesintiEngeli("", { magaza: ny }, an("08:00:00"))).toBeUndefined();
+    expect(onKapiKesintiEngeli("", { magaza: ny }, an("23:00:00"))).toBeDefined();
+  });
+
+  it("kutu yoksa ya da etiket tutuyorsa engel yok", () => {
+    expect(onKapiKesintiEngeli(null, { magaza: satista() }, an("12:00:00"))).toBeUndefined();
+    expect(onKapiKesintiEngeli(ozet, { magaza: satista() }, an("12:00:00"))).toBeUndefined();
+  });
+
+  it("satışta olmayan site engellemez, okunamayan saat engeller", () => {
+    expect(
+      onKapiKesintiEngeli("", { demo: satista({ satista: false }) }, an("12:00:00")),
+    ).toBeUndefined();
+    expect(
+      onKapiKesintiEngeli("", { magaza: satista({ guncellemeSaati: undefined }) }, an("23:30:00")),
+    ).toContain("magaza (güncelleme saati okunamadı)");
+  });
+
+  it("ön kapının kurulumu engeli sunucuya yazmadan önce sorar (yalnız yazıyla denetlenir)", () => {
+    const metin = readFileSync(join(kok, "komutlar", "on-kapi.mts"), "utf8");
+    const govde = metin.slice(metin.indexOf("export const onKapiyiKur = ("));
+    const engel = govde.indexOf("onKapiKesintiEngeli(onKapiEtiketiniOku(ipv4)");
+    expect(engel).toBeGreaterThan(0);
+    expect(govde.indexOf("if (kesinti) throw new Error(kesinti);")).toBeGreaterThan(engel);
+    expect(engel).toBeLessThan(govde.indexOf('sshKomutu(ipv4, "bash -s"'));
+  });
+
+  it("site bilgisinde güncelleme saati ve saat dilimi ayardan, yazılmamışsa varsayılan", () => {
+    const kimlik = JSON.stringify({ tur: "gercek", gorunenAd: "M" });
+    const bos = bakimBilgisiCoz("magaza", kimlik, "{}");
+    expect(bos.guncellemeSaati).toEqual({ baslangic: 2, bitis: 5 });
+    expect(bos.saatDilimi).toBe("Europe/Istanbul");
+    const ayarli = bakimBilgisiCoz(
+      "magaza",
+      kimlik,
+      JSON.stringify({ guncellemeSaati: { baslangic: 23, bitis: 1 }, saatDilimi: "Europe/Berlin" }),
+    );
+    expect(ayarli.guncellemeSaati).toEqual({ baslangic: 23, bitis: 1 });
+    expect(ayarli.saatDilimi).toBe("Europe/Berlin");
+    const bozuk = bakimBilgisiCoz("magaza", kimlik, JSON.stringify({ guncellemeSaati: "x" }));
+    expect(bozuk.guncellemeSaati).toBeUndefined();
   });
 });

@@ -26,6 +26,12 @@ Bulunduğu yer: kart 0403'ün güncelleme denemesi (2026-12-04), bağımsız kon
 
 - Ön kapının ayarı (Caddyfile, site satırları) değişmez.
 
+## Yapılanlar
+
+- 2026-12-09 (kart-0419 dalı): ön kapının ağlar dışındaki tanımının özeti kutunun etiketinde; yalnız ağ değişince ağ canlı bağlanır ya da ayrılır, kutu yeniden kurulmaz (`onKapiyiAcmaBetigi`). Etiket tutmazsa kutu yeniden kurulur ve komut söyler; satıştaki mağaza güncelleme saati dışındaysa kurulum sunucuya yazmadan durur (`onKapiKesintiEngeli`). Sahte docker testleri ve bozmalar yeşil/kırmızı.
+- Sunucudaki ilk çalıştırma: bugünkü ön kapının etiketi yok, ilk kurulum kutuyu bir kez yeniden kurar (siteler birkaç saniye kesilir). Bu yüzden ilk çalıştırma satıştaki mağazanın güncelleme saatinde yapılır (engel zaten onu ister).
+- Kalan: sunucuda ölçüm (aşağıda).
+
 ## Bitti sayılır
 
 - Site ekleyip çıkaran sunucu denemesinde öteki sitelerin hiçbir yoklaması düşmüyor (ölçüldü).
