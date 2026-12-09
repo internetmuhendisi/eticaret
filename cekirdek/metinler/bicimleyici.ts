@@ -63,6 +63,16 @@ const duvarSaati = (an: Date, saatDilimi: string): number[] => {
   return [al("year"), al("month"), al("day"), al("hour"), al("minute")];
 };
 
+// Tutarın makinece okunan yazılışı (kart 0379, yapılandırılmış veri): nokta ondalıklı, binliksiz, ondalık sayısı kadar
+// hane ("1234.50"). Kayan nokta bölmesi yapılmaz: büyük tutar yuvarlanmaz.
+export const makineTutari = (kucukBirim: number, ondalikSayisi: number): string => {
+  const isaret = kucukBirim < 0 ? "-" : "";
+  const mutlak = String(Math.abs(Math.trunc(kucukBirim)));
+  if (ondalikSayisi === 0) return `${isaret}${mutlak}`;
+  const dolgulu = mutlak.padStart(ondalikSayisi + 1, "0");
+  return `${isaret}${dolgulu.slice(0, -ondalikSayisi)}.${dolgulu.slice(-ondalikSayisi)}`;
+};
+
 // Bir anın bir saat dilimindeki takvim günü, "YYYY-AA-GG" (kart 0215: ödeme kuruluşunun günlük raporu).
 export const takvimGunu = (an: Date, saatDilimi: string): string => {
   const [yil = 0, ay = 1, gun = 1] = duvarSaati(an, saatDilimi);

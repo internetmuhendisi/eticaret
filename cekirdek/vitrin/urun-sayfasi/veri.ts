@@ -70,6 +70,8 @@ export type StokGosterimiVerisi = StokDurumu["gosterim"];
 
 export type SayfaBirimi = SecimBirimi & {
   stokKodu?: string;
+  // Yapılandırılmış veri için (kart 0379); sayfada görünmez, tarayıcıya gitmez.
+  barkod?: string;
   // Fiyatı olmayan birimde yoktur (satın alınamaz).
   fiyat?: FiyatAraligi;
   stok: StokGosterimiVerisi;
@@ -241,6 +243,7 @@ export const urunSayfasiVerisi = async (
       satilabilir: stok?.satilabilir === true,
       stok: stok?.gosterim ?? { tur: "tukendi" },
       ...(birim.stokKodu === undefined ? {} : { stokKodu: birim.stokKodu }),
+      ...(birim.barkod === undefined ? {} : { barkod: birim.barkod }),
       ...(aralik === undefined ? {} : { fiyat: aralik }),
       ...(gorselSirasi === undefined ? {} : { gorselSirasi }),
     };

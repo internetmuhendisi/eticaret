@@ -12,7 +12,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { cache, type ReactNode } from "react";
 import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { Rozet } from "../../../bilesenler/parcalar/rozet";
@@ -34,6 +34,7 @@ import {
 } from "../../../bilesenler/parcalar/tablo";
 import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { siparisAlinirMi } from "../../ayar-semasi/satis";
 import {
   tukenmisBirimSecilebilirMi,
   UrunSayfasiYuvalari,
@@ -44,6 +45,9 @@ import { sepetSinirlari } from "../../kayitlar/sepet";
 import { doldur } from "../../metinler/doldur";
 import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
 import type { FiyatAraligi } from "../../moduller/fiyat/gosterim";
+import type { AdresliKayit } from "../../moduller/gorunurluk/adres";
+import { istekteMagazaAdi, kayitAramaAciklamasi } from "../../moduller/gorunurluk/sayfa-bilgisi";
+import { sayfaYoluVerisi } from "../../moduller/gorunurluk/yapilandirilmis-veri";
 import { stokGosterimMetinleri } from "../../moduller/stok/semalar";
 import { urunler } from "../../moduller/urun/model";
 import { aramaMotoruUrunKosulu } from "../../moduller/urun/vitrin";
@@ -64,36 +68,84 @@ import { FiyatGosterimi } from "../urun-karti/fiyat";
 import { urunKartiGorunumu } from "../urun-karti/gorunum";
 import { UrunKarti } from "../urun-karti/urun-karti";
 import { yalnizGezintiMi } from "../yalniz-gezinti";
+import {
+  magazaninYapilandirilmisVerisi,
+  YapilandirilmisVeri,
+  yapilandirilmisVeriKoku,
+} from "../yapilandirilmis-veri";
 import { adrestekiSecim, ilkSecim } from "./secim";
 import { type DegisenBilgiler, UrunUstKismi } from "./urun-ust";
 import { type StokGosterimiVerisi, type UrunSayfasiVerisi, urunSayfasiVerisi } from "./veri";
+import { urunSayfasininYapilandirilmisVerisi } from "./yapilandirilmis-veri";
 import { PuanSatiri, UrunYorumlari, yorumBolumuKimligi, yorumSayfasiParametresi } from "./yorumlar";
 
 const ilkDeger = (deger: string | string[] | undefined) =>
   Array.isArray(deger) ? deger[0] : deger;
+
+// Arama motoru ürünü dizine alır mı (istek başına bir kez): site haritasıyla tek koşul (kart 0372). Ürün yoksa
+// undefined. Sayfa bilgisi (noindex) ve yapılandırılmış veri (kart 0379) aynı sonucu kullanır.
+const urunDizindeMi = cache(async (adresAdi: string): Promise<boolean | undefined> => {
+  const [urun] = await siteninVeritabani()
+    .select({ dizinde: sql<boolean>`${aramaMotoruUrunKosulu()}` })
+    .from(urunler)
+    .where(and(eq(urunler.adres_adi, adresAdi), isNull(urunler.silinme_zamani)))
+    .limit(1);
+  return urun?.dizinde;
+});
 
 export const urunSayfasininBilgisi = async (
   parametreler: AdresParametreleri,
   sorgu: SorguParametreleri,
 ): Promise<Metadata> => {
   const bilgi = await kayitSayfasininBilgisi("urun", parametreler, sorgu);
-  const { adresAdi } = await parametreler;
-  const [urun] = await siteninVeritabani()
-    // Arama motoru dizine alır mı: site haritasıyla tek koşul (kart 0372).
-    .select({ dizinde: sql<boolean>`${aramaMotoruUrunKosulu()}` })
-    .from(urunler)
-    .where(and(eq(urunler.adres_adi, adresAdi), isNull(urunler.silinme_zamani)))
-    .limit(1);
+  const dizinde = await urunDizindeMi((await parametreler).adresAdi);
   // Ürün yoksa bilgi "bulunamadı"nındır (eski adres yukarıda yönlenmiştir); kanonik adres verilmez.
-  if (urun === undefined) return bilgi;
+  if (dizinde === undefined) return bilgi;
   return {
     ...bilgi,
     // Listede görünmeyen ama sayfası açılan ürün (gizli, karar 0062) yalnız bağlantıyla açılır: arama motoru
     // dizine almaz (bağımsız kontrolün bulgusu).
     // Demodan aktarılmış örnek ürün de dizine girmez (karar 0204): gerçek ürünler gelince kaybolan sayfa bırakmasın.
-    ...(urun.dizinde ? {} : { robots: { index: false, follow: false } }),
+    ...(dizinde ? {} : { robots: { index: false, follow: false } }),
   };
 };
+
+// Ürün sayfasının yapılandırılmış verisi (kart 0379, karar 0268): yalnız arama motorunun dizine aldığı üründe
+// (gizli ve demodan aktarılmış örnek üründe yok). Ürün, sayfa yolu ve mağaza.
+async function UrunYapilandirilmisVerisi({
+  veri,
+  kayit,
+  adimlar,
+}: {
+  veri: UrunSayfasiVerisi;
+  kayit: AdresliKayit;
+  adimlar: { ad: string; adres: string }[];
+}) {
+  const kok = yapilandirilmisVeriKoku();
+  if (kok === undefined || (await urunDizindeMi(veri.adresAdi)) !== true) return null;
+  const site = calisanSite();
+  const [aciklama, magaza, magazaAdi] = await Promise.all([
+    kayitAramaAciklamasi("urun", kayit),
+    magazaninYapilandirilmisVerisi(),
+    istekteMagazaAdi(),
+  ]);
+  return (
+    <>
+      <YapilandirilmisVeri
+        veri={urunSayfasininYapilandirilmisVerisi(veri, kayitAdresleri.urun(veri.adresAdi), {
+          kok,
+          aciklama,
+          magaza: magazaAdi,
+          siparisAlinir: siparisAlinirMi(site),
+          ondalikSayisi: site.ayarlar.paraBicimi.ondalikSayisi,
+          saatDilimi: site.ayarlar.saatDilimi,
+        })}
+      />
+      <YapilandirilmisVeri veri={sayfaYoluVerisi(kok, adimlar)} />
+      <YapilandirilmisVeri veri={magaza} />
+    </>
+  );
+}
 
 const bolumBasligiSiniflari =
   "min-w-0 font-baslik text-baslik-3 font-baslik-kalinligi wrap-anywhere tablet:text-baslik-2";
@@ -320,6 +372,7 @@ export async function UrunSayfasi({
   ];
   return (
     <main className="mx-auto flex w-full max-w-icerik flex-col gap-3 px-4 pt-5 pb-12 tablet:px-6">
+      <UrunYapilandirilmisVerisi veri={veri} kayit={kayit} adimlar={adimlar} />
       <SayfaYolu
         etiket={metin("ortak.parca.sayfaYolu")}
         ayrac={metin("ortak.parca.sayfaYoluAyraci")}
