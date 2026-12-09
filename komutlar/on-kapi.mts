@@ -625,8 +625,34 @@ const siteAglari = (siteler: YayindakiSiteler): string[] =>
     .sort()
     .map((kodAdi) => siteAgiAdi(yayinOrtami, kodAdi));
 
+// Ön kapının canlı bağlanan ağları (kart 0419): yayındaki sitelerin ve sahip panelinin ağları. Kalanlar (ortak ağ,
+// hata izleme ağı) tanımın sabit parçasıdır.
+const degisenAglar = (siteler: YayindakiSiteler, sahip?: number): string[] => [
+  ...siteAglari(siteler),
+  ...(sahip === undefined ? [] : [sahipAgi]),
+];
+
+// Ön kapı kutusunun ağlar dışındaki tanımının özeti kutunun etiketinde durur (kart 0419, kart 0355'in yolu). Compose
+// tanımı değişince kutuyu baştan kurar ve bütün siteler birkaç saniye kesilir; yalnız ağ değiştiyse (site eklendi ya da
+// kalktı, sahip paneli) kutu yeniden kurulmaz, ağ canlı bağlanır ya da ayrılır (onKapiyiAcmaBetigi).
+export const onKapiTanimEtiketi = "altyapi.on-kapi-tanimi";
+
+export const onKapiTanimOzeti = (): string =>
+  ozet(JSON.stringify(agsizOnKapiTanimi(degisenAglar({}))));
+
 // sahip: yayındaki sahip panelinin numarası (kart 0398); varsa ön kapı onun ağına da bağlanır.
-export const onKapiTanimi = (siteler: YayindakiSiteler = {}, sahip?: number) => ({
+export const onKapiTanimi = (siteler: YayindakiSiteler = {}, sahip?: number) => {
+  const tanim = agsizOnKapiTanimi(degisenAglar(siteler, sahip));
+  return {
+    ...tanim,
+    services: {
+      ...tanim.services,
+      caddy: { ...tanim.services.caddy, labels: { [onKapiTanimEtiketi]: onKapiTanimOzeti() } },
+    },
+  };
+};
+
+const agsizOnKapiTanimi = (aglar: string[]) => ({
   name: proje,
   services: {
     caddy: {
@@ -645,8 +671,7 @@ export const onKapiTanimi = (siteler: YayindakiSiteler = {}, sahip?: number) => 
       networks: {
         [agAdi]: { gw_priority: 100 },
         [hataIzlemeAgi]: {},
-        ...Object.fromEntries(siteAglari(siteler).map((ag) => [ag, {}])),
-        ...(sahip === undefined ? {} : { [sahipAgi]: {} }),
+        ...Object.fromEntries(aglar.map((ag) => [ag, {}])),
       },
     },
     yoklama: {
@@ -675,12 +700,51 @@ export const onKapiTanimi = (siteler: YayindakiSiteler = {}, sahip?: number) => 
     },
     // Hata izleme kutusunun ağı burada kurulur; hata izleme tanımında dışarıdandır.
     [hataIzlemeAgi]: { name: hataIzlemeAgi, internal: true },
-    // Site ağlarını veritabanı kutusunun tanımı kurar (sunucu-veritabani.mts); burada dışarıdandır.
-    ...Object.fromEntries(siteAglari(siteler).map((ag) => [ag, { name: ag, external: true }])),
-    // Sahip panelinin ağını da veritabanı kutusunun tanımı kurar.
-    ...(sahip === undefined ? {} : { [sahipAgi]: { name: sahipAgi, external: true } }),
+    // Site ağlarını ve sahip panelinin ağını veritabanı kutusunun tanımı kurar (sunucu-veritabani.mts); burada
+    // dışarıdandır.
+    ...Object.fromEntries(aglar.map((ag) => [ag, { name: ag, external: true }])),
   },
 });
+
+// Kutuları açar (kart 0419). Ön kapının etiketi tanımın ağlar dışındaki özetiyle aynıysa kutu yeniden kurulmaz: eksik
+// ağ canlı bağlanır, Caddy ayarı yeniden okur, fazla ağdan en son ayrılır (kalkan sitenin satırı önce düşer). Etiket
+// tutmazsa (ilk kurulum, görüntü ya da kısıt değişti) kutu Compose'la baştan kurulur ve komut bunu söyler. Yoklama kutusu
+// ön kapıya dokunmadan kendi tanımıyla açılır. Kutu yeni açıldıysa ayarı zaten okudu; yeniden okutmak ilk sertifika
+// denemesini yarıda keser (ölçüldü).
+export const onKapiyiAcmaBetigi = (
+  siteler: YayindakiSiteler,
+  sahip: number | undefined,
+  compose: string,
+): string => {
+  // Ağ adları kod adından kurulur; geçersiz kod adını siteAgiAdi reddeder.
+  const sabit = [agAdi, hataIzlemeAgi];
+  const istenen = degisenAglar(siteler, sahip);
+  const kutu = onKapiKutusu;
+  const up = (secenek: string, servis: string) =>
+    `docker compose -f ${compose} up -d ${secenek}--remove-orphans --quiet-pull ${servis}</dev/null`;
+  return `acilis() { docker inspect -f '{{.State.StartedAt}}' ${kutu} 2>/dev/null || true; }
+once=$(acilis)
+etiket=""
+[ -z "$once" ] || etiket=$(docker inspect -f '{{index .Config.Labels "${onKapiTanimEtiketi}"}}' ${kutu})
+${up("", "yoklama ")}
+if [ -n "$once" ] && [ "$etiket" = "${onKapiTanimOzeti()}" ]; then
+  ${up("--no-recreate ", "caddy ")}
+  bagli=" $(docker inspect -f '{{range $ag, $_ := .NetworkSettings.Networks}}{{$ag}} {{end}}' ${kutu}) "
+  for ag in ${istenen.join(" ")}; do
+    case "$bagli" in *" $ag "*) ;; *) docker network connect "$ag" ${kutu}; echo "bağlandı    ${kutu} $ag" ;; esac
+  done
+else
+  ${up("", "caddy ")}
+  [ -z "$once" ] || echo "yeniden kuruldu ${kutu}: ağlar dışındaki tanımı değişti, siteler birkaç saniye açılmadı"
+fi
+if [ -n "$once" ] && [ "$once" = "$(acilis)" ]; then
+  docker exec ${kutu} caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
+  for ag in $(docker inspect -f '{{range $ag, $_ := .NetworkSettings.Networks}}{{$ag}} {{end}}' ${kutu}); do
+    case " ${[...sabit, ...istenen].join(" ")} " in *" $ag "*) ;; *) docker network disconnect "$ag" ${kutu}; echo "ayrıldı     ${kutu} $ag" ;; esac
+  done
+fi
+`;
+};
 
 // Sunucuda çalışan betik. Dosyalar girdiden yazılır; komut tekrar çalıştırılabilir.
 // Caddy zaten açıksa ayarı yeniden okur (bağlantılar kesilmez).
@@ -734,15 +798,7 @@ for f in "$k"/caddy/siteler/*.caddy; do
   [ -e "$f" ] || continue
   case " ${istenenler.join(" ")} " in *" $(basename "$f") "*) ;; *) sudo rm -f "$f" ;; esac
 done
-acilis() { docker inspect -f '{{.State.StartedAt}}' on-kapi 2>/dev/null || true; }
-once=$(acilis)
-docker compose -f "$k/compose.json" up -d --remove-orphans --quiet-pull </dev/null
-# Kutu bu çalışmada yeni açıldıysa ayarı zaten okudu; yeniden okutmak ilk sertifika
-# denemesini yarıda keser (ölçüldü). Kutu açık kaldıysa değişen site satırları okutulur.
-if [ -n "$once" ] && [ "$once" = "$(acilis)" ]; then
-  docker exec on-kapi caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --force
-fi
-# Açılan kutu birkaç saniye sonra da çalışıyor olmalı (ayarı okuyamayan Caddy hemen kapanır).
+${onKapiyiAcmaBetigi(siteler, sahip, '"$k/compose.json"')}# Açılan kutu birkaç saniye sonra da çalışıyor olmalı (ayarı okuyamayan Caddy hemen kapanır).
 sleep 3
 for kutu in on-kapi on-kapi-yoklama; do
   [ "$(docker inspect -f '{{.State.Running}}' "$kutu")" = true ] || { echo "HATA $kutu çalışmıyor" >&2; docker logs --tail 3 "$kutu" >&2; exit 1; }

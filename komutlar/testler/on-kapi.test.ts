@@ -1,12 +1,15 @@
 // Ön kapının tanımı ve denetiminin karar kuralları (kart 0020). Her kuralın bozuk bir örneği
 // yakaladığı gösterilir.
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { siteKlasorunuOku } from "../../cekirdek/ayar-semasi/site-klasoru.ts";
 import { govdeSinirlari } from "../../cekirdek/kayitlar/kapi.ts";
 import {
+  agAdi,
   alanAdiKayitlari,
   asilAdresCakismalari,
   ayniAdres,
@@ -23,15 +26,20 @@ import {
   dizineKapali,
   epostaGondericiHatalari,
   genelGovdeSiniri,
+  hataIzlemeAgi,
   kalanGun,
   kimlikAdresiHatasi,
   kodAdiGecerli,
   kurmaBetigi,
   kutuKisitHatalari,
+  onKapiTanimEtiketi,
   onKapiTanimi,
+  onKapiTanimOzeti,
+  onKapiyiAcmaBetigi,
   robotlaraKapali,
   saglikYolu,
   sertifikaReddedildi,
+  siteAgiAdi,
   siteSatiri,
   sonIstemciAdresi,
   yayiniDurdurmayanSatir,
@@ -41,6 +49,7 @@ import {
   yuklemeGovdeSiniri,
   yuklemeYoluKalibi,
 } from "../on-kapi.mts";
+import { sahipAgi } from "../sahip-paneli-adlari.mts";
 
 const kok = join(import.meta.dirname, "..", "..");
 
@@ -583,5 +592,151 @@ describe("gerçek mağazanın e-posta göndericisi", () => {
     ["kutunun ortamı okunamadı", { kutuOrtami: undefined }, "okunamadı"],
   ])("%s kırmızıdır", (_ad, degisiklik, beklenen) => {
     expect(epostaGondericiHatalari({ ...bagli, ...degisiklik }).join("; ")).toContain(beklenen);
+  });
+});
+
+// Kutunun açılması (kart 0419): yalnız ağ değişince ön kapı yeniden kurulmaz. Betik, çağrıları kaydeden sahte bir docker
+// komutuyla çalışır; kutunun açılış anı, etiketi ve bağlı ağları ortam değişkenleriyle verilir. Compose ön kapıyı
+// yeniden kurarsa sahte komut açılış anını değiştirir.
+describe("ön kapı kutusunun açılması", () => {
+  const klasor = mkdtempSync(join(tmpdir(), "on-kapi-kutu-"));
+  afterAll(() => rmSync(klasor, { recursive: true, force: true }));
+  const kayit = join(klasor, "cagrilar");
+  const acilisDosyasi = join(klasor, "acilis");
+  writeFileSync(
+    join(klasor, "docker"),
+    `#!/bin/sh
+echo "$*" >> "${kayit}"
+case "$1 $2" in
+  "inspect -f")
+    case "$3" in
+      *StartedAt*) cat "${acilisDosyasi}" ;;
+      *Labels*) printf '%s\\n' "$ETIKET" ;;
+      *Networks*) printf '%s\\n' "$BAGLI" ;;
+    esac ;;
+  "compose -f")
+    case "$*" in *--no-recreate*) ;; *" caddy"*) echo yeni > "${acilisDosyasi}" ;; esac ;;
+esac
+`,
+    { mode: 0o755 },
+  );
+  const calistir = (
+    siteler: Record<string, number>,
+    durum: { kutuVar: boolean; etiket?: string; bagli?: string[] },
+    sahip?: number,
+  ) => {
+    rmSync(kayit, { force: true });
+    writeFileSync(acilisDosyasi, durum.kutuVar ? "eski" : "");
+    const sonuc = spawnSync("bash", ["-eu"], {
+      input: onKapiyiAcmaBetigi(siteler, sahip, '"/yok/compose.json"'),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${klasor}:${process.env["PATH"]}`,
+        ETIKET: durum.etiket ?? "",
+        BAGLI: (durum.bagli ?? []).map((ag) => `${ag} `).join(""),
+      },
+    });
+    let cagrilar: string[] = [];
+    try {
+      cagrilar = readFileSync(kayit, "utf8").trim().split("\n");
+    } catch {}
+    return { ...sonuc, cagrilar };
+  };
+  const ozet = onKapiTanimOzeti();
+  const ag = (kodAdi: string) => siteAgiAdi("deneme", kodAdi);
+  const compose = (cagrilar: string[]) => cagrilar.filter((c) => c.startsWith("compose "));
+  const sira = (cagrilar: string[], kalip: string) => cagrilar.findIndex((c) => c.includes(kalip));
+
+  it("ağlar dışındaki tanımın özeti etikette, site listesiyle ve sahip paneliyle değişmez", () => {
+    const bir = onKapiTanimi({ "ornek-magaza": 1 }).services.caddy;
+    const iki = onKapiTanimi({ "ornek-magaza": 1, "toprak-atolye": 4 }, 9).services.caddy;
+    expect(bir.labels[onKapiTanimEtiketi]).toBe(ozet);
+    expect(iki.labels[onKapiTanimEtiketi]).toBe(ozet);
+    expect(Object.keys(iki.networks)).toContain(sahipAgi);
+    expect(ozet).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("özet, sitesiz ve sahipsiz tanımın etiketsiz hâlidir: ağlar dışındaki her alanı kapsar", () => {
+    const tanim = onKapiTanimi();
+    const { labels: _etiket, ...caddy } = tanim.services.caddy;
+    const etiketsiz = { ...tanim, services: { ...tanim.services, caddy } };
+    expect(ozet).toBe(createHash("sha256").update(JSON.stringify(etiketsiz)).digest("hex"));
+  });
+
+  it("yeni sitenin ağı canlı bağlanır, kutu yeniden kurulmaz, ayar bağlandıktan sonra okunur", () => {
+    const sonuc = calistir(
+      { "ornek-magaza": 1, "yeni-site": 1 },
+      { kutuVar: true, etiket: ozet, bagli: [agAdi, hataIzlemeAgi, ag("ornek-magaza")] },
+    );
+    expect(sonuc.stderr).toBe("");
+    expect(sonuc.status).toBe(0);
+    expect(compose(sonuc.cagrilar)).toEqual([
+      expect.stringMatching(/up -d --remove-orphans --quiet-pull yoklama$/),
+      expect.stringMatching(/up -d --no-recreate --remove-orphans --quiet-pull caddy$/),
+    ]);
+    expect(sonuc.cagrilar).toContain(`network connect ${ag("yeni-site")} on-kapi`);
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toHaveLength(1);
+    expect(sira(sonuc.cagrilar, "network connect")).toBeLessThan(
+      sira(sonuc.cagrilar, "caddy reload"),
+    );
+    expect(sonuc.stdout).not.toContain("yeniden kuruldu");
+  });
+
+  it("kalkan sitenin ağından ayar okunduktan sonra ayrılır, sabit ağlardan ayrılmaz", () => {
+    const sonuc = calistir(
+      { "ornek-magaza": 1 },
+      {
+        kutuVar: true,
+        etiket: ozet,
+        bagli: [agAdi, hataIzlemeAgi, ag("ornek-magaza"), ag("eski-site")],
+      },
+    );
+    expect(sonuc.status).toBe(0);
+    expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toEqual([
+      `network disconnect ${ag("eski-site")} on-kapi`,
+    ]);
+    expect(sira(sonuc.cagrilar, "caddy reload")).toBeLessThan(
+      sira(sonuc.cagrilar, "network disconnect"),
+    );
+  });
+
+  it("sahip panelinin ağı da canlı bağlanır", () => {
+    const sonuc = calistir(
+      { "ornek-magaza": 1 },
+      { kutuVar: true, etiket: ozet, bagli: [agAdi, hataIzlemeAgi, ag("ornek-magaza")] },
+      9,
+    );
+    expect(sonuc.status).toBe(0);
+    expect(sonuc.cagrilar).toContain(`network connect ${sahipAgi} on-kapi`);
+  });
+
+  it("etiket tutmazsa kutu yeniden kurulur, söylenir, ağ elle bağlanmaz ve ayar yeniden okutulmaz", () => {
+    for (const etiket of ["", "baska"]) {
+      const sonuc = calistir(
+        { "ornek-magaza": 1, "yeni-site": 1 },
+        { kutuVar: true, etiket, bagli: [agAdi, hataIzlemeAgi, ag("ornek-magaza")] },
+      );
+      expect(sonuc.status).toBe(0);
+      expect(compose(sonuc.cagrilar)).toEqual([
+        expect.stringMatching(/yoklama$/),
+        expect.stringMatching(/up -d --remove-orphans --quiet-pull caddy$/),
+      ]);
+      expect(sonuc.cagrilar.filter((c) => c.startsWith("network "))).toEqual([]);
+      expect(sonuc.cagrilar.filter((c) => c.includes("caddy reload"))).toEqual([]);
+      expect(sonuc.stdout).toContain("yeniden kuruldu on-kapi");
+    }
+  });
+
+  it("kutu yoksa Compose'la açılır, yeniden kuruldu denmez", () => {
+    const sonuc = calistir({ "ornek-magaza": 1 }, { kutuVar: false });
+    expect(sonuc.status).toBe(0);
+    expect(compose(sonuc.cagrilar)).toHaveLength(2);
+    expect(sonuc.stdout).not.toContain("yeniden kuruldu");
+    expect(sonuc.cagrilar.filter((c) => c.includes("caddy reload"))).toEqual([]);
+  });
+
+  it("geçersiz kod adı betiğe girmez", () => {
+    expect(() => onKapiyiAcmaBetigi({ "kotu;rm": 1 }, undefined, "x")).toThrow();
   });
 });
