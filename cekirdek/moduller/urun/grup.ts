@@ -21,6 +21,7 @@ import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
 import { iceAktarmaKimligi } from "../demo/model.ts";
 import { dosyalar } from "../dosya/model.ts";
+import { aramaDenetimleri, aramaSutunlari } from "../gorunurluk/arama-sutunlari.ts";
 import { urunler } from "./model.ts";
 
 export const grupTablosu = <Ad extends string>(ad: Ad) =>
@@ -32,6 +33,8 @@ export const grupTablosu = <Ad extends string>(ad: Ad) =>
       adres_adi: text().notNull(),
       // Etiket için bugün girilmez (kart 0078); alan iki grupta aynı biçim için vardır.
       aciklama: text(),
+      // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin kalıptan üretir.
+      ...aramaSutunlari(),
       // Dosya deposundaki görsel (kart 0111). Etiket için girilmez; alan iki grupta aynı biçim için vardır.
       // Dosya silinme işaretiyle silindiği için bağ kalıcı silmeyi engeller.
       logo_kimligi: uuid().references(() => dosyalar.kimlik, { onDelete: "restrict" }),
@@ -48,6 +51,7 @@ export const grupTablosu = <Ad extends string>(ad: Ad) =>
       uniqueIndex(`${ad}_adres_adi`)
         .on(tablo.adres_adi)
         .where(sql`${tablo.silinme_zamani} is null`),
+      ...aramaDenetimleri(ad, tablo),
     ],
   );
 export type GrupTablosu = ReturnType<typeof grupTablosu<string>>;

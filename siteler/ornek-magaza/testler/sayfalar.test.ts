@@ -32,11 +32,11 @@ describe("Örnek Mağaza'nın sayfaları", () => {
     ]);
   });
 
-  it("yayındaki sayfalar vitrinde açılır, taslak açılmaz; Hakkımızda'nın kendi açıklaması var", async () => {
+  it("yayındaki sayfalar vitrinde açılır, taslak açılmaz; Hakkımızda'nın arama açıklaması var (kart 0470: sayfanın açıklaması arama açıklamasıdır)", async () => {
     const hakkimizda = await kayitAdresiniCoz(vt, "sayfa", "hakkimizda");
     expect(hakkimizda.sonuc).toBe("kayit");
     if (hakkimizda.sonuc !== "kayit") return;
-    expect(hakkimizda.kayit.aciklama).not.toBeNull();
+    expect(hakkimizda.kayit.aramaAciklamasi).not.toBeNull();
     expect((await vitrinSabitSayfasi(vt, hakkimizda.kayit.kimlik))?.icerik).toContain("<h3>");
     // Paketin yer tutucusuna mağazanın adı kondu (karar 0203).
     const icerik = (await vitrinSabitSayfasi(vt, hakkimizda.kayit.kimlik))?.icerik ?? "";
@@ -44,7 +44,7 @@ describe("Örnek Mağaza'nın sayfaları", () => {
     expect(JSON.stringify(hakkimizda.kayit)).not.toContain("{magazaAdi}");
     expect(icerik).not.toContain("{magazaAdi}");
     const iletisim = await kayitAdresiniCoz(vt, "sayfa", "iletisim");
-    expect(iletisim.sonuc === "kayit" && iletisim.kayit.aciklama).toBeNull();
+    expect(iletisim.sonuc === "kayit" && iletisim.kayit.aramaAciklamasi).toBeNull();
     expect(await kayitAdresiniCoz(vt, "sayfa", "sss")).toEqual({ sonuc: "yok" });
   });
 });

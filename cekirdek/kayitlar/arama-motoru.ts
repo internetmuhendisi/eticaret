@@ -34,3 +34,17 @@ export const siteHaritasiParcasiniCoz = (
   const tur = siteHaritasiTurleri.find((aday) => aday === eslesme[1]);
   return tur === undefined ? null : { tur, sira: Number(eslesme[2]) };
 };
+
+// Kaydın arama motoru başlığı ve açıklaması (kart 0470, karar 0266). Uyarı sınırı arama sonucunda kesilmeden
+// görünen yaklaşık uzunluktur, panel aşılınca uyarır ama kaydeder; en çok sınırı kayda girmez (alanın hatası).
+// Veritabanı da en çok sınırını denetler (değişiklik 0093).
+export const aramaMotoruSinirlari = {
+  baslikUyari: 60,
+  baslik: 120,
+  aciklamaUyari: 160,
+  aciklama: 320,
+} as const;
+
+// Arama başlığı ve açıklaması olan kayıt türleri; ana sayfanınki mağaza ayarıdır (anaSayfaAramaMotoru).
+export const aramaMotoruAlanlari = ["aramaBasligi", "aramaAciklamasi"] as const;
+export type AramaMotoruAlani = (typeof aramaMotoruAlanlari)[number];

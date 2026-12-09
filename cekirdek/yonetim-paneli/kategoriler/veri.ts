@@ -4,12 +4,16 @@
 import { type GorselSecenegi, gorselSecenekleri } from "../../moduller/duzen/secenekler";
 import { kategorilerinUrunSayilari, kategorileriOku } from "../../moduller/kategori/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
+import { type AramaOnizlemesi, aramaOnizlemesi } from "../arama-motoru/veri";
 
 export type KategoriDali = {
   kimlik: string;
   ad: string;
   adresAdi: string;
   aciklama?: string;
+  // Arama motoru başlığı ve açıklaması (kart 0470).
+  aramaBasligi?: string;
+  aramaAciklamasi?: string;
   // Boşsa (null) en üsttedir.
   ust: string | null;
   gorsel?: string;
@@ -23,6 +27,8 @@ export type KategorilerEkraniVerisi = {
   // Seçilebilir görseller; sitedeki görselleri görme izni (dosya.gor) yoksa yok: görsel ne satırda ne formda
   // görünür (önizleme ucu o izni ister; bağımsız kontrolün bulgusu).
   gorseller: GorselSecenegi[] | undefined;
+  // Arama motoru bölümünün önizlemesi (kart 0470); kaydın yolunu form ekler.
+  arama: AramaOnizlemesi;
 };
 
 export const kategorilerEkraniVerisi = async (
@@ -45,6 +51,10 @@ export const kategorilerEkraniVerisi = async (
       ad: kategori.ad,
       adresAdi: kategori.adresAdi,
       ...(kategori.aciklama === undefined ? {} : { aciklama: kategori.aciklama }),
+      ...(kategori.aramaBasligi === undefined ? {} : { aramaBasligi: kategori.aramaBasligi }),
+      ...(kategori.aramaAciklamasi === undefined
+        ? {}
+        : { aramaAciklamasi: kategori.aramaAciklamasi }),
       ust,
       ...(kategori.gorsel === undefined ? {} : { gorsel: kategori.gorsel }),
       urun: sayilar.get(kategori.kimlik) ?? 0,
@@ -54,5 +64,5 @@ export const kategorilerEkraniVerisi = async (
     return dal;
   });
   for (const dal of dallar) dal.altlar = altlari.get(dal.kimlik) ?? [];
-  return { agac: altlari.get(null) ?? [], gorseller };
+  return { agac: altlari.get(null) ?? [], gorseller, arama: await aramaOnizlemesi("kategori") };
 };

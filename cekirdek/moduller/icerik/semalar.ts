@@ -5,6 +5,7 @@ import { blogPanelSiralamalari, blogSinirlari, blogYaziDurumlari } from "../../k
 import { adresAdiKalibi, adresAdiUzunlugu } from "../../metinler/adres-adi.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
 import { kayitMetni } from "../degisiklik-kaydi/deger.ts";
+import { aramaMotoruGirdisi } from "../gorunurluk/arama-alanlari.ts";
 
 export const icerikHatalari = [
   "kayda-uygun-degil",
@@ -61,6 +62,8 @@ export const blogYazisiGirdisi = z.strictObject({
   baslik: alanlar.baslik,
   adresAdi: alanlar.adresAdi.optional(),
   ozet: alanlar.ozet.optional(),
+  // Arama motoru başlığı ve açıklaması (kart 0470).
+  ...aramaMotoruGirdisi,
   icerik: alanlar.icerik.optional(),
   kapak: alanlar.kapak.optional(),
   kategori: alanlar.kategori.optional(),
@@ -75,6 +78,7 @@ export const blogYazisiDegisikligi = z.strictObject({
   baslik: alanlar.baslik.optional(),
   adresAdi: alanlar.adresAdi.optional(),
   ozet: alanlar.ozet.nullable().optional(),
+  ...aramaMotoruGirdisi,
   icerik: alanlar.icerik.optional(),
   kapak: alanlar.kapak.nullable().optional(),
   kategori: alanlar.kategori.nullable().optional(),

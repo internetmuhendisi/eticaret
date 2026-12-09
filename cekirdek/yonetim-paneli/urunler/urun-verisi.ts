@@ -26,6 +26,7 @@ import { calisanSiteninUrunServisi } from "../../moduller/urun/servis";
 import { calisanSiteninVergiServisi } from "../../moduller/vergi/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import { kayitAdresleri } from "../../vitrin/adresler";
+import { type AramaOnizlemesi, aramaOnizlemesi } from "../arama-motoru/veri";
 import { type FiyatStokVerisi, fiyatStokVerisi } from "./fiyat-stok-verisi";
 import type { GaleriFormOgesi } from "./galeri-formu";
 import { type BirlesimFormu, birlesimAnahtari, type VaryantFormu } from "./varyant-formu";
@@ -39,6 +40,9 @@ export type UrunFormu = {
   kisaAciklama: string;
   // Biçimli metin (HTML); boşsa boş metin.
   uzunAciklama: string;
+  // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin kalıptan üretir.
+  aramaBasligi: string;
+  aramaAciklamasi: string;
   kategoriler: SeciliKayit[];
   marka: SeciliKayit | null;
   etiketler: SeciliKayit[];
@@ -109,6 +113,8 @@ export type UrunEkraniVerisi = {
   bicim: BicimAyarlari;
   // Fiyat ve stok bölümlerinin verisi (kart 0265).
   fiyatStok: FiyatStokVerisi;
+  // Arama motoru bölümünün önizlemesi (kart 0470).
+  arama: AramaOnizlemesi;
   izinler: {
     degistir: boolean;
     sil: boolean;
@@ -124,6 +130,8 @@ const bos: Omit<UrunFormu, "vergiSinifi"> = {
   adresAdi: "",
   kisaAciklama: "",
   uzunAciklama: "",
+  aramaBasligi: "",
+  aramaAciklamasi: "",
   kategoriler: [],
   marka: null,
   etiketler: [],
@@ -168,6 +176,10 @@ export const urunEkraniVerisi = async (
     .filter((sinifi) => !sinifi.silindi || sinifi.kimlik === urun?.vergiSinifi)
     .map(({ kimlik: k, ad, silindi }) => ({ kimlik: k, ad, ...(silindi ? { silindi } : {}) }));
   const ortak = {
+    arama: await aramaOnizlemesi(
+      "urun",
+      urun === undefined ? undefined : kayitAdresleri.urun(urun.adresAdi),
+    ),
     vergiSiniflari,
     ozellikler: ozellikler.map((ozellik) => ({
       kimlik: ozellik.kimlik,
@@ -332,6 +344,8 @@ export const urunEkraniVerisi = async (
       kisaAciklama: urun.kisaAciklama ?? "",
       // Vitrinin gördüğü hâli: düz metin açıklama paragraflara çevrilir, düzenleyici satır sonlarını yitirmez.
       uzunAciklama: aciklamayiTemizle(urun.uzunAciklama) ?? "",
+      aramaBasligi: urun.aramaBasligi ?? "",
+      aramaAciklamasi: urun.aramaAciklamasi ?? "",
       kategoriler: kategoriAdlari,
       marka: urun.marka === null ? null : (adiyla(markalar, [urun.marka])[0] ?? null),
       etiketler: adiyla(etiketler, urun.etiketler),

@@ -46,6 +46,12 @@ import { siralamaMetinleri } from "../../metinler/siralama-metinleri";
 import { kategoriHataMetinleri } from "../../moduller/kategori/semalar";
 import { kategoriYollari } from "../../moduller/kategori/yol";
 import { kayitAdresleri } from "../../vitrin/adresler";
+import {
+  AramaMotoruBolumu,
+  type AramaMotoruFormu,
+  aramaMotoruAlanAdlari,
+  aramaMotoruGirdisi,
+} from "../arama-motoru/bolum";
 import { EylemDugmesi } from "../eylem-dugmesi";
 import { AlanKabi, KaydetCubugu, PanelAlani, PanelFormu } from "../form/panel-formu";
 import { GorselSecimi } from "../gorsel-secimi";
@@ -359,7 +365,14 @@ export function KategorilerIcerigi() {
 }
 
 const enUst = "__en-ust";
-const formAlanlari = ["ad", "ust", "adresAdi", "aciklama", "gorsel"] as const;
+const formAlanlari = [
+  "ad",
+  "ust",
+  "adresAdi",
+  "aciklama",
+  "gorsel",
+  ...aramaMotoruAlanAdlari,
+] as const;
 
 function KategoriFormu({
   kategori,
@@ -385,6 +398,10 @@ function KategoriFormu({
   const [adresAdi, setAdresAdi] = useState(kategori?.adresAdi ?? "");
   const [aciklama, setAciklama] = useState(kategori?.aciklama ?? "");
   const [gorsel, setGorsel] = useState<string | undefined>(kategori?.gorsel);
+  const [arama, setArama] = useState<AramaMotoruFormu>({
+    aramaBasligi: kategori?.aramaBasligi ?? "",
+    aramaAciklamasi: kategori?.aramaAciklamasi ?? "",
+  });
   const [degisti, setDegisti] = useState(false);
   const { pf, kaydet } = useKodluForm(kategoriHataMetinleri, formAlanlari, degisti);
   const degistir =
@@ -408,6 +425,7 @@ function KategoriFormu({
       ad,
       ust,
       aciklama: aciklama.trim() === "" ? null : aciklama,
+      ...aramaMotoruGirdisi(arama, kategori === undefined),
       // Görseli görmeyen yönetici görseli değiştirmez: alan gönderilmez.
       ...(veri.gorseller === undefined ? {} : { gorsel: gorsel ?? null }),
     };
@@ -531,6 +549,15 @@ function KategoriFormu({
           />
         </AlanKabi>
       )}
+      <AramaMotoruBolumu
+        kimlik="kategori-arama-motoru"
+        cerceve="yok"
+        onizleme={{ ...veri.arama, yol: kayitAdresleri.kategori(ornekAdresAdi) }}
+        kayit={{ ad, aciklama }}
+        form={arama}
+        degistir={(alan, deger) => degistir(setArama)({ ...arama, [alan]: deger })}
+        izinli
+      />
       <KaydetCubugu vazgec={vazgec} kaydetEtiketi={metin("ortak.islem.kaydet")} />
     </PanelFormu>
   );

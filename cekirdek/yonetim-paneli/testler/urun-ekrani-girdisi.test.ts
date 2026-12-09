@@ -12,6 +12,8 @@ const form: UrunFormu = {
   adresAdi: "kupa",
   kisaAciklama: "",
   uzunAciklama: "<p>Açıklama</p>",
+  aramaBasligi: "",
+  aramaAciklamasi: "",
   kategoriler: [{ kimlik: "k1", ad: "Kupalar" }],
   marka: null,
   etiketler: [],

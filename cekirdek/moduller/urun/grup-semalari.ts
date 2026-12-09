@@ -5,6 +5,7 @@ import { z } from "zod";
 import { adresAdiKalibi, adresAdiUzunlugu } from "../../metinler/adres-adi.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
 import { kayitMetni } from "../degisiklik-kaydi/deger.ts";
+import { aramaMotoruGirdisi } from "../gorunurluk/arama-alanlari.ts";
 
 export const grupHatalari = [
   "kayda-uygun-degil",
@@ -39,12 +40,16 @@ export const grupGirdisi = ({ aciklama, logo }: GrupAlanlari) =>
     adresAdi: alanlar.adresAdi.optional(),
     ...(aciklama ? { aciklama: alanlar.aciklama.optional() } : {}),
     ...(logo ? { logo: alanlar.logo.optional() } : {}),
+    // Arama motoru başlığı ve açıklaması (kart 0470): iki grupta da girilir.
+    ...aramaMotoruGirdisi,
   });
 export type GrupGirdisi = {
   ad: string;
   adresAdi?: string | undefined;
   aciklama?: string | undefined;
   logo?: string | undefined;
+  aramaBasligi?: string | null | undefined;
+  aramaAciklamasi?: string | null | undefined;
 };
 
 // Yalnız verilen alan değişir; açıklamayı ya da logoyu kaldırmak için null.
@@ -54,12 +59,15 @@ export const grupDegisikligi = ({ aciklama, logo }: GrupAlanlari) =>
     adresAdi: alanlar.adresAdi.optional(),
     ...(aciklama ? { aciklama: alanlar.aciklama.nullable().optional() } : {}),
     ...(logo ? { logo: alanlar.logo.nullable().optional() } : {}),
+    ...aramaMotoruGirdisi,
   });
 export type GrupDegisikligi = {
   ad?: string | undefined;
   adresAdi?: string | undefined;
   aciklama?: string | null | undefined;
   logo?: string | null | undefined;
+  aramaBasligi?: string | null | undefined;
+  aramaAciklamasi?: string | null | undefined;
 };
 
 // Marka ve etiket uçlarının girdileri (kart 0261). Grubun alanları servis şemasıyla doğrulanır (grupGirdisi,

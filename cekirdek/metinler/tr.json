@@ -90,6 +90,7 @@
       "satisUlkeleri": "Mağazanın satış yaptığı ülkeler.",
       "teslimatUlkeleri": "Mağazanın teslimat yaptığı ülkeler.",
       "magazaAdi": "Vitrinde, panelde ve e-postalarda görünen mağaza adı.",
+      "anaSayfaAramaMotoru": "Ana sayfanın arama motorlarında görünen başlığı ve açıklaması. Boşsa mağaza adı ve kalıptan üretilen açıklama kullanılır.",
       "iletisimEpostasi": "Müşterilerin mağazaya yazacağı e-posta adresi.",
       "iletisimTelefonu": "Müşterilerin mağazayı arayacağı telefon, ülke koduyla.",
       "magazaAdresi": "Mağazanın adresi. Yasal metinlerde görünür, vergi hesabında bölgesi bulunamayan adres yerine kullanılır.",
@@ -1056,6 +1057,23 @@
       "bulunamadi": "Bu kayıt artık yok; liste yenilendi.",
       "ayniAdli": "{ad}, {sira}. sıradaki",
       "hazirHedefAcilamadi": "Sayfayı eklemek için soldan öğe alabilen bir menü seçin ya da yeni bir menü ekleyin, sonra \"Öğe ekle\"ye basın."
+    },
+    "aramaMotoru": {
+      "baslik": "Arama motoru",
+      "aciklama": "Google ve Bing'in arama sonucunda gösterdiği başlık ve açıklama. Boş bırakırsanız mağazanın kalıbından üretilir.",
+      "aramaBasligi": "Arama başlığı",
+      "aramaAciklamasi": "Arama açıklaması",
+      "sayac": "{sayi} / {uyari} harf.",
+      "sayacBaslik": "{sayi} / {uyari} harf, mağaza adıyla birlikte.",
+      "baslikBos": "Boş bırakırsanız kaydın adı kullanılır.",
+      "baslikBosAnaSayfa": "Boş bırakırsanız mağaza adı kullanılır.",
+      "aciklamaBos": "Boş bırakırsanız kaydın açıklamasından ya da kalıptan üretilir.",
+      "aciklamaBosAnaSayfa": "Boş bırakırsanız mağazanın kalıbından üretilir.",
+      "sinirAsildi": "En çok {sinir} harf yazabilirsiniz; bu hâliyle kaydedilmez.",
+      "uzun": "Arama sonucunda yaklaşık {uyari} harften sonrası kısaltılır. Kaydedebilirsiniz; en çok {sinir} harf.",
+      "onizleme": "Arama sonucunda böyle görünür",
+      "kapaliBaslik": "Mağazanız arama motorlarına kapalı.",
+      "kapali": "Buraya yazdıklarınız mağaza açıldığında görünür. Açılmasını altyapı ekibinden isteyin."
     },
     "bolumFormu": {
       "secilmedi": "Seçilmedi",
@@ -3076,8 +3094,6 @@
       "adresAdi": "Adres adı",
       "adresAdiAciklamasi": "Sayfanın vitrindeki adresi. Değiştirirseniz eski adres yenisine yönlenir.",
       "icerik": "İçerik",
-      "aciklama": "Arama motoru açıklaması",
-      "aciklamaAciklamasi": "Arama sonuçlarında sayfanın altında görünen kısa metin. Boşsa içeriğin başı kullanılır.",
       "yayinDurumu": "Yayın durumu",
       "kaydet": "Kaydet",
       "ekle": "Sayfayı kaydet",
@@ -3579,7 +3595,7 @@
       "ad": "Kopyanın adı",
       "kopyala": "Kopyala",
       "kopyalanan": "Açıklamalar, kategori, marka, etiketler, özellikler, seçenekler ve birleşimler, fiyatlar, görseller ve videolar ve ilgili ürünler kopyalanır.",
-      "kopyalanmayan": "Kopyalanmayanlar: stok kodu ve barkod (her ürünün kendisine özeldir, boş kalır), stok (0), yorumlar, favoriler, fiyat ve stok geçmişi.",
+      "kopyalanmayan": "Kopyalanmayanlar: stok kodu ve barkod (her ürünün kendisine özeldir, boş kalır), stok (0), yorumlar, favoriler, fiyat ve stok geçmişi, arama başlığı ve açıklaması (kopyada boş kalır, kalıptan üretilir).",
       "digerIslemler": "Diğer işlemler: {ad}",
       "islemler": "İşlemler",
       "acildi": {
@@ -3595,7 +3611,7 @@
         "adKayit": "Ad yalnız bir e-posta adresinden ya da giriş anahtarından oluşamaz. Adı değiştirin."
       },
       "kopyalananFiyatsiz": "Açıklamalar, kategori, marka, etiketler, özellikler, seçenekler ve birleşimler, görseller ve videolar ve ilgili ürünler kopyalanır.",
-      "kopyalanmayanFiyatsiz": "Kopyalanmayanlar: fiyatlar (fiyatı değiştirme izniniz yok; kopya fiyatsız açılır, fiyatı mağaza sahibi girer), stok kodu ve barkod (her ürünün kendisine özeldir, boş kalır), stok (0), yorumlar, favoriler, fiyat ve stok geçmişi.",
+      "kopyalanmayanFiyatsiz": "Kopyalanmayanlar: fiyatlar (fiyatı değiştirme izniniz yok; kopya fiyatsız açılır, fiyatı mağaza sahibi girer), stok kodu ve barkod (her ürünün kendisine özeldir, boş kalır), stok (0), yorumlar, favoriler, fiyat ve stok geçmişi, arama başlığı ve açıklaması (kopyada boş kalır, kalıptan üretilir).",
       "kaydedilmemis": "Bu sayfada kaydedilmemiş değişiklik var. Kopya ürünün kaydedilmiş hâlinden yapılır; kaydetmediğiniz değişiklikler kaybolur. Önce kaydetmek için Vazgeç'e basın."
     },
     "arama": {

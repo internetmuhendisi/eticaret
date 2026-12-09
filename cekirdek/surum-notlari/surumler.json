@@ -869,5 +869,14 @@
     ],
     "degisiklikler": ["0092_karsilama"],
     "istekler": []
+  },
+  "0.104.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Ürün, kategori, marka, etiket, blog yazısı ve sayfa ekranlarında arama motorunda görünecek başlığı ve açıklamayı yazabilirsiniz; ana sayfanınki Mağaza bilgileri'ndedir."
+    ],
+    "degisiklikler": ["0093_arama-motoru-alanlari"],
+    "istekler": []
   }
 }

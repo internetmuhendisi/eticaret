@@ -9,6 +9,8 @@ const kayitli: BlogYazisiFormu = {
   baslik: "Kış",
   adresAdi: "kis",
   ozet: "Özet",
+  aramaBasligi: "",
+  aramaAciklamasi: "",
   icerik: "<p>İçerik</p>",
   kapak: { dosya: "d", metin: "Kapak" },
   kategori: "k",

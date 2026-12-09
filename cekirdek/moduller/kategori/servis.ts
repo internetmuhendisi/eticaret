@@ -49,6 +49,9 @@ export type Kategori = {
   ad: string;
   adresAdi: string;
   aciklama?: string;
+  // Arama motoru başlığı ve açıklaması (kart 0470); yoksa vitrin kalıptan üretir.
+  aramaBasligi?: string;
+  aramaAciklamasi?: string;
   // Boşsa (null) en üsttedir.
   ust: string | null;
   sira: number;
@@ -61,6 +64,8 @@ type KategoriKaydi = {
   ad: string;
   adresAdi: string;
   aciklama: string | null;
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
   ust: string | null;
   sira: number;
   gorsel: string | null;
@@ -99,6 +104,8 @@ const kategoriAlanlari = {
   ad: kategoriler.ad,
   adresAdi: kategoriler.adres_adi,
   aciklama: kategoriler.aciklama,
+  aramaBasligi: kategoriler.arama_basligi,
+  aramaAciklamasi: kategoriler.arama_aciklamasi,
   ust: kategoriler.ust_kimligi,
   sira: kategoriler.sira,
   gorsel: kategoriler.gorsel_kimligi,
@@ -110,6 +117,8 @@ const okunan = (satir: {
   ad: string;
   adresAdi: string;
   aciklama: string | null;
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
   ust: string | null;
   sira: number;
   gorsel: string | null;
@@ -119,6 +128,8 @@ const okunan = (satir: {
   ad: satir.ad,
   adresAdi: satir.adresAdi,
   ...(satir.aciklama === null ? {} : { aciklama: satir.aciklama }),
+  ...(satir.aramaBasligi === null ? {} : { aramaBasligi: satir.aramaBasligi }),
+  ...(satir.aramaAciklamasi === null ? {} : { aramaAciklamasi: satir.aramaAciklamasi }),
   ust: satir.ust,
   sira: satir.sira,
   ...(satir.gorsel === null ? {} : { gorsel: satir.gorsel }),
@@ -201,6 +212,8 @@ const degisebilenKategori = async (islem: VeritabaniIslemi, kimlik: string) => {
     ad: satir.ad,
     adresAdi: satir.adresAdi,
     aciklama: satir.aciklama,
+    aramaBasligi: satir.aramaBasligi,
+    aramaAciklamasi: satir.aramaAciklamasi,
     ust: satir.ust,
     sira: satir.sira,
     gorsel: satir.gorsel,
@@ -212,6 +225,8 @@ const kategoriSatiri = (kayit: KategoriKaydi) => ({
   ad: kayit.ad,
   adres_adi: kayit.adresAdi,
   aciklama: kayit.aciklama,
+  arama_basligi: kayit.aramaBasligi,
+  arama_aciklamasi: kayit.aramaAciklamasi,
   ust_kimligi: kayit.ust,
   sira: kayit.sira,
   gorsel_kimligi: kayit.gorsel,
@@ -247,6 +262,8 @@ export const kategoriEkle = async (
       ad: girdi.ad,
       adresAdi: girdi.adresAdi ?? (await bosAdresAdiBul(islem, "kategori", girdi.ad, kimlik)),
       aciklama: girdi.aciklama ?? null,
+      aramaBasligi: girdi.aramaBasligi ?? null,
+      aramaAciklamasi: girdi.aramaAciklamasi ?? null,
       ust: girdi.ust,
       sira: girdi.sira ?? (await sonrakiSira(islem, girdi.ust)),
       gorsel: girdi.gorsel,
@@ -282,11 +299,23 @@ export const kategoriDegistir = async (
       ad: girdi.ad ?? eski.ad,
       adresAdi: girdi.adresAdi ?? eski.adresAdi,
       aciklama: girdi.aciklama === undefined ? eski.aciklama : girdi.aciklama,
+      aramaBasligi: girdi.aramaBasligi === undefined ? eski.aramaBasligi : girdi.aramaBasligi,
+      aramaAciklamasi:
+        girdi.aramaAciklamasi === undefined ? eski.aramaAciklamasi : girdi.aramaAciklamasi,
       ust,
       sira: girdi.sira ?? (tasindi ? await sonrakiSira(islem, ust) : eski.sira),
       gorsel: girdi.gorsel === undefined ? eski.gorsel : girdi.gorsel,
     };
-    const alanlar = ["ad", "adresAdi", "aciklama", "ust", "sira", "gorsel"] as const;
+    const alanlar = [
+      "ad",
+      "adresAdi",
+      "aciklama",
+      "aramaBasligi",
+      "aramaAciklamasi",
+      "ust",
+      "sira",
+      "gorsel",
+    ] as const;
     const degisen = alanlar.filter((alan) => eski[alan] !== yeni[alan]);
     if (degisen.length === 0) return;
     if (yeni.gorsel !== eski.gorsel) await gorseliDenetle(islem, yeni.gorsel);

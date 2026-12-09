@@ -31,7 +31,7 @@ export const sayfalariYaz = async (
       adresAdi: await adresAdi(sayfa.adresAdi),
       baslik: magazaAdiniYerlestir(sayfa.baslik, ad),
       icerik: magazaAdiniYerlestir(sayfa.icerik, ad, { html: true }),
-      ...(sayfa.aciklama === undefined
+      ...(sayfa.aciklama === undefined || sayfa.aciklama === null
         ? {}
         : { aciklama: magazaAdiniYerlestir(sayfa.aciklama, ad) }),
     });

@@ -61,8 +61,13 @@ export const kayitSayfasininBilgisi = async (
   const sonuc = await coz(tur, (await parametreler).adresAdi);
   if (sonuc.sonuc === "yok") return bulunamadiSayfaBilgisi();
   const kayit = await sayfaninKaydi(tur, parametreler, sorgu);
-  const aciklama = kayit.aciklama ?? (await yedekAciklama?.(kayit)) ?? null;
-  return kayitSayfaBilgisi(tur, { ad: kayit.ad, aciklama, adresAdi: kayit.adresAdi });
+  // Arama motoru açıklaması varsa yedek okunmaz: kural onu önce kullanır (sayfa-bilgisi.ts), sonuç aynıdır; koşul
+  // yalnız gereksiz okumayı önler.
+  const aciklama =
+    kayit.aciklama ??
+    (kayit.aramaAciklamasi === null ? await yedekAciklama?.(kayit) : undefined) ??
+    null;
+  return kayitSayfaBilgisi(tur, { ...kayit, aciklama });
 };
 
 export function KayitSayfasi({

@@ -28,6 +28,9 @@ export type AdresliKayit = {
   ad: string;
   adresAdi: string;
   aciklama: string | null;
+  // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin addan ve açıklamadan üretir (sayfa-bilgisi.ts).
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
 };
 
 export type AdresSonucu =
@@ -42,24 +45,32 @@ const kaynaklar = (an: Date | undefined) =>
     kategori: {
       tablo: kategoriler,
       ad: kategoriler.ad,
+      aramaBasligi: kategoriler.arama_basligi,
+      aramaAciklamasi: kategoriler.arama_aciklamasi,
       aciklama: kategoriler.aciklama,
       acik: isNull(kategoriler.silinme_zamani),
     },
     marka: {
       tablo: markalar,
       ad: markalar.ad,
+      aramaBasligi: markalar.arama_basligi,
+      aramaAciklamasi: markalar.arama_aciklamasi,
       aciklama: markalar.aciklama,
       acik: isNull(markalar.silinme_zamani),
     },
     etiket: {
       tablo: etiketler,
       ad: etiketler.ad,
+      aramaBasligi: etiketler.arama_basligi,
+      aramaAciklamasi: etiketler.arama_aciklamasi,
       aciklama: etiketler.aciklama,
       acik: isNull(etiketler.silinme_zamani),
     },
     urun: {
       tablo: urunler,
       ad: urunler.ad,
+      aramaBasligi: urunler.arama_basligi,
+      aramaAciklamasi: urunler.arama_aciklamasi,
       aciklama: urunler.kisa_aciklama,
       acik: vitrinKosulu("sayfa", { ...(an === undefined ? {} : { an }), tukenenUrun: "goster" }),
     },
@@ -67,14 +78,19 @@ const kaynaklar = (an: Date | undefined) =>
     "blog-yazisi": {
       tablo: blogYazilari,
       ad: blogYazilari.baslik,
+      aramaBasligi: blogYazilari.arama_basligi,
+      aramaAciklamasi: blogYazilari.arama_aciklamasi,
       aciklama: blogYazilari.ozet,
       acik: blogYazisiVitrinde(an),
     },
-    // Kart 0273: sabit sayfa; adı başlığıdır, açıklaması arama motoru açıklamasıdır (boşsa sayfa içerikten üretir).
+    // Kart 0273: sabit sayfa; adı başlığıdır. Açıklaması arama motoru açıklamasıdır (kart 0470: aramaAciklamasi).
     sayfa: {
       tablo: sabitSayfalar,
       ad: sabitSayfalar.baslik,
-      aciklama: sabitSayfalar.aciklama,
+      // Sabit sayfanın kendi açıklaması arama motoru açıklamasıdır; boşsa sayfa içerikten üretir.
+      aciklama: sql<string | null>`null`,
+      aramaBasligi: sabitSayfalar.arama_basligi,
+      aramaAciklamasi: sabitSayfalar.aciklama,
       acik: sabitSayfaVitrinde(),
     },
   }) as const satisfies Record<AdresliKayitTuru, unknown>;
@@ -89,7 +105,7 @@ export const kayitAdresiniCoz = async (
   { an }: { an?: Date } = {},
 ): Promise<AdresSonucu> => {
   if (!adresAdiGecerliMi(adresAdi)) return { sonuc: "yok" };
-  const { tablo, ad, aciklama, acik } = kaynaklar(an)[tur];
+  const { tablo, ad, aciklama, aramaBasligi, aramaAciklamasi, acik } = kaynaklar(an)[tur];
   // Adı şu an silinmemiş bir kayıt taşıyorsa o adın en yeni sahibidir (ad silinmemişler arasında tekildir;
   // eski sahibi adı ondan önce bırakmıştır). Sayfası açılıyorsa odur, açılmıyorsa (taslak ürün) adres bulunamaz:
   // adın eski sahibine yönlendirilmez.
@@ -99,6 +115,8 @@ export const kayitAdresiniCoz = async (
       ad,
       adresAdi: tablo.adres_adi,
       aciklama,
+      aramaBasligi,
+      aramaAciklamasi,
       acik: sql<boolean>`${acik}`,
     })
     .from(tablo)

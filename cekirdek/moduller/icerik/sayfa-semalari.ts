@@ -5,6 +5,7 @@ import { sabitSayfaDurumlari, sabitSayfaSinirlari } from "../../kayitlar/sayfa.t
 import { adresAdiKalibi, adresAdiUzunlugu } from "../../metinler/adres-adi.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
 import { kayitMetni } from "../degisiklik-kaydi/deger.ts";
+import { aramaAciklamasiSemasi, aramaBasligiSemasi } from "../gorunurluk/arama-alanlari.ts";
 
 export const sabitSayfaHatalari = [
   "kayda-uygun-degil",
@@ -37,8 +38,9 @@ export const sabitSayfaAlanlari = {
   adresAdi,
   // Biçimli metin (HTML). Kayda girmez; vitrin yazarken temizler (aciklamayiTemizle). Boş olabilir.
   icerik: z.string().max(sabitSayfaSinirlari.icerik),
-  // Arama motoru açıklaması; düz metin.
-  aciklama: kayitMetni(sabitSayfaSinirlari.aciklama),
+  // Arama motoru açıklaması ve başlığı: bütün kayıtların ortak kuralı (kart 0470). Boş yazı alanı boşaltır.
+  aciklama: aramaAciklamasiSemasi,
+  aramaBasligi: aramaBasligiSemasi,
   durum: z.enum(sabitSayfaDurumlari),
 };
 
@@ -48,6 +50,7 @@ export const sabitSayfaGirdisi = z.strictObject({
   adresAdi: sabitSayfaAlanlari.adresAdi.optional(),
   icerik: sabitSayfaAlanlari.icerik.optional(),
   aciklama: sabitSayfaAlanlari.aciklama.optional(),
+  aramaBasligi: sabitSayfaAlanlari.aramaBasligi.optional(),
   durum: sabitSayfaAlanlari.durum.default("taslak"),
 });
 export type SabitSayfaGirdisi = z.input<typeof sabitSayfaGirdisi>;
@@ -57,7 +60,8 @@ export const sabitSayfaDegisikligi = z.strictObject({
   baslik: sabitSayfaAlanlari.baslik.optional(),
   adresAdi: sabitSayfaAlanlari.adresAdi.optional(),
   icerik: sabitSayfaAlanlari.icerik.optional(),
-  aciklama: sabitSayfaAlanlari.aciklama.nullable().optional(),
+  aciklama: sabitSayfaAlanlari.aciklama.optional(),
+  aramaBasligi: sabitSayfaAlanlari.aramaBasligi.optional(),
   durum: sabitSayfaAlanlari.durum.optional(),
 });
 export type SabitSayfaDegisikligi = z.input<typeof sabitSayfaDegisikligi>;

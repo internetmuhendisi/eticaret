@@ -22,9 +22,9 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0469 bitmiş olmalı: 
 
 ## Bitti sayılır
 
-- [ ] Seçilen her kayıtta alan var, boşken şablon çalışıyor; testleri yeşil, şablona düşme bozulunca kırmızı.
-- [ ] Panelde önizleme ve sınır; tarayıcı testi ve tarama yeşil.
-- [ ] Taslakla karşılaştırıldı, yardım içeriği ve kontrol tablosu güncellendi.
+- [x] Seçilen her kayıtta alan var, boşken şablon çalışıyor; testleri yeşil, şablona düşme bozulunca kırmızı. (Altı tür ve ana sayfa; değişiklik 0093, çekirdek 0.104.0. Yirmi bir bozma kırmızıya düştü, liste kontrol tablosunda.)
+- [x] Panelde önizleme ve sınır; tarayıcı testi ve tarama yeşil. (`arama-motoru.test.ts`: ürün ve kategori klavyeyle, vitrinde sonuç, iki renkte ve üç genişlikte tarama. Marka, etiket, blog yazısı, sabit sayfa ve ana sayfanın vitrindeki sonucu tarayıcıda ölçülmez, servis ve kural testlerindedir.)
+- [x] Taslakla karşılaştırıldı, yardım içeriği ve kontrol tablosu güncellendi. (Taslakla farklar: ürün ekranında sekme şeridi yok, bölümler alt alta (taslağın kısaltması); önizlemede site ikonu ve fiyat, puan satırı yok: tarif önizlemeyi site adı, adres, başlık ve açıklama diye tanımlar, yapılandırılmış veri kart 0379'dadır. Taslaktaki "fiyat, stok ve puan arama motoruna gider" notu bugün doğru olmadığı için yazılmadı. Panelde ayrı yardım modülü yok; bölümün açıklaması, ipuçları ve kapalı site notu yazıldı, kural dosyaları ve uç belgesi güncellendi.)
 
 ## Durum
 

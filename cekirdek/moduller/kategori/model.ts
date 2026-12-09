@@ -32,6 +32,7 @@ import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
 import { iceAktarmaKimligi } from "../demo/model.ts";
 import { dosyalar } from "../dosya/model.ts";
+import { aramaDenetimleri, aramaSutunlari } from "../gorunurluk/arama-sutunlari.ts";
 import { urunler } from "../urun/model.ts";
 
 export const kategoriler = pgTable(
@@ -41,6 +42,8 @@ export const kategoriler = pgTable(
     ad: text().notNull(),
     adres_adi: text().notNull(),
     aciklama: text(),
+    // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin kalıptan üretir.
+    ...aramaSutunlari(),
     // Boşsa kategori en üsttedir.
     ust_kimligi: uuid().references((): AnyPgColumn => kategoriler.kimlik, {
       onDelete: "restrict",
@@ -71,6 +74,7 @@ export const kategoriler = pgTable(
       )
       .where(sql`${tablo.silinme_zamani} is null`),
     index("kategoriler_ust").on(tablo.ust_kimligi),
+    ...aramaDenetimleri("kategoriler", tablo),
     check("kategoriler_kendi_ustu", sql`${tablo.ust_kimligi} <> ${tablo.kimlik}`),
   ],
 );

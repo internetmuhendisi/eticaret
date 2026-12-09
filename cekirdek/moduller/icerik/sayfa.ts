@@ -9,6 +9,7 @@
 // - Silme: sayfa silinmiş olarak işaretlenir; eski adresi tetikleyiciyle saklanır, vitrinde bulunamaz. Menüdeki öğesi
 //   yerinde kalır, vitrinde görünmez, panelde işaretlenir (menü servisi).
 // - Her yazım değişiklik kaydına aynı işlemde girer (karar 0045). İçerik ve açıklama kayda girmez (uzun metin).
+
 import { and, asc, count, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { BilinenHata } from "../../kapi/zarf.ts";
@@ -18,6 +19,7 @@ import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts"
 import { kimligiDuzelt, kimlikMi } from "../../veritabani/kimlik.ts";
 import { degisikligiKaydet } from "../degisiklik-kaydi/servis.ts";
 import { adresAdiHatasi, bosAdresAdiBul } from "../gorunurluk/adres-adi-kullanimi.ts";
+import { aciklamayiTemizle, bicimliMetninDuzYazisi } from "../urun/aciklama.ts";
 import { sabitSayfalar } from "./model.ts";
 import { sabitSayfaDegisikligi, sabitSayfaGirdisi, sabitSayfaHatalari } from "./sayfa-semalari.ts";
 import { icerikKilidiAl } from "./servis.ts";
@@ -35,6 +37,8 @@ export type SabitSayfa = {
   adresAdi: string;
   icerik: string;
   aciklama: string | null;
+  // Arama motoru başlığı (kart 0470); boşsa sayfanın başlığı.
+  aramaBasligi: string | null;
   durum: SabitSayfaDurumu;
   guncellenmeZamani: Date;
 };
@@ -45,6 +49,7 @@ const alanlar = {
   adresAdi: sabitSayfalar.adres_adi,
   icerik: sabitSayfalar.icerik,
   aciklama: sabitSayfalar.aciklama,
+  aramaBasligi: sabitSayfalar.arama_basligi,
   durum: sabitSayfalar.durum,
   guncellenmeZamani: sabitSayfalar.guncellenme_zamani,
 };
@@ -68,7 +73,7 @@ export const sabitSayfaOku = async (
   return satir === undefined ? null : sayfayiKur(satir);
 };
 
-export type SabitSayfaOzeti = Omit<SabitSayfa, "icerik" | "aciklama">;
+export type SabitSayfaOzeti = Omit<SabitSayfa, "icerik" | "aciklama" | "aramaBasligi">;
 
 // Silinmemiş sayfalar, başlığa göre (panelin listesi). Liste kısadır (sayfa sınırı), sayfalanmaz.
 export const sabitSayfalariOku = async (
@@ -87,6 +92,13 @@ export const sabitSayfalariOku = async (
       .where(isNull(sabitSayfalar.silinme_zamani))
       .orderBy(sql`lower(${sabitSayfalar.baslik})`, asc(sabitSayfalar.kimlik))
   ).map(sayfayiKur);
+
+// Arama açıklaması boşken sabit sayfanın açıklaması (kart 0273): vitrinde çizilen, temizlenmiş içeriğin düz yazısının
+// başı; içerik boşsa null (türün kalıbı). Vitrin ve panelin önizlemesi bunu kullanır (kart 0470).
+export const sabitSayfaYedekAciklamasi = (icerik: string): string | null => {
+  const duz = bicimliMetninDuzYazisi(aciklamayiTemizle(icerik) ?? "");
+  return duz === "" ? null : duz;
+};
 
 // Vitrinde görünen sayfa (içerik temizlenmemiş; sayfa aciklamayiTemizle ile yazar). Görünmüyorsa null.
 export const vitrinSabitSayfasi = async (
@@ -127,11 +139,14 @@ const yaz = <T>(vt: Veritabani | VeritabaniIslemi, is: (islem: VeritabaniIslemi)
     return is(islem);
   });
 
-// Değişiklik kaydına giden alanlar: içerik ve açıklama girmez.
+// Değişiklik kaydına giden alanlar: içerik girmez. Açıklama arama açıklamasıdır (kart 0470), öteki türlerin arama
+// alanları gibi değeriyle girer (karar 0267).
 const kayitDegeri = (sayfa: SabitSayfa): Record<string, unknown> => ({
   baslik: sayfa.baslik,
   adresAdi: sayfa.adresAdi,
   durum: sayfa.durum,
+  ...(sayfa.aciklama === null ? {} : { aciklama: sayfa.aciklama }),
+  ...(sayfa.aramaBasligi === null ? {} : { aramaBasligi: sayfa.aramaBasligi }),
 });
 
 const sayfaEkle = async (
@@ -160,6 +175,7 @@ const sayfaEkle = async (
       adres_adi: adresAdi,
       icerik: girdi.icerik ?? "",
       aciklama: girdi.aciklama ?? null,
+      arama_basligi: girdi.aramaBasligi ?? null,
       durum: girdi.durum,
     });
     const sayfa = await sabitSayfaOku(islem, kimlik);
@@ -196,6 +212,7 @@ const sayfaDegistir = async (
       adres_adi: girdi.adresAdi ?? onceki.adresAdi,
       icerik: girdi.icerik ?? onceki.icerik,
       aciklama: girdi.aciklama === undefined ? onceki.aciklama : girdi.aciklama,
+      arama_basligi: girdi.aramaBasligi === undefined ? onceki.aramaBasligi : girdi.aramaBasligi,
       durum: girdi.durum ?? onceki.durum,
     };
     if (yeni.adres_adi !== onceki.adresAdi) {
@@ -207,6 +224,7 @@ const sayfaDegistir = async (
       yeni.adres_adi !== onceki.adresAdi ||
       yeni.icerik !== onceki.icerik ||
       yeni.aciklama !== onceki.aciklama ||
+      yeni.arama_basligi !== onceki.aramaBasligi ||
       yeni.durum !== onceki.durum;
     if (!degisti) return onceki;
     await islem
