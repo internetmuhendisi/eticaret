@@ -14,6 +14,7 @@ Bulunduğu yer: kart 0403'ün güncelleme denemesi (2026-12-04), bağımsız kon
 - Yerelde Compose 5.5.1 ile ölçüldü: geçici kutunun açılış anı ağ eklenince (14.15.28 → 14.15.39) ve çıkarılınca (→ 14.15.50) değişti.
 - Sunucuda Compose 5.7.0 var. Ön kapı 2026-12-02 20:25'ten beri açık: Örnek Mağaza'nın 21 ve 22 numaralı yayınları ağ listesini değiştirmedi, kutu yeniden kurulmadı.
 - Kesintinin süresi ölçülmedi.
+- 2026-12-09, `pnpm guncelleme-denemesi` (0.103.0): Örnek Mağaza, Toprak Atölye ve sahip panelinin üçü de 00:37:02.820 UTC'de bir yoklamada düştü ("yok", istemci hatası), iki saniye önce ve sonra 200 aldı. Deneme bu yüzden kırmızı bitti; asıl ölçümü (geri dönüş yalnız geçici sitede, öteki sitelerin etkin yayını aynı) yeşildi. Ön kapı geçici site kaldırılınca 00:40:06'da yeniden kuruldu (kutunun açılış anı ve Docker olayları); o sıradaki yoklamalar (00:40:05, 00:40:07) düşmedi. 00:37:02'deki düşüşün nedeni ölçülemedi: Docker'ın olay kaydı o anı tutmuyordu. Desen, geçici sitenin ağı eklenince ön kapının yeniden kurulmasına uyuyor.
 
 ## Olmazsa olmazlar
 
