@@ -4,7 +4,7 @@
 
 Temel paket "ürünün arama sonuçlarındaki bilgileri"ni ister. Arama motoru fiyatı, stok durumunu, puanı ve görseli sonuçta ancak sayfadaki yapılandırılmış veriden (`application/ld+json`, schema.org `Product`) gösterir. Kart 0372'de ölçüldü (2026-11-30): vitrinin hiçbir sayfasında yapılandırılmış veri yok.
 
-Bölüm: Açılış (on yedinci bölüm) ya da sonrası; kullanıcı yerini seçer.
+Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0469 ve 0470 bitmiş olmalı: başlık ve açıklama 0470'in kuralından gelir. Paylaşım önizlemesi kart 0471'de.
 
 ## Olmazsa olmazlar
 
@@ -16,7 +16,7 @@ Bölüm: Açılış (on yedinci bölüm) ya da sonrası; kullanıcı yerini seç
 
 ## Sınırlar
 
-- Paylaşım önizlemesi (Open Graph) ayrı iştir.
+- Paylaşım önizlemesi (Open Graph) kart 0471'dedir.
 
 ## Bitti sayılır
 
