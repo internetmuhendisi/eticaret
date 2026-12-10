@@ -19,6 +19,10 @@ import { AnaSayfa, type AnaSayfaDuzeni } from "../../../vitrin/ana-sayfa";
 import { vitrinBaglaminiOku } from "../../../vitrin/baglam-oku";
 import { bolumGorunumleri } from "../../../vitrin/bolum-kutuphanesi/gorunumler";
 import { bolumKutuphanesi } from "../../../vitrin/bolum-kutuphanesi/kutuphane";
+import {
+  magazaninYapilandirilmisVerisi,
+  YapilandirilmisVeri,
+} from "../../../vitrin/yapilandirilmis-veri";
 
 // Kanonik adres (kart 0372): kök, vitrin çerçevesinin metadataBase'idir.
 export const generateMetadata = async (): Promise<Metadata> => ({
@@ -40,11 +44,20 @@ const duzeniOku = async (): Promise<AnaSayfaDuzeni | undefined> => {
 };
 
 export default async function VitrinAnaSayfa() {
+  // Mağazanın yapılandırılmış verisi (kart 0379, karar 0268) öteki okumalarla aynı anda okunur.
+  const [magaza, magazaAdi, duzen] = await Promise.all([
+    magazaninYapilandirilmisVerisi(),
+    magazaninAdi(),
+    duzeniOku(),
+  ]);
   return (
-    <AnaSayfa
-      magazaAdi={await magazaninAdi()}
-      yakindaYazisi={calisanSite().ayarlar.yakindaYazisi}
-      duzen={await duzeniOku()}
-    />
+    <>
+      <YapilandirilmisVeri veri={magaza} />
+      <AnaSayfa
+        magazaAdi={magazaAdi}
+        yakindaYazisi={calisanSite().ayarlar.yakindaYazisi}
+        duzen={duzen}
+      />
+    </>
   );
 }

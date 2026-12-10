@@ -887,5 +887,14 @@
     ],
     "degisiklikler": [],
     "istekler": []
+  },
+  "0.106.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Ürünleriniz arama sonuçlarında fiyatı, stok durumu ve puanıyla görünebilir."
+    ],
+    "degisiklikler": [],
+    "istekler": []
   }
 }

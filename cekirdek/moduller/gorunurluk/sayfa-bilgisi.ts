@@ -32,8 +32,8 @@ import { type PaylasimGorseli, paylasimEtiketleri, paylasimYereli } from "./payl
 import { kaydinPaylasimGorseli, logoPaylasimGorseli } from "./paylasim-gorseli.ts";
 import { sekmeBasligi } from "./sekme-basligi.ts";
 
-// Mağaza adı istek başına bir kez okunur: çerçeve ve sayfa aynı adı kullanır.
-const istekteMagazaAdi = cache(() => magazaninAdi());
+// Mağaza adı istek başına bir kez okunur: çerçeve ve sayfa aynı adı kullanır (yapılandırılmış veri de, kart 0379).
+export const istekteMagazaAdi = cache(() => magazaninAdi());
 
 export { aciklamaKisalt, aciklamaUzunlugu } from "./arama-metni.ts";
 
@@ -143,6 +143,13 @@ export const sayfaBasligi = async (baslik: string): Promise<Metadata["title"]> =
 export const bulunamadiSayfaBilgisi = async (): Promise<Metadata> => ({
   title: await sayfaBasligi(metin("vitrin.bulunamadi.sekmeBasligi")),
 });
+
+// Kaydın arama sonucundaki açıklaması (kart 0379: yapılandırılmış verinin açıklaması da budur).
+export const kayitAramaAciklamasi = async (
+  tur: AdresliKayitTuru,
+  kayit: Pick<AdresliKayit, "ad" | "aciklama" | "aramaBasligi" | "aramaAciklamasi">,
+): Promise<string> =>
+  kaydinAramaMetni(kayit, await istekteMagazaAdi(), kayitKaliplari(tur)).aciklama;
 
 // Kategori, marka, etiket, ürün, blog yazısı ve sabit sayfanın başlığı ve açıklaması.
 export const kayitSayfaBilgisi = async (

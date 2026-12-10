@@ -13,8 +13,10 @@ import type { AdresliKayitTuru } from "../kayitlar/adres";
 import { metin } from "../metinler/site-metni";
 import { type AdresliKayit, kayitAdresiniCoz } from "../moduller/gorunurluk/adres";
 import { bulunamadiSayfaBilgisi, kayitSayfaBilgisi } from "../moduller/gorunurluk/sayfa-bilgisi";
+import { sayfaYoluVerisi } from "../moduller/gorunurluk/yapilandirilmis-veri";
 import { siteninVeritabani } from "../veritabani/baglanti";
 import { kayitAdresleri, vitrinAdresleri } from "./adresler";
+import { YapilandirilmisVeri, yapilandirilmisVeriKoku } from "./yapilandirilmis-veri";
 
 export type AdresParametreleri = Promise<{ adresAdi: string }>;
 export type SorguParametreleri = Promise<Record<string, string | string[] | undefined>>;
@@ -82,15 +84,19 @@ export function KayitSayfasi({
   ek?: string;
   children?: ReactNode;
 }) {
+  const adimlar = [
+    { ad: metin("vitrin.sayfa.anasayfa"), adres: vitrinAdresleri.anasayfa },
+    { ad: kayit.ad, adres: kayitAdresleri[tur](kayit.adresAdi) },
+  ];
+  const kok = yapilandirilmisVeriKoku();
   return (
     <main className="mx-auto flex w-full max-w-icerik flex-col gap-2 px-4 pt-5 pb-12 tablet:px-6">
+      {/* Sayfa yolunun yapılandırılmış verisi (kart 0379): görünen adımlarla aynı. */}
+      <YapilandirilmisVeri veri={kok === undefined ? undefined : sayfaYoluVerisi(kok, adimlar)} />
       <SayfaYolu
         etiket={metin("ortak.parca.sayfaYolu")}
         ayrac={metin("ortak.parca.sayfaYoluAyraci")}
-        adimlar={[
-          { ad: metin("vitrin.sayfa.anasayfa"), adres: vitrinAdresleri.anasayfa },
-          { ad: kayit.ad, adres: kayitAdresleri[tur](kayit.adresAdi) },
-        ]}
+        adimlar={adimlar}
       />
       <SayfaBasligi baslik={kayit.ad} {...(ek === undefined ? {} : { ek })} className="mb-5" />
       {children}

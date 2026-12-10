@@ -20,8 +20,8 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0469 ve 0470 bitmiş o
 
 ## Bitti sayılır
 
-- Google'ın zengin sonuç denetiminden geçecek biçim testte (alanlar ve türleri).
-- Kurallar testte, bozuk örnekler kırmızı.
+- [x] Google'ın zengin sonuç denetiminden geçecek biçim testte (alanlar ve türleri). (Google'ın belgelerinden yazılmış şema `cekirdek/moduller/gorunurluk/testler/google-semalari.ts`; kural, gerçek veritabanı ve tarayıcıdaki gerçek HTML ondan geçer. Google'ın kendi denetimi testte yok: kullanıcı kararıyla, 2026-12-09, yayından sonra Örnek Mağaza'nın bir ürün sayfası 0471'in ölçümüyle birlikte bir kez elle denenir.)
+- [x] Kurallar testte, bozuk örnekler kırmızı. (On sekiz denetim bilerek bozuldu, her biri kırmızıya düştü; liste kontrol tablosunda.)
 
 ## Durum
 
