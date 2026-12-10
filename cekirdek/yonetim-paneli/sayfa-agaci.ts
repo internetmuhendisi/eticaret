@@ -30,6 +30,7 @@ import {
   trendyolMarkalariAdresi,
   vergiEkraniAdresi,
   yasalMetinlerAdresi,
+  yonlendirmelerAdresi,
   yorumlarAdresi,
 } from "./adresler";
 
@@ -379,6 +380,17 @@ export const panelSayfalari = [
     aciklama: "yonetim.sayfa.menuler.aciklama",
     ikon: "menuler",
     izin: "menu.gor",
+    grup: "vitrin",
+  },
+  // Yönlendirmeler (kart 0472, karar 0269): elle eklenen ve ad değişince oluşan yönlendirmeler. Görmek yonlendirme.gor,
+  // eklemek, değiştirmek ve kaldırmak yonlendirme.degistir.
+  {
+    kod: "yonlendirmeler",
+    adres: yonlendirmelerAdresi,
+    ad: "yonetim.sayfa.yonlendirmeler.ad",
+    aciklama: "yonetim.sayfa.yonlendirmeler.aciklama",
+    ikon: "yonlendirme",
+    izin: "yonlendirme.gor",
     grup: "vitrin",
   },
   // Tema ekranı (kart 0148, karar 0101): temalar, demoları, seçim ve geri dönüş.

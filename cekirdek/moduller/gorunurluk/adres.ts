@@ -9,10 +9,10 @@
 //    Silinen kayıt da adını bırakmış sayılır (değişiklik 0032); silinmiş kayda yönlendirilmez. Zincir yoktur,
 //    yönlendirme tek adımdır.
 // 4. Hiçbiri değilse kayıt yoktur, sayfa "bulunamadı"dır.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AdresliKayitTuru } from "../../kayitlar/adres.ts";
 import { adresAdiKalibi, adresAdiUzunlugu } from "../../metinler/adres-adi.ts";
-import type { Veritabani } from "../../veritabani/baglanti.ts";
+import type { Veritabani, VeritabaniIslemi } from "../../veritabani/baglanti.ts";
 import { etiketler } from "../etiket/model.ts";
 import { blogYazilari, sabitSayfalar } from "../icerik/model.ts";
 import { sabitSayfaVitrinde } from "../icerik/sayfa.ts";
@@ -99,7 +99,7 @@ export const adresAdiGecerliMi = (adresAdi: string): boolean =>
   adresAdi.length <= adresAdiUzunlugu && adresAdiKalibi.test(adresAdi);
 
 export const kayitAdresiniCoz = async (
-  vt: Veritabani,
+  vt: Veritabani | VeritabaniIslemi,
   tur: AdresliKayitTuru,
   adresAdi: string,
   { an }: { an?: Date } = {},
@@ -135,4 +135,83 @@ export const kayitAdresiniCoz = async (
     .where(and(eq(eskiAdresler.kayit_turu, tur), eq(eskiAdresler.adres_adi, adresAdi), acik))
     .limit(1);
   return eski === undefined ? { sonuc: "yok" } : { sonuc: "yonlendir", adresAdi: eski.adresAdi };
+};
+
+// Kimlikleri verilen kayıtlardan bugün vitrinde açılanların adı ve adres adı (kart 0472: elle yönlendirmenin hedefi
+// kaydın kimliğiyle saklanır, ad değişse de bugünkü adrese gider). Açılmayan ya da olmayan kayıt haritada yoktur.
+export const kayitlarinAdresleri = async (
+  vt: Veritabani | VeritabaniIslemi,
+  tur: AdresliKayitTuru,
+  kimlikler: readonly string[],
+  { an }: { an?: Date } = {},
+): Promise<Map<string, { ad: string; adresAdi: string }>> => {
+  if (kimlikler.length === 0) return new Map();
+  const { tablo, ad, acik } = kaynaklar(an)[tur];
+  const satirlar = await vt
+    .select({ kimlik: tablo.kimlik, ad, adresAdi: tablo.adres_adi })
+    .from(tablo)
+    .where(and(inArray(tablo.kimlik, [...kimlikler]), isNull(tablo.silinme_zamani), acik));
+  return new Map(satirlar.map((s) => [s.kimlik, { ad: s.ad, adresAdi: s.adresAdi }]));
+};
+
+// Bugün yönlenen eski adresler (kart 0472: panelin Yönlendirmeler listesindeki "Ad değişince" satırları): sahibi
+// vitrinde açılan kayıtların eski adları, kaydın bugünkü adı ve adres adıyla. Adı bugün yaşayan başka bir kayıt
+// taşıyorsa (yalnız doğrudan yazıyla olur) yaşayan kayıt kazanır, satır gelmez.
+export type YonlenenEskiAdres = {
+  kimlik: string;
+  tur: AdresliKayitTuru;
+  eskiAdresAdi: string;
+  kayitKimligi: string;
+  ad: string;
+  adresAdi: string;
+  zaman: Date;
+};
+export const yonlenenEskiAdresler = async (
+  vt: Veritabani | VeritabaniIslemi,
+  { an }: { an?: Date } = {},
+): Promise<YonlenenEskiAdres[]> => {
+  const turler = Object.keys(kaynaklar(an)) as AdresliKayitTuru[];
+  const parcalar = await Promise.all(
+    turler.map(async (tur) => {
+      const { tablo, ad, acik } = kaynaklar(an)[tur];
+      const satirlar = await vt
+        .select({
+          kimlik: eskiAdresler.kimlik,
+          eskiAdresAdi: eskiAdresler.adres_adi,
+          kayitKimligi: tablo.kimlik,
+          ad,
+          adresAdi: tablo.adres_adi,
+          zaman: eskiAdresler.olusturma_zamani,
+        })
+        .from(eskiAdresler)
+        .innerJoin(tablo, eq(tablo.kimlik, eskiAdresler.kayit_kimligi))
+        .where(
+          and(
+            eq(eskiAdresler.kayit_turu, tur),
+            acik,
+            sql`not exists (select 1 from ${tablo} as yasayan where yasayan.adres_adi = ${eskiAdresler.adres_adi} and yasayan.silinme_zamani is null)`,
+          ),
+        );
+      return satirlar.map((s) => ({ ...s, tur }));
+    }),
+  );
+  return parcalar.flat();
+};
+
+// Adres adları verilen kayıtlardan bugün vitrinde açılanların adı (kart 0472: panelde kaynağı açılan bir kaydın adresi
+// olan elle yönlendirme etkisizdir). Tür başına tek sorgu.
+export const acikKayitlarinAdlari = async (
+  vt: Veritabani | VeritabaniIslemi,
+  tur: AdresliKayitTuru,
+  adresAdlari: readonly string[],
+  { an }: { an?: Date } = {},
+): Promise<Map<string, string>> => {
+  const gecerli = adresAdlari.filter(adresAdiGecerliMi);
+  if (gecerli.length === 0) return new Map();
+  const { tablo, ad, acik } = kaynaklar(an)[tur];
+  const satirlar = await vt
+    .select({ adresAdi: tablo.adres_adi, ad })
+    .from(tablo)
+    .where(and(inArray(tablo.adres_adi, gecerli), isNull(tablo.silinme_zamani), acik));
+  return new Map(satirlar.map((s) => [s.adresAdi, s.ad]));
 };

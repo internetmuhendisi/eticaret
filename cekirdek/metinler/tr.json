@@ -232,6 +232,10 @@
         "ad": "Menüler",
         "aciklama": "Vitrinin üst kısmındaki menüler ve alt kısımdaki bağlantı sütunları. Değişiklik kaydedilince hemen yayınlanır."
       },
+      "yonlendirmeler": {
+        "ad": "Yönlendirmeler",
+        "aciklama": "Eski adreslerin hangi sayfaya gideceği. Adı değişen kayıtların eski adresleri kendiliğinden eklenir."
+      },
       "tema": {
         "ad": "Tema",
         "aciklama": "Vitrininizin teması. Temaları demolarında gezip karşılaştırın. Seçtiğiniz tema hemen yayınlanır; önceki hâline tek adımda dönebilirsiniz."
@@ -465,7 +469,8 @@
       "urunKopyala": "Kopyala",
       "urunlerExcel": "Excel",
       "disaAktar": "Dışa aktar",
-      "surumGecmisi": "Sürüm geçmişi"
+      "surumGecmisi": "Sürüm geçmişi",
+      "yonlendirmeEkle": "Yönlendirme ekle"
     },
     "rol": {
       "magaza-sahibi": "Mağaza sahibi",
@@ -3212,6 +3217,10 @@
         "gor": "Menüleri görür",
         "degistir": "Menüleri değiştirir"
       },
+      "yonlendirme": {
+        "gor": "Yönlendirmeleri görür",
+        "degistir": "Yönlendirme ekler, değiştirir ve kaldırır"
+      },
       "tema": {
         "gor": "Temayı görür",
         "degistir": "Temayı ve tema ayarlarını değiştirir"
@@ -3279,6 +3288,7 @@
       "icerik": "Blog ve sayfalar",
       "duzen": "Vitrin bölümleri",
       "menu": "Menüler",
+      "yonlendirme": "Yönlendirmeler",
       "tema": "Tema",
       "magaza-ayarlari": "Mağaza ayarları",
       "vergi": "Vergi",
@@ -3587,6 +3597,100 @@
         "kupon-degisti": "Kupon siz düzenlerken başka biri tarafından değiştirildi. Sayfayı yenileyip yeniden deneyin.",
         "giris-degisti": "Fiyat girişi bu sayfa açıldıktan sonra değişti, tutarlar kaydedilmedi. Sayfayı yenileyip tutarları kontrol edin."
       }
+    },
+    "yonlendirme": {
+      "liste": "Yönlendirmeler",
+      "ara": "Yönlendirmelerde ara",
+      "araYer": "Eski adres ya da sayfa ara",
+      "sutun": {
+        "kaynak": "Eski adres",
+        "hedef": "Gittiği yer",
+        "nasil": "Nasıl",
+        "eklendi": "Eklendi",
+        "islemler": "İşlemler"
+      },
+      "suzgec": {
+        "nasil": "Nasıl"
+      },
+      "nasil": {
+        "elle": "Elle",
+        "ad-degisince": "Ad değişince"
+      },
+      "siralama": {
+        "yeni": "En yeni önce"
+      },
+      "bos": {
+        "baslik": "Yönlendirme yok",
+        "metin": "Eski sitenizin adreslerini buradan yeni sayfalara gönderebilirsiniz. Bir kaydın adresini değiştirdiğinizde eski adres kendiliğinden yönlenir ve burada görünür."
+      },
+      "tur": {
+        "urun": "Ürün",
+        "kategori": "Kategori",
+        "marka": "Marka",
+        "etiket": "Etiket",
+        "blog-yazisi": "Blog yazısı",
+        "sayfa": "Sayfa"
+      },
+      "hedefYazisi": "{tur}: {ad}",
+      "kaldirilmis": {
+        "urun": "Kaldırılmış ürün",
+        "kategori": "Kaldırılmış kategori",
+        "marka": "Kaldırılmış marka",
+        "etiket": "Kaldırılmış etiket",
+        "blog-yazisi": "Kaldırılmış blog yazısı",
+        "sayfa": "Kaldırılmış sayfa"
+      },
+      "uyari": {
+        "hedef-yok": "Gittiği kayıt kaldırıldı: yönlendirme çalışmıyor. Yeni bir yer seçin ya da yönlendirmeyi kaldırın.",
+        "etkisiz": "Bu adreste bugün {ad} açılıyor: yönlendirme çalışmıyor."
+      },
+      "duzenle": "{kaynak} yönlendirmesini düzenle",
+      "sil": "{kaynak} yönlendirmesini kaldır",
+      "silOnay": {
+        "baslik": "Yönlendirme kaldırılsın mı?",
+        "aciklama": "{kaynak} adresine gelen ziyaretçi artık yönlenmez, bulunamadı sayfasını görür.",
+        "onay": "Kaldır"
+      },
+      "eklendiBildirimi": "Yönlendirme eklendi.",
+      "kaydedildi": "Yönlendirme kaydedildi.",
+      "silindi": "Yönlendirme kaldırıldı.",
+      "form": {
+        "yeni": "Yönlendirme ekle",
+        "duzenleBaslik": "Yönlendirmeyi düzenle",
+        "aciklama": "Eski adrese gelen ziyaretçi seçtiğiniz yere gönderilir.",
+        "kaynak": "Eski adres",
+        "kaynakIpucu": "Sitenizin adresinden sonrası, / ile başlar. Örnek: /eski-site/termos.html",
+        "hedefTuru": "Gideceği yer",
+        "hedefTuruYol": "Sitede bir adres",
+        "hedefYol": "Adres",
+        "hedefYolIpucu": "Sitenizin adresinden sonrası, / ile başlar. Örnek: /kategori/ev-ve-yasam",
+        "kayitSecin": "Bir kayıt seçin.",
+        "kalici": "Kalıcı yönlendirmedir: arama motorları eski adresi yenisiyle değiştirir."
+      },
+      "hata": {
+        "kaynak-bicimi": "Adres / ile başlamalı, boşluk içermemeli. Örnek: /eski-site/termos.html",
+        "kaynak-sorgulu": "Adresin ? ve # sonrasını yazmayın: yönlendirme yalnız yola bakar, sorgu yeni adrese taşınır.",
+        "kaynak-uzun": "Adres en çok {sayi} harf olabilir.",
+        "kaynak-ayrilmis": "Bu adres sitenizin bugünkü bir sayfası; yönlendirilemez.",
+        "kaynak-kayit": {
+          "urun": "Bu adres {ad} ürününün bugünkü adresi; yönlendirilirse ürün açılmaz.",
+          "kategori": "Bu adres {ad} kategorisinin bugünkü adresi; yönlendirilirse kategori açılmaz.",
+          "marka": "Bu adres {ad} markasının bugünkü adresi; yönlendirilirse marka sayfası açılmaz.",
+          "etiket": "Bu adres {ad} etiketinin bugünkü adresi; yönlendirilirse etiket sayfası açılmaz.",
+          "sayfa": "Bu adres {ad} sayfasının bugünkü adresi; yönlendirilirse sayfa açılmaz.",
+          "blog-yazisi": "Bu adres {ad} blog yazısının bugünkü adresi; yönlendirilirse yazı açılmaz."
+        },
+        "kaynak-eski-adres": "Bu adres adı değişen bir kaydın eski adresi; zaten kaydın bugünkü adresine gidiyor.",
+        "kaynak-var": "Bu adres için zaten bir yönlendirme var. Onu düzenleyin.",
+        "hedef-bicimi": "Adres / ile başlamalı, boşluk ve # içermemeli. Örnek: /kategori/ev-ve-yasam",
+        "hedef-uzun": "Adres en çok {sayi} harf olabilir.",
+        "hedef-ayrilmis": "Yönlendirme panele ya da sitenin iç adreslerine gidemez. Vitrinden bir adres yazın.",
+        "hedef-kayit-yok": "Bu kayıt vitrinde açılmıyor ya da yok. Başka bir yer seçin.",
+        "dongu": "Bu yer eski adresin kendisine dönüyor. Başka bir yer seçin.",
+        "sinir": "Yönlendirme sınırına ulaştınız ({sayi}). Kullanılmayanları kaldırın.",
+        "bulunamadi": "Yönlendirme bulunamadı; başka bir yöneticinin kaldırmış olabilir. Sayfayı yenileyin."
+      },
+      "ok": "→ "
     },
     "urunKopyalama": {
       "baslik": "Ürünü kopyala",
@@ -5489,6 +5593,14 @@
       "ozellikler": "Özellikler",
       "ilgili": "Bunlar da ilginizi çekebilir",
       "ornekUrun": "Bu bir örnek üründür."
+    },
+    "kaldirilanUrun": {
+      "baslik": "{ad} artık satılmıyor",
+      "ust": "Bu ürün artık satılmıyor",
+      "aciklama": "Aradığınız ürün, {ad}, mağazadan kaldırıldı.",
+      "kategori": "{kategori} kategorisindeki ürünlere göz atın",
+      "benzerler": "Aynı kategoriden ürünler",
+      "yeniler": "Yeni ürünler"
     },
     "yorum": {
       "baslik": "Yorumlar",

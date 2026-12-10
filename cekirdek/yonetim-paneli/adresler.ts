@@ -121,6 +121,8 @@ export const sayfaEkraniAdresi = (kimlik: string): string =>
 // Menüler ekranı (kart 0143). Kart 0273: sayfa ekranının "Menüye ekle"si menüler ekranını öğe penceresi sayfa seçili
 // açılmış olarak açar (?ekle-sayfa=<kimlik>).
 export const menulerAdresi = `${panelAdresi}/menuler`;
+// Kart 0472: elle yönlendirmeler ve ad değişince oluşanlar.
+export const yonlendirmelerAdresi = `${panelAdresi}/yonlendirmeler`;
 export const menuyeSayfaEkleParametresi = "ekle-sayfa";
 export const menuyeSayfaEkleAdresi = (kimlik: string): string =>
   `${menulerAdresi}?${new URLSearchParams({ [menuyeSayfaEkleParametresi]: kimlik })}`;

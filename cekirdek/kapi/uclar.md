@@ -1634,6 +1634,36 @@ Etiketi siler (kart 0261): silinmiş işaretlenir, ürün bağlantıları kalkar
 - Başarılı (200): `{ "basarili": true, "veri": {} }`.
 - Hatalar: `dogrulama`, `bulunamadi`, `oturum-yok`, `yetki`.
 
+### POST /kapi/yonetici/yonlendirme-ekle
+
+Elle yönlendirme (kart 0472, karar 0269): eski adres (yol) sitenin bir yoluna ya da bir kayda (kimliğiyle) kalıcı olarak yönlenir. Kaydın sayfasının yolu kayda çevrilir; başka yönlendirmenin kaynağına giden hedef onun hedefine kısaltılır, yeni kaynağa giden yönlendirmeler yeni hedefe çevrilir.
+
+- İzin: `yonlendirme.degistir`. Sınır: `genel`.
+- Girdi: `{ "yonlendirme": { "kaynak", "hedef": { "tur": "yol", "yol" } | { "tur": "kayit", "kayitTuru", "kimlik" } } }` (`yonlendirmeGirdisi`).
+- Servis: `cekirdek/moduller/gorunurluk/yonlendirme.ts`.
+- Başarılı (200): `{ "basarili": true, "veri": { "kimlik" } }`.
+- Hatalar: `dogrulama` (`kaynak-bicimi`, `kaynak-sorgulu`, `kaynak-uzun`, `kaynak-ayrilmis`, `hedef-bicimi`, `hedef-uzun`, `hedef-ayrilmis`, `hedef-kayit-yok`, `dongu`), `cakisma` (`kaynak-kayit` ayrıntıda kaydın türü ve adıyla, `kaynak-eski-adres`, `kaynak-var`), `is-kurali` (`sinir`), `oturum-yok`, `yetki`. Kod ayrıntının `kod` alanındadır, `alan` `kaynak` ya da `hedef`.
+
+### POST /kapi/yonetici/yonlendirme-degistir
+
+Elle yönlendirmenin kaynağını ve hedefini değiştirir (kart 0472). Kurallar eklemeyle aynıdır.
+
+- İzin: `yonlendirme.degistir`. Sınır: `genel`.
+- Girdi: `{ "kimlik", "yonlendirme": { "kaynak", "hedef" } }`.
+- Servis: `cekirdek/moduller/gorunurluk/yonlendirme.ts`.
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: ekleme ile aynı kodlar, `bulunamadi`.
+
+### POST /kapi/yonetici/yonlendirme-sil
+
+Elle yönlendirmeyi kaldırır (kart 0472). Ad değişince oluşan yönlendirme (eski adres) kaldırılamaz.
+
+- İzin: `yonlendirme.degistir`. Sınır: `genel`.
+- Girdi: `{ "kimlik" }`.
+- Servis: `cekirdek/moduller/gorunurluk/yonlendirme.ts`.
+- Başarılı (200): `{ "basarili": true, "veri": {} }`.
+- Hatalar: `bulunamadi`, `oturum-yok`, `yetki`.
+
 ### POST /kapi/yonetici/ozellik-ekle
 
 Yeni ürün özelliği (kart 0261). Liste türünde seçenekler birlikte, listedeki sırayla verilir; verilmeyen sıra özelliklerin sonudur.

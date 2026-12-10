@@ -11,6 +11,7 @@ import { ekipIzinleri } from "../moduller/ekip/izinler.ts";
 import { etiketIzinleri } from "../moduller/etiket/izinler.ts";
 import { favoriIzinleri } from "../moduller/favori/izinler.ts";
 import { fiyatIzinleri } from "../moduller/fiyat/izinler.ts";
+import { yonlendirmeIzinleri } from "../moduller/gorunurluk/izinler.ts";
 import { icerikIzinleri } from "../moduller/icerik/izinler.ts";
 import { kampanyaIzinleri } from "../moduller/kampanya/izinler.ts";
 import { kategoriIzinleri } from "../moduller/kategori/izinler.ts";
@@ -81,6 +82,8 @@ export const modulIzinleri = {
   vergi: vergiIzinleri,
   // Yasal metinler (kart 0368).
   "yasal-metin": yasalMetinIzinleri,
+  // Elle yönlendirmeler (kart 0472): görünürlük modülünün izin adı.
+  yonlendirme: yonlendirmeIzinleri,
   yorum: yorumIzinleri,
 } as const;
 
@@ -113,6 +116,7 @@ export const izinler = {
   ...urunIzinleri,
   ...vergiIzinleri,
   ...yasalMetinIzinleri,
+  ...yonlendirmeIzinleri,
   ...yorumIzinleri,
 } as const satisfies Record<string, IzinTanimi>;
 export type IzinAdi = keyof typeof izinler;

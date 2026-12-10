@@ -1,4 +1,5 @@
-// Uygulamanın ara katmanı. Beş işi vardır (dördüncüsü arama sayfasının istek sınırı, beşincisi tema demosu, aşağıda):
+// Uygulamanın ara katmanı. Altı işi vardır (dördüncüsü arama sayfasının istek sınırı, beşincisi tema demosu, altıncısı
+// vitrinin bulunamayan adresleri: elle yönlendirme ve kaldırılan ürün; aşağıda):
 // - Panel adresleri (kart 0027, karar 0042). İş cekirdek/kapi/panel-korumasi.ts içindedir. Veritabanına
 //   ulaşılamazsa panel açılmaz.
 // - Geliştirme adresleri, yani bileşen kataloğu (kart 0104, karar 0078). Katalogun açık olmadığı kutuda
@@ -14,6 +15,11 @@ import { istegiSay, istemciAdresi, sayacAdresi } from "../kapi/istek-siniri";
 import { panelYoklamasi } from "../kapi/panel-korumasi";
 import { katalogAcikMi } from "../katalog/acik-mi";
 import { temaDemosu } from "../kayitlar/tema";
+import { ayrilmisYolKokleri, kaldirilanUrunBasligi } from "../kayitlar/yonlendirme";
+import { kaldirilanUrun } from "../moduller/gorunurluk/kaldirilan-urun";
+import { elleYonlendirmeAdresi } from "../moduller/gorunurluk/yonlendirme-cozumu";
+import { kayitYolu, yolAnahtari } from "../moduller/gorunurluk/yonlendirme-yolu";
+import { siteninVeritabani } from "../veritabani/baglanti";
 import { vitrinAdresleri } from "../vitrin/adresler";
 import { adresinAramasi } from "../vitrin/urun-listesi/adres";
 import { aramaSiniriBasligi } from "../vitrin/urun-listesi/arama-siniri";
@@ -103,6 +109,39 @@ const temaSecimi = (istek: NextRequest): NextResponse | undefined => {
   return yanit;
 };
 
+// Vitrinin bulunamayan adresleri (kart 0472, karar 0269): elle yönlendirme (308, sorgu taşınır) ve kaldırılan ürün
+// (410, aynı adrese ürünün kimliğini taşıyan başlıkla geçer; sayfa "artık satılmıyor" der). Bugün açılan kayıt ve
+// yönlenen eski adres önce gelir (yonlendirme-cozumu.ts). Sitenin kendi sayfalarının kökünde veritabanına sorulmaz.
+// Veritabanına ulaşılamazsa istek olduğu gibi geçer: sayfa kendi hatasını verir, yönlendirme yüzünden site düşmez.
+const vitrinIstegi = async (istek: NextRequest): Promise<NextResponse> => {
+  const basliklar = new Headers(istek.headers);
+  basliklar.delete(kaldirilanUrunBasligi);
+  const gec = () => NextResponse.next({ request: { headers: basliklar } });
+  if (istek.method !== "GET" && istek.method !== "HEAD") return gec();
+  const anahtar = yolAnahtari(istek.nextUrl.pathname);
+  if (anahtar === null || anahtar === "/") return gec();
+  if ((ayrilmisYolKokleri as readonly string[]).includes(anahtar.split("/")[1] ?? "")) return gec();
+  try {
+    const vt = siteninVeritabani();
+    const hedef = await elleYonlendirmeAdresi(vt, istek.nextUrl.pathname, istek.nextUrl.search);
+    if (hedef !== null) return NextResponse.redirect(new URL(hedef, istek.url), 308);
+    const kayit = kayitYolu(anahtar);
+    if (kayit?.tur === "urun") {
+      const urun = await kaldirilanUrun(vt, kayit.adresAdi);
+      if (urun !== null) {
+        basliklar.set(kaldirilanUrunBasligi, urun.kimlik);
+        return NextResponse.rewrite(istek.nextUrl, {
+          status: 410,
+          request: { headers: basliklar },
+        });
+      }
+    }
+  } catch (hata) {
+    hatayiKaydet(hata, { kaynak: "vitrin-yonlendirmesi" });
+  }
+  return gec();
+};
+
 // Tema demosu arama motorlarına kapalıdır (kart 0116): ara katmandan geçen her yanıt başlığı taşır, sayfalar ayrıca
 // noindex yazar (vitrinSayfaKalibi).
 export async function proxy(istek: NextRequest) {
@@ -120,7 +159,7 @@ async function yonlendir(istek: NextRequest): Promise<NextResponse> {
   const secim = panel ? undefined : temaSecimi(istek);
   if (secim !== undefined) return secim;
   if (istek.nextUrl.pathname === vitrinAdresleri.arama) return aramaSiniri(istek);
-  if (!panel) return NextResponse.next();
+  if (!panel) return vitrinIstegi(istek);
   // Panel sayfası POST kabul etmez: bu istek, kodu yüklenmeden gönderilen formdur (kart 0057). Gövdesi
   // okunmaz. 303 gövdeyi bırakır, tarayıcı aynı adresi temiz açar ve yenilemede şifreyi yeniden göndermez.
   if (istek.method !== "GET" && istek.method !== "HEAD") {

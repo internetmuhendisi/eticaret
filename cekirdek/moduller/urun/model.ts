@@ -53,6 +53,10 @@ export const urunler = pgTable(
     durum: text().notNull().default(varsayilanUrunDurumu),
     // Yalnız zamanlanmış üründe dolu: bu andan sonra ürün vitrinde görünür.
     yayin_zamani: zaman(),
+    // Ürünün sayfasının ilk açıldığı an (kart 0472, karar 0269): yayında ya da gizli olunca, zamanlanmışta yayın anı.
+    // Silinen ya da arşive alınan ürünün adresi bu an geçmişse "artık satılmıyor" (410), yoksa bulunamadı (404) verir.
+    // Yalnız veritabanındaki tetikleyici yazar (değişiklik 0094).
+    ilk_yayin_zamani: zaman(),
     kargo_gerekmez: boolean().notNull().default(false),
     // Stok takibi (kart 0082, karar 0068). Kapalıysa stok düşmez ve artmaz, ürün stoktan bağımsız
     // satılır. Yeni üründe açık (kullanıcı kararı): stok girilene kadar stoğu sıfırdır.

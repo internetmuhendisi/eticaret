@@ -191,6 +191,11 @@ export const degisiklikIslemleri = [
   "trendyol.urun-gonderimi-istendi",
   "trendyol.satistan-kaldirma-istendi",
   "trendyol.urun-durumu-degisti",
+  // Kart 0472 (karar 0269): elle yönlendirme. Değerlerde kaynak ve hedef (yol ya da kaydın türü ve kimliği). Zincir
+  // kısalınca hedefi değişen öteki yönlendirmeler yan etki olarak "degisti" yazar.
+  "yonlendirme.eklendi",
+  "yonlendirme.degisti",
+  "yonlendirme.silindi",
 ] as const;
 export type DegisiklikIslemi = (typeof degisiklikIslemleri)[number];
 
@@ -258,6 +263,8 @@ export const degisiklikKayitTurleri = [
   "trendyol-kategorisi",
   // Kart 0387: ürünün Trendyol'daki satırı (trendyol_urunleri.urun_kimligi, ürünün kimliği).
   "trendyol-urunu",
+  // Kart 0472: elle yönlendirme.
+  "yonlendirme",
 ] as const;
 export type DegisiklikKayitTuru = (typeof degisiklikKayitTurleri)[number];
 

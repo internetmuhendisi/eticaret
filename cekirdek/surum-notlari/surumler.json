@@ -896,5 +896,15 @@
     ],
     "degisiklikler": [],
     "istekler": []
+  },
+  "0.107.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Panelde Vitrin › Yönlendirmeler: eski adresleri sitenizin sayfalarına yönlendirebilirsiniz.",
+      "Kaldırdığınız ürünün adresi artık \"Bu ürün artık satılmıyor\" der ve benzer ürünleri gösterir."
+    ],
+    "degisiklikler": ["0094_yonlendirmeler"],
+    "istekler": []
   }
 }

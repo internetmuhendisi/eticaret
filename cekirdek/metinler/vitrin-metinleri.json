@@ -673,6 +673,14 @@
         "ilgili": "Bunlar da ilginizi çekebilir",
         "ornekUrun": "Bu bir örnek üründür."
       },
+      "kaldirilanUrun": {
+        "baslik": "{ad} artık satılmıyor",
+        "ust": "Bu ürün artık satılmıyor",
+        "aciklama": "Aradığınız ürün, {ad}, mağazadan kaldırıldı.",
+        "kategori": "{kategori} kategorisindeki ürünlere göz atın",
+        "benzerler": "Aynı kategoriden ürünler",
+        "yeniler": "Yeni ürünler"
+      },
       "yorum": {
         "baslik": "Yorumlar",
         "yorumYaz": "Yorum yaz",
