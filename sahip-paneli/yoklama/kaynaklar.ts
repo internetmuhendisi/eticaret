@@ -5,6 +5,7 @@
 // ötekileri düşürmez.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { aramaMotorunaAcikMi } from "../../cekirdek/moduller/gorunurluk/dizin.ts";
 import { olcumlerDosyasi } from "../bekci/olcumler.ts";
 import {
   type AcilisSonucu,
@@ -174,11 +175,8 @@ export const acilisSonucu = (
   }
 };
 
-// Sitenin e-postasının iki ayarı (bekçiler, kart 0400): etkin yayının site klasöründeki ayarlar.json. Okunamazsa null.
-export const siteninEpostaAyarlari = (
-  site: SunucudakiSite,
-  kok: string = kayitlarinKoku(),
-): { hizmet: boolean; gonderen: boolean } | null => {
+// Etkin yayının site klasöründeki ayarlar.json; okunamazsa null.
+const siteninAyarlari = (site: SunucudakiSite, kok: string): Record<string, unknown> | null => {
   if (site.etkin === null) return null;
   const metni = oku(
     join(
@@ -193,12 +191,40 @@ export const siteninEpostaAyarlari = (
   );
   if (metni === null) return null;
   try {
-    const ayarlar = JSON.parse(metni) as Record<string, unknown>;
-    const dolu = (ad: string) => typeof ayarlar[ad] === "string" && ayarlar[ad] !== "";
-    return { hizmet: dolu("epostaHizmeti"), gonderen: dolu("epostaGonderenAdresi") };
+    const ayarlar = JSON.parse(metni) as unknown;
+    return typeof ayarlar === "object" && ayarlar !== null && !Array.isArray(ayarlar)
+      ? (ayarlar as Record<string, unknown>)
+      : null;
   } catch {
     return null;
   }
+};
+
+// Sitenin e-postasının iki ayarı (bekçiler, kart 0400). Okunamazsa null.
+export const siteninEpostaAyarlari = (
+  site: SunucudakiSite,
+  kok: string = kayitlarinKoku(),
+): { hizmet: boolean; gonderen: boolean } | null => {
+  const ayarlar = siteninAyarlari(site, kok);
+  if (ayarlar === null) return null;
+  const dolu = (ad: string) => typeof ayarlar[ad] === "string" && ayarlar[ad] !== "";
+  return { hizmet: dolu("epostaHizmeti"), gonderen: dolu("epostaGonderenAdresi") };
+};
+
+// Sitenin asıl adresi arama motorlarına açık mı (bekçiler, kart 0473): sitenin kendi kuralı (aramaMotorunaAcikMi),
+// yazılmamış ayar varsayılanıdır (kapalı). Okunamazsa null.
+export const siteninAramaAyari = (
+  site: SunucudakiSite,
+  kok: string = kayitlarinKoku(),
+): boolean | null => {
+  const ayarlar = siteninAyarlari(site, kok);
+  if (ayarlar === null) return null;
+  return aramaMotorunaAcikMi({
+    ayarlar: {
+      aramaMotorlarinaAcik: ayarlar["aramaMotorlarinaAcik"] === true,
+      temaDemosu: ayarlar["temaDemosu"] === true,
+    },
+  });
 };
 
 // Bekçilerin toplayıcısının son ölçümü (sunucu/bekci/topla.sh). Dosya yoksa null.

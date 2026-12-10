@@ -16,6 +16,7 @@ import { panelYoklamasi } from "../kapi/panel-korumasi";
 import { katalogAcikMi } from "../katalog/acik-mi";
 import { temaDemosu } from "../kayitlar/tema";
 import { ayrilmisYolKokleri, kaldirilanUrunBasligi } from "../kayitlar/yonlendirme";
+import { aramaMotorunaAcikMi } from "../moduller/gorunurluk/dizin";
 import { kaldirilanUrun } from "../moduller/gorunurluk/kaldirilan-urun";
 import { elleYonlendirmeAdresi } from "../moduller/gorunurluk/yonlendirme-cozumu";
 import { kayitYolu, yolAnahtari } from "../moduller/gorunurluk/yonlendirme-yolu";
@@ -142,11 +143,12 @@ const vitrinIstegi = async (istek: NextRequest): Promise<NextResponse> => {
   return gec();
 };
 
-// Tema demosu arama motorlarına kapalıdır (kart 0116): ara katmandan geçen her yanıt başlığı taşır, sayfalar ayrıca
-// noindex yazar (vitrinSayfaKalibi).
+// Arama motorlarına kapalı site (ayar kapalı ya da tema demosu, aramaMotorunaAcikMi) kapalı kalır (kart 0116, 0473):
+// ara katmandan geçen her yanıt başlığı taşır. Sunucudaki ön kapı aynı başlığı ayrıca yazar (ikinci katman); ön kapısız
+// açılan uygulama da kapalıdır. Kapının uçları ara katmana girmez: robots.txt bütün siteyi kapatır.
 export async function proxy(istek: NextRequest) {
   const yanit = await yonlendir(istek);
-  if (calisanSite().ayarlar.temaDemosu) yanit.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (!aramaMotorunaAcikMi(calisanSite())) yanit.headers.set("X-Robots-Tag", "noindex, nofollow");
   return yanit;
 }
 

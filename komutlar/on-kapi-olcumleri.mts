@@ -21,6 +21,7 @@ import { request as httpsIstegi } from "node:https";
 import type { TLSSocket } from "node:tls";
 import { sertifikaOkuyanAjan } from "../cekirdek/dis-servis/sertifika-okuma.ts";
 import { siteHaritasiAdresi } from "../cekirdek/kayitlar/arama-motoru.ts";
+import { adresAcikligiHatalari } from "../cekirdek/moduller/gorunurluk/dizin.ts";
 import { disaridanVarMiKomutu } from "./gizli-bilgi.mts";
 import {
   type AsilAdres,
@@ -330,28 +331,32 @@ export const asilAdresiOlc = async (
           ? ana.message
           : "sertifika okunamadı",
     );
-    const kapali = !(ana instanceof Error) && dizineKapali(ana.basliklar["x-robots-tag"]);
+    // Açıklığın kararı bekçiyle ortaktır (adresAcikligiHatalari, kart 0473): ana sayfa ve robots.txt ayarla aynı.
+    const robots = await dene(() => iste(true, ip, asil.ad, "/robots.txt"));
+    const aciklik =
+      ana instanceof Error
+        ? [ana.message]
+        : robots instanceof Error
+          ? [robots.message]
+          : robots.durum !== 200
+            ? [`robots.txt ${robots.durum}`]
+            : adresAcikligiHatalari(aramaAcik, {
+                tur: "asil",
+                noindex: dizineKapali(ana.basliklar["x-robots-tag"]),
+                robotsKapali: robotlaraKapali(robots.govde),
+              });
     olcum(
-      !(ana instanceof Error) && kapali === !aramaAcik,
-      `${onek}: ${tur} ile ${asil.ad} arama motorlarına ${aramaAcik ? "açık (ayar açık)" : 'kapalı: "dizine alma" diyor (ayar kapalı)'}`,
-      ana instanceof Error ? ana.message : String(ana.basliklar["x-robots-tag"] ?? "başlık yok"),
+      aciklik.length === 0,
+      `${onek}: ${tur} ile ${asil.ad} arama motorlarına ${aramaAcik ? "açık (ayar açık)" : 'kapalı: "dizine alma" diyor ve robots.txt bütün siteyi kapatıyor (ayar kapalı)'}`,
+      aciklik.join("; "),
     );
-    if (!aramaAcik) {
-      const robots = await dene(() => iste(true, ip, asil.ad, "/robots.txt"));
-      olcum(
-        !(robots instanceof Error) && robots.durum === 200 && robotlaraKapali(robots.govde),
-        `${onek}: ${tur} ile ${asil.ad} robots.txt bütün siteyi kapatıyor (ayar kapalı)`,
-        robots instanceof Error ? robots.message : String(robots.durum),
-      );
-    } else {
-      // Ayar açıkken (kart 0372): robots.txt uygulamanındır, siteyi kapatmaz ve site haritasını asıl adresle gösterir;
-      // site haritası açılır.
-      const robots = await dene(() => iste(true, ip, asil.ad, "/robots.txt"));
+    if (aramaAcik) {
+      // Ayar açıkken (kart 0372): robots.txt uygulamanındır ve site haritasını asıl adresle gösterir; site haritası
+      // açılır.
       const haritaSatiri = `sitemap: https://${asil.ad}${siteHaritasiAdresi}`;
       olcum(
         !(robots instanceof Error) &&
           robots.durum === 200 &&
-          !robotlaraKapali(robots.govde) &&
           robots.govde
             .toLowerCase()
             .split("\n")

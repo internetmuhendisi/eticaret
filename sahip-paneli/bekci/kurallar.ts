@@ -4,6 +4,7 @@
 
 import { kisaTarihSaat } from "../../cekirdek/metinler/bicimleyici";
 import { doldur } from "../../cekirdek/metinler/doldur";
+import { adresAcikligiHatalari } from "../../cekirdek/moduller/gorunurluk/dizin";
 import type { SiteDurumu } from "../../cekirdek/moduller/site-durumu/sema";
 import { beklenenCalisma, raporGeldiMi } from "../denetim/kural";
 import { ulasilamayanDurumlar } from "../eposta-teslimi/kayit";
@@ -11,6 +12,7 @@ import type { TeslimBilgisi } from "../eposta-teslimi/servis";
 import { metin, sahipDili, sahipSaatDilimi } from "../metin";
 import { type YedekKaydi, yedekKayitHatalari } from "../sunucu-kayitlari";
 import type { YoklamaSonucu } from "../yoklama/kayit";
+import type { AramaSonucu } from "../yoklama/sor";
 import type { HataSayimKaydi } from "./hata-sayimlari";
 import { bekciAyari, type KontrolKodu } from "./kontroller";
 import type { Olcumler } from "./olcumler";
@@ -53,6 +55,14 @@ export type SiteGirdisi = {
   eposta: { hizmet: boolean; gonderen: boolean } | null;
   // Hata izleme aracının bu siteye ait sayımları, eskiden yeniye (kart 0440); okunamadıysa null.
   hata?: HataSayimKaydi[] | null | undefined;
+  // Arama motorlarına açıklık (kart 0473): sitenin ayarı (okunamazsa null) ve deneme ile asıl adresin ölçümü.
+  arama?:
+    | {
+        acik: boolean | null;
+        adresler: { adres: string; tur: "deneme" | "asil"; sonuc: AramaSonucu }[];
+      }
+    | null
+    | undefined;
 };
 
 const durumSorunu: Record<Exclude<YoklamaSonucu, "tamam" | "durum-ucu-yok">, string> = {
@@ -80,6 +90,26 @@ export const siteAcikKarari = (g: SiteGirdisi): Karar => {
   const calisan = g.durum.cevap?.cekirdek.surum;
   if (calisan !== undefined && calisan !== g.etkinSurum)
     liste.push(`çalışan sürüm ${calisan}, yayındaki ${g.etkinSurum}`);
+  return sorunlar(liste);
+};
+
+// Arama motorlarına kapalı site kapalı kalır (kart 0473, karar 0222): deneme adresi her zaman, asıl adres ayar
+// kapalıyken noindex der ve robots.txt'si siteyi kapatır; açık sitenin asıl adresi açıktır. Kural sunucu denetimiyle
+// ortaktır (adresAcikligiHatalari). Ölçülemeyen adres öteki adresin sorununu örtmez; sorun yoksa ölçülemedi.
+export const aramaMotoruKarari = (g: SiteGirdisi): Karar => {
+  if (g.arama === null || g.arama === undefined) return olculemedi("site sorulmadı");
+  const { acik, adresler } = g.arama;
+  if (acik === null) return olculemedi("sitenin ayarı okunamadı");
+  if (adresler.length === 0) return olculemedi("sitenin adresi yok");
+  const liste: string[] = [];
+  const olculemeyen: string[] = [];
+  for (const { adres, tur, sonuc } of adresler) {
+    if ("hata" in sonuc) olculemeyen.push(`${adres}: ${sonuc.hata}`);
+    else
+      for (const hata of adresAcikligiHatalari(acik, { tur, ...sonuc }))
+        liste.push(`${adres}: ${hata}`);
+  }
+  if (liste.length === 0 && olculemeyen.length > 0) return olculemedi(olculemeyen.join("; "));
   return sorunlar(liste);
 };
 
@@ -322,6 +352,7 @@ export const hataArtisiKarari = (g: SiteGirdisi, simdi: Date): Karar => {
 export const siteKurallari = {
   "site-acik": (g: SiteGirdisi) => siteAcikKarari(g),
   sertifika: (g: SiteGirdisi, s: Date) => sertifikaKarari(g, s),
+  "arama-motoru": (g: SiteGirdisi) => aramaMotoruKarari(g),
   kuyruk: (g: SiteGirdisi) => kuyrukKarari(g),
   "hatali-isler": (g: SiteGirdisi) => hataliIslerKarari(g),
   eposta: (g: SiteGirdisi) => epostaKarari(g),

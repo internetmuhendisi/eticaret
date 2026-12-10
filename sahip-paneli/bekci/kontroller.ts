@@ -35,6 +35,13 @@ export const kontroller = [
     olctugu: "Sitenin adreslerinin sertifikasının en az 14 günü var.",
   },
   {
+    kod: "arama-motoru",
+    kapsam: "site",
+    aralikSaniye: besDakika,
+    olctugu:
+      "Arama motorlarına açıklık sitenin ayarıyla aynı: deneme adresi her zaman, ayarı kapalı sitenin asıl adresi de dizine kapalı (noindex) ve robots.txt'si siteyi kapatıyor (kart 0473).",
+  },
+  {
     kod: "yedek",
     kapsam: "site",
     aralikSaniye: besDakika,

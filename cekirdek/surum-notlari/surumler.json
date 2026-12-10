@@ -906,5 +906,11 @@
     ],
     "degisiklikler": ["0094_yonlendirmeler"],
     "istekler": []
+  },
+  "0.108.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": [],
+    "istekler": []
   }
 }

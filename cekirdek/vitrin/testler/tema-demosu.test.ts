@@ -114,12 +114,22 @@ describe("ara katman", () => {
     }
   });
 
-  it("demo olmayan sitede ?tema= yok sayılır ve arama motoru başlığı yazılmaz", async () => {
-    siteyiKur("gecerli");
-    const yanit = await proxy(istek("/?tema=keskin-cizgi"));
-    expect(yanit.status).toBe(200);
-    expect(yanit.headers.get("set-cookie")).toBeNull();
-    expect(yanit.headers.get("x-robots-tag")).toBeNull();
+  it("demo olmayan sitede ?tema= yok sayılır; arama motoru başlığı sitenin ayarına göredir (kart 0473)", async () => {
+    const site = siteyiKur("gecerli");
+    expect(site.ayarlar.aramaMotorlarinaAcik).toBe(false);
+    const kapali = await proxy(istek("/?tema=keskin-cizgi"));
+    expect(kapali.status).toBe(200);
+    expect(kapali.headers.get("set-cookie")).toBeNull();
+    // Ayarı kapalı site ön kapısız da kapalıdır: her yanıt başlığı taşır.
+    expect(kapali.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    (globalThis as Record<symbol, unknown>)[siteAnahtari] = {
+      ...site,
+      ayarlar: { ...site.ayarlar, aramaMotorlarinaAcik: true },
+    };
+    for (const adres of ["/", "/kategori/giyim"]) {
+      const acik = await proxy(istek(adres));
+      expect(acik.headers.get("x-robots-tag"), adres).toBeNull();
+    }
   });
 
   it("demoda her yanıt arama motorlarına kapalıdır: sayfa, yönlenme ve panel", async () => {
@@ -152,11 +162,12 @@ describe("müşteri sayfaları", () => {
     expect(magazaAdiOkumalari.sayi).toBeGreaterThan(0);
   });
 
-  it("demo olmayan sitede açılır", async () => {
+  it("demo olmayan sitede açılır, arama motorlarına kapalıdır (kart 0473)", async () => {
     siteyiKur("gecerli");
     expect(() => musteriSayfasiniAc()).not.toThrow();
     expect(await musteriSayfasiBilgisi(async () => ({ title: "Giriş yap" }))()).toEqual({
       title: "Giriş yap",
+      robots: { index: false, follow: false },
     });
   });
 });

@@ -7,6 +7,7 @@ import http from "node:http";
 import https from "node:https";
 import type { TLSSocket } from "node:tls";
 import { sertifikaOkuyanAjan } from "../../cekirdek/dis-servis/sertifika-okuma.ts";
+import { dizineKapali, robotlaraKapali } from "../../cekirdek/moduller/gorunurluk/dizin.ts";
 import { type SiteDurumu, siteDurumuSemasi } from "../../cekirdek/moduller/site-durumu/sema.ts";
 import { onKapiDegiskeni, type YoklamaSonucu, yoklamaAyari } from "./kayit.ts";
 
@@ -22,7 +23,13 @@ export type SoruSonucu = {
   sertifikaBitis?: string | null;
 };
 
-type Cevap = { durum: number; govde: string; sertifikaBitis: string | null };
+// robotlar: X-Robots-Tag başlığı (bekçinin arama motoru kontrolü, kart 0473).
+type Cevap = {
+  durum: number;
+  govde: string;
+  sertifikaBitis: string | null;
+  robotlar: string | string[] | undefined;
+};
 
 // TLS bağlantısında karşı tarafın sertifikasının bitişi.
 const sertifikaBitisi = (soket: unknown): string | null => {
@@ -95,6 +102,7 @@ const iste = (
             durum: yanit.statusCode ?? 0,
             govde: Buffer.concat(parcalar).toString("utf8"),
             sertifikaBitis,
+            robotlar: yanit.headers["x-robots-tag"],
           }),
         );
         yanit.on("error", reddet);
@@ -179,6 +187,36 @@ export const saglikSor = async (
   }
   try {
     return await iste(adres, {}, zamanAsimiMs);
+  } catch (hata) {
+    return { hata: kisalt(hata instanceof Error ? hata.message : String(hata)) };
+  }
+};
+
+// Bir adresin arama motorlarına açıklığı (bekçiler, kart 0473): ana sayfanın X-Robots-Tag başlığı ve robots.txt'nin
+// siteyi kapatıp kapatmadığı. Sunucu denetimiyle aynı ölçüm (komutlar/on-kapi-olcumleri.mts asilAdresiOlc); karar
+// adresAcikligiHatalari'nda. Yönlendirme izlenmez: asıl adresi olan sitenin deneme adresi 308 ile yönlenir, başlık
+// ön kapınındır.
+export type AramaSonucu = { noindex: boolean; robotsKapali: boolean } | { hata: string };
+export const aramaSor = async (
+  siteAdresi: string,
+  { zamanAsimiMs = yoklamaAyari.zamanAsimiSaniye * 1000 }: { zamanAsimiMs?: number } = {},
+): Promise<AramaSonucu> => {
+  let ana: URL;
+  let robots: URL;
+  try {
+    ana = new URL("/", siteAdresi);
+    robots = new URL("/robots.txt", siteAdresi);
+  } catch {
+    return { hata: "adres geçersiz" };
+  }
+  try {
+    const anaCevap = await iste(ana, { accept: "text/html" }, zamanAsimiMs);
+    const robotsCevap = await iste(robots, { accept: "text/plain" }, zamanAsimiMs);
+    if (robotsCevap.durum !== 200) return { hata: `robots.txt HTTP ${robotsCevap.durum}` };
+    return {
+      noindex: dizineKapali(anaCevap.robotlar),
+      robotsKapali: robotlaraKapali(robotsCevap.govde),
+    };
   } catch (hata) {
     return { hata: kisalt(hata instanceof Error ? hata.message : String(hata)) };
   }
