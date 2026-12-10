@@ -126,6 +126,9 @@ export const siparisler = pgTable(
     kaynak: text().notNull().default("vitrin"),
     kanal_numarasi: text(),
     stok_yetmedi: boolean().notNull().default(false),
+    // Kart 0474 (karar 0272): satın almanın ölçüm aracına gönderildiği an. Sipariş alındı sayfası, ziyaretçi ölçüme
+    // izin vermişken çizilirken bir kez yazar (satinAlmaOlcumunuAl); doluysa olay bir daha gönderilmez.
+    olcum_bildirim_zamani: zaman(),
     olusturma_zamani: zaman().notNull().defaultNow(),
   },
   (tablo) => [

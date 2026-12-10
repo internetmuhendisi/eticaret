@@ -41,6 +41,8 @@ export type CerezBandiVerisi = {
   secim: CerezSecimi | null;
   // Bandın metinleri sunucudan (vitrinin metin dosyasında değil, cerez-metinleri.ts).
   metinler: CerezBandiMetinleri;
+  // Satış olaylarının para birimi ve ondalık sayısı (kart 0474).
+  para: { kod: string; ondalikSayisi: number };
 };
 
 export type Ad = keyof CerezBandiMetinleri;
@@ -79,9 +81,9 @@ export function CerezBandiIcerigi({ veri }: { veri: CerezBandiVerisi }) {
     if (izinliler.length === 0) return;
     // Aracı yükleyen kod ayrı parçadadır: bant görünürken (izin yokken) sayfanın koduna girmez.
     void import("./olcum-araclari").then(({ olcumAraciniYukle }) => {
-      for (const { arac, kimlik } of izinliler) olcumAraciniYukle(arac, kimlik);
+      for (const { arac, kimlik } of izinliler) olcumAraciniYukle(arac, kimlik, veri.para);
     });
-  }, [secim, veri.araclar]);
+  }, [secim, veri.araclar, veri.para]);
 
   useEffect(() => {
     window.addEventListener(cerezAyarlariOlayi, ayarlariAc);

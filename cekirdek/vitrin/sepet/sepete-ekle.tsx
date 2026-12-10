@@ -19,6 +19,7 @@ import { sepetSinirlari } from "../../kayitlar/sepet";
 import { doldur } from "../../metinler/doldur";
 import { useMetin } from "../../metinler/istemci-metni";
 import { vitrinAdresleri } from "../adresler";
+import { olcumOlayiBildir, sepeteEklemeOlayi } from "../olcum-olayi";
 import { useSeciliBirim } from "../urun-sayfasi/secili-birim";
 import {
   type EklemeSonucu,
@@ -34,13 +35,18 @@ type Metin = ReturnType<typeof useMetin>;
 // yönlendiricinin olmadığı yerlerde de çizilir: katalog, testler).
 const sepeteGit = () => window.location.assign(vitrinAdresleri.sepet);
 
-// Ekledikten sonra: ayara göre pencere, bildirim ya da sepet sayfası. Sınır aşılırsa uyarı.
+// Ekledikten sonra: ayara göre pencere, bildirim ya da sepet sayfası. Sınır aşılırsa uyarı. Eklenince satış ölçümü
+// olayı kuyruğa yazılır (kart 0474).
 const eklendiktenSonra = (
   sonuc: EklemeSonucu,
   ayarlar: SepetAyarlari,
   urunAdi: string,
   metin: Metin,
+  eklenen: { birim: string; tutar: number; adet: number },
 ) => {
+  if (sonuc === "eklendi") {
+    olcumOlayiBildir(sepeteEklemeOlayi(eklenen.birim, urunAdi, eklenen.tutar, eklenen.adet));
+  }
   if (sonuc === "sinir") {
     bildirimGoster(
       "uyari",
@@ -119,7 +125,11 @@ export function SepeteEkleAlani({
         disabled={!alinabilir}
         onClick={() => {
           if (birim === undefined || tutar === undefined) return;
-          eklendiktenSonra(sepeteEkle(ayarlar, birim, adet, tutar), ayarlar, urunAdi, metin);
+          eklendiktenSonra(sepeteEkle(ayarlar, birim, adet, tutar), ayarlar, urunAdi, metin, {
+            birim,
+            tutar,
+            adet,
+          });
         }}
       >
         <Ikon ad="sepet" />
@@ -169,7 +179,17 @@ export function KartSepetDugmesi({
       tur="cerceveli"
       className={className}
       onClick={() =>
-        eklendiktenSonra(sepeteEkle(ayarlar, birim.kimlik, 1, birim.tutar), ayarlar, urunAdi, metin)
+        eklendiktenSonra(
+          sepeteEkle(ayarlar, birim.kimlik, 1, birim.tutar),
+          ayarlar,
+          urunAdi,
+          metin,
+          {
+            birim: birim.kimlik,
+            tutar: birim.tutar,
+            adet: 1,
+          },
+        )
       }
     />
   );

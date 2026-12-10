@@ -41,6 +41,7 @@ import {
 } from "../../eklentiler/urun-sayfasi-yuvalari";
 import { Bolum } from "../../izleme/bolum";
 import { yazilanIslevler } from "../../kayitlar/islevler";
+import type { OlcumOlayi } from "../../kayitlar/olcum-olaylari";
 import { sepetSinirlari } from "../../kayitlar/sepet";
 import { doldur } from "../../metinler/doldur";
 import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
@@ -62,6 +63,8 @@ import {
   sayfaninKaydi,
   sorguMetni,
 } from "../kayit-sayfasi";
+import { olcumSecimi } from "../olcum-olayi";
+import { OlcumOlayiGonder } from "../olcum-olayi-gonder";
 import { SepeteEkleAlani } from "../sepet/sepete-ekle";
 import { vitrinTemasi } from "../tema-secimi";
 import { FiyatGosterimi } from "../urun-karti/fiyat";
@@ -79,11 +82,43 @@ import {
   kaldirilanUrunSayfaBilgisi,
   kaldirilanUrunuOku,
 } from "./kaldirilan";
-import { adrestekiSecim, ilkSecim } from "./secim";
+import { adrestekiSecim, ilkSecim, type Secim, seciliBirim } from "./secim";
 import { type DegisenBilgiler, UrunUstKismi } from "./urun-ust";
 import { type StokGosterimiVerisi, type UrunSayfasiVerisi, urunSayfasiVerisi } from "./veri";
 import { urunSayfasininYapilandirilmisVerisi } from "./yapilandirilmis-veri";
 import { PuanSatiri, UrunYorumlari, yorumBolumuKimligi, yorumSayfasiParametresi } from "./yorumlar";
+
+// Ürünü görme olayı (kart 0474): sayfa açılırken seçili birleşim, yoksa ürünün en düşük fiyatı. Fiyatsız üründe olay
+// yoktur. Fiyat sayfanın gösterdiği fiyattır (verinin fiyat aralığı), yeniden hesaplanmaz.
+const gormeOlayi = (veri: UrunSayfasiVerisi, secim: Secim): OlcumOlayi | undefined => {
+  const bulunan = seciliBirim(veri.birimler, secim, veri.secenekler.length);
+  const birim = veri.birimler.find((b) => b.kimlik === bulunan?.kimlik);
+  const tutar = (birim?.fiyat ?? veri.genel.fiyat)?.enDusuk.tutar;
+  if (tutar === undefined) return undefined;
+  const secimYazisi =
+    birim === undefined
+      ? undefined
+      : olcumSecimi(
+          veri.secenekler.flatMap((secenek, i) => {
+            const deger = secenek.degerler.find((d) => d.kimlik === birim.degerler[i]);
+            return deger === undefined ? [] : [{ secenek: secenek.ad, deger: deger.ad }];
+          }),
+          (s) => doldur(metin("vitrin.sepet.secim"), s),
+        );
+  return {
+    ad: "view_item",
+    deger: tutar,
+    urunler: [
+      {
+        kimlik: birim?.kimlik ?? veri.kimlik,
+        ad: veri.ad,
+        ...(secimYazisi === undefined ? {} : { secim: secimYazisi }),
+        tutar,
+        adet: 1,
+      },
+    ],
+  };
+};
 
 const ilkDeger = (deger: string | string[] | undefined) =>
   Array.isArray(deger) ? deger[0] : deger;
@@ -363,6 +398,7 @@ export async function UrunSayfasi({
   ]);
   if (veri === undefined) notFound();
   const secim = ilkSecim(veri.secenekler, veri.birimler, sorguDegerleri, veri.secenekOnSecimi);
+  const gorme = gormeOlayi(veri, secim);
   // Yorumların bir sonraki sayfası: adresin öteki parametreleri (seçim) korunur, yorumlara inilir.
   const sonrakiYorumAdresi =
     veri.yorumlar.sayfa < veri.yorumlar.sayfaSayisi
@@ -381,6 +417,7 @@ export async function UrunSayfasi({
   return (
     <main className="mx-auto flex w-full max-w-icerik flex-col gap-3 px-4 pt-5 pb-12 tablet:px-6">
       <UrunYapilandirilmisVerisi veri={veri} kayit={kayit} adimlar={adimlar} />
+      {gorme === undefined ? null : <OlcumOlayiGonder olay={gorme} />}
       <SayfaYolu
         etiket={metin("ortak.parca.sayfaYolu")}
         ayrac={metin("ortak.parca.sayfaYoluAyraci")}

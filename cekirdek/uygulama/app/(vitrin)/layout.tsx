@@ -6,19 +6,16 @@
 // açılır, hata kaydedilir: sayfanın kendisi çerçeve yüzünden düşmez.
 
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
 import { ornekMagazaSeridiGorunurMu } from "../../../ayar-semasi/ornek-serit";
 import { siparisAlinirMi } from "../../../ayar-semasi/satis";
 import { hatayiKaydet } from "../../../izleme/hata-katmani";
-import { cerezTercihi } from "../../../kayitlar/cerezler";
 import { metin } from "../../../metinler/site-metni";
 import { duzenServisi } from "../../../moduller/duzen/servis";
 import { type OlcumKodlari, olcumDurumu } from "../../../moduller/gorunurluk/olcum";
 import { vitrinSayfaKalibi } from "../../../moduller/gorunurluk/sayfa-bilgisi";
 import { siteninMagazaAyarlari } from "../../../moduller/magaza-ayarlari/servis";
-import { gecerliYasalSurum } from "../../../moduller/yasal-metinler/servis";
 import { siteninVeritabani } from "../../../veritabani/baglanti";
 import { yasalAdresi } from "../../../vitrin/adresler";
 import { vitrinBaglaminiOku } from "../../../vitrin/baglam-oku";
@@ -30,9 +27,9 @@ import {
   CerezTercihleriDugmesi,
 } from "../../../vitrin/cerez-bandi";
 import { cerezBandiMetinleri } from "../../../vitrin/cerez-metinleri";
-import { cerezSeciminiOku } from "../../../vitrin/cerez-tercihi";
 import { VitrinBildirimleri } from "../../../vitrin/favori-dugmesi";
 import { FavoriSaglayici } from "../../../vitrin/favori-durumu";
+import { ziyaretcininSecimi } from "../../../vitrin/olcum-izni";
 import { OrnekMagazaSeridi } from "../../../vitrin/ornek-seridi";
 import { SepetSaglayici } from "../../../vitrin/sepet/durum";
 import { SepetPenceresi } from "../../../vitrin/sepet/sepet-penceresi";
@@ -80,15 +77,16 @@ const cerezBandiVerisi = async (
   const site = calisanSite();
   const durum = olcumDurumu(site, kodlar);
   if (!durum.bantGorunur) return undefined;
-  const politikaSurumu = (await gecerliYasalSurum(vt, site, "cerez-politikasi"))?.sira ?? 0;
+  const { politikaSurumu, secim } = await ziyaretcininSecimi(vt, site);
   return {
     bantGorunur: durum.bantGorunur,
     araclar: durum.araclar,
     gruplar: durum.gruplar,
     politikaSurumu,
     politikaAdresi: yasalAdresi("cerez-politikasi"),
-    secim: cerezSeciminiOku((await cookies()).get(cerezTercihi.ad)?.value, politikaSurumu),
+    secim,
     metinler: cerezBandiMetinleri(metin),
+    para: { kod: site.ayarlar.paraBirimi, ondalikSayisi: site.ayarlar.paraBicimi.ondalikSayisi },
   };
 };
 

@@ -14,6 +14,7 @@ import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { Kart } from "../../../bilesenler/parcalar/kart";
 import { Uyari } from "../../../bilesenler/parcalar/uyari";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { type OlcumOlayi, satisOlcumAraci } from "../../kayitlar/olcum-olaylari";
 import { siparisErisimCerezi } from "../../kayitlar/siparis";
 import { doldur } from "../../metinler/doldur";
 import { metin, siteninBicimleyicisi } from "../../metinler/site-metni";
@@ -21,9 +22,13 @@ import { epostaGidebilirMi } from "../../moduller/eposta/gonderici";
 import { sayfaBasligi } from "../../moduller/gorunurluk/sayfa-bilgisi";
 import { siteninMagazaAyarlari } from "../../moduller/magaza-ayarlari/servis";
 import { siparisinKuponu } from "../../moduller/siparis/musteri";
+import { satinAlmaOlcumunuAl } from "../../moduller/siparis/olcum";
 import { siparisServisi } from "../../moduller/siparis/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import { hesapSiparisiAdresi, siparisTakibiAdresi, vitrinAdresleri } from "../adresler";
+import { aracYuklenirMi } from "../olcum-izni";
+import { olcumSecimi } from "../olcum-olayi";
+import { OlcumOlayiGonder } from "../olcum-olayi-gonder";
 import { SepetOzeti } from "../sepet/sepet-ozeti";
 import { musteriSayfasiBilgisi, musteriSayfasiniAc } from "../yalniz-gezinti";
 import {
@@ -43,6 +48,37 @@ export const siparisAlindiSayfaBilgisi = musteriSayfasiBilgisi(
   }),
 );
 
+type OkunanSiparis = NonNullable<
+  Awaited<ReturnType<ReturnType<typeof siparisServisi>["erisimleOku"]>>
+>;
+
+// Satın alma olayı (kart 0474, karar 0272): ziyaretçi ölçüme izin vermişken ve sipariş daha önce ölçülmemişse; işaret
+// burada bir kez alınır. Tutarlar siparişin saklanan değerleridir.
+const satinAlmaOlcumu = async (
+  vt: ReturnType<typeof siteninVeritabani>,
+  { siparis, kalemler }: OkunanSiparis,
+  olcumKodlari: Parameters<typeof aracYuklenirMi>[2],
+): Promise<OlcumOlayi | undefined> => {
+  const site = calisanSite();
+  if (!(await aracYuklenirMi(vt, site, olcumKodlari, satisOlcumAraci))) return undefined;
+  if (!(await satinAlmaOlcumunuAl(vt, siparis.kimlik))) return undefined;
+  return {
+    ad: "purchase",
+    deger: siparis.toplam,
+    islem: { numara: siparis.numara, vergi: siparis.vergi_toplami, kargo: siparis.kargo_tutari },
+    urunler: kalemler.map((kalem) => {
+      const secim = olcumSecimi(kalem.secim, (s) => doldur(metin("vitrin.sepet.secim"), s));
+      return {
+        kimlik: kalem.birim_kimligi,
+        ad: kalem.urun_adi,
+        ...(secim === undefined ? {} : { secim }),
+        tutar: kalem.birim_tutari,
+        adet: kalem.adet,
+      };
+    }),
+  };
+};
+
 export async function SiparisAlindiSayfasi() {
   musteriSayfasiniAc();
   const site = calisanSite();
@@ -56,6 +92,7 @@ export async function SiparisAlindiSayfasi() {
   const eposta = siparis.eposta;
   if (oturum === null || eposta === null) notFound();
   const ayarlar = await siteninMagazaAyarlari(vt, site);
+  const satinAlma = await satinAlmaOlcumu(vt, okunan, ayarlar.olcumKodlari);
   const bicim = siteninBicimleyicisi(site.ayarlar);
   const toplam = bicim.para(siparis.toplam);
   const havale = siparis.odeme_yontemi === "havale";
@@ -69,6 +106,7 @@ export async function SiparisAlindiSayfasi() {
 
   return (
     <main className="mx-auto flex w-full max-w-icerik flex-col gap-6 px-4 pt-5 pb-12 tablet:px-6">
+      {satinAlma === undefined ? null : <OlcumOlayiGonder olay={satinAlma} />}
       {tahsilat === null ? null : (
         <SepetiTemizle oturum={oturum} birimler={kalemler.map((kalem) => kalem.birim_kimligi)} />
       )}
