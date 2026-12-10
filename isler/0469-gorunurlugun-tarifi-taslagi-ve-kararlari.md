@@ -42,10 +42,10 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Bölümün ilk işi.
 
 ## Bitti sayılır
 
-- [ ] Tarif `planlar/gorunurluk.md`'de yazılı, kullanıcı onayladı.
-- [ ] Taslak çizildi (Biome temiz; her ekran ve hâl iki tema ve iki genişlikte sayfa hatası, yana kayma ve axe ihlali olmadan ölçüldü), kullanıcı onayladı.
-- [ ] Kararlar kullanıcıya soruldu, karar kaydına yazıldı.
-- [ ] Bölümün kartları tarifle tutarlı.
+- [x] Tarif `planlar/gorunurluk.md`'de yazılı, kullanıcı onayladı (2026-12-09).
+- [x] Taslak çizildi, kullanıcı onayladı (2026-12-09). Taslak `planlar/tasarim-yonu/gorunurluk.html`: altı ekran (ürünün arama motoru bölümü, arama sonucu, yönlendirmeler, kaldırılan ürün, kanal raporu, siparişin kanalı), on beş hâl, dört seçim. Biome temiz. Her ekran × hâl × seçim iki tema ve iki genişlikte (390, 1280), 108 ölçümde sayfa hatası, yüklenmeyen görsel, yana kayma, axe ihlali ve 24 px'ten küçük basılan öğe yok. İlk ölçüm kanal tablosunun klavyeyle kaydırılamadığını buldu (`scrollable-region-focusable`), düzeldi. Görüntüler beş sorun gösterdi, hepsi düzeldi: panelde eski mağaza adı, telefonda sığmayan kanal tablosu (kart listesi oldu), koyu temada görünmeyen düğme, tek alan hatasında fazla özet (karar 0159), 60 harfin hata gibi gösterilmesi (uyarı oldu).
+- [x] Kararlar kullanıcıya soruldu, karar kaydına yazıldı (karar 0266, 2026-12-09). Meta için kart 0479 açıldı.
+- [x] Bölümün kartları tarifle tutarlı (0470, 0472, 0474, 0475, 0477 kararlara göre düzeltildi).
 
 ## Kurallar
 
@@ -53,4 +53,4 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Bölümün ilk işi.
 
 ## Durum
 
-yapılacak
+çalışılıyor
