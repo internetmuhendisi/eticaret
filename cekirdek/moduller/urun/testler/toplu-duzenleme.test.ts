@@ -372,8 +372,8 @@ describe("fiyat", () => {
       await fiyat.fiyatYaz(vt, kim, birim, {
         satisFiyati: 24990,
         indirimliFiyat: 19990,
-        indirimBaslangici: "2026-12-01T00:00",
-        indirimBitisi: "2026-12-31T23:59",
+        indirimBaslangici: "2099-12-01T00:00",
+        indirimBitisi: "2099-12-31T23:59",
       });
     }
     const sonuc = await onizleUygula([urun], fiyatDuzenlemesi({ deger: "15" }));
@@ -383,8 +383,8 @@ describe("fiyat", () => {
       expect(await fiyat.fiyatOku(vt, birim)).toMatchObject({
         satisFiyati: 28739,
         indirimliFiyat: 19990,
-        indirimBaslangici: new Date("2026-11-30T21:00:00Z"),
-        indirimBitisi: new Date("2026-12-31T20:59:00Z"),
+        indirimBaslangici: new Date("2099-11-30T21:00:00Z"),
+        indirimBitisi: new Date("2099-12-31T20:59:00Z"),
       });
       const [gecmis] = await fiyat.panelFiyatGecmisi(vt, [birim]);
       expect(gecmis).toMatchObject({ satisFiyati: 28739, kim });
@@ -396,8 +396,8 @@ describe("fiyat", () => {
     const eski = await basitUrun("Zamanlı mum", {
       satis: 24990,
       indirimli: 22990,
-      baslangic: "2026-12-05T00:00",
-      bitis: "2026-12-10T00:00",
+      baslangic: "2099-12-05T00:00",
+      bitis: "2099-12-10T00:00",
     });
     const yeni = await basitUrun("Zamansız mum", { satis: 14990 });
     const sonuc = await onizleUygula(
@@ -407,8 +407,8 @@ describe("fiyat", () => {
     expect(sonuc.islenemeyen).toEqual([]);
     expect(await fiyat.fiyatOku(vt, eski.birim)).toMatchObject({
       indirimliFiyat: 21242,
-      indirimBaslangici: new Date("2026-12-04T21:00:00Z"),
-      indirimBitisi: new Date("2026-12-09T21:00:00Z"),
+      indirimBaslangici: new Date("2099-12-04T21:00:00Z"),
+      indirimBitisi: new Date("2099-12-09T21:00:00Z"),
     });
     expect(await fiyat.fiyatOku(vt, yeni.birim)).toMatchObject({
       indirimliFiyat: 12742,
@@ -422,20 +422,20 @@ describe("fiyat", () => {
         yontem: "azalt",
         birim: "tutar",
         deger: "10",
-        indirimBitisi: "2026-12-31T23:59",
+        indirimBitisi: "2099-12-31T23:59",
       }),
     );
     expect(zamanli.islenemeyen).toEqual([]);
     // Verilen bitiş ikisine de; verilmeyen başlangıç birimin kendisinden.
     expect(await fiyat.fiyatOku(vt, eski.birim)).toMatchObject({
       indirimliFiyat: 20242,
-      indirimBaslangici: new Date("2026-12-04T21:00:00Z"),
-      indirimBitisi: new Date("2026-12-31T20:59:00Z"),
+      indirimBaslangici: new Date("2099-12-04T21:00:00Z"),
+      indirimBitisi: new Date("2099-12-31T20:59:00Z"),
     });
     expect(await fiyat.fiyatOku(vt, yeni.birim)).toMatchObject({
       indirimliFiyat: 11742,
       indirimBaslangici: null,
-      indirimBitisi: new Date("2026-12-31T20:59:00Z"),
+      indirimBitisi: new Date("2099-12-31T20:59:00Z"),
     });
   });
 
@@ -610,8 +610,8 @@ describe("indirimin zamanı (bağımsız kontrolün bulguları)", () => {
     const urun = await basitUrun("Sıralı", {
       satis: 10000,
       indirimli: 9000,
-      baslangic: "2026-12-01T00:00",
-      bitis: "2026-12-10T00:00",
+      baslangic: "2099-12-01T00:00",
+      bitis: "2099-12-10T00:00",
     });
     const onizleme = await onizle(
       [urun.urun],
@@ -619,7 +619,7 @@ describe("indirimin zamanı (bağımsız kontrolün bulguları)", () => {
         hedef: "indirimli",
         yontem: "azalt",
         deger: "5",
-        indirimBaslangici: "2026-12-15T00:00",
+        indirimBaslangici: "2099-12-15T00:00",
       }),
     );
     expect(onizleme.urunler[0]).toMatchObject({ degisir: false, neden: "indirim-sirasi" });
@@ -632,7 +632,7 @@ describe("indirimin zamanı (bağımsız kontrolün bulguları)", () => {
       hedef: "indirimli",
       yontem: "satistan-indir",
       deger: "15",
-      indirimBitisi: "2026-12-31T23:59",
+      indirimBitisi: "2099-12-31T23:59",
     });
     const onizleme = await onizle([urun.urun], duzenleme);
     expect(onizleme.urunler[0]).toMatchObject({ degisir: true });
@@ -649,7 +649,7 @@ describe("indirimin zamanı (bağımsız kontrolün bulguları)", () => {
     );
     expect(await fiyat.fiyatOku(vt, urun.birim)).toMatchObject({
       indirimliFiyat: 8500,
-      indirimBitisi: new Date("2026-12-31T20:59:00Z"),
+      indirimBitisi: new Date("2099-12-31T20:59:00Z"),
     });
   });
 });
