@@ -288,7 +288,13 @@ export const iste = (
   kodAdi: string,
   yol: string,
   basliklar: Record<string, string> = {},
-): Promise<{ durum: number; govde: string; konum: string | undefined }> =>
+): Promise<{
+  durum: number;
+  govde: string;
+  konum: string | undefined;
+  // X-Robots-Tag başlığı (kart 0473: arama motoru ölçümü).
+  robotlar: string | string[] | undefined;
+}> =>
   new Promise((coz, reddet) => {
     const istek = request(
       {
@@ -304,7 +310,12 @@ export const iste = (
           govde += parca;
         });
         yanit.on("end", () =>
-          coz({ durum: yanit.statusCode ?? 0, govde, konum: yanit.headers.location }),
+          coz({
+            durum: yanit.statusCode ?? 0,
+            govde,
+            konum: yanit.headers.location,
+            robotlar: yanit.headers["x-robots-tag"],
+          }),
         );
       },
     );

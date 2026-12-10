@@ -3,10 +3,11 @@
 import { describe, expect, it } from "vitest";
 import type { SiteDurumu } from "../../../cekirdek/moduller/site-durumu/sema";
 import type { YedekKaydi } from "../../sunucu-kayitlari";
-import { degerlendir, sahipYeri, siradaMi, siteGirdisi } from "../calistir";
+import { aramaAdresleri, degerlendir, sahipYeri, siradaMi, siteGirdisi } from "../calistir";
 import type { HataSayimKaydi } from "../hata-sayimlari";
 import { bekciAyari, kontroller, sunucuYeri } from "../kontroller";
 import {
+  aramaMotoruKarari,
   bekcilerKarari,
   bellekKarari,
   diskKarari,
@@ -265,6 +266,96 @@ const yedek = (
   dosya: "",
   boyut: 0,
   ...ek,
+});
+
+describe("arama motorları (kart 0473)", () => {
+  const kapali = { noindex: true, robotsKapali: true };
+  const acik = { noindex: false, robotsKapali: false };
+  const deneme = "https://ornek.deneme.test";
+  const asil = "https://ornek.test";
+
+  it("kapalı site deneme ve asıl adreste kapalıysa tamam; açık site asıl adreste açık", () => {
+    expect(
+      aramaMotoruKarari(
+        site({
+          arama: { acik: false, adresler: [{ adres: deneme, tur: "deneme", sonuc: kapali }] },
+        }),
+      ).sonuc,
+    ).toBe("tamam");
+    expect(
+      aramaMotoruKarari(
+        site({
+          arama: {
+            acik: true,
+            adresler: [
+              { adres: deneme, tur: "deneme", sonuc: kapali },
+              { adres: asil, tur: "asil", sonuc: acik },
+            ],
+          },
+        }),
+      ).sonuc,
+    ).toBe("tamam");
+  });
+
+  it("kapalı site açık görünürse sorun, adres ve nedenle", () => {
+    expect(
+      aramaMotoruKarari(
+        site({
+          arama: {
+            acik: false,
+            adresler: [
+              { adres: deneme, tur: "deneme", sonuc: kapali },
+              { adres: asil, tur: "asil", sonuc: { noindex: false, robotsKapali: true } },
+            ],
+          },
+        }),
+      ),
+    ).toEqual({ sonuc: "sorun", neden: `${asil}: ana sayfa noindex demiyor (ayar kapalı)` });
+    expect(
+      aramaMotoruKarari(
+        site({ arama: { acik: false, adresler: [{ adres: deneme, tur: "deneme", sonuc: acik }] } }),
+      ).sonuc,
+    ).toBe("sorun");
+  });
+
+  it("ölçülemeyen adres öteki adresin sorununu örtmez; sorun yoksa ölçülemedi", () => {
+    const hata = { hata: "zaman aşımı" };
+    expect(
+      aramaMotoruKarari(
+        site({
+          arama: {
+            acik: false,
+            adresler: [
+              { adres: deneme, tur: "deneme", sonuc: hata },
+              { adres: asil, tur: "asil", sonuc: acik },
+            ],
+          },
+        }),
+      ).sonuc,
+    ).toBe("sorun");
+    expect(
+      aramaMotoruKarari(
+        site({ arama: { acik: false, adresler: [{ adres: deneme, tur: "deneme", sonuc: hata }] } }),
+      ),
+    ).toEqual({ sonuc: "olculemedi", neden: `${deneme}: zaman aşımı` });
+    expect(aramaMotoruKarari(site({ arama: null })).sonuc).toBe("olculemedi");
+    expect(aramaMotoruKarari(site({ arama: { acik: null, adresler: [] } })).sonuc).toBe(
+      "olculemedi",
+    );
+    expect(aramaMotoruKarari(site({ arama: { acik: false, adresler: [] } })).sonuc).toBe(
+      "olculemedi",
+    );
+  });
+
+  it("adresler: deneme ve varsa asıl adres; aynıysa bir kez", () => {
+    const sunucudaki = (adresler: { deneme?: string; canli?: string }) =>
+      ({ kimlik: { adresler } }) as unknown as Parameters<typeof aramaAdresleri>[0];
+    expect(aramaAdresleri(sunucudaki({ deneme }))).toEqual([{ adres: deneme, tur: "deneme" }]);
+    expect(aramaAdresleri(sunucudaki({ deneme, canli: asil }))).toEqual([
+      { adres: deneme, tur: "deneme" },
+      { adres: asil, tur: "asil" },
+    ]);
+  });
 });
 
 describe("hata artışı (kart 0440, karar 0253)", () => {

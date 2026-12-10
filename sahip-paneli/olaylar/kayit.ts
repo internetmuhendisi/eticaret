@@ -51,7 +51,7 @@ export type OlayKapatani = (typeof olayKapatanlari)[number];
 export const haberKanallari = ["panel-ve-eposta", "eposta"] as const;
 export type HaberKanali = (typeof haberKanallari)[number];
 
-// Bekçi kontrolünün olay türü (tarifin tablosu). Tarifin tablosunda olmayan dört kontrol (sunucunun tarifi, bekçilerin
+// Bekçi kontrolünün olay türü (tarifin tablosu). Tarifin tablosunda olmayan beş kontrol (sunucunun tarifi, arama motoru, bekçilerin
 // kendisi, haftalık denetim, sahip e-postalarının teslimi) "koruma" türündedir: satış durmaz, bir koruma kaybolur.
 export const kontrolunTuru: Record<KontrolKodu, OlayTuru> = {
   "site-acik": "site-erisilemez",
@@ -71,6 +71,8 @@ export const kontrolunTuru: Record<KontrolKodu, OlayTuru> = {
   bekciler: "koruma",
   denetim: "koruma",
   "eposta-teslimi": "koruma",
+  // Kapalı sitenin dizine açılması bir korumanın kaybıdır (kart 0473).
+  "arama-motoru": "koruma",
 };
 
 // Tarifin önem basamakları (planlar/olay-ani.md "Olay türleri ve önem"). Önerilir, altyapı sahibi değiştirebilir.

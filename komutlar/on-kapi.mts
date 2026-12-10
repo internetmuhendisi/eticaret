@@ -1245,17 +1245,8 @@ export const asilAdreseYonleniyor = (
   yol: string,
 ): boolean => durum === 308 && konum === `https://${asil}${yol}`;
 
-export const dizineKapali = (baslik: string | string[] | undefined): boolean => {
-  const degerler = (Array.isArray(baslik) ? baslik : [baslik ?? ""]).flatMap((d) =>
-    d.split(",").map((p) => p.trim().toLowerCase()),
-  );
-  return degerler.includes("noindex");
-};
-
-export const robotlaraKapali = (govde: string): boolean => {
-  const satirlar = govde.split("\n").map((s) => s.trim().toLowerCase());
-  return satirlar.includes("user-agent: *") && satirlar.includes("disallow: /");
-};
+// Dizine ve robots.txt'ye kapalılığın okunması vitrinin ölçümleriyle ve bekçilerle ortaktır (kart 0473).
+export { dizineKapali, robotlaraKapali } from "../cekirdek/moduller/gorunurluk/dizin.ts";
 
 // Sertifikanın kalan günü bekçilerle ortaktır (kart 0400, karar 0241).
 export { kalanGun, sertifikaSiniri } from "../sahip-paneli/bekci/sunucu-kurallari.ts";

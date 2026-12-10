@@ -40,9 +40,15 @@ import { istekSinirlari } from "../cekirdek/kayitlar/kapi.ts";
 import { siteOrtamiDegiskeni } from "../cekirdek/kayitlar/site.ts";
 import { metinOkuyucu } from "../cekirdek/metinler/metin.ts";
 import { kapaliRobotsMetni, robotsMetni } from "../cekirdek/moduller/gorunurluk/arama-motoru.ts";
+import {
+  type DizinOlcumu,
+  dizinHatalari,
+  sayfaDizineKapali,
+} from "../cekirdek/moduller/gorunurluk/dizin.ts";
 import { kodAdimi, zamanliKod } from "../cekirdek/moduller/oturum/iki-asama.ts";
 import { soruyuCoz } from "../cekirdek/moduller/robot-korumasi/testler/soru-coz.ts";
 import { cekirdekSurumu } from "../cekirdek/surum.ts";
+import { dizinSayfaAdresleri } from "../cekirdek/testler/uctan-uca/vitrin-sayfa-adresleri.ts";
 import { siteVeritabaniAdi } from "../cekirdek/veritabani/baglanti.ts";
 import { ekraninSunduklari, kutudakiDemolarBetigi, kutudakiDemolariCoz } from "./demo-olcumu.mts";
 import {
@@ -400,6 +406,26 @@ const demolariOlc = (site: OrtamSitesi): void => {
 const aramaMotoruOlc = async (site: OrtamSitesi, acik: boolean): Promise<void> => {
   const kod = site.kimlik.kodAdi;
   const kokAdres = siteAdresi(kod);
+  // Vitrinin her sayfa türü (kart 0473): sitenin kataloğunda olan türler, gerçek kutuda ve Caddy'den. Kural
+  // dizinHatalari'nda, tarayıcı testleri aynı listeyi kapalı sitede ölçer.
+  const olcumler: DizinOlcumu[] = [];
+  const durumHatalari: string[] = [];
+  for (const [tur, sayfa] of Object.entries(dizinSayfaAdresleri(site, { eksikseAtla: true }))) {
+    if (sayfa === undefined) continue;
+    const yanit = await iste(kod, sayfa.adres);
+    if (yanit.durum !== sayfa.durum) durumHatalari.push(`${tur} (${sayfa.adres}): ${yanit.durum}`);
+    olcumler.push({
+      tur,
+      adres: sayfa.adres,
+      noindex: sayfaDizineKapali(yanit.robotlar, yanit.govde),
+    });
+  }
+  const dizin = [...durumHatalari, ...dizinHatalari(acik, olcumler)];
+  olc(
+    `${kod}: ayar ${acik ? "açık" : "kapalı"}, ${olcumler.length} sayfa türünün dizine açıklığı ayarla aynı`,
+    olcumler.length > 0 && dizin.length === 0,
+    dizin.join("; "),
+  );
   const robots = await iste(kod, "/robots.txt");
   const harita = await iste(kod, siteHaritasiAdresi);
   if (!acik) {

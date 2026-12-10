@@ -31,7 +31,7 @@ import { provaSonuclari } from "../prova/model";
 import type { YedekKaydi } from "../sunucu-kayitlari";
 import { yoklamaAyari } from "../yoklama/kayit";
 import type { SunucudakiSite } from "../yoklama/kaynaklar";
-import type { SaglikSonucu, SoruSonucu } from "../yoklama/sor";
+import type { AramaSonucu, SaglikSonucu, SoruSonucu } from "../yoklama/sor";
 import { hataYeri, sayimlariOku, sayimlariTemizle, sayimlariYaz } from "./hata-sayimlari";
 import { bekciAyari, type KontrolKodu, kontroller, sunucuYeri } from "./kontroller";
 import {
@@ -116,6 +116,7 @@ export const siteGirdisi = (
   soru: SoruSonucu | null,
   saglik: SaglikSonucu | null,
   eposta: SiteGirdisi["eposta"],
+  arama: SiteGirdisi["arama"] = null,
 ): SiteGirdisi => {
   const sertifikalar: SiteGirdisi["sertifikalar"] = [];
   const asil = site.kimlik?.adresler.canli ?? null;
@@ -139,7 +140,20 @@ export const siteGirdisi = (
           : { durum: saglik.durum, govde: saglik.govde },
     sertifikalar,
     eposta,
+    arama,
   };
+};
+
+// Sitenin arama motoru ölçümünün adresleri (kart 0473): deneme adresi ve varsa asıl adres.
+export const aramaAdresleri = (
+  site: SunucudakiSite,
+): { adres: string; tur: "deneme" | "asil" }[] => {
+  const deneme = site.kimlik?.adresler.deneme;
+  const asil = site.kimlik?.adresler.canli;
+  return [
+    ...(deneme ? [{ adres: deneme, tur: "deneme" as const }] : []),
+    ...(asil && asil !== deneme ? [{ adres: asil, tur: "asil" as const }] : []),
+  ];
 };
 
 // --- Kilit ---
@@ -436,6 +450,9 @@ export type CalismaGirdisi = {
   sorular: { site: SunucudakiSite; soru: SoruSonucu }[];
   saglikSor: (adres: string) => Promise<SaglikSonucu>;
   epostaAyarlari: (site: SunucudakiSite) => SiteGirdisi["eposta"];
+  // Arama motoru kontrolü (kart 0473): adresin ölçümü ve sitenin ayarı. Verilmezse kontrol ölçülemedi olur.
+  aramaSor?: (adres: string) => Promise<AramaSonucu>;
+  aramaAyari?: (site: SunucudakiSite) => boolean | null;
   olcumMetni: string | null;
   yedekKayitlari: YedekKaydi[] | null;
   gonder: EpostaGondericisi | undefined;
@@ -477,6 +494,8 @@ export const bekciCalistir = async (
     sorular,
     saglikSor,
     epostaAyarlari,
+    aramaSor,
+    aramaAyari,
     olcumMetni,
     yedekKayitlari,
     gonder,
@@ -496,8 +515,18 @@ export const bekciCalistir = async (
       const deneme = site.kimlik?.adresler.deneme;
       return deneme ? saglikSor(deneme) : null;
     });
+    const arama = await sinirla(sorular, eszamanli, async ({ site }) =>
+      aramaSor === undefined || aramaAyari === undefined
+        ? null
+        : {
+            acik: aramaAyari(site),
+            adresler: await Promise.all(
+              aramaAdresleri(site).map(async (a) => ({ ...a, sonuc: await aramaSor(a.adres) })),
+            ),
+          },
+    );
     const siteler = sorular.map(({ site, soru }, sira) =>
-      siteGirdisi(site, soru, saglik[sira] ?? null, epostaAyarlari(site)),
+      siteGirdisi(site, soru, saglik[sira] ?? null, epostaAyarlari(site), arama[sira] ?? null),
     );
     const olcumler: Olcumler | null = olcumMetni === null ? null : olcumleriCoz(olcumMetni);
     // Hata izleme sayımları (kart 0440): yazılamaz ya da okunamazsa yalnız hata-artisi ölçülemedi olur.

@@ -11,8 +11,13 @@ import { alicilariYenile, bekleyenHaberleriYaz } from "../olaylar/haber";
 import { haberBaglami } from "../olaylar/haber-baglami";
 import { sahipVeritabani } from "../oturum";
 import { sahipAdresiDegiskeni, yoklamaAyari, yoklamaDegiskeni } from "./kayit";
-import { bekciOlcumleri, siteninEpostaAyarlari, yedekKayitlari } from "./kaynaklar";
-import { saglikSor } from "./sor";
+import {
+  bekciOlcumleri,
+  siteninAramaAyari,
+  siteninEpostaAyarlari,
+  yedekKayitlari,
+} from "./kaynaklar";
+import { aramaSor, saglikSor } from "./sor";
 import { type YoklamaOzeti, yoklamaYap } from "./yoklama";
 
 const bekciler = async (ozet: Extract<YoklamaOzeti, { durum: "bitti" }>) => {
@@ -21,6 +26,8 @@ const bekciler = async (ozet: Extract<YoklamaOzeti, { durum: "bitti" }>) => {
       sorular: ozet.sorular,
       saglikSor: (adres) => saglikSor(adres),
       epostaAyarlari: (site) => siteninEpostaAyarlari(site),
+      aramaSor: (adres) => aramaSor(adres),
+      aramaAyari: (site) => siteninAramaAyari(site),
       olcumMetni: bekciOlcumleri(),
       yedekKayitlari: yedekKayitlari(),
       gonder: sahipGondericisi(),

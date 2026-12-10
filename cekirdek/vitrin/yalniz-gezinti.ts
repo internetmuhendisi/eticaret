@@ -13,6 +13,10 @@ export const musteriSayfasiniAc = (): void => {
   if (yalnizGezintiMi()) notFound();
 };
 
-// Müşterinin hesabına giden sayfanın sekme bilgisi: tema demosunda bulunamadı sayfasınınki (karar 0104).
-export const musteriSayfasiBilgisi = (bilgi: () => Promise<Metadata>) => (): Promise<Metadata> =>
-  yalnizGezintiMi() ? bulunamadiSayfaBilgisi() : bilgi();
+// Müşterinin hesabına giden sayfanın sekme bilgisi: tema demosunda bulunamadı sayfasınınki (karar 0104). Sayfa
+// arama motorlarına her zaman kapalıdır (kart 0473, dizinBeklentisi): giriş, kayıt ve şifre sayfası da noindex yazar.
+export const musteriSayfasiBilgisi =
+  (bilgi: () => Promise<Metadata>) => async (): Promise<Metadata> =>
+    yalnizGezintiMi()
+      ? bulunamadiSayfaBilgisi()
+      : { ...(await bilgi()), robots: { index: false, follow: false } };
