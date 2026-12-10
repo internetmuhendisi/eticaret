@@ -878,5 +878,14 @@
     ],
     "degisiklikler": ["0093_arama-motoru-alanlari"],
     "istekler": []
+  },
+  "0.105.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": true,
+    "magazaSahibineNot": [
+      "Mağazanızın bağlantıları WhatsApp'ta ya da sosyal ağlarda paylaşılınca başlığı, açıklaması ve görseliyle görünür."
+    ],
+    "degisiklikler": [],
+    "istekler": []
   }
 }

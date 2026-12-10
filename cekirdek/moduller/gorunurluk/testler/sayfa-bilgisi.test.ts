@@ -30,12 +30,50 @@ vi.mock("../../magaza-ayarlari/servis.ts", () => ({
     },
   }),
 }));
+// Paylaşım önizlemesi (kart 0471): kaydın görseli ve mağaza logosu taklit edilir; okumanın kendisi paylasim.test.ts'te.
+const paylasim = vi.hoisted(() => ({
+  gorsel: undefined as { adres: string; alt: string } | undefined | "hata",
+  logo: undefined as { kaynak: "ilk"; icerik: Buffer; mime: string; etiket: string } | undefined,
+}));
+vi.mock("../paylasim-gorseli.ts", async (orijinal) => ({
+  ...(await orijinal<typeof import("../paylasim-gorseli.ts")>()),
+  kaydinPaylasimGorseli: async () => {
+    if (paylasim.gorsel === "hata") throw new Error("görsel okunamadı");
+    return paylasim.gorsel;
+  },
+}));
+const hataKayitlari = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../../izleme/hata-katmani.ts", async (orijinal) => {
+  const asil = await orijinal<typeof import("../../../izleme/hata-katmani.ts")>();
+  return {
+    ...asil,
+    hatayiKaydet: (...argumanlar: Parameters<typeof asil.hatayiKaydet>) => {
+      hataKayitlari.push(argumanlar[1]);
+      return asil.hatayiKaydet(...argumanlar);
+    },
+  };
+});
+vi.mock("../../magaza-ayarlari/logo.ts", async (orijinal) => ({
+  ...(await orijinal<typeof import("../../magaza-ayarlari/logo.ts")>()),
+  magazaLogosu: async () => paylasim.logo,
+}));
+const logo = {
+  kaynak: "ilk" as const,
+  icerik: Buffer.from("x"),
+  mime: "image/png",
+  etiket: "b".repeat(64),
+};
 afterEach(() => {
   ayar.magazaAdi = "Deneme Dükkânı";
   ayar.anaSayfa = undefined;
+  paylasim.gorsel = undefined;
+  paylasim.logo = undefined;
 });
 
 const metin = metinOkuyucu("tr");
+
+// Paylaşım alanları ayrı testte ölçülür; öteki alanlar tam karşılaştırılır.
+const paylasimAlanlari = { openGraph: expect.any(Object), twitter: expect.any(Object) };
 
 // Üretici metni çalışan sitenin dilinden okur.
 beforeAll(() => {
@@ -85,6 +123,7 @@ describe("sayfa bilgisi", () => {
         aramaAciklamasi: null,
       }),
     ).toEqual({
+      ...paylasimAlanlari,
       // Kanonik adres kaydın bugünkü adresidir (kart 0372).
       alternates: { canonical: "/urun/kazak" },
       title: await sayfaBasligi("Kazak"),
@@ -126,11 +165,13 @@ describe("sayfa bilgisi", () => {
       "Deneme Dükkânı",
     );
     expect(await anaSayfaBilgisi()).toEqual({
+      ...paylasimAlanlari,
       title: { absolute: "Deneme Dükkânı" },
       description: kalip,
     });
     ayar.anaSayfa = { aramaBasligi: "El örgüsü kazaklar", aramaAciklamasi: "Yün ve pamuk." };
     expect(await anaSayfaBilgisi()).toEqual({
+      ...paylasimAlanlari,
       title: { absolute: "El örgüsü kazaklar" },
       description: "Yün ve pamuk.",
     });
@@ -138,9 +179,91 @@ describe("sayfa bilgisi", () => {
     expect((await anaSayfaBilgisi()).title).toEqual({ absolute: "Deneme Dükkânı" });
     ayar.anaSayfa = "hata";
     expect(await anaSayfaBilgisi()).toEqual({
+      ...paylasimAlanlari,
       title: { absolute: "Deneme Dükkânı" },
       description: kalip,
     });
+  });
+
+  it("paylaşım: kaydın başlığı ve açıklaması, kanonik adres, kaydın görseli; görsel yoksa ya da okunamazsa logo; ikisi de yoksa görselsiz", async () => {
+    const kayit = {
+      kimlik: "k1",
+      ad: "Kupa",
+      aciklama: null,
+      adresAdi: "kupa",
+      aramaBasligi: "Mavi kupa",
+      aramaAciklamasi: "El yapımı seramik kupa.",
+    };
+    paylasim.gorsel = { adres: "/kapi/herkese-acik/urun-gorseli?o=x&b=tam", alt: "Önden" };
+    paylasim.logo = logo;
+    const bilgi = await kayitSayfaBilgisi("urun", kayit);
+    expect(bilgi.openGraph).toEqual({
+      type: "website",
+      url: "/urun/kupa",
+      title: "Mavi kupa",
+      description: "El yapımı seramik kupa.",
+      siteName: "Deneme Dükkânı",
+      locale: "tr_TR",
+      images: [{ url: "/kapi/herkese-acik/urun-gorseli?o=x&b=tam", alt: "Önden" }],
+    });
+    expect(bilgi.twitter).toEqual({ card: "summary_large_image" });
+    // Kaydın görseli yok: logo.
+    paylasim.gorsel = undefined;
+    expect((await kayitSayfaBilgisi("etiket", kayit)).openGraph).toMatchObject({
+      images: [{ alt: "Deneme Dükkânı", type: "image/png" }],
+    });
+    // Görsel okunamadı: sayfa düşmez, logo.
+    paylasim.gorsel = "hata";
+    hataKayitlari.length = 0;
+    expect((await kayitSayfaBilgisi("kategori", kayit)).openGraph).toMatchObject({
+      images: [{ alt: "Deneme Dükkânı" }],
+    });
+    expect(hataKayitlari).toContainEqual({ kaynak: "paylasim-gorseli" });
+    // Logo da yok: görsel etiketi ve büyük kart yok.
+    paylasim.gorsel = undefined;
+    paylasim.logo = undefined;
+    const gorselsiz = await kayitSayfaBilgisi("sayfa", kayit);
+    expect(gorselsiz.openGraph).not.toHaveProperty("images");
+    expect(gorselsiz.twitter).toEqual({ card: "summary" });
+    // Blog yazısı makaledir.
+    expect((await kayitSayfaBilgisi("blog-yazisi", kayit)).openGraph).toMatchObject({
+      type: "article",
+      url: "/blog/kupa",
+    });
+  });
+
+  it("paylaşım: adreslerin kökü sitenin asıl adresidir, deneme adresi değil", async () => {
+    const anahtar = Symbol.for("cekirdek.calisanSite");
+    const ortak = globalThis as Record<symbol, unknown>;
+    const onceki = ortak[anahtar] as ReturnType<typeof siteKlasorunuOku>;
+    vi.stubEnv("SITE_ADRESI", "");
+    ortak[anahtar] = {
+      ...onceki,
+      kimlik: {
+        ...onceki.kimlik,
+        adresler: { canli: "https://magaza.example", deneme: "https://deneme.example" },
+      },
+    };
+    try {
+      expect((await vitrinSayfaKalibi()).metadataBase?.toString()).toBe("https://magaza.example/");
+    } finally {
+      ortak[anahtar] = onceki;
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("paylaşım: ana sayfa ayarın başlığıyla ve logoyla; çerçevenin varsayılanı adres yazmaz", async () => {
+    paylasim.logo = logo;
+    ayar.anaSayfa = { aramaBasligi: "El örgüsü kazaklar" };
+    expect((await anaSayfaBilgisi()).openGraph).toMatchObject({
+      url: "/",
+      title: "El örgüsü kazaklar",
+      siteName: "Deneme Dükkânı",
+      images: [{ alt: "Deneme Dükkânı" }],
+    });
+    const cerceve = await vitrinSayfaKalibi();
+    expect(cerceve.openGraph).toMatchObject({ title: "Deneme Dükkânı", type: "website" });
+    expect(cerceve.openGraph).not.toHaveProperty("url");
   });
 
   it("her türün kendi kalıbı vardır ve adla mağazayı içerir", async () => {

@@ -19,8 +19,8 @@ Bölüm: Görünürlük (yirmi üçüncü bölüm). Önce 0470 bitmiş olmalı: 
 
 ## Bitti sayılır
 
-- [ ] Her sayfa türünde etiketler testte, görsel kuralı bozulunca kırmızı.
-- [ ] Bir paylaşım önizleme denetleyicisiyle bir kez elle ölçüldü.
+- [x] Her sayfa türünde etiketler testte, görsel kuralı bozulunca kırmızı. (Kural, gerçek veritabanı, sayfa bilgisi ve tarayıcıda gerçek HTML; on dört bozma kırmızıya düştü, liste kontrol tablosunda. Etiket de eklendi; Next.js'in sayfa bilgisi "product" türünü taşımadığı için ürün "website"tır.)
+- [ ] Bir paylaşım önizleme denetleyicisiyle bir kez elle ölçüldü. (Yayından sonra. Kullanıcı kararı, 2026-12-09: Can'ın telefonu kullanılmaz; sitenin adresi herkese açık bir denetleyiciyle ölçülür, o zaman onay istenir. Kapalı sitede robots.txt'nin paylaşım tarayıcılarını durdurup durdurmadığı da o ölçümde görülür.)
 
 ## Durum
 

@@ -11,6 +11,9 @@
 //   yoksa türün kalıbı. Mağaza sahibinin yazdığı arama açıklaması kısaltılmaz: sınırı (320) zaten kayıttadır.
 // - Ana sayfa mağaza sahibinin anaSayfaAramaMotoru ayarını okur: başlık boşsa mağaza adı, açıklama boşsa kalıp.
 //   Ayar okunamazsa sayfa düşmez, hata kaydedilir ve kalıp kullanılır.
+// - Paylaşım önizlemesi (Open Graph, kart 0471) aynı başlık ve açıklamayla buradan yazılır (paylasim.ts): kayıt
+//   sayfası kaydın görseliyle, ana sayfa ve çerçevenin varsayılanı mağaza logosuyla. Görsel okunamazsa sayfa düşmez,
+//   hata kaydedilir, görsel yerine logo yazılır.
 import type { Metadata } from "next";
 import { cache } from "react";
 import { calisanSite } from "../../ayar-semasi/calisan-site.ts";
@@ -21,15 +24,48 @@ import { doldur } from "../../metinler/doldur.ts";
 import { metin } from "../../metinler/site-metni.ts";
 import { siteninVeritabani } from "../../veritabani/baglanti.ts";
 import { kayitAdresleri } from "../../vitrin/adresler.ts";
+import { magazaLogosu } from "../magaza-ayarlari/logo.ts";
 import { magazaninAdi, siteninServisi } from "../magaza-ayarlari/servis.ts";
 import type { AdresliKayit } from "./adres.ts";
 import { aciklamaKalibiAnahtari, anaSayfaAramaMetni, kaydinAramaMetni } from "./arama-metni.ts";
+import { type PaylasimGorseli, paylasimEtiketleri, paylasimYereli } from "./paylasim.ts";
+import { kaydinPaylasimGorseli, logoPaylasimGorseli } from "./paylasim-gorseli.ts";
 import { sekmeBasligi } from "./sekme-basligi.ts";
 
 // Mağaza adı istek başına bir kez okunur: çerçeve ve sayfa aynı adı kullanır.
 const istekteMagazaAdi = cache(() => magazaninAdi());
 
 export { aciklamaKisalt, aciklamaUzunlugu } from "./arama-metni.ts";
+
+// Mağaza logosu istek başına bir kez okunur. Okunamazsa logo yoktur, hata kaydedilir.
+const istekteLogo = cache(async () => {
+  try {
+    return await magazaLogosu();
+  } catch (hata) {
+    hatayiKaydet(hata, { kaynak: "paylasim-logosu" });
+    return undefined;
+  }
+});
+
+const yerel = () => {
+  const { ayarlar } = calisanSite();
+  return paylasimYereli(ayarlar.dil, ayarlar.satisUlkeleri[0]);
+};
+
+// Kaydın paylaşım görseli; yoksa ya da okunamazsa mağaza logosu.
+const kaydinGorseli = async (
+  tur: AdresliKayitTuru,
+  kayit: { kimlik: string; ad: string },
+  magaza: string,
+): Promise<PaylasimGorseli | undefined> => {
+  try {
+    const gorsel = await kaydinPaylasimGorseli(siteninVeritabani(), tur, kayit);
+    if (gorsel !== undefined) return gorsel;
+  } catch (hata) {
+    hatayiKaydet(hata, { kaynak: "paylasim-gorseli" });
+  }
+  return logoPaylasimGorseli(await istekteLogo(), magaza);
+};
 
 const kayitKaliplari = (tur: AdresliKayitTuru) => ({
   sekme: metin("vitrin.sayfaBilgisi.kalip"),
@@ -49,12 +85,24 @@ const istekteAnaSayfaAyari = cache(async () => {
 // Ana sayfanın başlığı ve açıklaması (app/(vitrin)/page.tsx). Başlık mağaza sahibinin yazdığı gibidir: mağaza adı
 // eklenmez (ana sayfanın başlığı mağazanın kendisidir).
 export const anaSayfaBilgisi = async (): Promise<Metadata> => {
+  const magaza = await istekteMagazaAdi();
   const { baslik, aciklama } = anaSayfaAramaMetni(
     await istekteAnaSayfaAyari(),
-    await istekteMagazaAdi(),
+    magaza,
     metin("vitrin.sayfaBilgisi.aciklama.varsayilan"),
   );
-  return { title: { absolute: baslik }, description: aciklama };
+  return {
+    title: { absolute: baslik },
+    description: aciklama,
+    ...paylasimEtiketleri({
+      baslik,
+      aciklama,
+      adres: "/",
+      magaza,
+      yerel: yerel(),
+      gorsel: logoPaylasimGorseli(await istekteLogo(), magaza),
+    }),
+  };
 };
 
 // Vitrin çerçevesinin (app/(vitrin)/layout.tsx) varsayılan başlığı ve açıklaması.
@@ -62,10 +110,24 @@ export const vitrinSayfaKalibi = async (): Promise<Metadata> => {
   const magaza = await istekteMagazaAdi();
   // Kanonik adresler mutlak yazılır (kart 0372, karar 0222): sayfa göreli adres verir, kök sitenin adresidir.
   const kok = siteAdresi(calisanSite().kimlik);
+  const aciklama = doldur(metin("vitrin.sayfaBilgisi.aciklama.varsayilan"), { magaza });
+  // Paylaşımın varsayılanı (kart 0471): kendi paylaşım bilgisi olmayan sayfa mağazanın adı, açıklaması ve logosuyla
+  // paylaşılır; adres yazılmaz (sayfanın kendi adresidir).
+  const { openGraph, twitter } = paylasimEtiketleri({
+    baslik: magaza,
+    aciklama,
+    adres: "/",
+    magaza,
+    yerel: yerel(),
+    gorsel: logoPaylasimGorseli(await istekteLogo(), magaza),
+  });
+  const { url: _adres, ...varsayilanPaylasim } = openGraph ?? {};
   return {
     ...(kok === undefined ? {} : { metadataBase: new URL(kok) }),
     title: magaza,
-    description: doldur(metin("vitrin.sayfaBilgisi.aciklama.varsayilan"), { magaza }),
+    description: aciklama,
+    openGraph: varsayilanPaylasim,
+    twitter,
     // Tema demosu arama motorlarına kapalıdır (kart 0116): sayfanın kendi değeri de kapalı yöndedir, açan sayfa yoktur.
     ...(calisanSite().ayarlar.temaDemosu ? { robots: { index: false, follow: false } } : {}),
   };
@@ -85,17 +147,27 @@ export const bulunamadiSayfaBilgisi = async (): Promise<Metadata> => ({
 // Kategori, marka, etiket, ürün, blog yazısı ve sabit sayfanın başlığı ve açıklaması.
 export const kayitSayfaBilgisi = async (
   tur: AdresliKayitTuru,
-  kayit: Pick<AdresliKayit, "ad" | "aciklama" | "adresAdi" | "aramaBasligi" | "aramaAciklamasi">,
+  kayit: Pick<
+    AdresliKayit,
+    "kimlik" | "ad" | "aciklama" | "adresAdi" | "aramaBasligi" | "aramaAciklamasi"
+  >,
 ): Promise<Metadata> => {
-  const { baslik, aciklama } = kaydinAramaMetni(
-    kayit,
-    await istekteMagazaAdi(),
-    kayitKaliplari(tur),
-  );
+  const magaza = await istekteMagazaAdi();
+  const { sayfaBasligi, baslik, aciklama } = kaydinAramaMetni(kayit, magaza, kayitKaliplari(tur));
+  // Kanonik adres kaydın bugünkü adresidir (kart 0372); listeli sayfa sayfa numarasını ekler.
+  const adres = kayitAdresleri[tur](kayit.adresAdi);
   return {
-    // Kanonik adres kaydın bugünkü adresidir (kart 0372); listeli sayfa sayfa numarasını ekler.
-    alternates: { canonical: kayitAdresleri[tur](kayit.adresAdi) },
+    alternates: { canonical: adres },
     title: { absolute: baslik },
     description: aciklama,
+    ...paylasimEtiketleri({
+      baslik: sayfaBasligi,
+      aciklama,
+      adres,
+      magaza,
+      yerel: yerel(),
+      makale: tur === "blog-yazisi",
+      gorsel: await kaydinGorseli(tur, kayit, magaza),
+    }),
   };
 };
