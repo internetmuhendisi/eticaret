@@ -3,6 +3,9 @@
 // girer (betik yapıştırılmaz). Bir araç sayfa başına bir kez yüklenir. İzin geri alınınca yüklenmiş betik o sayfada
 // kalır, sonraki sayfada istenmez.
 import { type OlcumAraci, olcumAraclari } from "../kayitlar/cerezler";
+import { olcumOlayiOlayi, satisOlcumAraci } from "../kayitlar/olcum-olaylari";
+import { olcumKuyrugunuBosalt } from "./olcum-olayi";
+import { gaOlayi, type OlcumParasi } from "./olcum-olayi-ga";
 
 type OlcumPenceresi = Window & {
   dataLayer?: unknown[];
@@ -22,7 +25,17 @@ const betikEkle = (adres: string) => {
   document.head.appendChild(betik);
 };
 
-export const olcumAraciniYukle = (arac: OlcumAraci, kimlik: string): void => {
+// Satış olayları (kart 0474, karar 0272): sayfanın kuyruğundaki ve sonra gelen olaylar araca gider. Yalnız satış ölçüm
+// aracı yüklenince bağlanır; izin yoksa bu kod hiç yüklenmez.
+const satisOlaylariniBagla = (gonder: (...degerler: unknown[]) => void, para: OlcumParasi) => {
+  const bosalt = () => {
+    for (const olay of olcumKuyrugunuBosalt()) gonder("event", ...gaOlayi(olay, para));
+  };
+  bosalt();
+  window.addEventListener(olcumOlayiOlayi, bosalt);
+};
+
+export const olcumAraciniYukle = (arac: OlcumAraci, kimlik: string, para: OlcumParasi): void => {
   const adres = olcumAraclari[arac].betik(kimlik);
   // Sayfada betiği olan araç yeniden kurulmaz.
   if ([...document.scripts].some((betik) => betik.src === adres)) return;
@@ -36,6 +49,7 @@ export const olcumAraciniYukle = (arac: OlcumAraci, kimlik: string): void => {
     };
     p.gtag("js", new Date());
     p.gtag("config", kimlik);
+    if (arac === satisOlcumAraci) satisOlaylariniBagla(p.gtag, para);
   } else {
     const kuyruk: unknown[] = [];
     const fbq = Object.assign(

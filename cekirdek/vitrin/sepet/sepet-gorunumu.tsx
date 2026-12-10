@@ -30,6 +30,7 @@ import { kuponKoduSinirlari } from "../../kayitlar/kupon-kodu";
 import { doldur } from "../../metinler/doldur";
 import { useMetin } from "../../metinler/istemci-metni";
 import { vitrinAdresleri } from "../adresler";
+import { olcumOlayiBildir, sepetOlayi } from "../olcum-olayi";
 import {
   adetDegistir,
   geriKoy,
@@ -283,7 +284,17 @@ export function OdemeyeGec({ gorunum, className }: { gorunum: SepetGorunumu; cla
   const { siparisAlinir } = useSepetAyarlari();
   if (gorunum.odemeyeGecilebilir && siparisAlinir) {
     return (
-      <Baglanti href={vitrinAdresleri.odeme} gorunum="birincil" className={className}>
+      <Baglanti
+        href={vitrinAdresleri.odeme}
+        gorunum="birincil"
+        className={className}
+        // Ödeme adımı ölçümün dışındadır (karar 0219): ödemeye geçiş sepette ölçülür (kart 0474).
+        onClick={() =>
+          olcumOlayiBildir(
+            sepetOlayi("begin_checkout", gorunum, (s) => doldur(metin("vitrin.sepet.secim"), s)),
+          )
+        }
+      >
         {metin("vitrin.sepet.odemeyeGec")}
       </Baglanti>
     );
@@ -353,6 +364,16 @@ export function SepetSayfasiIcerigi({
   useEffect(() => {
     if (bos && document.activeElement === document.body) bosBaglanti.current?.focus();
   }, [bos]);
+  // Sepeti görme (kart 0474): sepet ilk kez hesaplanınca, sayfa başına bir kez. Örnek kipte olay yok.
+  const goruldu = useRef(false);
+  useEffect(() => {
+    if (ornek !== undefined || durum.tur !== "hazir" || goruldu.current) return;
+    if (durum.gorunum.satirlar.length === 0) return;
+    goruldu.current = true;
+    olcumOlayiBildir(
+      sepetOlayi("view_cart", durum.gorunum, (s) => doldur(metin("vitrin.sepet.secim"), s)),
+    );
+  }, [durum, ornek, metin]);
   const bosBilinir = cerezdeBos && (!sepet.hazir || sepet.kalemler.length === 0);
   if (durum.tur === "yukleniyor")
     return bosBilinir ? <BosSepet baglanti={bosBaglanti} /> : <SepetYukleniyor />;

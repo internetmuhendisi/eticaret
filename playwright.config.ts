@@ -78,6 +78,9 @@ const temaDegisikligiTesti = "**/uctan-uca/tema.test.ts";
 const vitrinAyariTesti = "**/uctan-uca/vergi.test.ts";
 // Çerez bandı (kart 0370) ölçüm kodu girilince bütün vitrinde görünür: vergi testinden sonra, kendi aşamasında.
 const cerezBandiTesti = "**/uctan-uca/cerez-bandi.test.ts";
+// Satış ölçümü olayları (kart 0474) Google Analytics'in kodunu girer: bant bütün vitrinde görünür. Çerez bandı testi
+// kodları kendisi değiştirir: ondan sonra, kendi aşamasında.
+const satisOlcumuTesti = "**/uctan-uca/satis-olcumu.test.ts";
 // Demo içe aktarma (kart 0348) bütün vitrini değiştirir (düzen, menüler, örnek ürünler): en sonda, kendi aşamasında.
 const demoIceAktarmaTesti = "**/uctan-uca/demolar.test.ts";
 
@@ -134,6 +137,7 @@ export default defineConfig({
         temaDegisikligiTesti,
         vitrinAyariTesti,
         cerezBandiTesti,
+        satisOlcumuTesti,
         demoIceAktarmaTesti,
       ],
     },
@@ -156,10 +160,16 @@ export default defineConfig({
       dependencies: ["vitrin-ayari"],
     },
     {
+      name: "satis-olcumu",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: satisOlcumuTesti,
+      dependencies: ["cerez-bandi"],
+    },
+    {
       name: "demo-ice-aktarma",
       use: { ...devices["Desktop Chrome"] },
       testMatch: demoIceAktarmaTesti,
-      dependencies: ["cerez-bandi"],
+      dependencies: ["satis-olcumu"],
     },
   ],
 });

@@ -918,5 +918,11 @@
     "magazaSahibineGorunur": false,
     "degisiklikler": [],
     "istekler": []
+  },
+  "0.110.0": {
+    "guvenlik": false,
+    "magazaSahibineGorunur": false,
+    "degisiklikler": ["0095_olcum-bildirimi"],
+    "istekler": []
   }
 }
