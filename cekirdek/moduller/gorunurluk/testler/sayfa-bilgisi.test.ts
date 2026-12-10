@@ -10,15 +10,29 @@ import { sorguMetni } from "../../../vitrin/kayit-sayfasi.tsx";
 import {
   aciklamaKisalt,
   aciklamaUzunlugu,
+  anaSayfaBilgisi,
   kayitSayfaBilgisi,
   sayfaBasligi,
   vitrinSayfaKalibi,
 } from "../sayfa-bilgisi.ts";
 
-const ayar = vi.hoisted(() => ({ magazaAdi: "Deneme Dükkânı" }));
-vi.mock("../../magaza-ayarlari/servis.ts", () => ({ magazaninAdi: async () => ayar.magazaAdi }));
+const ayar = vi.hoisted(() => ({
+  magazaAdi: "Deneme Dükkânı",
+  // Ana sayfanın arama motoru ayarı (kart 0470): "hata" okunamayan ayarı taklit eder.
+  anaSayfa: undefined as { aramaBasligi?: string; aramaAciklamasi?: string } | undefined | "hata",
+}));
+vi.mock("../../magaza-ayarlari/servis.ts", () => ({
+  magazaninAdi: async () => ayar.magazaAdi,
+  siteninServisi: () => ({
+    tekOku: async () => {
+      if (ayar.anaSayfa === "hata") throw new Error("ayar okunamadı");
+      return ayar.anaSayfa;
+    },
+  }),
+}));
 afterEach(() => {
   ayar.magazaAdi = "Deneme Dükkânı";
+  ayar.anaSayfa = undefined;
 });
 
 const metin = metinOkuyucu("tr");
@@ -48,6 +62,8 @@ describe("sayfa bilgisi", () => {
       ad: "Kazak $' %s",
       aciklama: null,
       adresAdi: "kazak",
+      aramaBasligi: null,
+      aramaAciklamasi: null,
     });
     expect(title).toEqual({
       absolute: metin("vitrin.sayfaBilgisi.kalip")
@@ -65,6 +81,8 @@ describe("sayfa bilgisi", () => {
         ad: "Kazak",
         aciklama: "  Yumuşak yün kazak.  ",
         adresAdi: "kazak",
+        aramaBasligi: null,
+        aramaAciklamasi: null,
       }),
     ).toEqual({
       // Kanonik adres kaydın bugünkü adresidir (kart 0372).
@@ -77,6 +95,8 @@ describe("sayfa bilgisi", () => {
         ad: "Giyim",
         aciklama,
         adresAdi: "giyim",
+        aramaBasligi: null,
+        aramaAciklamasi: null,
       });
       expect(bilgi.title).toEqual(await sayfaBasligi("Giyim"));
       expect(bilgi.description).toBe(
@@ -87,12 +107,50 @@ describe("sayfa bilgisi", () => {
     }
   });
 
+  it("arama alanları doluyken onlar: başlık kalıba dökülür, açıklama kısaltılmaz (kart 0470)", async () => {
+    const uzun = `${"Yün ".repeat(60)}kazak.`;
+    const bilgi = await kayitSayfaBilgisi("urun", {
+      ad: "Kazak",
+      aciklama: "Kendi açıklaması.",
+      adresAdi: "kazak",
+      aramaBasligi: "Yün kazak, el örgüsü",
+      aramaAciklamasi: uzun,
+    });
+    expect(bilgi.title).toEqual(await sayfaBasligi("Yün kazak, el örgüsü"));
+    expect(bilgi.description).toBe(uzun);
+  });
+
+  it("ana sayfa: ayar yokken mağaza adı ve varsayılan kalıp; ayar varsa o, mağaza adı eklenmez; okunamazsa kalıp", async () => {
+    const kalip = metin("vitrin.sayfaBilgisi.aciklama.varsayilan").replace(
+      "{magaza}",
+      "Deneme Dükkânı",
+    );
+    expect(await anaSayfaBilgisi()).toEqual({
+      title: { absolute: "Deneme Dükkânı" },
+      description: kalip,
+    });
+    ayar.anaSayfa = { aramaBasligi: "El örgüsü kazaklar", aramaAciklamasi: "Yün ve pamuk." };
+    expect(await anaSayfaBilgisi()).toEqual({
+      title: { absolute: "El örgüsü kazaklar" },
+      description: "Yün ve pamuk.",
+    });
+    ayar.anaSayfa = { aramaAciklamasi: "Yalnız açıklama." };
+    expect((await anaSayfaBilgisi()).title).toEqual({ absolute: "Deneme Dükkânı" });
+    ayar.anaSayfa = "hata";
+    expect(await anaSayfaBilgisi()).toEqual({
+      title: { absolute: "Deneme Dükkânı" },
+      description: kalip,
+    });
+  });
+
   it("her türün kendi kalıbı vardır ve adla mağazayı içerir", async () => {
     for (const tur of ["kategori", "marka", "etiket", "urun"] as const) {
       const bilgi = await kayitSayfaBilgisi(tur, {
         ad: "Örnek Ad",
         aciklama: null,
         adresAdi: "ornek-ad",
+        aramaBasligi: null,
+        aramaAciklamasi: null,
       });
       expect(bilgi.alternates?.canonical).toBe(kayitAdresleri[tur]("ornek-ad"));
       expect(bilgi.description).toContain("Örnek Ad");

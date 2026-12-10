@@ -35,6 +35,12 @@ import { usePanelMetni } from "../../metinler/panel-metni";
 import { icerikHataMetinleri } from "../../moduller/icerik/semalar";
 import { aciklamaBaglantisiGecerliMi } from "../../moduller/urun/aciklama-baglantisi";
 import { blogAdresi, blogYazisiEkraniAdresi } from "../adresler";
+import {
+  AramaMotoruBolumu,
+  aramaMotoruAlanAdlari,
+  aramaMotoruGirdisi,
+} from "../arama-motoru/bolum";
+import type { AramaOnizlemesi } from "../arama-motoru/veri";
 import { dosyaHatasiMetni, useDosyaYuklemesi } from "../dosya-yuklemesi";
 import { AlanKabi, KaydetCubugu, PanelAlani, PanelFormu, usePanelFormu } from "../form/panel-formu";
 import { panelGorseliAdresi } from "../gorsel-secimi";
@@ -58,6 +64,7 @@ const alanlar = [
   "baslik",
   "adresAdi",
   "ozet",
+  ...aramaMotoruAlanAdlari,
   "icerik",
   "kapak",
   "kapakMetni",
@@ -76,6 +83,7 @@ const alanGirdisi = (form: BlogYazisiFormu, yeni: boolean): Record<string, unkno
     baslik: form.baslik,
     ...(yeni ? {} : { adresAdi: form.adresAdi }),
     ozet: istege(form.ozet),
+    ...aramaMotoruGirdisi(form, yeni),
     icerik: form.icerik,
     kapak: form.kapak === null ? (yeni ? undefined : null) : form.kapak,
     kategori: form.kategori === "" ? (yeni ? undefined : null) : form.kategori,
@@ -114,6 +122,8 @@ export type BlogYazisiEkraniVerisi = {
   kimlik?: string;
   gorulen?: string;
   form: BlogYazisiFormu;
+  // Arama motoru bölümünün önizlemesi (kart 0470).
+  arama: AramaOnizlemesi;
   yayinYazisi: string | null;
   kapakOlcusu: { genislik: number; yukseklik: number } | null;
   kategoriler: readonly { kimlik: string; ad: string }[];
@@ -552,6 +562,17 @@ export function BlogYazisiEkrani({ veri }: { veri: BlogYazisiEkraniVerisi }) {
           <div className="flex min-w-0 flex-col gap-6 masaustu:col-span-2">
             {yazi}
             {kapak}
+            <AramaMotoruBolumu
+              kimlik="blog-arama-motoru"
+              onizleme={veri.arama}
+              kayit={{
+                ad: form.baslik.trim() === "" ? veri.form.baslik : form.baslik,
+                aciklama: form.ozet,
+              }}
+              form={form}
+              degistir={(alan, deger) => degistir(alan, deger)}
+              izinli={izinli}
+            />
             {izinli ? (
               <KaydetCubugu
                 sayfada

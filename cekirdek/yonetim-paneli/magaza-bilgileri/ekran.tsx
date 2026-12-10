@@ -26,6 +26,7 @@ import {
   type HataHaritasi,
   SecimAlani,
 } from "../../vitrin/odeme/alanlar";
+import { AramaMotoruBolumu } from "../arama-motoru/bolum";
 import { AlanKabi, KaydetCubugu, PanelAlani, PanelFormu, usePanelFormu } from "../form/panel-formu";
 import { usePanelIslemi } from "../panel-islemi";
 import type { PanelHatasi } from "../panel-istegi";
@@ -106,6 +107,7 @@ const girdiKur = (form: MagazaBilgileriFormu) => {
       magazaAdresi: form.magazaAdresi,
       sosyalHesaplar: hesaplar,
       saticiBilgileri: form.saticiBilgileri,
+      anaSayfaAramaMotoru: form.anaSayfa,
     },
     hesapAlanlari,
   };
@@ -150,7 +152,11 @@ export function MagazaBilgileriEkrani({
     for (const { alan: gelen, kod } of sonuc.ayrinti) {
       // Sosyal hesabın yolu gönderilen sıradır ("sosyalHesaplar.3.hesap"): formun alanına çevrilir.
       const sosyal = /^sosyalHesaplar\.(\d+)/.exec(gelen);
-      const alan = sosyal === null ? gelen : (hesapAlanlari[Number(sosyal[1])] ?? "");
+      // Ana sayfanın arama motoru alanları bölümün alan adlarıdır (kart 0470).
+      const alan =
+        sosyal === null
+          ? gelen.replace(/^anaSayfaAramaMotoru\./, "")
+          : (hesapAlanlari[Number(sosyal[1])] ?? "");
       if (alan === "" || alan === "sosyalHesaplar") {
         genel.push(
           metin(
@@ -499,6 +505,16 @@ export function MagazaBilgileriEkrani({
             )}
           </div>
         </Kart>
+        <AramaMotoruBolumu
+          kimlik="bolum-ana-sayfa"
+          onizleme={veri.arama}
+          kayit={null}
+          form={form.anaSayfa}
+          degistir={(alan, deger) =>
+            setForm((onceki) => ({ ...onceki, anaSayfa: { ...onceki.anaSayfa, [alan]: deger } }))
+          }
+          izinli={izinli}
+        />
       </fieldset>
       {izinli ? (
         <KaydetCubugu

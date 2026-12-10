@@ -665,7 +665,9 @@ const yerTutucuSorunlari = (
       ...sayfa,
       baslik: magazaAdiniYerlestir(baslik, ad),
       icerik: magazaAdiniYerlestir(icerik, ad, { html: true }),
-      ...(aciklama === undefined ? {} : { aciklama: magazaAdiniYerlestir(aciklama, ad) }),
+      ...(aciklama === undefined || aciklama === null
+        ? {}
+        : { aciklama: magazaAdiniYerlestir(aciklama, ad) }),
     };
     if (gecer(sayfa) && !sayfaBaslangicSemasi.safeParse([yerlesmis]).success) {
       hatalar.push(

@@ -2,7 +2,7 @@
 // - Ekleme: yalnız başlıkla taslak; adres adı başlıktan üretilir (sayı alır), verilen aynı adres reddedilir, silinen
 //   sayfanın adresi serbest kalır; aynı anda üç eklemede adres tekrarlanmaz; sayfa sınırı.
 // - Değişiklik: yalnız verilen alan değişir, açıklama null ile boşalır; ekranın gördüğü değişme anı eskiyse hiçbir şey
-//   yazılmaz; aynı değer kayda girmez; değişiklik kaydına başlık, adres ve durum girer, içerik ve açıklama girmez.
+//   yazılmaz; aynı değer kayda girmez; değişiklik kaydına başlık, adres, durum ve açıklama (arama açıklaması, karar 0267) girer, içerik girmez.
 // - Vitrin ve adres: yalnız yayındaki sayfa açılır (taslak ve silinmiş bulunamaz); adı değişince eski adres yenisine
 //   yönlenir, silinen sayfanın adresi yönlenmez; vitrin sayfasının verisi.
 // - İçerik araması: Türkçe harfsiz, büyük harfle ve ortadan; silinmiş yok, taslak var; % ve _ joker değil; blog yazısı.
@@ -27,6 +27,7 @@ import {
   sabitSayfalariOku,
   sabitSayfaOku,
   sabitSayfaServisi,
+  sabitSayfaYedekAciklamasi,
   vitrinSabitSayfasi,
 } from "../sayfa.ts";
 import { sayfaBaslangiciniKur } from "../sayfa-kurulumu.ts";
@@ -129,7 +130,7 @@ describe("ekleme ve değişiklik", () => {
     });
   });
 
-  it("yalnız verilen alan değişir; eski görülen anda hiçbir şey yazılmaz; kayda içerik ve açıklama girmez", async () => {
+  it("yalnız verilen alan değişir; eski görülen anda hiçbir şey yazılmaz; kayda içerik girmez, açıklama girer", async () => {
     const vt = await siteAc();
     const kim = yonetici();
     const { kimlik } = await sayfaEkle(vt, kim, {
@@ -161,8 +162,13 @@ describe("ekleme ve değişiklik", () => {
     await sayfaDegistir(vt, kim, kimlik, { durum: "yayinda" });
     await sayfaDegistir(vt, kim, kimlik, { icerik: "<p>Yeni</p>" });
     expect(await kayitlar(vt, kimlik)).toEqual([
-      ["sabit-sayfa.eklendi", null, { baslik: "İletişim", adresAdi: "iletisim", durum: "taslak" }],
-      ["sabit-sayfa.degisti", { durum: "taslak" }, { durum: "yayinda" }],
+      [
+        "sabit-sayfa.eklendi",
+        null,
+        { baslik: "İletişim", adresAdi: "iletisim", durum: "taslak", aciklama: "Bize ulaşın" },
+      ],
+      // Boşaltılan açıklama yeni değerde yoktur.
+      ["sabit-sayfa.degisti", { durum: "taslak", aciklama: "Bize ulaşın" }, { durum: "yayinda" }],
       ["sabit-sayfa.degisti", {}, {}],
     ]);
     await sayfaSil(vt, kim, kimlik);
@@ -190,7 +196,15 @@ describe("vitrin ve adres", () => {
     await sayfaDegistir(vt, yonetici(), kimlik, { durum: "yayinda", aciklama: "Kargo bilgisi" });
     expect(await kayitAdresiniCoz(vt, "sayfa", "kargo")).toEqual({
       sonuc: "kayit",
-      kayit: { kimlik, ad: "Kargo", adresAdi: "kargo", aciklama: "Kargo bilgisi" },
+      // Sabit sayfanın açıklaması arama motoru açıklamasıdır (kart 0470).
+      kayit: {
+        kimlik,
+        ad: "Kargo",
+        adresAdi: "kargo",
+        aciklama: null,
+        aramaBasligi: null,
+        aramaAciklamasi: "Kargo bilgisi",
+      },
     });
     expect(await vitrinSabitSayfasi(vt, kimlik)).toEqual({
       kimlik,
@@ -219,6 +233,14 @@ describe("vitrin ve adres", () => {
     expect(bicimliMetninDuzYazisi("<p>a<br>b</p>")).toBe("a b");
     expect(bicimliMetninDuzYazisi("<p>&lt;b&gt; yazı</p>")).toBe("<b> yazı");
     expect(bicimliMetninDuzYazisi("")).toBe("");
+  });
+
+  it("yedek açıklama vitrinde çizilen içerikten: temizlenen öğe girmez, boş içerik null (kart 0470)", () => {
+    expect(sabitSayfaYedekAciklamasi("<script>gizli()</script><p>Merhaba</p>")).toBe("Merhaba");
+    expect(sabitSayfaYedekAciklamasi("")).toBeNull();
+    // HTML'siz yazılmış içerik vitrinde düz metin olarak çizilir: "&lt;" yazıldığı gibi görünür, çevrilmez.
+    expect(sabitSayfaYedekAciklamasi("a &lt; b")).toBe("a &lt; b");
+    expect(sabitSayfaYedekAciklamasi("<script>gizli()</script>")).toBeNull();
   });
 });
 

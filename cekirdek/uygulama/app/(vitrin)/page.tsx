@@ -2,7 +2,8 @@
 // çizilir; yoksa mağazanın adı ve ayarı açıksa "Yakında açılıyoruz." yazısı. Hesap alanı başlığın üstündedir
 // (kart 0033). Ad mağaza sahibinin ayarıdır (kart 0071).
 //
-// Sekme başlığı vitrin çerçevesinin varsayılanıdır: mağaza adı (kart 0135).
+// Sekme başlığı ve açıklama mağaza sahibinin ana sayfa ayarıdır, boşsa mağaza adı ve kalıp (kart 0470,
+// anaSayfaBilgisi).
 //
 // Düzen ve bölümlerin bağlamı burada bir kez okunur. Okunamazsa (veritabanı kapalı) sayfa sade hâliyle açılır,
 // hata kaydedilir: ana sayfa düzen yüzünden düşmez.
@@ -10,6 +11,7 @@ import type { Metadata } from "next";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
 import { hatayiKaydet } from "../../../izleme/hata-katmani";
 import { duzenServisi } from "../../../moduller/duzen/servis";
+import { anaSayfaBilgisi } from "../../../moduller/gorunurluk/sayfa-bilgisi";
 import { magazaninAdi } from "../../../moduller/magaza-ayarlari/servis";
 import { siteninVeritabani } from "../../../veritabani/baglanti";
 import { vitrinAdresleri } from "../../../vitrin/adresler";
@@ -19,7 +21,10 @@ import { bolumGorunumleri } from "../../../vitrin/bolum-kutuphanesi/gorunumler";
 import { bolumKutuphanesi } from "../../../vitrin/bolum-kutuphanesi/kutuphane";
 
 // Kanonik adres (kart 0372): kök, vitrin çerçevesinin metadataBase'idir.
-export const metadata: Metadata = { alternates: { canonical: vitrinAdresleri.anasayfa } };
+export const generateMetadata = async (): Promise<Metadata> => ({
+  ...(await anaSayfaBilgisi()),
+  alternates: { canonical: vitrinAdresleri.anasayfa },
+});
 
 const duzeniOku = async (): Promise<AnaSayfaDuzeni | undefined> => {
   try {

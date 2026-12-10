@@ -64,6 +64,9 @@ export type BlogYazisi = {
   baslik: string;
   adresAdi: string;
   ozet: string | null;
+  // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin başlıktan ve özetten üretir.
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
   icerik: string;
   kapak: { dosya: string; metin: string } | null;
   kategori: string | null;
@@ -80,6 +83,8 @@ const yaziAlanlari = {
   baslik: blogYazilari.baslik,
   adresAdi: blogYazilari.adres_adi,
   ozet: blogYazilari.ozet,
+  aramaBasligi: blogYazilari.arama_basligi,
+  aramaAciklamasi: blogYazilari.arama_aciklamasi,
   icerik: blogYazilari.icerik,
   kapakDosyasi: blogYazilari.kapak_kimligi,
   kapakMetni: blogYazilari.kapak_metni,
@@ -94,6 +99,8 @@ type YaziSatiri = {
   baslik: string;
   adresAdi: string;
   ozet: string | null;
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
   icerik: string;
   kapakDosyasi: string | null;
   kapakMetni: string | null;
@@ -118,6 +125,8 @@ const kayitDegeri = (yazi: BlogYazisi): Record<string, unknown> =>
     Object.entries({
       baslik: yazi.baslik,
       adresAdi: yazi.adresAdi,
+      aramaBasligi: yazi.aramaBasligi,
+      aramaAciklamasi: yazi.aramaAciklamasi,
       durum: yazi.durum,
       yayinZamani: yazi.yayinZamani?.toISOString(),
       kategori: yazi.kategori,
@@ -249,6 +258,8 @@ export const icerikServisi = (saatDilimi: () => string) => {
         baslik: girdi.baslik,
         adres_adi: adresAdi,
         ozet: girdi.ozet ?? null,
+        arama_basligi: girdi.aramaBasligi ?? null,
+        arama_aciklamasi: girdi.aramaAciklamasi ?? null,
         icerik: girdi.icerik ?? "",
         kapak_kimligi: girdi.kapak?.dosya ?? null,
         kapak_metni: girdi.kapak?.metin ?? null,
@@ -305,6 +316,9 @@ export const icerikServisi = (saatDilimi: () => string) => {
         baslik: girdi.baslik ?? onceki.baslik,
         adres_adi: girdi.adresAdi ?? onceki.adresAdi,
         ozet: girdi.ozet === undefined ? onceki.ozet : girdi.ozet,
+        arama_basligi: girdi.aramaBasligi === undefined ? onceki.aramaBasligi : girdi.aramaBasligi,
+        arama_aciklamasi:
+          girdi.aramaAciklamasi === undefined ? onceki.aramaAciklamasi : girdi.aramaAciklamasi,
         icerik: girdi.icerik ?? onceki.icerik,
         kapak_kimligi:
           girdi.kapak === undefined ? (onceki.kapak?.dosya ?? null) : (girdi.kapak?.dosya ?? null),
@@ -319,6 +333,8 @@ export const icerikServisi = (saatDilimi: () => string) => {
         yeni.baslik !== onceki.baslik ||
         yeni.adres_adi !== onceki.adresAdi ||
         yeni.ozet !== onceki.ozet ||
+        yeni.arama_basligi !== onceki.aramaBasligi ||
+        yeni.arama_aciklamasi !== onceki.aramaAciklamasi ||
         yeni.icerik !== onceki.icerik ||
         yeni.kapak_kimligi !== (onceki.kapak?.dosya ?? null) ||
         yeni.kapak_metni !== (onceki.kapak?.metin ?? null) ||

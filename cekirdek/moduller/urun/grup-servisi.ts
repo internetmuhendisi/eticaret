@@ -50,10 +50,28 @@ export type Grup = {
   aciklama?: string;
   // Logonun dosya kimliği (kart 0111); yalnız markada girilir.
   logo?: string;
+  // Arama motoru başlığı ve açıklaması (kart 0470); yoksa vitrin kalıptan üretir.
+  aramaBasligi?: string;
+  aramaAciklamasi?: string;
   silindi: boolean;
 };
 
-type GrupKaydi = { ad: string; adresAdi: string; aciklama: string | null; logo: string | null };
+type GrupKaydi = {
+  ad: string;
+  adresAdi: string;
+  aciklama: string | null;
+  logo: string | null;
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
+};
+const grupAlanAdlari = [
+  "ad",
+  "adresAdi",
+  "aciklama",
+  "logo",
+  "aramaBasligi",
+  "aramaAciklamasi",
+] as const satisfies readonly (keyof GrupKaydi)[];
 
 type Sorun = { alan: string; kod: string };
 const bilinenKodlar = new Set<string>(grupHatalari);
@@ -101,6 +119,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
     adresAdi: tablo.adres_adi,
     aciklama: tablo.aciklama,
     logo: tablo.logo_kimligi,
+    aramaBasligi: tablo.arama_basligi,
+    aramaAciklamasi: tablo.arama_aciklamasi,
     silinme: tablo.silinme_zamani,
   };
   const okunan = (satir: {
@@ -109,6 +129,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
     adresAdi: string;
     aciklama: string | null;
     logo: string | null;
+    aramaBasligi: string | null;
+    aramaAciklamasi: string | null;
     silinme: Date | null;
   }): Grup => ({
     kimlik: satir.kimlik,
@@ -116,6 +138,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
     adresAdi: satir.adresAdi,
     ...(satir.aciklama === null ? {} : { aciklama: satir.aciklama }),
     ...(satir.logo === null ? {} : { logo: satir.logo }),
+    ...(satir.aramaBasligi === null ? {} : { aramaBasligi: satir.aramaBasligi }),
+    ...(satir.aramaAciklamasi === null ? {} : { aramaAciklamasi: satir.aramaAciklamasi }),
     silindi: satir.silinme !== null,
   });
 
@@ -152,6 +176,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
       adresAdi: satir.adresAdi,
       aciklama: satir.aciklama,
       logo: satir.logo,
+      aramaBasligi: satir.aramaBasligi,
+      aramaAciklamasi: satir.aramaAciklamasi,
     };
   };
 
@@ -185,6 +211,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
           girdi.adresAdi ?? (await bosAdresAdiBul(islem, tanim.adresTuru, girdi.ad, kimlik)),
         aciklama: girdi.aciklama ?? null,
         logo: girdi.logo ?? null,
+        aramaBasligi: girdi.aramaBasligi ?? null,
+        aramaAciklamasi: girdi.aramaAciklamasi ?? null,
       };
       await islem.insert(tablo).values({
         kimlik,
@@ -192,6 +220,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
         adres_adi: kayit.adresAdi,
         aciklama: kayit.aciklama,
         logo_kimligi: kayit.logo,
+        arama_basligi: kayit.aramaBasligi,
+        arama_aciklamasi: kayit.aramaAciklamasi,
       });
       await degisikligiKaydet(islem, {
         kim,
@@ -219,10 +249,11 @@ export const grupServisi = (tanim: GrupTanimi) => {
         adresAdi: girdi.adresAdi ?? eski.adresAdi,
         aciklama: girdi.aciklama === undefined ? eski.aciklama : girdi.aciklama,
         logo: girdi.logo === undefined ? eski.logo : girdi.logo,
+        aramaBasligi: girdi.aramaBasligi === undefined ? eski.aramaBasligi : girdi.aramaBasligi,
+        aramaAciklamasi:
+          girdi.aramaAciklamasi === undefined ? eski.aramaAciklamasi : girdi.aramaAciklamasi,
       };
-      const degisen = (["ad", "adresAdi", "aciklama", "logo"] as const).filter(
-        (alan) => eski[alan] !== yeni[alan],
-      );
+      const degisen = grupAlanAdlari.filter((alan) => eski[alan] !== yeni[alan]);
       if (degisen.length === 0) return;
       // Logosu sonradan silinen marka, logo değişmedikçe değişebilir (kategori görseliyle aynı).
       if (yeni.logo !== eski.logo) await logoyuDenetle(islem, yeni.logo);
@@ -240,6 +271,8 @@ export const grupServisi = (tanim: GrupTanimi) => {
           adres_adi: yeni.adresAdi,
           aciklama: yeni.aciklama,
           logo_kimligi: yeni.logo,
+          arama_basligi: yeni.aramaBasligi,
+          arama_aciklamasi: yeni.aramaAciklamasi,
           guncellenme_zamani: sql`now()`,
         })
         .where(eq(tablo.kimlik, kimlik));

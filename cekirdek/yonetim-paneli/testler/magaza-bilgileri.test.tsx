@@ -80,6 +80,13 @@ const veri = (): MagazaBilgileriVerisi => ({
       ticaretSicilNumarasi: "",
       kepAdresi: "",
     },
+    anaSayfa: { aramaBasligi: "", aramaAciklamasi: "" },
+  },
+  arama: {
+    magaza: "Deneme Dükkânı",
+    kok: "https://deneme.test",
+    kaliplar: { sekme: "{baslik} | {magaza}", aciklama: "{magaza} çevrimiçi mağazası." },
+    kapali: false,
   },
 });
 
@@ -287,5 +294,84 @@ describe("mağaza bilgileri ekranı", () => {
     expect(instagram.getAttribute("aria-invalid")).toBe("true");
     expect(instagram.parentElement?.className).toContain("border-tehlike");
     expect(screen.getByText(metin("yonetim.magazaBilgileri.hata.kaydaUygunDegil"))).toBeDefined();
+  });
+
+  // Kart 0470: ana sayfanın "Arama motoru" bölümü (ortak bölüm, AramaMotoruBolumu).
+  describe("ana sayfanın arama motoru bölümü", () => {
+    const bolum = () =>
+      within(screen.getByRole("region", { name: metin("yonetim.aramaMotoru.baslik") }));
+    const baslikAlani = () =>
+      bolum().getByRole("textbox", {
+        name: new RegExp(`^${metin("yonetim.aramaMotoru.aramaBasligi")}`),
+      });
+
+    it("boşken önizleme mağaza adını ve kalıbı gösterir; yazınca önizleme ve sayaç değişir, 60 harften sonra uyarır", () => {
+      ciz();
+      const b = bolum();
+      expect(b.getByText("Deneme Dükkânı çevrimiçi mağazası.")).toBeDefined();
+      expect(b.queryByText(metin("yonetim.aramaMotoru.kapaliBaslik"))).toBeNull();
+      expect(baslikAlani().getAttribute("aria-describedby")).not.toBeNull();
+      const aciklamaKimligi = baslikAlani().getAttribute("aria-describedby")?.split(" ")[0] ?? "";
+      // Ana sayfanın başlığı boşken mağaza adıdır; sayaç arama sonucunda görüneni sayar.
+      expect(document.getElementById(aciklamaKimligi)?.textContent).toContain("14 / 60");
+      const aciklamaAlani = b.getByRole("textbox", {
+        name: new RegExp(`^${metin("yonetim.aramaMotoru.aramaAciklamasi")}`),
+      });
+      const aciklamaIpucu = aciklamaAlani.getAttribute("aria-describedby")?.split(" ")[0] ?? "";
+      expect(document.getElementById(aciklamaIpucu)?.textContent).toContain(
+        metin("yonetim.aramaMotoru.aciklamaBosAnaSayfa"),
+      );
+      fireEvent.change(baslikAlani(), { target: { value: "Termos ve matara" } });
+      expect(b.getByText("Termos ve matara")).toBeDefined();
+      expect(document.getElementById(aciklamaKimligi)?.textContent).toContain("16 / 60");
+      fireEvent.change(baslikAlani(), { target: { value: "t".repeat(61) } });
+      expect(document.getElementById(aciklamaKimligi)?.textContent).toContain(
+        "61 / 60 harf, mağaza adıyla birlikte. Arama sonucunda yaklaşık 60 harften sonrası kısaltılır.",
+      );
+      // 120 harfi aşınca kaydedilmeyeceğini söyler.
+      fireEvent.change(baslikAlani(), { target: { value: "t".repeat(121) } });
+      expect(document.getElementById(aciklamaKimligi)?.textContent).toContain(
+        "En çok 120 harf yazabilirsiniz; bu hâliyle kaydedilmez.",
+      );
+    });
+
+    it("site arama motorlarına kapalıysa söyler", () => {
+      render(
+        <MetinSaglayici dil="tr">
+          <MagazaBilgileriEkrani
+            veri={{ ...veri(), arama: { ...veri().arama, kapali: true } }}
+            izinli
+          />
+        </MetinSaglayici>,
+      );
+      expect(bolum().getByText(metin("yonetim.aramaMotoru.kapaliBaslik"))).toBeDefined();
+    });
+
+    it("kayıt alanları gönderir; sunucunun hatası bölümün alanına bağlanır ve odak alana gider", async () => {
+      ciz();
+      fireEvent.change(baslikAlani(), { target: { value: "Termos" } });
+      yanit = () =>
+        Response.json(
+          {
+            basarili: false,
+            hata: {
+              kod: "dogrulama",
+              ayrinti: [{ alan: "anaSayfaAramaMotoru.aramaBasligi", kod: "too_big" }],
+            },
+          },
+          { status: 400 },
+        );
+      await act(async () => {
+        fireEvent.click(kaydet());
+      });
+      expect(
+        (istekler[0]?.govde as Record<string, unknown> | undefined)?.["anaSayfaAramaMotoru"],
+      ).toEqual({
+        aramaBasligi: "Termos",
+        aramaAciklamasi: "",
+      });
+      expect(baslikAlani().getAttribute("aria-invalid")).toBe("true");
+      expect(document.activeElement).toBe(baslikAlani());
+    });
   });
 });

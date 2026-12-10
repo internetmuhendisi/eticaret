@@ -374,3 +374,45 @@ describe("değişiklik kaydı", () => {
     expect(metin).toContain("kayitpin");
   });
 });
+
+// Kart 0470: ana sayfanın arama motoru başlığı ve açıklaması aynı formla, bütün kayıtların ortak kuralıyla.
+describe("ana sayfanın arama motoru alanları", () => {
+  it("yazılır, satır sonu tek boşluğa iner; girdide yoksa değişmez; iki alan boşsa ayar silinir", async () => {
+    await magazaBilgileriniDegistir(vt, site, yonetici(), {
+      ...dolu(),
+      anaSayfaAramaMotoru: { aramaBasligi: "Termos ve\nmatara", aramaAciklamasi: "" },
+    });
+    expect((await servis.oku(vt)).anaSayfaAramaMotoru).toEqual({
+      aramaBasligi: "Termos ve matara",
+    });
+    await magazaBilgileriniDegistir(vt, site, yonetici(), dolu());
+    expect((await servis.oku(vt)).anaSayfaAramaMotoru).toEqual({
+      aramaBasligi: "Termos ve matara",
+    });
+    await magazaBilgileriniDegistir(vt, site, yonetici(), {
+      ...dolu(),
+      anaSayfaAramaMotoru: { aramaBasligi: "  ", aramaAciklamasi: "" },
+    });
+    expect((await servis.oku(vt)).anaSayfaAramaMotoru).toBeUndefined();
+  });
+
+  it("sınırı aşan ve kayda yazılamayan değer alanın yoluyla döner, hiçbir şey yazılmaz", async () => {
+    expect(
+      await reddi({
+        ...dolu(),
+        magazaAdi: "Başka Ad",
+        anaSayfaAramaMotoru: {
+          aramaBasligi: "a".repeat(121),
+          aramaAciklamasi: "Bearer abcdefghijkl",
+        },
+      }),
+    ).toEqual({
+      kod: "dogrulama",
+      ayrinti: [
+        { alan: "anaSayfaAramaMotoru.aramaBasligi", kod: "too_big" },
+        { alan: "anaSayfaAramaMotoru.aramaAciklamasi", kod: "kayda-uygun-degil" },
+      ],
+    });
+    expect((await servis.oku(vt)).magazaAdi).toBe("Deneme Dükkânı");
+  });
+});

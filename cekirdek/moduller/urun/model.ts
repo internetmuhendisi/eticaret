@@ -36,6 +36,7 @@ import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
 import { iceAktarmaKimligi } from "../demo/model.ts";
 import { dosyalar } from "../dosya/model.ts";
+import { aramaDenetimleri, aramaSutunlari } from "../gorunurluk/arama-sutunlari.ts";
 import { vergiSiniflari } from "../vergi/model.ts";
 
 export const urunler = pgTable(
@@ -45,6 +46,8 @@ export const urunler = pgTable(
     ad: text().notNull(),
     kisa_aciklama: text(),
     uzun_aciklama: text(),
+    // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin kalıptan üretir.
+    ...aramaSutunlari(),
     adres_adi: text().notNull(),
     // cekirdek/kayitlar/urun.ts'deki durumlardan biri.
     durum: text().notNull().default(varsayilanUrunDurumu),
@@ -95,6 +98,7 @@ export const urunler = pgTable(
       "urunler_dusuk_stok_esigi",
       sql`${tablo.dusuk_stok_esigi} is null or ${tablo.dusuk_stok_esigi} >= 0`,
     ),
+    ...aramaDenetimleri("urunler", tablo),
     check(
       "urunler_adet",
       sql`${tablo.en_az_adet} >= 1 and (${tablo.en_cok_adet} is null or ${tablo.en_cok_adet} >= ${tablo.en_az_adet})`,

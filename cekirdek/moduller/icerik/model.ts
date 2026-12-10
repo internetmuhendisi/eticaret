@@ -23,6 +23,12 @@ import { adAnahtariSql } from "../../metinler/ad-anahtari.ts";
 import { kimlik, zaman } from "../../veritabani/turler.ts";
 import { iceAktarmaKimligi } from "../demo/model.ts";
 import { dosyalar } from "../dosya/model.ts";
+import {
+  aramaAciklamasiDenetimi,
+  aramaBasligiDenetimi,
+  aramaDenetimleri,
+  aramaSutunlari,
+} from "../gorunurluk/arama-sutunlari.ts";
 
 export const blogKategorileri = pgTable(
   "blog_kategorileri",
@@ -55,6 +61,8 @@ export const blogYazilari = pgTable(
     baslik: text().notNull(),
     adres_adi: text().notNull(),
     ozet: text(),
+    // Arama motoru başlığı ve açıklaması (kart 0470); boşsa vitrin başlıktan ve özetten üretir.
+    ...aramaSutunlari(),
     // Biçimli metin (HTML); boş yazı olabilir (taslak).
     icerik: text().notNull().default(""),
     // Kapak görseli ve alternatif metni birlikte vardır ya da yoktur.
@@ -80,6 +88,7 @@ export const blogYazilari = pgTable(
     index("blog_yazilari_kategori").on(tablo.kategori_kimligi),
     index("blog_yazilari_kapak").on(tablo.kapak_kimligi),
     // Kayıtla aynı olduğunu servis testi denetler (blogYaziDurumlari).
+    ...aramaDenetimleri("blog_yazilari", tablo),
     check("blog_yazilari_durum", sql`${tablo.durum} in ('taslak', 'zamanlanmis', 'yayinda')`),
     check(
       "blog_yazilari_yayin_zamani",
@@ -103,6 +112,8 @@ export const sabitSayfalar = pgTable(
     icerik: text().notNull().default(""),
     // Arama motoru açıklaması; boşsa vitrin içeriğin başından üretir.
     aciklama: text(),
+    // Arama motoru başlığı (kart 0470); boşsa sayfanın başlığı.
+    arama_basligi: text(),
     durum: text().notNull(),
     olusturma_zamani: zaman().notNull().defaultNow(),
     guncellenme_zamani: zaman().notNull().defaultNow(),
@@ -115,6 +126,8 @@ export const sabitSayfalar = pgTable(
       .on(tablo.adres_adi)
       .where(sql`${tablo.silinme_zamani} is null`),
     // Kayıtla aynı olduğunu sayfa testi denetler (sabitSayfaDurumlari).
+    aramaBasligiDenetimi("sabit_sayfalar", tablo.arama_basligi),
+    aramaAciklamasiDenetimi("sabit_sayfalar", tablo.aciklama),
     check("sabit_sayfalar_durum", sql`${tablo.durum} in ('yayinda', 'taslak')`),
   ],
 );

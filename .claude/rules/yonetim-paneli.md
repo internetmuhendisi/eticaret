@@ -56,6 +56,10 @@ paths:
 - Bildirim yalnız `yoneticiBildirimiYaz` (stokta `stokUyarisiYaz`) ile, e-postasıyla birlikte yazılır; panel satırları `panelBildirimiYaz` (`cekirdek/moduller/yonetici-bildirimi/panel.ts`) ile olayın iznine sahip yöneticilere gider. Okuma, sayı ve okundu izni yeniden sorar (`gorulebilenBildirimler`). Yeni bildirim kayda izniyle eklenir.
 - Satırın yazısı ve adresi sunucuda kayıttan kurulur (`panelBildiriminiKur`, `bildirimler/veri.ts`); satırda kişisel veri saklanmaz.
 
+## Arama motoru bölümü (karar 0266)
+
+- Ürün, kategori, marka, etiket, blog yazısı ve sabit sayfanın ekranı (kategori, marka ve etiketin penceresi) ile Mağaza bilgileri'nin ana sayfa kartı aynı bölümü kullanır: `AramaMotoruBolumu` (`cekirdek/yonetim-paneli/arama-motoru/bolum.tsx`, kart 0470). Önizlemenin verisi sunucuda `aramaOnizlemesi` ile (`arama-motoru/veri.ts`), önizleme vitrinin kuralıyla kurulur; ekran başlığı ve açıklamayı kendisi üretmez. Girdi `aramaMotoruGirdisi` ile; sayaç harf sayar, 60 ve 160 harften sonra uyarır, sınırı sunucu denetler.
+
 ## Vitrin bölümleri ekranı (karar 0115)
 
 - Panel ekranı kapıya yalnız `panelIstegi` ile gider (`cekirdek/yonetim-paneli/panel-istegi.ts`); sonucu bildirimle verir (`bildirimGoster`). Bildirim alanı çerçevededir, ekran ikinci bir alan açmaz.

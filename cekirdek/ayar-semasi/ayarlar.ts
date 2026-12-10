@@ -68,6 +68,7 @@ import {
 import { saatDilimiGecerliMi } from "../metinler/bicimleyici.ts";
 import { diller, type MetinAnahtari, varsayilanDil } from "../metinler/metin.ts";
 import { kayitDegeriYasakMi, kayitMetniHatasi } from "../moduller/degisiklik-kaydi/deger.ts";
+import { anaSayfaAramaMotoruSemasi } from "../moduller/gorunurluk/arama-alanlari.ts";
 import {
   fiyatGirisleri,
   vergiAdiSemasi,
@@ -416,6 +417,12 @@ export const magazaAyarSemasi = z.strictObject({
   saticiBilgileri: ayar(
     saticiBilgileriSemasi.optional(),
     magazaSahibinin("ayar.aciklama.saticiBilgileri", { kayittaGizli: true }),
+  ),
+  // Ana sayfanın arama motoru başlığı ve açıklaması (kart 0470, karar 0266). Boşsa ana sayfa mağaza adını ve
+  // kalıptan üretilen açıklamayı alır. Mağaza bilgileri ekranında girilir.
+  anaSayfaAramaMotoru: ayar(
+    anaSayfaAramaMotoruSemasi.optional(),
+    magazaSahibinin("ayar.aciklama.anaSayfaAramaMotoru"),
   ),
   // Mağazanın sosyal hesapları (kart 0108, karar 0083): site ve kullanıcı adı, adres kayıttan kurulur
   // (cekirdek/kayitlar/sosyal-siteler.ts). Alt kısmın sosyal hesaplar bölümü buradan okur. Boş başlar.

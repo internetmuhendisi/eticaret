@@ -8,6 +8,8 @@ import { magazaAyarlariniOku, magazaninAdi } from "../../moduller/magaza-ayarlar
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import type { Adres, BolgeUlkesi } from "../../vitrin/odeme/alanlar";
 import { bolgeUlkeleri } from "../../vitrin/odeme/ulkeler";
+import type { AramaMotoruFormu } from "../arama-motoru/bolum";
+import { type AramaOnizlemesi, aramaOnizlemesi } from "../arama-motoru/veri";
 
 export type SaticiFormu = {
   ulke: string;
@@ -28,11 +30,14 @@ export type MagazaBilgileriFormu = {
   // Her sitenin hesapları formdaki sırasıyla; boş site tek boş alanla görünür.
   sosyal: Record<SosyalSite, string[]>;
   saticiBilgileri: SaticiFormu;
+  // Ana sayfanın arama motoru başlığı ve açıklaması (kart 0470).
+  anaSayfa: AramaMotoruFormu;
 };
 
 export type MagazaBilgileriVerisi = {
   form: MagazaBilgileriFormu;
   ulkeler: BolgeUlkesi[];
+  arama: AramaOnizlemesi;
 };
 
 export const magazaBilgileriVerisi = async (): Promise<MagazaBilgileriVerisi> => {
@@ -49,6 +54,7 @@ export const magazaBilgileriVerisi = async (): Promise<MagazaBilgileriVerisi> =>
     }),
   ) as Record<SosyalSite, string[]>;
   return {
+    arama: await aramaOnizlemesi("ana-sayfa"),
     ulkeler: bolgeUlkeleri(site, site.ayarlar.satisUlkeleri),
     form: {
       magazaAdi: ad,
@@ -71,6 +77,10 @@ export const magazaBilgileriVerisi = async (): Promise<MagazaBilgileriVerisi> =>
         mersisNumarasi: satici?.mersisNumarasi ?? "",
         ticaretSicilNumarasi: satici?.ticaretSicilNumarasi ?? "",
         kepAdresi: satici?.kepAdresi ?? "",
+      },
+      anaSayfa: {
+        aramaBasligi: ayarlar.anaSayfaAramaMotoru?.aramaBasligi ?? "",
+        aramaAciklamasi: ayarlar.anaSayfaAramaMotoru?.aramaAciklamasi ?? "",
       },
     },
   };

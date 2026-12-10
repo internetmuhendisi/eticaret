@@ -19,18 +19,14 @@ import { GirisAlani } from "../../../bilesenler/parcalar/giris-alani";
 import { Kart } from "../../../bilesenler/parcalar/kart";
 import { OnayPenceresi } from "../../../bilesenler/parcalar/onay-penceresi";
 import { SecenekGrubu } from "../../../bilesenler/parcalar/secenek-grubu";
-import { UzunMetinAlani } from "../../../bilesenler/parcalar/uzun-metin-alani";
-import {
-  type SabitSayfaDurumu,
-  sabitSayfaDurumlari,
-  sabitSayfaSinirlari,
-} from "../../kayitlar/sayfa";
+import { type SabitSayfaDurumu, sabitSayfaDurumlari } from "../../kayitlar/sayfa";
 import { doldur } from "../../metinler/doldur";
 import { usePanelMetni } from "../../metinler/panel-metni";
 import { sabitSayfaHataMetinleri } from "../../moduller/icerik/sayfa-semalari";
 import { aciklamaBaglantisiGecerliMi } from "../../moduller/urun/aciklama-baglantisi";
 import { kayitAdresleri } from "../../vitrin/adresler";
 import { menuyeSayfaEkleAdresi, sayfaEkraniAdresi, sayfalarAdresi } from "../adresler";
+import { AramaMotoruBolumu, aramaMotoruAlanAdlari } from "../arama-motoru/bolum";
 import { AlanKabi, KaydetCubugu, PanelAlani, PanelFormu, usePanelFormu } from "../form/panel-formu";
 import { kodluAlanHatalari, kodluHataMetni } from "../kodlu-form";
 import { usePanelIslemi } from "../panel-islemi";
@@ -40,7 +36,9 @@ import { menuYeriYazisi } from "./menu-yeri";
 import type { SayfaEkraniVerisi, SayfaFormu } from "./veri";
 
 const hataMetni = kodluHataMetni(sabitSayfaHataMetinleri);
-const alanlar = ["baslik", "adresAdi", "icerik", "aciklama", "durum"] as const;
+// Sayfanın açıklaması arama motoru bölümünün açıklama alanıdır (kart 0470): sunucunun "aciklama" hatası oraya bağlanır.
+const alanlar = ["baslik", "adresAdi", "icerik", ...aramaMotoruAlanAdlari, "durum"] as const;
+const alanEslemesi = (alan: string) => (alan === "aciklama" ? "aramaAciklamasi" : alan);
 // Adres adı alanının öneki: vitrindeki adresin adsız hâli ("/sayfa/").
 const kayitOneki = kayitAdresleri.sayfa("");
 
@@ -51,6 +49,7 @@ const alanGirdisi = (form: SayfaFormu, yeni: boolean): Record<string, unknown> =
     ...(yeni ? {} : { adresAdi: form.adresAdi }),
     icerik: form.icerik,
     aciklama: form.aciklama.trim() === "" ? (yeni ? undefined : null) : form.aciklama,
+    aramaBasligi: form.aramaBasligi.trim() === "" ? (yeni ? undefined : null) : form.aramaBasligi,
     durum: form.durum,
   };
   return Object.fromEntries(Object.entries(alanlarin).filter(([, deger]) => deger !== undefined));
@@ -126,7 +125,7 @@ export function SayfaEkrani({ veri }: { veri: SayfaEkraniVerisi }) {
       }
       return true;
     }
-    const alanHatalari = kodluAlanHatalari(sabitSayfaHataMetinleri, sonuc, alanlar);
+    const alanHatalari = kodluAlanHatalari(sabitSayfaHataMetinleri, sonuc, alanlar, alanEslemesi);
     pf.hatalariGoster(
       Object.fromEntries(
         Object.entries(alanHatalari).map(([alan, anahtar]) => [alan, metin(anahtar)]),
@@ -222,25 +221,22 @@ export function SayfaEkrani({ veri }: { veri: SayfaEkraniVerisi }) {
           />
         )}
       </PanelAlani>
-      <PanelAlani
-        ad="aciklama"
-        etiket={metin("yonetim.sabitSayfa.aciklama")}
-        aciklama={metin("yonetim.sabitSayfa.aciklamaAciklamasi")}
-        zorunlu={false}
-      >
-        {(baglanti) => (
-          <UzunMetinAlani
-            {...baglanti}
-            name="aciklama"
-            rows={2}
-            maxLength={sabitSayfaSinirlari.aciklama}
-            value={form.aciklama}
-            disabled={!izinli}
-            onChange={(olay) => degistir("aciklama", olay.target.value)}
-          />
-        )}
-      </PanelAlani>
     </Kart>
+  );
+
+  // Sayfanın açıklaması arama motoru açıklamasıdır (kart 0470): bölümün açıklama alanı formun "aciklama"sıdır.
+  const aramaMotoru = (
+    <AramaMotoruBolumu
+      kimlik="sayfa-arama-motoru"
+      onizleme={veri.arama}
+      kayit={{
+        ad: form.baslik.trim() === "" ? veri.form.baslik : form.baslik,
+        aciklama: veri.yedekAciklama,
+      }}
+      form={{ aramaBasligi: form.aramaBasligi, aramaAciklamasi: form.aciklama }}
+      degistir={(alan, deger) => degistir(alan === "aramaAciklamasi" ? "aciklama" : alan, deger)}
+      izinli={izinli}
+    />
   );
 
   const yayin = (
@@ -329,6 +325,7 @@ export function SayfaEkrani({ veri }: { veri: SayfaEkraniVerisi }) {
         <div className="grid gap-6 masaustu:grid-cols-3">
           <div className="flex min-w-0 flex-col gap-6 masaustu:col-span-2">
             {sayfaBolumu}
+            {aramaMotoru}
             {izinli ? (
               <KaydetCubugu
                 sayfada

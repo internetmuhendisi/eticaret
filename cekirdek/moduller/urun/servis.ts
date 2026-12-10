@@ -104,6 +104,9 @@ export type Urun = {
   ad: string;
   kisaAciklama?: string;
   uzunAciklama?: string;
+  // Arama motoru başlığı ve açıklaması (kart 0470); yoksa vitrin kalıptan üretir.
+  aramaBasligi?: string;
+  aramaAciklamasi?: string;
   adresAdi: string;
   durum: UrunDurumu;
   yayinZamani?: Date;
@@ -142,6 +145,8 @@ type UrunKaydi = {
   ad: string;
   kisaAciklama: string | null;
   uzunAciklama: string | null;
+  aramaBasligi: string | null;
+  aramaAciklamasi: string | null;
   adresAdi: string | null;
   durum: UrunDurumu;
   yayinZamani: Date | null;
@@ -175,6 +180,8 @@ const kayitAlanlari = [
   "ad",
   "kisaAciklama",
   "uzunAciklama",
+  "aramaBasligi",
+  "aramaAciklamasi",
   "adresAdi",
   "durum",
   "yayinZamani",
@@ -214,6 +221,8 @@ const urunSatiri = (kayit: UrunKaydi & { adresAdi: string }) => ({
   ad: kayit.ad,
   kisa_aciklama: kayit.kisaAciklama,
   uzun_aciklama: kayit.uzunAciklama,
+  arama_basligi: kayit.aramaBasligi,
+  arama_aciklamasi: kayit.aramaAciklamasi,
   adres_adi: kayit.adresAdi,
   durum: kayit.durum,
   yayin_zamani: kayit.yayinZamani,
@@ -239,6 +248,8 @@ const urunAlanlari = {
   ad: urunler.ad,
   kisaAciklama: urunler.kisa_aciklama,
   uzunAciklama: urunler.uzun_aciklama,
+  aramaBasligi: urunler.arama_basligi,
+  aramaAciklamasi: urunler.arama_aciklamasi,
   adresAdi: urunler.adres_adi,
   durum: urunler.durum,
   yayinZamani: urunler.yayin_zamani,
@@ -362,6 +373,8 @@ export const urunServisi = (
       ad: girdi.ad,
       kisaAciklama: girdi.kisaAciklama ?? null,
       uzunAciklama: girdi.uzunAciklama ?? null,
+      aramaBasligi: girdi.aramaBasligi ?? null,
+      aramaAciklamasi: girdi.aramaAciklamasi ?? null,
       adresAdi: girdi.adresAdi ?? null,
       durum: girdi.durum,
       yayinZamani: urunDurumVitrini[girdi.durum].zamanli

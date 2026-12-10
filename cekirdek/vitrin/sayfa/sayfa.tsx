@@ -9,8 +9,8 @@ import { cache } from "react";
 import { SayfaBasligi } from "../../../bilesenler/parcalar/sayfa-basligi";
 import { SayfaYolu } from "../../../bilesenler/parcalar/sayfa-yolu";
 import { metin } from "../../metinler/site-metni";
-import { vitrinSabitSayfasi } from "../../moduller/icerik/sayfa";
-import { aciklamayiTemizle, bicimliMetninDuzYazisi } from "../../moduller/urun/aciklama";
+import { sabitSayfaYedekAciklamasi, vitrinSabitSayfasi } from "../../moduller/icerik/sayfa";
+import { aciklamayiTemizle } from "../../moduller/urun/aciklama";
 import { siteninVeritabani } from "../../veritabani/baglanti";
 import { kayitAdresleri, vitrinAdresleri } from "../adresler";
 import type { AdresParametreleri, SorguParametreleri } from "../kayit-sayfasi";
@@ -29,9 +29,9 @@ export const sabitSayfaBilgisi = (
   sorgu: SorguParametreleri,
 ): Promise<Metadata> =>
   kayitSayfasininBilgisi("sayfa", parametreler, sorgu, async (kayit) => {
-    const icerik = (await sayfaninIcerigi(kayit.kimlik))?.icerik;
-    const duz = icerik === undefined ? "" : bicimliMetninDuzYazisi(icerik);
-    return duz === "" ? null : duz;
+    // Önbellekteki içerik zaten temizlenmiştir; temizlik aynı sonucu verir.
+    const sayfa = await sayfaninIcerigi(kayit.kimlik);
+    return sayfa === null ? null : sabitSayfaYedekAciklamasi(sayfa.icerik ?? "");
   });
 
 export async function SabitSayfa({

@@ -13,6 +13,8 @@
 //   (anahtar, şifre biçimi) taşıyamaz ("kayda-uygun-degil"; bağımsız kontrolün bulgusu: "Bearer …" adı beklenmeyen
 //   hataya düşüyordu).
 // - Adresin ve satıcının ülkesi sitenin satış ülkelerinden biridir ("ulke-satis-disi").
+// - Ana sayfanın arama motoru başlığı ve açıklaması (kart 0470) bütün kayıtların ortak kuralıyla denetlenir
+//   (arama-alanlari.ts); ikisi de boşsa ayar silinir, girdide yoksa değişmez.
 // - Sosyal hesaplar bugünkülerle aynıysa (sırası farklı da) yazılmaz: ekran onları sitelerin sırasıyla gönderir, sıra
 //   değişikliği kayda boşuna girmezdi.
 // - Yazım mağaza ayarları servisiyle tek işlemdedir: telefon, e-posta, adres ve satıcı bilgileri değişiklik kaydına
@@ -189,6 +191,15 @@ export const magazaBilgileriniCevir = (
           }
         : undefined,
     );
+  const arama = girdi.anaSayfaAramaMotoru;
+  if (arama !== undefined) {
+    const sonuc = sema.anaSayfaAramaMotoru.safeParse(arama);
+    if (!sonuc.success) hatalar.push(...sorunlar("anaSayfaAramaMotoru", sonuc));
+    else {
+      degerler["anaSayfaAramaMotoru"] =
+        sonuc.data === undefined || Object.keys(sonuc.data).length === 0 ? undefined : sonuc.data;
+    }
+  }
   return { degerler, sorunlar: hatalar };
 };
 

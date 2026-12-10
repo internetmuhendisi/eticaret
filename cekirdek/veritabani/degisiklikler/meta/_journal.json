@@ -652,6 +652,13 @@
       "when": 1796761061384,
       "tag": "0092_karsilama",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796826533587,
+      "tag": "0093_arama-motoru-alanlari",
+      "breakpoints": true
     }
   ]
 }

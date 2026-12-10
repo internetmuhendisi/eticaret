@@ -23,6 +23,7 @@ import { adresAdiKalibi, adresAdiUzunlugu } from "../../metinler/adres-adi.ts";
 import type { MetinAnahtari } from "../../metinler/metin.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
 import { kayitMetni } from "../degisiklik-kaydi/deger.ts";
+import { aramaMotoruGirdisi } from "../gorunurluk/arama-alanlari.ts";
 import { urunOzellikDegeri } from "../ozellik/semalar.ts";
 import { barkoduDogrula } from "./barkod.ts";
 import { videoAdresiniCoz, videoAdresiUzunlugu } from "./video.ts";
@@ -262,6 +263,7 @@ export const urunGirdisi = z.strictObject({
   ad: alanlar.ad,
   kisaAciklama: alanlar.kisaAciklama.optional(),
   uzunAciklama: alanlar.uzunAciklama.optional(),
+  ...aramaMotoruGirdisi,
   adresAdi: alanlar.adresAdi.optional(),
   durum: alanlar.durum.default(varsayilanUrunDurumu),
   yayinZamani: alanlar.yayinZamani.optional(),
@@ -290,6 +292,7 @@ export const urunDegisikligi = z.strictObject({
   ad: alanlar.ad.optional(),
   kisaAciklama: alanlar.kisaAciklama.nullable().optional(),
   uzunAciklama: alanlar.uzunAciklama.nullable().optional(),
+  ...aramaMotoruGirdisi,
   adresAdi: alanlar.adresAdi.optional(),
   durum: alanlar.durum.optional(),
   yayinZamani: alanlar.yayinZamani.nullable().optional(),

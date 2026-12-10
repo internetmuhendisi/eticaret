@@ -29,6 +29,13 @@ import type { GorselSecenegi } from "../../moduller/duzen/secenekler";
 import { etiketHataMetinleri } from "../../moduller/etiket/semalar";
 import { markaHataMetinleri } from "../../moduller/marka/semalar";
 import { kayitAdresleri } from "../../vitrin/adresler";
+import {
+  AramaMotoruBolumu,
+  type AramaMotoruFormu,
+  aramaMotoruAlanAdlari,
+  aramaMotoruGirdisi,
+} from "../arama-motoru/bolum";
+import type { AramaOnizlemesi } from "../arama-motoru/veri";
 import { panelEylemleri } from "../eylemler";
 import { AlanKabi, KaydetCubugu, PanelAlani, PanelFormu } from "../form/panel-formu";
 import { GorselSecimi } from "../gorsel-secimi";
@@ -61,6 +68,7 @@ export function MarkalarIcerigi({
           tur="marka"
           satirlar={veri.markalar}
           gorseller={veri.gorseller}
+          arama={veri.arama.marka}
           izin={izinler.marka}
         />
       )}
@@ -69,6 +77,7 @@ export function MarkalarIcerigi({
           tur="etiket"
           satirlar={veri.etiketler}
           gorseller={undefined}
+          arama={veri.arama.etiket}
           izin={izinler.etiket}
         />
       )}
@@ -82,12 +91,14 @@ function GrupBolumu({
   tur,
   satirlar,
   gorseller,
+  arama,
   izin,
 }: {
   tur: GrupTuru;
   satirlar: GrupSatiri[];
   // Yoksa logo ne satırda ne formda görünür (etiket ya da görselleri görme izni yok).
   gorseller: GorselSecenegi[] | undefined;
+  arama: AramaOnizlemesi;
   izin: GrupIzinleri;
 }) {
   const metin = usePanelMetni();
@@ -230,6 +241,7 @@ function GrupBolumu({
                 tur={tur}
                 {...(duzenlenen === undefined ? {} : { grup: duzenlenen })}
                 gorseller={gorseller}
+                arama={arama}
                 islem={islem}
                 kapat={() => {
                   if (duzenlenen !== undefined) odaklanacak.current = duzenlenen.kimlik;
@@ -277,6 +289,7 @@ function GrupFormu({
   tur,
   grup,
   gorseller,
+  arama,
   islem,
   kapat,
   vazgec,
@@ -286,6 +299,7 @@ function GrupFormu({
   // Düzenlenen grup; yoksa yeni grup.
   grup?: GrupSatiri;
   gorseller: GorselSecenegi[] | undefined;
+  arama: AramaOnizlemesi;
   islem: ReturnType<typeof usePanelIslemi>;
   kapat: () => void;
   vazgec: () => void;
@@ -297,10 +311,14 @@ function GrupFormu({
   const [adresAdi, setAdresAdi] = useState(grup?.adresAdi ?? "");
   const [aciklama, setAciklama] = useState(grup?.aciklama ?? "");
   const [logo, setLogo] = useState<string | undefined>(grup?.logo);
+  const [aramaFormu, setAramaFormu] = useState<AramaMotoruFormu>({
+    aramaBasligi: grup?.aramaBasligi ?? "",
+    aramaAciklamasi: grup?.aramaAciklamasi ?? "",
+  });
   const [degisti, setDegisti] = useState(false);
   const { pf, kaydet } = useKodluForm(
     hataMetinleri[tur],
-    ["ad", "adresAdi", ...(markaMi ? ["aciklama", "logo"] : [])],
+    ["ad", "adresAdi", ...(markaMi ? ["aciklama", "logo"] : []), ...aramaMotoruAlanAdlari],
     degisti,
   );
   const degistir =
@@ -325,6 +343,7 @@ function GrupFormu({
                 grup: {
                   ad,
                   ...adres,
+                  ...aramaMotoruGirdisi(aramaFormu, true),
                   ...(markaMi
                     ? {
                         ...(aciklamaDegeri === null ? {} : { aciklama: aciklamaDegeri }),
@@ -343,6 +362,7 @@ function GrupFormu({
                 grup: {
                   ad,
                   ...adres,
+                  ...aramaMotoruGirdisi(aramaFormu, false),
                   ...(markaMi ? { aciklama: aciklamaDegeri } : {}),
                   // Görseli görmeyen yönetici logoyu değiştirmez: alan gönderilmez.
                   ...(markaMi && gorseller !== undefined ? { logo: logo ?? null } : {}),
@@ -423,6 +443,15 @@ function GrupFormu({
           )}
         </>
       ) : null}
+      <AramaMotoruBolumu
+        kimlik={`${tur}-arama-motoru`}
+        cerceve="yok"
+        onizleme={{ ...arama, yol: kayitAdresleri[tur](ornekAdresAdi) }}
+        kayit={{ ad, aciklama: markaMi ? aciklama : "" }}
+        form={aramaFormu}
+        degistir={(alan, deger) => degistir(setAramaFormu)({ ...aramaFormu, [alan]: deger })}
+        izinli
+      />
       <KaydetCubugu vazgec={vazgec} kaydetEtiketi={metin("ortak.islem.kaydet")} />
     </PanelFormu>
   );

@@ -6,6 +6,7 @@ import { etiketServisi } from "../../moduller/etiket/servis";
 import { markaServisi } from "../../moduller/marka/servis";
 import type { Grup } from "../../moduller/urun/grup-servisi";
 import { siteninVeritabani } from "../../veritabani/baglanti";
+import { type AramaOnizlemesi, aramaOnizlemesi } from "../arama-motoru/veri";
 
 export type GrupSatiri = Omit<Grup, "silindi"> & { urun: number };
 
@@ -16,6 +17,8 @@ export type MarkalarEkraniVerisi = {
   // Logo için seçilebilir görseller; sitedeki görselleri görme izni (dosya.gor) yoksa yok: logo ne satırda ne
   // formda görünür (bağımsız kontrolün bulgusu).
   gorseller: GorselSecenegi[] | undefined;
+  // Arama motoru bölümünün önizlemesi (kart 0470); kaydın yolunu form ekler.
+  arama: Record<"marka" | "etiket", AramaOnizlemesi>;
 };
 
 const satirlar = async (servis: typeof markaServisi): Promise<GrupSatiri[]> => {
@@ -37,5 +40,6 @@ export const markalarEkraniVerisi = async (izin: {
     izin.etiket ? satirlar(etiketServisi) : undefined,
     izin.marka && izin.gorsel ? gorselSecenekleri(siteninVeritabani()) : undefined,
   ]);
-  return { markalar, etiketler, gorseller };
+  const [marka, etiket] = await Promise.all([aramaOnizlemesi("marka"), aramaOnizlemesi("etiket")]);
+  return { markalar, etiketler, gorseller, arama: { marka, etiket } };
 };

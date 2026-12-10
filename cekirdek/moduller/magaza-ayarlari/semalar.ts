@@ -39,5 +39,9 @@ export const magazaBilgileriSemasi = z.strictObject({
     ticaretSicilNumarasi: yazi(100),
     kepAdresi: yazi(320),
   }),
+  // Ana sayfanın arama motoru başlığı ve açıklaması (kart 0470). Verilmezse değişmez; iki alan boşsa ayar silinir.
+  anaSayfaAramaMotoru: z
+    .strictObject({ aramaBasligi: yazi(1000), aramaAciklamasi: yazi(2000) })
+    .optional(),
 });
 export type MagazaBilgileriGirdisi = z.output<typeof magazaBilgileriSemasi>;

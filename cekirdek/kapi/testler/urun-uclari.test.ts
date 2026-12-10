@@ -287,6 +287,39 @@ describe("ürün uçları", () => {
     ).toEqual([]);
   });
 
+  // Kart 0470: arama motoru başlığı ve açıklaması gerçek istekle yazılır, boşaltılır; sınırı aşan alanın hatasıdır.
+  it("arama motoru başlığı ve açıklaması yazılır ve boşaltılır; sınırı aşan alanın yoluyla döner", async () => {
+    const sahip = await cerez("magaza-sahibi");
+    const kimlik = await ekle(sahip, {
+      ad: `Termos ${benzersiz()}`,
+      vergiSinifi: null,
+      aramaBasligi: "Çelik termos",
+      aramaAciklamasi: "Sıcak tutar.",
+    });
+    expect(await servis.urunuOku(vt, kimlik)).toMatchObject({
+      aramaBasligi: "Çelik termos",
+      aramaAciklamasi: "Sıcak tutar.",
+    });
+    const reddi = await urunDegisikligiUcu(
+      istek("urun-degistir", sahip, { kimlik, urun: { aramaBasligi: "a".repeat(121) } }),
+    );
+    expect(reddi.status).toBe(400);
+    expect(await hata(reddi)).toMatchObject({
+      ayrinti: [{ alan: "aramaBasligi", kod: "too_big" }],
+    });
+    await veri(
+      await urunDegisikligiUcu(
+        istek("urun-degistir", sahip, {
+          kimlik,
+          urun: { aramaBasligi: null, aramaAciklamasi: "" },
+        }),
+      ),
+    );
+    const sonra = await servis.urunuOku(vt, kimlik);
+    expect(sonra?.aramaBasligi).toBeUndefined();
+    expect(sonra?.aramaAciklamasi).toBeUndefined();
+  });
+
   it("açıklamadaki betik ve izinsiz bağlantı vitrinde görünmez", async () => {
     const sahip = await cerez("magaza-sahibi");
     const kimlik = await ekle(sahip, {

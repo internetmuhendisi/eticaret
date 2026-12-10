@@ -17,6 +17,8 @@ import {
 import { blogYazisiVitrinde } from "../../moduller/icerik/vitrin";
 import { siteninMagazaAyarlari } from "../../moduller/magaza-ayarlari/servis";
 import { siteninVeritabani } from "../../veritabani/baglanti";
+import { kayitAdresleri } from "../../vitrin/adresler";
+import { aramaOnizlemesi } from "../arama-motoru/veri";
 import type { ListeDurumu, ListeVerisi } from "../liste/tanim";
 import type { KayitSecenegi } from "../urunler/veri";
 import { blogListesiGirdisi } from "./liste-tanimi";
@@ -117,6 +119,9 @@ export type BlogYazisiFormu = {
   baslik: string;
   adresAdi: string;
   ozet: string;
+  // Arama motoru başlığı ve açıklaması (kart 0470).
+  aramaBasligi: string;
+  aramaAciklamasi: string;
   icerik: string;
   kapak: { dosya: string; metin: string } | null;
   kategori: string;
@@ -129,6 +134,8 @@ export const bosBlogYazisiFormu: BlogYazisiFormu = {
   baslik: "",
   adresAdi: "",
   ozet: "",
+  aramaBasligi: "",
+  aramaAciklamasi: "",
   icerik: "",
   kapak: null,
   kategori: "",
@@ -164,6 +171,8 @@ export const blogYazisiFormVerisi = async (
       baslik: yazi.baslik,
       adresAdi: yazi.adresAdi,
       ozet: yazi.ozet ?? "",
+      aramaBasligi: yazi.aramaBasligi ?? "",
+      aramaAciklamasi: yazi.aramaAciklamasi ?? "",
       icerik: yazi.icerik,
       kapak: yazi.kapak,
       kategori: yazi.kategori ?? "",
@@ -199,7 +208,13 @@ export const blogYazisiEkraniVerisi = async (
     dosyaTurleri: bicim.veyaListesi(yuklenebilenTurAdlari),
   };
   if (kimlik === undefined) {
-    return { ...ortak, form: bosBlogYazisiFormu, yayinYazisi: null, kapakOlcusu: null };
+    return {
+      ...ortak,
+      arama: await aramaOnizlemesi("blog-yazisi"),
+      form: bosBlogYazisiFormu,
+      yayinYazisi: null,
+      kapakOlcusu: null,
+    };
   }
   const yazi = await blogYazisiFormVerisi(kimlik);
   if (yazi === null) return undefined;
@@ -207,6 +222,7 @@ export const blogYazisiEkraniVerisi = async (
     ...ortak,
     kimlik: yazi.kimlik,
     gorulen: yazi.gorulen,
+    arama: await aramaOnizlemesi("blog-yazisi", kayitAdresleri["blog-yazisi"](yazi.form.adresAdi)),
     form: yazi.form,
     yayinYazisi: yazi.yayinYazisi,
     kapakOlcusu: yazi.kapakOlcusu,

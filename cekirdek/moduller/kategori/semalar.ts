@@ -5,6 +5,7 @@ import { adresAdiKalibi, adresAdiUzunlugu } from "../../metinler/adres-adi.ts";
 import type { MetinAnahtari } from "../../metinler/metin.ts";
 import { kimlikSemasi } from "../../veritabani/kimlik.ts";
 import { kayitMetni } from "../degisiklik-kaydi/deger.ts";
+import { aramaMotoruGirdisi } from "../gorunurluk/arama-alanlari.ts";
 
 export const kategoriHatalari = [
   "kayda-uygun-degil",
@@ -60,6 +61,8 @@ export const kategoriGirdisi = z.strictObject({
   ad: alanlar.ad,
   adresAdi: alanlar.adresAdi.optional(),
   aciklama: alanlar.aciklama.optional(),
+  // Arama motoru başlığı ve açıklaması (kart 0470).
+  ...aramaMotoruGirdisi,
   ust: alanlar.ust.default(null),
   sira: alanlar.sira.optional(),
   gorsel: alanlar.gorsel.default(null),
@@ -71,6 +74,7 @@ export const kategoriDegisikligi = z.strictObject({
   ad: alanlar.ad.optional(),
   adresAdi: alanlar.adresAdi.optional(),
   aciklama: alanlar.aciklama.nullable().optional(),
+  ...aramaMotoruGirdisi,
   ust: alanlar.ust.optional(),
   sira: alanlar.sira.optional(),
   gorsel: alanlar.gorsel.optional(),

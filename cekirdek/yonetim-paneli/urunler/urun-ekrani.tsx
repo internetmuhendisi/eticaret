@@ -38,6 +38,11 @@ import { stokHataMetinleri } from "../../moduller/stok/semalar";
 import { aciklamaBaglantisiGecerliMi } from "../../moduller/urun/aciklama-baglantisi";
 import { urunHataMetinleri } from "../../moduller/urun/semalar";
 import { urunEkraniAdresi, urunlerAdresi } from "../adresler";
+import {
+  AramaMotoruBolumu,
+  aramaMotoruAlanAdlari,
+  aramaMotoruGirdisi,
+} from "../arama-motoru/bolum";
 import { CokluKayitSecimi } from "../coklu-kayit-secimi";
 import { AlanKabi, KaydetCubugu, PanelAlani, PanelFormu, usePanelFormu } from "../form/panel-formu";
 import { KayitArama } from "../kayit-arama";
@@ -69,6 +74,7 @@ const bolumler = [
   { kimlik: "urun-satis", ad: "yonetim.urunEkrani.bolum.satis" },
   { kimlik: "urun-ozellikler", ad: "yonetim.urunEkrani.bolum.ozellikler" },
   { kimlik: "urun-ilgili", ad: "yonetim.urunEkrani.bolum.ilgili" },
+  { kimlik: "urun-arama-motoru", ad: "yonetim.aramaMotoru.baslik" },
 ] as const satisfies readonly { kimlik: string; ad: MetinAnahtari }[];
 
 // Ürünün, fiyatın ve stoğun kodları (kart 0265): fiyat ve stok bölümlerinin hatası kendi modülünün koduyla gelir.
@@ -81,6 +87,7 @@ const sabitAlanlar = [
   "adresAdi",
   "kisaAciklama",
   "uzunAciklama",
+  ...aramaMotoruAlanAdlari,
   "kategoriler",
   "marka",
   "etiketler",
@@ -135,6 +142,7 @@ const alanGirdisi = (form: UrunFormu, veri: UrunEkraniVerisi) => {
     ...(yeni ? {} : { adresAdi: form.adresAdi }),
     kisaAciklama: istege(form.kisaAciklama),
     uzunAciklama: istege(form.uzunAciklama),
+    ...aramaMotoruGirdisi(form, yeni),
     kategoriler: form.kategoriler.map((kayit) => kayit.kimlik),
     marka: form.marka?.kimlik ?? null,
     etiketler: form.etiketler.map((kayit) => kayit.kimlik),
@@ -796,6 +804,17 @@ export function UrunEkrani({
     </Bolum>
   );
 
+  const aramaMotoru = (
+    <AramaMotoruBolumu
+      kimlik="urun-arama-motoru"
+      onizleme={veri.arama}
+      kayit={{ ad: form.ad.trim() === "" ? veri.form.ad : form.ad, aciklama: form.kisaAciklama }}
+      form={form}
+      degistir={(alan, deger) => degistir(alan, deger)}
+      izinli={izinli}
+    />
+  );
+
   const yayinOgeleri = [
     ...yayinSecenekleri,
     ...(form.durum === "arsiv" ? (["arsiv"] as const) : []),
@@ -894,6 +913,7 @@ export function UrunEkrani({
             {satis}
             {ozellikler}
             {ilgili}
+            {aramaMotoru}
             {izinli ? (
               <KaydetCubugu
                 sayfada

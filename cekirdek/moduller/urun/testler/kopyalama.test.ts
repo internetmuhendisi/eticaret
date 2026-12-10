@@ -203,6 +203,20 @@ describe("basit ürün", () => {
     expect(await fiyat.fiyatOku(vt, kopyaBirimi)).toBeUndefined();
   });
 
+  // Kart 0470: iki sayfa arama sonucunda aynı başlığı taşımasın; kopya kendi adından üretilir.
+  it("arama motoru başlığı ve açıklaması kopyalanmaz", async () => {
+    const kaynak = await servis.urunEkle(vt, kim, {
+      ad: `Aramalı ${ek()}`,
+      vergiSinifi: null,
+      aramaBasligi: "Arama başlığı",
+      aramaAciklamasi: "Arama açıklaması",
+    });
+    const kopya = await kopyala(kaynak, "Aramasız kopya");
+    const okunan = await servis.urunuOku(vt, kopya);
+    expect(okunan?.aramaBasligi).toBeUndefined();
+    expect(okunan?.aramaAciklamasi).toBeUndefined();
+  });
+
   it("başka ürünün eski adresi kullanılmış sayılır (eski bağlantıları yönlenmeye devam eder)", async () => {
     const kok = `atki-${ek()}`;
     const kaynak = await servis.urunEkle(vt, kim, { ad: "Atkı", adresAdi: kok, vergiSinifi: null });
