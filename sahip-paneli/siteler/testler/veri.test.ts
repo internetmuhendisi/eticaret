@@ -262,6 +262,7 @@ describe("site ayrıntısı", () => {
     expect(v?.kontroller.map((k) => k.kod)).toEqual([
       "site-acik",
       "sertifika",
+      "arama-motoru",
       "yedek",
       "prova",
       "kuyruk",
