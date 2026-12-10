@@ -12,11 +12,16 @@
 //
 // Alan adı değişikliği geri alınamaz sayılır; --onayli yalnız kullanıcı değişikliği onayladıktan sonra yazılır.
 // İstenen kayıtlar: deneme adreslerinin joker kaydı ve siteler/ klasöründe asıl adresi alt adres olan her sitenin
-// A ve AAAA kaydı (alan-adi-plani.mts). Komut yalnız kendi açıklamasını taşıyan kayıtları değiştirir ve siler,
+// A ve AAAA kaydı ve sunucu/alan-adi-dogrulamalari.json'daki doğrulama TXT kayıtları (alan-adi-plani.mts). Komut yalnız kendi açıklamasını taşıyan kayıtları değiştirir ve siler,
 // alan adının başka hiçbir kaydına dokunmaz; aynı adda başka bir kayıt varsa durur.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   alanAdiPlani,
+  type Dogrulama,
+  dogrulamaHatalari,
+  dogrulamaKayitlari,
   istenenKayitlar,
   kendiAlanAdiKayitlari,
   siteAciklamaOneki,
@@ -24,8 +29,19 @@ import {
 import { bolgeyiBul, isiUygula, kayitlariGetir } from "./cloudflare.mts";
 import { asilAdresCakismalari, asilAdresiCoz } from "./on-kapi.mts";
 import { herkeseAcikCozulme } from "./on-kapi-olcumleri.mts";
-import { kayitlariOku } from "./sunucu.mts";
+import { kayitlariOku, kok } from "./sunucu.mts";
 import { projedekiSiteler } from "./tema-demosu-adresi.mts";
+
+// Arama motorlarının alan adı doğrulamaları (kart 0477, karar 0271).
+const dogrulamalariOku = (): Dogrulama[] => {
+  const veri: unknown = JSON.parse(
+    readFileSync(join(kok, "sunucu", "alan-adi-dogrulamalari.json"), "utf8"),
+  );
+  const hatalar = dogrulamaHatalari(veri);
+  if (hatalar.length > 0)
+    throw new Error(`sunucu/alan-adi-dogrulamalari.json: ${hatalar.join(" ")}`);
+  return veri as Dogrulama[];
+};
 
 const calis = async (onayli: boolean, sil: boolean): Promise<void> => {
   const [sunucu] = kayitlariOku();
@@ -53,7 +69,10 @@ const calis = async (onayli: boolean, sil: boolean): Promise<void> => {
   const bolge = await bolgeyiBul();
   console.log(`alan adı    ${bolge.name} (${bolge.status})`);
 
-  const istenenler = istenenKayitlar(sunucu.ipv4, sunucu.ipv6, kimlikler);
+  const istenenler = [
+    ...istenenKayitlar(sunucu.ipv4, sunucu.ipv6, kimlikler),
+    ...dogrulamaKayitlari(dogrulamalariOku()),
+  ];
   const mevcut = await kayitlariGetir(
     bolge.id,
     istenenler.map((k) => k.name),

@@ -1,10 +1,15 @@
 // Alan adı kayıtlarının planı (kart 0344, kararlar 0032 ve 0202): yalnız kendi kayıtlarına dokunur, başka
 // kayıtta durur, artık istenmeyen kendi kaydını siler.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   alanAdiPlani,
   type CloudflareKaydi,
   denemeAciklamasi,
+  dogrulamaAciklamasi,
+  dogrulamaHatalari,
+  dogrulamaKayitlari,
   istenenKayitlar,
   kendiAlanAdiKayitlari,
   sahipAciklamasi,
@@ -240,5 +245,104 @@ describe("kendi alan adı", () => {
       { kodAdi: "kendi", type: "A", name: "www.seramikdukkani.com", content: ipv4 },
       { kodAdi: "kendi", type: "AAAA", name: "www.seramikdukkani.com", content: ipv6 },
     ]);
+  });
+});
+
+// Arama motorlarının alan adı doğrulaması (kart 0477, karar 0271).
+describe("doğrulama TXT kaydı", () => {
+  const deger = "google-site-verification=AbC123_-xyz";
+  const istenen = dogrulamaKayitlari([
+    { hizmet: "google-search-console", ad: "eticaretmagazasi.com", deger },
+  ]);
+  const aciklama = dogrulamaAciklamasi("google-search-console");
+  // Kökün bugün başka kayıtları da olabilir: posta, başka bir hizmetin TXT'si.
+  const kokunKayitlari: CloudflareKaydi[] = [
+    { id: "m", type: "MX", name: "eticaretmagazasi.com", content: "mx", proxied: false },
+    {
+      id: "t",
+      type: "TXT",
+      name: "eticaretmagazasi.com",
+      content: '"v=spf1 -all"',
+      proxied: false,
+      comment: null,
+    },
+  ];
+  const txtPlani = (mevcut: CloudflareKaydi[]) =>
+    alanAdiPlani(
+      [...istenenKayitlar(ipv4, ipv6, []), ...istenen],
+      [...bugun, ...mevcut],
+      siteAciklamaOneki,
+    );
+
+  it("aynı adda başka tür ve başka TXT kaydı varken eklenir, onlara dokunulmaz", () => {
+    expect(istenen).toEqual([
+      { type: "TXT", name: "eticaretmagazasi.com", content: deger, comment: aciklama },
+    ]);
+    const { isler, hatalar } = txtPlani(kokunKayitlari);
+    expect(hatalar).toEqual([]);
+    expect(isler).toEqual([
+      {
+        tur: "ekle",
+        kayit: istenen[0],
+        metin: `eklenecek   TXT eticaretmagazasi.com → ${deger}`,
+      },
+    ]);
+    expect("proxied" in (istenen[0] as object)).toBe(false);
+  });
+
+  it("kendi kaydı tırnaklı dönse de aynı sayılır; değeri değişmişse yalnız o düzeltilir", () => {
+    const kendi = (content: string): CloudflareKaydi => ({
+      id: "d",
+      type: "TXT",
+      name: "eticaretmagazasi.com",
+      content,
+      proxied: false,
+      comment: aciklama,
+    });
+    expect(txtPlani([...kokunKayitlari, kendi(`"${deger}"`)])).toEqual({ isler: [], hatalar: [] });
+    expect(txtPlani([...kokunKayitlari, kendi(deger)])).toEqual({ isler: [], hatalar: [] });
+    const { isler } = txtPlani([...kokunKayitlari, kendi('"eski"')]);
+    expect(isler).toEqual([expect.objectContaining({ tur: "degistir", id: "d" })]);
+  });
+
+  it("aynı açıklamalı iki kayıt elle bakılır; dosyadan çıkan doğrulama silinmez", () => {
+    const iki: CloudflareKaydi[] = ["a", "b"].map((id) => ({
+      id,
+      type: "TXT",
+      name: "eticaretmagazasi.com",
+      content: deger,
+      proxied: false,
+      comment: aciklama,
+    }));
+    expect(txtPlani(iki).hatalar[0]).toContain("2 kayıt var");
+    expect(plan([], [...bugun, iki[0] as CloudflareKaydi]).isler).toEqual([]);
+  });
+
+  it("dosyanın kuralları; projedeki dosya geçer", () => {
+    const iyi = { hizmet: "google-search-console", ad: "eticaretmagazasi.com", deger };
+    expect(dogrulamaHatalari([iyi])).toEqual([]);
+    expect(dogrulamaHatalari([{ ...iyi, ad: "demo1.eticaretmagazasi.com" }])).toEqual([]);
+    expect(dogrulamaHatalari({})).toHaveLength(1);
+    for (const bozuk of [
+      { ...iyi, hizmet: "Google" },
+      { ...iyi, ad: "baskasi.com" },
+      { ...iyi, ad: "kotueticaretmagazasi.com" },
+      { ...iyi, deger: "" },
+      { ...iyi, deger: "a b" },
+      { ...iyi, deger: 'a"b' },
+      { ...iyi, deger: "x".repeat(256) },
+      { ...iyi, fazla: 1 },
+      "metin",
+    ]) {
+      expect(dogrulamaHatalari([bozuk]), JSON.stringify(bozuk)).toHaveLength(1);
+    }
+    expect(dogrulamaHatalari([iyi, iyi])).toHaveLength(1);
+    const dosya: unknown = JSON.parse(
+      readFileSync(
+        join(import.meta.dirname, "..", "..", "sunucu", "alan-adi-dogrulamalari.json"),
+        "utf8",
+      ),
+    );
+    expect(dogrulamaHatalari(dosya)).toEqual([]);
   });
 });

@@ -614,6 +614,10 @@
         "cokFazlaBaslik": "Biraz bekleyin",
         "cokFazla": "Kısa sürede çok arama yaptınız. {saniye} saniye sonra yeniden deneyin."
       },
+      "ornekMagaza": {
+        "seritAdi": "Örnek site uyarısı",
+        "aciklama": "Bu mağaza bir örnektir: ürünler satılık değildir, verilen siparişler gönderilmez."
+      },
       "temaDemosu": {
         "seritAdi": "Tema demosu",
         "aciklama": "Bu bir tema demosudur: alışveriş yapılamaz, hesap açılamaz.",

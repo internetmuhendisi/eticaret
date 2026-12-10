@@ -184,6 +184,8 @@ describe("örnek klasörler", () => {
     ["uzun-gorunen-ad", "kimlik.json: gorunenAd: mağaza adı olarak kullanılamaz"],
     // Satıcısız mağaza işareti yalnız gerçek mağazada (karar 0227).
     ["isaretli-demo", "kimlik.json: saticisiz: Satıcısız mağaza işareti yalnız gerçek mağazada"],
+    // "Bu mağaza bir örnektir" şeridi gerçek mağazada açılamaz (kart 0477, karar 0271).
+    ["ornek-seridi-gercek", "ayarlar.json: ornekMagazaSeridi: "],
     // Teslim tarihi (kart 0382): takvim günü, yalnız gerçek mağazada ve mağaza sahibinin hesabı tamamken.
     ["teslim-tarihi-demo", "kimlik.json: teslimTarihi: Teslim tarihi yalnız gerçek mağazada"],
     ["teslim-tarihi-takvimde-yok", "kimlik.json: teslimTarihi: Takvimde olan bir gün olmalı"],

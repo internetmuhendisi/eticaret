@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Ikon } from "../../../bilesenler/ikonlar/ikon";
 import { Baglanti } from "../../../bilesenler/parcalar/baglanti";
 import { calisanSite } from "../../ayar-semasi/calisan-site";
+import { ornekMagazaSeridiGorunurMu } from "../../ayar-semasi/ornek-serit";
 import { siparisAlinirMi } from "../../ayar-semasi/satis";
 import { hatayiKaydet } from "../../izleme/hata-katmani";
 import { metin } from "../../metinler/site-metni";
@@ -14,6 +15,7 @@ import { siteninVeritabani } from "../../veritabani/baglanti";
 import { vitrinAdresleri } from "../adresler";
 import { vitrinBaglaminiOku } from "../baglam-oku";
 import { bolumKutuphanesi } from "../bolum-kutuphanesi/kutuphane";
+import { OrnekMagazaSeridi } from "../ornek-seridi";
 import { SepetSaglayici } from "../sepet/durum";
 
 const cerceveyiOku = async () => {
@@ -42,6 +44,7 @@ export async function OdemeCercevesi({ children }: { children: ReactNode }) {
       }}
     >
       <div className="flex min-h-dvh flex-col">
+        {ornekMagazaSeridiGorunurMu(calisanSite()) ? <OrnekMagazaSeridi /> : null}
         <header className="border-b border-kenar bg-zemin">
           <div className="mx-auto flex w-full max-w-icerik items-center justify-between gap-4 px-4 py-3 tablet:px-6">
             {baglam === undefined ? (
