@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { calisanSite } from "../../../ayar-semasi/calisan-site";
+import { ornekMagazaSeridiGorunurMu } from "../../../ayar-semasi/ornek-serit";
 import { siparisAlinirMi } from "../../../ayar-semasi/satis";
 import { hatayiKaydet } from "../../../izleme/hata-katmani";
 import { cerezTercihi } from "../../../kayitlar/cerezler";
@@ -32,6 +33,7 @@ import { cerezBandiMetinleri } from "../../../vitrin/cerez-metinleri";
 import { cerezSeciminiOku } from "../../../vitrin/cerez-tercihi";
 import { VitrinBildirimleri } from "../../../vitrin/favori-dugmesi";
 import { FavoriSaglayici } from "../../../vitrin/favori-durumu";
+import { OrnekMagazaSeridi } from "../../../vitrin/ornek-seridi";
 import { SepetSaglayici } from "../../../vitrin/sepet/durum";
 import { SepetPenceresi } from "../../../vitrin/sepet/sepet-penceresi";
 import { TemaDemosuSeridi } from "../../../vitrin/tema-demosu-seridi";
@@ -120,6 +122,8 @@ export default async function VitrinCercevesi({ children }: { children: ReactNod
         }}
       >
         <div className="flex min-h-dvh flex-col">
+          {/* "Bu mağaza bir örnektir" şeridi (kart 0477) en üsttedir; tema demosunda kendiliğinden yoktur. */}
+          {ornekMagazaSeridiGorunurMu(calisanSite()) ? <OrnekMagazaSeridi /> : null}
           {serit}
           {cerceve === undefined ? null : (
             <UstKisim

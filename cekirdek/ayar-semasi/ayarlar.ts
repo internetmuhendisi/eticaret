@@ -238,6 +238,12 @@ export const ayarSemasi = z.strictObject({
       .optional(),
     altyapiSahibinin("ayar.aciklama.temalar"),
   ),
+  // "Bu mağaza bir örnektir" şeridi (kart 0477, karar 0271). Verilmezse demo sitede açık, tema demosunda ve gerçek
+  // mağazada kapalıdır; gerçek mağazada açılamaz. Kuralı cekirdek/ayar-semasi/ornek-serit.ts'tedir.
+  ornekMagazaSeridi: ayar(
+    z.boolean().optional(),
+    altyapiSahibinin("ayar.aciklama.ornekMagazaSeridi"),
+  ),
   vitrindeAltyapiAdi: ayar(
     z.boolean().default(false),
     altyapiSahibinin("ayar.aciklama.vitrindeAltyapiAdi"),

@@ -1,6 +1,7 @@
 // Siteyle ilgili türlerin ve durumların tek kaydı (.claude/rules/kayit-dosyalari.md).
 
-// Gerçek site satış yapar; demo site gerçek satış yapmaz ve arama motorlarına kapalıdır (karar 0007).
+// Gerçek site satış yapar; demo site gerçek satış yapmaz (karar 0007). Demo site arama motorlarına yalnız ayarı
+// açıksa açılır (karar 0266, 0271) ve o zaman "Bu mağaza bir örnektir" şeridini taşır.
 export const siteTurleri = ["gercek", "demo"] as const;
 export type SiteTuru = (typeof siteTurleri)[number];
 

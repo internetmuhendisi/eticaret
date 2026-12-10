@@ -116,6 +116,7 @@
       "yakindaYazisi": "Vitrinin ana sayfasında başlığın altında \"Yakında açılıyoruz.\" yazısı görünür.",
       "baslangicDemosu": "Sitenin başlangıç içeriği bu demo paketinden gelir: katalog, görseller, menüler, düzen, sayfalar, blog ve kuponlar. Yalnız ilk kurulumda okunur.",
       "demoParcasiSiteden": "Demo paketinin bu parçaları sitenin kendi başlangıç dosyalarından gelir.",
+      "ornekMagazaSeridi": "Vitrinin ve ödeme sayfasının en üstünde \"Bu mağaza bir örnektir\" şeridi. Verilmezse demo sitede açık, tema demosunda kapalıdır; gerçek mağazada açılamaz.",
       "aramaMotorlarinaAcik": "Sitenin asıl adresi arama motorlarına açıktır. Kapalıyken asıl adres dizine alınmaz; deneme adresi her zaman kapalıdır.",
       "satisaAcilis": "Mağaza satışta mı: kapalıyken vitrin gezilir ama sipariş alınmaz; belirli bir anda kendiliğinden açılabilir. Demo sitelerde etkisi yoktur.",
       "bakimMetni": "Bakım sayfasında görünen metin. Boşsa ortak metin görünür.",
@@ -5534,6 +5535,10 @@
       "bosSorguAciklama": "Üstteki kutuya ürün, kategori ya da marka adı yazın.",
       "cokFazlaBaslik": "Biraz bekleyin",
       "cokFazla": "Kısa sürede çok arama yaptınız. {saniye} saniye sonra yeniden deneyin."
+    },
+    "ornekMagaza": {
+      "seritAdi": "Örnek site uyarısı",
+      "aciklama": "Bu mağaza bir örnektir: ürünler satılık değildir, verilen siparişler gönderilmez."
     },
     "temaDemosu": {
       "seritAdi": "Tema demosu",

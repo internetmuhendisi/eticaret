@@ -68,6 +68,7 @@ import {
   type SiteAyarlari,
 } from "./ayarlar.ts";
 import { type Kimlik, kimlikSemasi } from "./kimlik.ts";
+import { ornekMagazaSeridiSorunlari } from "./ornek-serit.ts";
 
 // baslangic: mağaza sahibinin ayarlarının başlangıç değerleri, varsayılanları uygulanmış. Yalnız
 // ayar veritabanında ilk kez yokken kullanılır (karar 0010, 0055); asıl değer veritabanındadır.
@@ -932,6 +933,8 @@ export const siteKlasorunuDogrula = (klasor: string): DogrulamaSonucu => {
   }
 
   if (ayarlar !== undefined) hatalar.push(...temaDemosuSorunlari(kimlik, ayarlar));
+  if (ayarlar !== undefined && kimlik !== undefined)
+    hatalar.push(...ornekMagazaSeridiSorunlari({ kimlik, ayarlar }));
 
   const baslangic = baslangicDosyasiniDogrula(klasor, magazaAyarSemasi);
   if (!baslangic.gecerli) hatalar.push(...baslangic.hatalar);
